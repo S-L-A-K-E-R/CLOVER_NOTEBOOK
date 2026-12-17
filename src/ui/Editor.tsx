@@ -1,12 +1,16 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   Compartment,
+  type Range,
   EditorSelection,
   EditorState,
   Prec,
 } from "@codemirror/state";
 import {
   EditorView,
+  Decoration,
+  ViewPlugin,
+  type ViewUpdate,
   keymap,
   lineNumbers,
   highlightActiveLine,
@@ -25,6 +29,7 @@ import {
   foldKeymap,
   syntaxHighlighting,
   HighlightStyle,
+  syntaxTree,
 } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import {
@@ -78,6 +83,41 @@ const colors = HighlightStyle.define([
   { tag: [t.escape], color: "var(--orange)" },
   { tag: [t.heading, t.strong], fontWeight: "bold", color: "var(--accent)" },
 ]);
+// Inspect parsed C comments so markers in strings and ordinary comments
+// stay untouched, even when a block starts above the visible viewport.
+const docMark = Decoration.mark({ class: "cm-doc-comment" });
+function docComments(view: EditorView) {
+  const { state, viewport } = view;
+  const marks: Range<Decoration>[] = [];
+  syntaxTree(state).iterate({
+    ...viewport,
+    enter({ name, from, to }) {
+      if (name !== "LineComment" && name !== "BlockComment") return;
+      const prefix = state.sliceDoc(from, from + 3);
+      if (prefix === "///" || prefix === "/**")
+        marks.push(docMark.range(from, to));
+    },
+  });
+  return Decoration.set(marks);
+}
+const highlightDocComments = ViewPlugin.fromClass(
+  class {
+    decorations;
+    constructor(view: EditorView) {
+      this.decorations = docComments(view);
+    }
+    update(update: ViewUpdate) {
+      if (
+        update.docChanged ||
+        update.viewportChanged ||
+        syntaxTree(update.startState) !== syntaxTree(update.state)
+      )
+        this.decorations = docComments(update.view);
+    }
+  },
+  { decorations: (plugin) => plugin.decorations },
+);
+
 const cWords = [
   ..."auto bool break case char const continue default do double else enum extern false float for goto if inline int long nullptr register restrict return short signed sizeof static struct switch true typedef union unsigned void volatile while constexpr alignas alignof"
     .split(" ")
@@ -182,7 +222,11 @@ export function Editor(p: EditorProps) {
       p.md
         ? markdown()
         : /\.[ch]$/.test(p.name)
-          ? [cpp(), cppLanguage.data.of({ autocomplete: completions })]
+          ? [
+              cpp(),
+              cppLanguage.data.of({ autocomplete: completions }),
+              Prec.highest(highlightDocComments),
+            ]
           : [],
       syntaxHighlighting(colors),
       bracketMatching(),

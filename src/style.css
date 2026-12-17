@@ -38,6 +38,7 @@
   --string: #9dddb1;
   --orange: #f7b981;
   --comment: #8996aa;
+  --doc-comment: #72d6cc;
   --bad: #ff8b92;
   --warn: #eeb76e;
   --select: #36556d;
@@ -77,6 +78,7 @@
   --string: #16804b;
   --orange: #ae5100;
   --comment: #738194;
+  --doc-comment: #06726e;
   --bad: #ba2536;
   --warn: #995700;
   --select: #cce5ff;
@@ -1190,6 +1192,10 @@ main {
 .editor .cm-content {
   padding: 15px 0;
   caret-color: var(--accent);
+}
+.editor .cm-doc-comment {
+  color: var(--doc-comment);
+  font-weight: 700;
 }
 .editor .cm-cursor {
   border-left: 2px solid var(--accent);

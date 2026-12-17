@@ -923,3 +923,39 @@ test("saved C23 settings fall back without losing code or preferences", async ({
     await expect(page.locator(".cm-content")).toContainText("return 17;");
   }
 });
+
+test("documentation comments stand out only on parsed C comments in files and cells", async ({
+  page,
+}) => {
+  await main(page);
+  await source(
+    page,
+    [
+      "/// Overview",
+      "// Normal ///",
+      "/**",
+      " * Details",
+      " **/ int x;",
+      "/* Normal */",
+      'char *text = "/// /** */";',
+    ].join("\n"),
+  );
+  const docs = page.locator(".cm-doc-comment");
+  await expect(docs).toHaveText(["/// Overview", "/**", " * Details", " **/"]);
+  const normal = page.getByText("// Normal ///", { exact: true });
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light")
+      await page.getByLabel("Toggle theme", { exact: true }).click();
+    await expect(normal).toHaveCSS("font-weight", "400");
+    await expect(normal).toHaveCSS("font-style", "italic");
+    await expect(docs.first()).toHaveCSS("font-weight", "700");
+    await expect(docs.first()).not.toHaveCSS(
+      "color",
+      await normal.evaluate((el) => getComputedStyle(el).color),
+    );
+  }
+  await source(page, "// Overview\n/* Details */");
+  await expect(docs).toHaveCount(0);
+  await notebook(page, "docs.ccnb", ["/// Cell", "/** Notes */"]);
+  await expect(docs).toHaveText(["/// Cell", "/** Notes */"]);
+});
