@@ -27,23 +27,36 @@ A notebook is UTF-8 JSON. Importing it never starts execution. Use Run All, the 
 
 ## Execution order
 
-The play button and **Ctrl+Enter** run the selected cell using the state left by successful runs in this notebook. **Shift+Enter** also moves to the next cell. The number in brackets shows the last successful execution of that version of the cell.
+Choose the mode at the right of the notebook toolbar or under **Run → Notebook execution mode**. The setting applies to the play button, **Ctrl+Enter**, **Shift+Enter** and **Run again**. Shift+Enter also advances to the next cell.
 
-| Execution | Cell | Code | Output |
+| Mode | What happens when you run a cell |
+| --- | --- |
+| **Free** (default) | The selected cell uses the last successful state of this notebook. You can skip cells, go back or repeat a cell. |
+| **Top to bottom** | Each run starts fresh and executes all Code and Declarations cells from the top through the selected cell. Markdown is skipped. Input prompts appear again and later cells stay untouched, with old outputs marked for refresh. |
+
+Switching modes resets variables, input history and execution numbers. Existing outputs remain visible and are marked for refresh. **Run All** (F5) starts fresh in page order in both modes. **Build only** and **Export WebAssembly** also use document order and leave the session alone.
+
+The optional top-level field `"executionMode": "top-to-bottom"` travels with the `.ccnb` file, even without outputs. Files with `"executionMode": "free"` or no mode field open in Free mode. CLOVER omits the field when saving a Free notebook.
+
+### Example
+
+Run cells 3, 4, 5 and then 4 again. The number in brackets beside a cell shows its last successful execution in the session.
+
+| Cell selected | Code | Selected cell output in Free | Selected cell output in Top to bottom |
 | --- | --- | --- | --- |
-| 1 | 3 | `int x = 3;` | |
-| 2 | 4 | `printf("%d", x);` | `3` |
-| 3 | 5 | `x = 8;` | |
-| 4 | 4 | `printf("%d", x);` | `8` |
+| 3 | `int x = 3;` | | |
+| 4 | `printf("%d", x);` | `3` | `3` |
+| 5 | `x = 8;` | | |
+| 4 | `printf("%d", x);` | `8` | `3` |
 
 A new declaration such as `int x = 8;` in a Code cell also works. Each step opens a nested C scope, so a new declaration shadows the previous variable. Use assignment to change the original variable when a pointer still refers to it.
 
-- You can skip cells, run a cell repeatedly and switch notebooks. Each notebook has a separate session. Editing, moving or deleting a cell leaves its past effects in the session.
-- **Clear outputs** keeps variables. **Restart session** forgets variables, input and execution numbers, leaving earlier outputs marked for refresh. Reloading the page starts new sessions. Saved outputs may still be visible.
-- **Run All** (F5) starts from scratch in document order and replaces the session on success. **Build only** and **Export WebAssembly** also use document order and leave the session alone.
-- Compiler errors, Stop, timeouts, an early `return` or `exit`, and runtime failures leave the previous session intact. Run a Declarations cell before using its functions in individual runs.
+- In **Top to bottom**, changing code or its order marks affected outputs from the first change onward for refresh. Rerun a cell to refresh results through that point.
+- In **Free**, each notebook has a separate session. Editing, moving or deleting a cell leaves its past effects in the session. Run a Declarations cell before using its functions.
+- **Clear outputs** keeps variables. In Free mode, **Restart session** forgets variables, input and execution numbers, leaving earlier outputs marked for refresh. Reloading the page starts new sessions. Saved outputs may still be visible.
+- In Free mode, compiler errors, Stop, timeouts, an early `return` or `exit`, and runtime failures leave the previous session intact.
 
-### How the browser reconstructs state
+### How the browser reconstructs state in Free mode
 
 CLOVER compiles a fresh WebAssembly program from the successful source snapshots in execution order, followed by the selected cell. It silently replays past statements in an isolated filesystem. Earlier terminal input, clock readings, randomness from the host and frame controls are reused. Only new output, prompts, plots and frames are shown. Diagnostics use the cell's current position and its original line number. An edited or deleted source snapshot is identified by its execution number.
 

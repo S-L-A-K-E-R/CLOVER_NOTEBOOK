@@ -1,20 +1,57 @@
-import type { Cell } from "./model.ts";
+import { staleCell, type Cell, type Doc, type ExecutionMode } from "./model.ts";
 
 // Capture the source as it ran. Never include a cell's mutable output or
 // consult its current contents to reconstruct the value of a variable.
 export type Step = Pick<Cell, "id" | "source" | "kind">;
 export const MAX_STEPS = 512;
 
+// First physical cell whose executable predecessors or own source changed.
+// Markdown edits and changes to saved outputs have no effect on C state.
+export function prefixEnd(cells: Cell[], steps: Step[]) {
+  let n = 0;
+  for (const [i, c] of cells.entries()) {
+    if (c.kind === "markdown") continue;
+    const step = steps[n++];
+    if (step?.id !== c.id || step.kind !== c.kind || step.source !== c.source)
+      return i;
+  }
+  return cells.length;
+}
+
+export function editedCells(file: Doc, next: Cell[]) {
+  const before = file.cells ?? [];
+  if (file.executionMode === "top-to-bottom") {
+    const end = prefixEnd(
+      next,
+      before.filter((c) => c.kind !== "markdown"),
+    );
+    return next.map((c, i) => (i >= end ? staleCell(c) : c));
+  }
+  const byId = new Map(before.map((c) => [c.id, c]));
+  return next.map((c) => {
+    const old = byId.get(c.id);
+    return old && old.source !== c.source ? staleCell(c) : c;
+  });
+}
+
 export function planNotebook(
   cells: Cell[],
   selected?: number,
   history: Step[] = [],
+  mode: ExecutionMode = "free",
 ) {
-  const previous = selected === undefined ? [] : history;
+  if (
+    selected !== undefined &&
+    (!cells[selected] || cells[selected].kind === "markdown")
+  )
+    throw Error("Select a Code or Declarations cell to run.");
+  const through = mode === "top-to-bottom";
+  const previous = selected === undefined || through ? [] : history;
   const fresh = cells
     .filter(
       (c, i) =>
-        c.kind !== "markdown" && (selected === undefined || i === selected),
+        c.kind !== "markdown" &&
+        (selected === undefined || (through ? i <= selected : i === selected)),
     )
     .map(({ id, source, kind }) => ({ id, source, kind }));
   if (!fresh.length) throw Error("Select a Code or Declarations cell to run.");
@@ -33,7 +70,12 @@ export function planNotebook(
       ? `cell-${indices[i] + 1}.c`
       : `execution-${i + 1}.c`;
   });
-  return { steps, indices, source: notebookSource(steps, names) };
+  return {
+    steps,
+    indices,
+    replay: previous.length,
+    source: notebookSource(steps, names),
+  };
 }
 
 function notebookSource(steps: Step[], names: string[]) {

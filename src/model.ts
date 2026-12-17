@@ -7,7 +7,14 @@ export type Output = {
   error?: boolean;
 };
 export type Cell = { id: string; kind: Kind; source: string; output?: Output };
-export type Doc = { id: string; name: string; source: string; cells?: Cell[] };
+export type ExecutionMode = "free" | "top-to-bottom";
+export type Doc = {
+  id: string;
+  name: string;
+  source: string;
+  cells?: Cell[];
+  executionMode?: ExecutionMode;
+};
 export type Workspace = {
   files: Doc[];
   tabs: string[];
@@ -92,7 +99,9 @@ export function newDoc(name: string, source?: string): Doc {
       id,
       name,
       source: "",
-      cells: source === undefined ? [cell()] : decodeNotebook(source),
+      ...(source === undefined
+        ? { cells: [cell()], executionMode: "free" }
+        : decodeNotebook(source)),
     };
   return { id, name, source: source ?? (name.endsWith(".c") ? hello : "") };
 }
@@ -111,6 +120,10 @@ export function serialize(file: Doc, includeOutput = true) {
       {
         format: "clover-c-notebook",
         version: 1,
+        executionMode:
+          file.executionMode === "top-to-bottom"
+            ? file.executionMode
+            : undefined,
         cells: file.cells.map(({ kind, source, output }) => ({
           kind,
           source,
@@ -152,7 +165,10 @@ function readOutput(o: Output): Output {
     error: o.error === true || undefined,
   };
 }
-export function decodeNotebook(source: string): Cell[] {
+export function decodeNotebook(source: string): {
+  cells: Cell[];
+  executionMode: ExecutionMode;
+} {
   let data;
   try {
     data = JSON.parse(source);
@@ -167,8 +183,10 @@ export function decodeNotebook(source: string): Cell[] {
     data.cells.length > 200
   )
     throw Error("Expected a CLOVER notebook (version 1, up to 200 cells).");
-  if (!data.cells.length) return [cell()];
-  return data.cells.map((c: Cell, i: number) => {
+  const { executionMode = "free" } = data;
+  if (executionMode !== "free" && executionMode !== "top-to-bottom")
+    throw Error("Unknown notebook execution mode.");
+  const cells = data.cells.map((c: Cell, i: number) => {
     if (
       !c ||
       !["code", "markdown", "declarations"].includes(c.kind) ||
@@ -180,13 +198,12 @@ export function decodeNotebook(source: string): Cell[] {
       output: c.output === undefined ? undefined : readOutput(c.output),
     };
   });
+  return { executionMode, cells: cells.length ? cells : [cell()] };
 }
-export function stale(cells: Cell[], index?: number): Cell[] {
-  return cells.map((c, i) =>
-    (index === undefined || i === index) && c.output && !c.output.stale
-      ? { ...c, output: { ...c.output, stale: true } }
-      : c,
-  );
+export function staleCell(c: Cell): Cell {
+  return c.output && !c.output.stale
+    ? { ...c, output: { ...c.output, stale: true } }
+    : c;
 }
 export function argv(command: string) {
   const words: string[] = [];

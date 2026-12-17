@@ -7,11 +7,15 @@ import {
   decodeNotebook,
   newDoc,
   serialize,
-  stale,
   validName,
   unique,
 } from "../src/model.ts";
-import { diagnostics, planNotebook, MAX_STEPS } from "../src/notebook.ts";
+import {
+  diagnostics,
+  editedCells,
+  planNotebook,
+  MAX_STEPS,
+} from "../src/notebook.ts";
 import { SessionRun } from "../src/runtime/session.ts";
 test("versioned .ccnb keeps code, Markdown, numeric points and output, regenerating only UI IDs", () => {
   const text = readFileSync("src/signals.ccnb", "utf8");
@@ -21,9 +25,25 @@ test("versioned .ccnb keeps code, Markdown, numeric points and output, regenerat
   assert.equal(file.cells![2].output!.text, "Peak-to-peak: 1.30\n");
   assert.notEqual(newDoc("second.ccnb", text).cells![1].id, file.cells![1].id);
   assert.ok(!serialize(file, false).includes('"output"'));
-  const next = stale(file.cells!, 2);
+  const next = editedCells(
+    file,
+    file.cells!.with(2, { ...file.cells![2], source: 'puts("new");' }),
+  );
   assert.ok(!next[1].output?.stale);
   assert.ok(next[2].output?.stale);
+});
+test("Free is the default and ordered execution survives portable exports", () => {
+  const file = newDoc("demo.ccnb");
+  assert.equal(file.executionMode, "free");
+  const legacy = serialize(file);
+  assert.ok(!legacy.includes("executionMode"));
+  assert.equal(newDoc("legacy.ccnb", legacy).executionMode, "free");
+  const ordered = serialize({ ...file, executionMode: "top-to-bottom" }, false);
+  assert.equal(newDoc("ordered.ccnb", ordered).executionMode, "top-to-bottom");
+  assert.throws(
+    () => decodeNotebook(ordered.replace("top-to-bottom", "unknown")),
+    /execution mode/,
+  );
 });
 test("reject malformed notebooks and traversal names without loading them", () => {
   const valid = JSON.parse(readFileSync("src/signals.ccnb", "utf8"));
@@ -87,6 +107,52 @@ test("a single run appends a frozen step even after edits, reorders or deletion"
     /session full/,
   );
 });
+test("Top to bottom uses current source through the selection, independent of history", () => {
+  const cells = [
+    cell("declarations", "int twice(int x){return 2*x;}"),
+    cell("markdown", "skip me"),
+    cell("code", "int x=3;"),
+    cell("code", 'printf("%d",twice(x));'),
+    cell("code", "x=8;"),
+  ];
+  const history = planNotebook(cells).steps;
+  cells[2].source = "int x=7;";
+  const prefix = planNotebook(cells, 3, history, "top-to-bottom");
+  assert.equal(prefix.replay, 0);
+  assert.deepEqual(prefix.indices, [0, 2, 3]);
+  assert.match(prefix.source, /#line 1 "cell-3.c"\nint x=7;/);
+  assert.doesNotMatch(prefix.source, /skip me|x=8|x=3/);
+  assert.deepEqual(
+    planNotebook(cells, undefined, history, "top-to-bottom"),
+    planNotebook(cells),
+  );
+  assert.throws(
+    () => planNotebook(cells, 1, history, "top-to-bottom"),
+    /Select/,
+  );
+});
+test("only dependent results become stale after ordered edits, moves and deletions", () => {
+  const file = newDoc("ordered.ccnb");
+  const cells = ["a", "b", "c"].map((source) => ({
+    ...cell("code", source),
+    output: { text: source, series: [] },
+  }));
+  file.cells = cells;
+  const edit = cells.with(1, { ...cells[1], source: "new" });
+  const flags = (next: typeof file.cells) =>
+    editedCells(file, next).map((c) => !!c.output?.stale);
+  assert.deepEqual(flags(edit), [false, true, false]);
+  file.executionMode = "top-to-bottom";
+  assert.deepEqual(flags(edit), [false, true, true]);
+  assert.deepEqual(flags([cells[0], cells[2], cells[1]]), [false, true, true]);
+  assert.deepEqual(flags(cells.toSpliced(1, 1)), [false, true]);
+  assert.deepEqual(flags([cell("markdown"), ...cells]), [
+    false,
+    false,
+    false,
+    false,
+  ]);
+});
 test("a rerun of one Declarations cell emits just its latest definition", () => {
   const fn = cell("declarations", "int twice(int x){return x+x;}");
   const first = planNotebook([fn], 0);
@@ -117,6 +183,19 @@ test("host input is kept per step and replay cannot ask for another step's input
   drift.enter(0);
   assert.throws(() => drift.read("input"), /Restart/);
   assert.throws(() => drift.enter(2), /transition/);
+});
+test("ordered runs neither reuse nor retain previous inputs", () => {
+  const run = new SessionRun({
+    count: 1,
+    ordered: true,
+    previous: [[{ type: "input", input: "old" }]],
+  });
+  run.enter(0);
+  assert.equal(run.silent, false);
+  assert.equal(run.read("input"), undefined);
+  run.record({ type: "input", input: "new" });
+  run.enter(1);
+  assert.deepEqual(run.result, [[]]);
 });
 test("Clang diagnostics keep real coordinates and remove terminal escapes", () => {
   const result = diagnostics(

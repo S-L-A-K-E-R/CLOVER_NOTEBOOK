@@ -11,6 +11,18 @@ const main = (p: Page) =>
     .click();
 const terminal = (p: Page) => p.locator(".console");
 const cellAt = (p: Page, number: number) => p.locator(".cell").nth(number - 1);
+const executionMode = (p: Page) =>
+  p.getByRole("button", { name: /^Notebook execution mode ·/ });
+async function setMode(p: Page, name: "Free" | "Top to bottom") {
+  await executionMode(p).click();
+  await p
+    .getByRole("dialog")
+    .getByRole("button", { name, exact: true })
+    .click();
+  await expect(executionMode(p)).toHaveAccessibleName(
+    `Notebook execution mode · ${name}`,
+  );
+}
 async function runCell(p: Page, number: number) {
   await cellAt(p, number).locator(".play-cell").click();
   await done(p);
@@ -310,6 +322,139 @@ test("3 → 4 → 5 → 4 uses the latest value and leaves unrelated cells alone
   await expect(page.locator(".problems")).toContainText(
     "undeclared identifier 'x'",
   );
+});
+
+test("3 → 4 → 5 → 4 prints 8 in Free and 3 in Top to bottom", async ({
+  page,
+}) => {
+  await notebook(page, "modes.ccnb", [
+    'puts("First");',
+    "#include <stdio.h>",
+    "int x = 3;",
+    'printf("%d", x);',
+    'int x = 8; printf("Set %d", x);',
+  ]);
+  const printed = cellAt(page, 4).locator(".output pre");
+  await expect(executionMode(page)).toContainText("Free");
+  for (const n of [3, 4, 5, 4]) await runCell(page, n);
+  await expect(printed).toHaveText("8");
+  await expect(cellAt(page, 1).locator(".output")).toHaveCount(0);
+
+  await setMode(page, "Top to bottom");
+  await expect(page.locator(".execution")).toHaveText([
+    "[ ]",
+    "[ ]",
+    "[ ]",
+    "[ ]",
+    "[ ]",
+  ]);
+  await expect(cellAt(page, 4).locator(".stale-label")).toBeVisible();
+  for (const n of [3, 4, 5]) await runCell(page, n);
+  await expect(cellAt(page, 1).locator(".output pre")).toHaveText("First");
+  await expect(cellAt(page, 5).locator(".output pre")).toHaveText("Set 8");
+  await cellAt(page, 4).locator(".cm-content").click();
+  await page.keyboard.press("Control+Enter");
+  await done(page);
+  await expect(printed).toHaveText("3");
+  await expect(page.locator(".execution")).toHaveText([
+    "[1]",
+    "[2]",
+    "[3]",
+    "[4]",
+    "[ ]",
+  ]);
+  await expect(cellAt(page, 5).locator(".stale-label")).toBeVisible();
+  await source(page, "int x = 19;", 2);
+  await expect(cellAt(page, 4).locator(".stale-label")).toBeVisible();
+  await expect(cellAt(page, 1).locator(".stale-label")).toHaveCount(0);
+  await runCell(page, 4);
+  await expect(printed).toHaveText("19");
+  await run(page);
+  await done(page);
+  await expect(page.locator(".stale-label")).toHaveCount(0);
+  await expect(printed).toHaveText("19");
+  await setMode(page, "Free");
+  await runCell(page, 4);
+  await expect(page.locator(".problems")).toContainText(
+    "undeclared identifier 'x'",
+  );
+});
+
+test("ordered runs stop at the selection, prompt again and report errors at the source", async ({
+  page,
+}) => {
+  await setFiles(page, {
+    "ordered.ccnb": JSON.stringify({
+      format: "clover-c-notebook",
+      version: 1,
+      executionMode: "top-to-bottom",
+      cells: [
+        { kind: "markdown", source: "# Ordered" },
+        { kind: "declarations", source: "int twice(int x) { return x * 2; }" },
+        { kind: "code", source: 'int x; printf("Value? "); scanf("%d",&x);' },
+        { kind: "code", source: 'printf("%d",twice(x));' },
+        { kind: "code", source: "invalid @;" },
+      ],
+    }),
+  });
+  await expect(executionMode(page)).toContainText("Top to bottom");
+  const input = page.getByLabel("Program input");
+  const printed = cellAt(page, 4).locator(".output pre");
+  await cellAt(page, 4).locator(".cm-content").click();
+  await page.keyboard.press("Shift+Enter");
+  await input.fill("10");
+  await expect(executionMode(page)).toBeDisabled();
+  await input.press("Enter");
+  await expect(printed).toHaveText("20");
+  await page.getByText("Run again", { exact: true }).click();
+  await input.fill("21");
+  await input.press("Enter");
+  await expect(printed).toHaveText("42");
+  await expect(page.locator(".execution")).toHaveText([
+    "[1]",
+    "[2]",
+    "[3]",
+    "[ ]",
+  ]);
+  await source(page, "int x = ;", 1);
+  await runCell(page, 4);
+  await expect(cellAt(page, 3).locator("pre.error")).toContainText(
+    "cell-3.c:1",
+  );
+  await expect(printed).toHaveText("42");
+  await expect(cellAt(page, 4).locator(".stale-label")).toBeVisible();
+});
+
+test("mode is local to the notebook and survives reload, download and import", async ({
+  page,
+}) => {
+  await page.getByLabel("Run options").click();
+  await page
+    .getByRole("menuitem", { name: "Notebook execution mode…" })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Top to bottom" })
+    .click();
+  await expect(executionMode(page)).toContainText("Top to bottom");
+  await expect(page.locator(".saved")).toHaveText("Saved locally");
+  await page.reload();
+  await expect(executionMode(page)).toContainText("Top to bottom");
+  const download = page.waitForEvent("download");
+  await page.locator(".tabline [aria-label='Download file']").click();
+  const data = await (
+    await import("node:fs/promises")
+  ).readFile(await (await download).path(), "utf8");
+  expect(JSON.parse(data).executionMode).toBe("top-to-bottom");
+  await notebook(page, "another.ccnb", ["int x = 1;"]);
+  await expect(executionMode(page)).toContainText("Free");
+  await setFiles(page, { "reopened.ccnb": data });
+  await expect(executionMode(page)).toContainText("Top to bottom");
+  await page.setViewportSize({ width: 320, height: 760 });
+  await expect(executionMode(page)).toBeInViewport({ ratio: 1 });
+  await setMode(page, "Free");
+  await main(page);
+  await expect(executionMode(page)).toHaveCount(0);
 });
 
 test("repeated increments accumulate, errors roll back, and Run All starts fresh", async ({

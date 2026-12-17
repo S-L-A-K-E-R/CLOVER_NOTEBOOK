@@ -15,14 +15,23 @@ import {
   PenLine,
   Eraser,
   RotateCcw,
+  Shuffle,
+  ListOrdered,
   ChevronRight,
   Braces,
   LoaderCircle,
   MoreHorizontal,
 } from "lucide-react";
-import { cell, type Doc, type Kind, type Cell } from "../model";
+import {
+  cell,
+  type Doc,
+  type Kind,
+  type Cell,
+  type ExecutionMode,
+} from "../model";
+import { prefixEnd } from "../notebook";
 import { Editor, type EditorProps } from "./Editor";
-import { IconButton } from "./common";
+import { IconButton, Modal } from "./common";
 import { Plot } from "./Plot";
 import type { Runner } from "../runtime/useRunner";
 
@@ -65,9 +74,67 @@ const names: Record<Kind, string> = {
   markdown: "Markdown",
   declarations: "Declarations",
 };
+const modes = {
+  free: {
+    name: "Free",
+    icon: Shuffle,
+    detail:
+      "Run any cell using the variables left by your last successful run.",
+  },
+  "top-to-bottom": {
+    name: "Top to bottom",
+    icon: ListOrdered,
+    detail:
+      "Start fresh and run every C cell through the selected cell. Earlier input prompts appear again.",
+  },
+};
+
+export function ExecutionModeDialog({
+  file,
+  close,
+  change,
+}: {
+  file: Doc;
+  close: () => void;
+  change: (mode: ExecutionMode) => void;
+}) {
+  const current = file.executionMode ?? "free";
+  return (
+    <Modal title="Notebook execution mode" close={close}>
+      <div className="mode-options">
+        {(["free", "top-to-bottom"] as const).map((key) => {
+          const { name, icon: Icon, detail } = modes[key];
+          return (
+            <button
+              key={key}
+              aria-label={name}
+              aria-pressed={key === current}
+              onClick={() => {
+                if (key !== current) change(key);
+                close();
+              }}
+            >
+              <Icon />
+              <span>
+                <strong>{name}</strong>
+                <small>{detail}</small>
+              </span>
+              {key === current && <Check />}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mode-note">
+        Saved with <strong>{file.name}</strong>. Changing modes resets variables
+        and keeps previous outputs. Run All always starts from the top.
+      </p>
+    </Modal>
+  );
+}
 type Props = {
   file: Doc;
   active: string;
+  chooseMode: () => void;
   select: (id: string) => void;
   change: (cells: Cell[]) => void;
   editor: (i: number) => EditorProps;
@@ -79,6 +146,7 @@ type Props = {
 export function Notebook({
   file,
   active,
+  chooseMode,
   select,
   change,
   editor,
@@ -88,6 +156,9 @@ export function Notebook({
   notify,
 }: Props) {
   const cells = file.cells!;
+  const ordered = file.executionMode === "top-to-bottom";
+  const mode = modes[file.executionMode ?? "free"];
+  const end = ordered ? prefixEnd(cells, r.history ?? []) : cells.length;
   const [above, flip] = useState(false);
   const [editing, edit] = useState(""),
     [menu, setMenu] = useState(""),
@@ -145,11 +216,19 @@ export function Notebook({
   return (
     <div className="notebook">
       <div className="nb-bar">
-        <button onClick={() => add("code")} title="Add a C code cell">
+        <button
+          className="add-cell"
+          onClick={() => add("code")}
+          title="Add a C code cell"
+        >
           <Plus />
           Code
         </button>
-        <button onClick={() => add("markdown")} title="Add a Markdown cell">
+        <button
+          className="add-cell"
+          onClick={() => add("markdown")}
+          title="Add a Markdown cell"
+        >
           <Plus />
           Markdown
         </button>
@@ -162,20 +241,26 @@ export function Notebook({
           Declarations
         </button>
         <i className="separator" />
-        <button
-          className="restart-session"
-          aria-label="Restart session"
-          title="Forget variables and execution history. Keep previous outputs."
-          disabled={r.busy || !r.history}
-          onClick={() => r.restart(file)}
-        >
-          <RotateCcw />
-          <span>Restart session</span>
-        </button>
+        {!ordered && (
+          <button
+            className="restart-session"
+            aria-label="Restart session"
+            title="Forget variables and execution history. Keep previous outputs."
+            disabled={r.busy || !r.history}
+            onClick={() => r.restart(file)}
+          >
+            <RotateCcw />
+            <span>Restart session</span>
+          </button>
+        )}
         <button
           className="clear-output"
           aria-label="Clear outputs"
-          title="Clear all cell outputs. Keep session variables."
+          title={
+            ordered
+              ? "Clear all cell outputs"
+              : "Clear all cell outputs. Keep session variables."
+          }
           disabled={r.busy}
           onClick={() =>
             change(cells.map((c) => ({ ...c, output: undefined })))
@@ -198,6 +283,19 @@ export function Notebook({
         <span className="nb-meta">
           {count} code cell{count === 1 ? "" : "s"}
         </span>
+        <button
+          className="execution-mode"
+          aria-label={`Notebook execution mode · ${mode.name}`}
+          aria-haspopup="dialog"
+          title={`Execution mode · ${mode.name}. ${mode.detail}`}
+          onClick={chooseMode}
+          disabled={r.busy}
+        >
+          <mode.icon />
+          <span>Mode</span>
+          {mode.name}
+          <ChevronDown />
+        </button>
       </div>
       <div className="notebook-scroll">
         <div className="sheet">
@@ -209,7 +307,10 @@ export function Notebook({
             const out = c.output;
             const last = executions.get(c.id);
             const number =
-              last && last.step.source === c.source && last.step.kind === c.kind
+              last &&
+              i < end &&
+              last.step.source === c.source &&
+              last.step.kind === c.kind
                 ? last.number
                 : undefined;
             const properties = editor(i);
@@ -226,8 +327,12 @@ export function Notebook({
                   {!md && (
                     <>
                       <IconButton
-                        label={`Run cell ${i + 1} (Ctrl+Enter)`}
-                        title="Run this cell in the current session (Ctrl+Enter)"
+                        label={`Run ${ordered ? "through " : ""}cell ${i + 1} (Ctrl+Enter)`}
+                        title={
+                          ordered
+                            ? "Run from the top through this cell (Ctrl+Enter)"
+                            : "Run this cell in the current session (Ctrl+Enter)"
+                        }
                         className="play-cell"
                         disabled={r.busy}
                         onClick={() => r.run(file, i)}

@@ -14,9 +14,11 @@ export class SessionRun {
   private fresh: Trace[] = [];
   private readonly previous: Trace[];
   private readonly count: number;
+  private readonly recording: boolean;
 
   constructor(job: NonNullable<Execute["notebook"]>) {
-    this.previous = job.previous;
+    this.recording = !job.ordered;
+    this.previous = this.recording ? job.previous : [];
     this.count = job.count;
     for (const trace of this.previous)
       for (const event of trace) this.measure(event);
@@ -56,7 +58,7 @@ export class SessionRun {
   }
 
   record(event: Observation) {
-    if (this.step < 0 || this.complete) return;
+    if (!this.recording || this.step < 0 || this.complete) return;
     this.measure(event);
     this.fresh.at(-1)!.push(event);
   }

@@ -8,13 +8,14 @@ import {
 import {
   argv,
   emptyOutput,
-  stale,
+  staleCell,
   type Doc,
+  type ExecutionMode,
   type Output,
   type Settings,
   type Workspace,
 } from "../model";
-import { planNotebook, type Problem, type Step } from "../notebook";
+import { planNotebook, prefixEnd, type Problem, type Step } from "../notebook";
 import { download } from "../ui/common";
 import {
   err,
@@ -134,21 +135,35 @@ export function useRunner(
     setPhase("Running");
     arm(pendingLimit.current);
   }
-  function restart(file: Doc) {
-    if (!file.cells || running.current) return;
+  function forget(id: string) {
     setSessions((prev) => {
+      if (!prev.has(id)) return prev;
       const next = new Map(prev);
-      next.delete(file.id);
+      next.delete(id);
       return next;
     });
+  }
+  function restart(file: Doc, mode?: ExecutionMode) {
+    if (!file.cells || running.current) return;
+    forget(file.id);
     setWorkspace((w) => ({
       ...w,
       files: w.files.map((f) =>
-        f.id === file.id && f.cells ? { ...f, cells: stale(f.cells) } : f,
+        f.id === file.id && f.cells
+          ? {
+              ...f,
+              executionMode: mode ?? f.executionMode,
+              cells: f.cells.map(staleCell),
+            }
+          : f,
       ),
     }));
     if (owner === file.id) setProblems([]);
-    notify("Notebook session restarted");
+    notify(
+      mode
+        ? "Execution mode changed. Started a fresh session."
+        : "Notebook session restarted",
+    );
   }
   function run(
     file: Doc,
@@ -159,33 +174,45 @@ export function useRunner(
     const notebook = file.cells;
     if (!notebook && !file.name.endsWith(".c"))
       return notify("Open a .c file or a notebook to run.");
-    const previous = selected === undefined ? undefined : sessions.get(file.id);
+    const ordered = file.executionMode === "top-to-bottom";
+    const session = sessions.get(file.id);
     let args, planned;
     try {
       args = argv(s.args);
-      if (notebook) planned = planNotebook(notebook, selected, previous?.steps);
+      if (notebook)
+        planned = planNotebook(
+          notebook,
+          selected,
+          session?.steps,
+          file.executionMode,
+        );
     } catch (e) {
       notify(err(e));
       return;
     }
     const runArgs = args,
-      plan = planned;
+      plan = planned,
+      previous = plan?.replay ? session!.traces : [];
     running.current = true;
     pendingLimit.current = s.limit;
     setOwner(file.id);
     const target = selected === undefined ? undefined : notebook?.[selected].id;
     setLastCell(target);
-    setFocus(target ?? "");
+    setFocus(ordered ? plan!.steps[0].id : (target ?? ""));
     setProblems([]);
     setPercent(0);
     if (s.clear) setLog([]);
     if (action === "run") {
+      if (ordered) forget(file.id);
       setPlots([]);
       setFrame(null);
       setFiles([]);
     }
     const runningName =
-      file.name + (selected == null ? "" : " · cell " + (selected + 1));
+      file.name +
+      (selected == null
+        ? ""
+        : (ordered ? " · through cell " : " · cell ") + (selected + 1));
     append(
       `${action === "run" ? "Run" : action === "check" ? "Build" : "Export"} ${runningName}`,
       "cmd",
@@ -230,15 +257,23 @@ export function useRunner(
         ...w,
         files: w.files.map((f) => {
           if (f.id !== file.id || !f.cells) return f;
+          // A fresh ordered run supersedes every previous result. An edit
+          // during execution also invalidates results below the first change.
+          const end = ordered
+            ? prefixEnd(f.cells, plan!.steps)
+            : f.cells.length;
           return {
             ...f,
-            cells: f.cells.map((c) => {
+            cells: f.cells.map((c, i) => {
               const entry = result.get(c.id);
-              return entry &&
+              if (
+                entry &&
+                i < end &&
                 c.kind === entry.cell.kind &&
                 c.source === entry.cell.source
-                ? { ...c, output: entry.output }
-                : c;
+              )
+                return { ...c, output: entry.output };
+              return ordered && action === "run" ? staleCell(c) : c;
             }),
           };
         }),
@@ -312,12 +347,14 @@ export function useRunner(
             } else if (plan && e.traces) {
               const next = {
                 steps: plan.steps,
-                traces: [...(previous?.traces ?? []), ...e.traces],
+                traces: [...previous, ...e.traces],
               };
               setSessions((prev) => new Map(prev).set(file.id, next));
             } else if (plan) {
               notify(
-                "Notebook exited early. The previous session is unchanged.",
+                ordered
+                  ? "Notebook exited before the last cell finished."
+                  : "Notebook exited early. The previous session is unchanged.",
               );
             }
             if (e.files.length)
@@ -344,7 +381,8 @@ export function useRunner(
           args: runArgs,
           notebook: plan && {
             count: plan.steps.length,
-            previous: previous?.traces ?? [],
+            previous,
+            ordered,
           },
           files: siblings.map((f) => ({ path: f.name, content: f.source })),
           bridge,
@@ -383,8 +421,8 @@ export function useRunner(
       if (!e.bytes) {
         const issue = e.problems.find((p) => p.severity === "error");
         if (notebook && issue) {
-          const i =
-            selected ?? Number(issue.file.match(/^cell-(\d+)\.c$/)?.[1]) - 1;
+          const origin = Number(issue.file.match(/^cell-(\d+)\.c$/)?.[1]) - 1;
+          const i = ordered && notebook[origin] ? origin : (selected ?? origin);
           if (notebook[i])
             update(
               new Map([[i, { ...emptyOutput(), error: true, text: e.text }]]),

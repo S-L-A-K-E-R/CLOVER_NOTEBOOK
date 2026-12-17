@@ -721,6 +721,7 @@ main {
   flex-direction: row;
 }
 .notebook {
+  container: notebook / inline-size;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -755,6 +756,92 @@ main {
   color: var(--muted);
   margin-right: 5px;
   white-space: nowrap;
+}
+.nb-bar .execution-mode {
+  gap: 6px;
+  margin-left: 7px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--cell);
+  color: var(--fg);
+}
+.nb-bar .execution-mode svg:first-child {
+  color: var(--accent);
+}
+.execution-mode span {
+  color: var(--muted);
+}
+.nb-bar .execution-mode svg:last-child {
+  width: 13px;
+}
+.mode-options {
+  display: grid;
+  gap: 10px;
+}
+.mode-options button {
+  gap: 13px;
+  padding: 14px;
+  text-align: left;
+  white-space: normal;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.mode-options button[aria-pressed="true"] {
+  border-color: var(--focus);
+  background: var(--shade);
+  color: var(--accent);
+}
+.mode-options button span {
+  flex: 1;
+}
+.mode-options button svg {
+  align-self: flex-start;
+  margin-top: 2px;
+  width: 18px;
+  height: 18px;
+}
+.mode-options small,
+.mode-note {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--soft);
+  margin-top: 4px;
+}
+.mode-note {
+  margin: 15px 2px 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+@container notebook (max-width: 860px) {
+  .nb-meta,
+  .execution-mode span,
+  .nb-bar .clear-output span,
+  .nb-bar .restart-session span {
+    display: none;
+  }
+}
+@container notebook (max-width: 596px) {
+  .nb-bar .minor {
+    display: none;
+  }
+}
+@container notebook (max-width: 400px) {
+  .nb-bar .execution-mode svg:first-child {
+    display: none;
+  }
+}
+@container notebook (max-width: 340px) {
+  .nb-bar .add-cell svg {
+    display: none;
+  }
+  .nb-bar .execution-mode {
+    margin-left: 0;
+    gap: 2px;
+    padding: 5px;
+    font-size: 11px;
+  }
 }
 .notebook-scroll {
   flex: 1;

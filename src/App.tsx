@@ -44,7 +44,6 @@ import {
   MAX_FILE,
   newDoc,
   serialize,
-  stale,
   unique,
   validName,
   type Cell,
@@ -58,11 +57,11 @@ import { useRunner } from "./runtime/useRunner";
 import { err } from "./runtime/protocol";
 import { download, FileIcon, IconButton, Modal } from "./ui/common";
 import { Editor, jump, type EditorProps } from "./ui/Editor";
-import { Notebook } from "./ui/Notebook";
+import { Notebook, ExecutionModeDialog } from "./ui/Notebook";
 import { Terminal } from "./ui/Terminal";
 import { Preferences } from "./ui/Preferences";
 import { Sidebar, type Location, type Side } from "./ui/Sidebar";
-import type { Problem } from "./notebook";
+import { editedCells, type Problem } from "./notebook";
 
 type Action = {
   label: string;
@@ -73,7 +72,14 @@ type Action = {
 };
 type Menu = { id: string; items: Action[]; left: number; top: number };
 type Dialog =
-  "name" | "delete" | "palette" | "keys" | "settings" | "about" | "clear";
+  | "name"
+  | "delete"
+  | "palette"
+  | "keys"
+  | "settings"
+  | "about"
+  | "clear"
+  | "execution";
 const sides: Side[] = ["Explorer", "Search", "Libraries", "History"];
 const sideIcons = [Files, Search, Boxes, History];
 const emptyProblems: Problem[] = [];
@@ -153,6 +159,7 @@ export default function App({
   };
   const r = useRunner(w, set, s, notify);
   const primary = file?.cells ? "Run All" : "Run";
+  const ordered = file?.executionMode === "top-to-bottom";
   const canRun = !!(file?.cells || file?.name.endsWith(".c"));
   const [stored, setStored] = useState(initial);
   const dirty =
@@ -243,7 +250,7 @@ export default function App({
     if (r.problems.length) r.clearProblems();
   }
   function cells(next: Cell[]) {
-    if (file) update({ ...file, cells: next });
+    if (file) update({ ...file, cells: editedCells(file, next) });
   }
   function onProblem(p: Problem) {
     if (!p.file) {
@@ -436,13 +443,10 @@ export default function App({
       if (i < 0) cells([...file.cells, cell("code", inc + "\n")]);
       else
         cells(
-          stale(
-            file.cells.with(i, {
-              ...file.cells[i],
-              source: inc + "\n" + file.cells[i].source,
-            }),
-            i,
-          ),
+          file.cells.with(i, {
+            ...file.cells[i],
+            source: inc + "\n" + file.cells[i].source,
+          }),
         );
     } else update({ ...file, source: inc + "\n" + file.source });
     notify("Added " + header);
@@ -477,7 +481,7 @@ export default function App({
       onChange: (text) => {
         if (c && f.cells && text !== c.source) {
           const next = f.cells.with(i, { ...c, source: text });
-          cells(c.kind === "markdown" ? next : stale(next, i));
+          cells(next);
         } else if (!c && text !== f.source) update({ ...f, source: text });
       },
     };
@@ -699,16 +703,25 @@ export default function App({
       ...(file?.cells
         ? [
             {
-              label: "Run current cell",
+              label: ordered ? "Run through current cell" : "Run current cell",
               key: "Ctrl Enter",
               do: runCurrent,
               disabled: r.busy,
             },
             {
-              label: "Restart session",
-              do: () => r.restart(file),
-              disabled: r.busy || !r.history,
+              label: "Notebook execution mode…",
+              do: () => modal("execution"),
+              disabled: r.busy,
             },
+            ...(ordered
+              ? []
+              : [
+                  {
+                    label: "Restart session",
+                    do: () => r.restart(file),
+                    disabled: r.busy || !r.history,
+                  },
+                ]),
           ]
         : []),
       {
@@ -999,6 +1012,7 @@ export default function App({
                   key={file.id}
                   file={file}
                   active={selected}
+                  chooseMode={() => modal("execution")}
                   select={select}
                   change={cells}
                   editor={editor}
@@ -1208,6 +1222,13 @@ export default function App({
       {dialog === "settings" && (
         <Preferences s={s} change={change} close={close} start={tab} />
       )}
+      {dialog === "execution" && file?.cells && (
+        <ExecutionModeDialog
+          file={file}
+          close={close}
+          change={(mode) => r.restart(file, mode)}
+        />
+      )}
       {dialog === "palette" && (
         <Palette
           items={[
@@ -1242,10 +1263,11 @@ export default function App({
             local work and history.
           </p>
           <p>
-            Run cells in any order with Ctrl+Enter. Each notebook remembers
-            successful runs until you restart its session or reload the page.
-            Run All starts fresh in page order. Use Declarations for functions
-            and global types. Markdown renders on Ctrl+Enter.
+            Choose the execution mode in the notebook toolbar. Ctrl+Enter runs
+            the selected cell in Free mode. In Top to bottom mode, it starts
+            fresh and runs through that cell. Run All always starts at the top.
+            Use Declarations for functions and global types. Markdown renders on
+            Ctrl+Enter.
           </p>
           <p>
             Use Libraries for the built-in headers and example programs. The

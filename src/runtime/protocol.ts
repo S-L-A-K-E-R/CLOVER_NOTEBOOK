@@ -25,7 +25,7 @@ export type Execute = {
   args: string[];
   files: Source[];
   bridge: string;
-  notebook?: { count: number; previous: Trace[] };
+  notebook?: { count: number; previous: Trace[]; ordered?: boolean };
 };
 // Host values needed to reproduce a completed step in a new Wasm instance.
 // These exist only in the current page and never enter a workspace or .ccnb.
