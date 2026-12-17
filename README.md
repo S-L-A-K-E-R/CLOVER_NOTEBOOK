@@ -28,9 +28,9 @@ CLOVER autosaves to IndexedDB in the current browser profile. If another tab sav
 | Ctrl+B / Ctrl+backtick | Toggle the sidebar / terminal |
 | Ctrl+, | Open settings |
 
-**Compiler settings** offer C90, C99, C11, C17, C23 and their GNU variants. Set optimization, extra warnings, arguments and a run timeout there. Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
+**Compiler settings** offer C90, C99, C11, C17 and their GNU variants. New workspaces use C17. Set optimization, extra warnings, arguments and a run timeout there. Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
 
-In C23 and GNU23, `printf("%b", 10u)` prints `1010` and `printf("%#b", 10u)` prints `0b1010`. A `bool` prints as `1` or `0`. For the words, use `printf("%s", hey ? "true" : "false")`. Binary output also works in notebooks and with `fprintf` and `snprintf`.
+C23 and GNU23 are marked **Coming soon** until the full library is ready. Workspaces previously set to C23 open in C17, and GNU23 workspaces open in GNU17. Files are unchanged. In C17, include `<stdbool.h>` for `bool`, `true` and `false`, and use `printf("%d", hey)` for a boolean’s numeric value.
 
 A program uses the active `.c` and workspace headers. Turn on **Link all C files** to build multiple translation units with one `main`. Notebooks build independently. The Run menu also supports building without execution and downloading the linked WebAssembly module. Programs using CLOVER imports need a matching host.
 
@@ -68,6 +68,10 @@ npm run e2e
 
 The Playwright tests open a production build under `/CLOVER/`. To use a locally installed Chromium, set `CHROMIUM_PATH` to the executable. Run `npm run example` to regenerate the bundled notebook with real output.
 
+### Developer-only C23 preview
+
+Run `npm run build:c23` and `npm run e2e:c23` to test experimental C23 and GNU23 support, including binary output with `%b`. Use `npm run preview -- --outDir dist-c23 --port 4174` to try the preview on a separate local origin. The preview has its own assets and output directory. GitHub Pages publishes only the regular `dist/` build.
+
 ## Hosting
 
 Deploy the contents of `dist/` to a static HTTPS origin, or serve them locally with `npm run preview`. Open the HTTP URL. Workers and offline storage require a web origin. The build uses relative paths and hosts the compiler, JavaScript and fonts together.
@@ -78,6 +82,6 @@ After the service worker installs and one build with network access finishes, ca
 
 ## Source and notices
 
-For C23 and GNU23, the build compiles a [modified WASI libc formatter](src/vendor/wasi-libc/vfprintf.c) from [WASI SDK 33](https://github.com/WebAssembly/wasi-libc/tree/wasi-sdk-33/libc-top-half) with binary output support (`%b` and `%B`). Its [musl license](src/vendor/wasi-libc/COPYRIGHT) is included in the generated notices. When changing the compiler package, verify the private `FILE` layout and formatter configuration against the new sysroot before updating the checksum in `scripts/prepare.mjs`.
+The isolated C23 preview compiles a [modified WASI libc formatter](src/vendor/wasi-libc/vfprintf.c) from [WASI SDK 33](https://github.com/WebAssembly/wasi-libc/tree/wasi-sdk-33/libc-top-half) with binary output support (`%b` and `%B`). Its [musl license](src/vendor/wasi-libc/COPYRIGHT) is included in the generated notices. When changing the compiler package, verify the private `FILE` layout and formatter configuration against the new sysroot before updating the checksum in `scripts/prepare.mjs`.
 
 The compiler uses [llvm-core](https://www.npmjs.com/package/@wasm-idle/llvm-core) with assets from [clang-wasm](https://www.npmjs.com/package/@live-codes/clang-wasm). The editor uses CodeMirror 6. The WASI adapter extends browser_wasi_shim for live input. Browser builds include generated dependency notices in `third-party/notices.txt`. Vendored [cJSON](https://github.com/DaveGamble/cJSON/tree/v1.7.19) and [raymath](https://github.com/raysan5/raylib/blob/5.5/src/raymath.h) retain their upstream notices.

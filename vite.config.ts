@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { writeFileSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { createHash } from "node:crypto";
 
 export default defineConfig({
@@ -39,25 +40,30 @@ export default defineConfig({
     {
       name: "offline-shell",
       apply: "build",
-      closeBundle() {
+      config(_, { mode }) {
+        if (mode === "c23-preview")
+          return { publicDir: "preview-public", build: { outDir: "dist-c23" } };
+      },
+      writeBundle({ dir }) {
+        if (!dir) throw Error("Missing build directory");
         const shell = [
           "./",
           "index.html",
           "clover.svg",
           "manifest.webmanifest",
           "toolchain/assets.json",
-          ...readdirSync("dist/assets").map((f) => "assets/" + f),
+          ...readdirSync(join(dir, "assets")).map((f) => "assets/" + f),
         ];
         const hash = createHash("sha256")
           .update(JSON.stringify(shell))
-          .update(readFileSync("dist/index.html"))
-          .update(readFileSync("dist/toolchain/assets.json"))
+          .update(readFileSync(join(dir, "index.html")))
+          .update(readFileSync(join(dir, "toolchain/assets.json")))
           .digest("hex")
           .slice(0, 14);
         const worker = readFileSync("public/sw.js", "utf8")
           .replace(/\/\*PRECACHE\*\/\s*\[\]/, JSON.stringify(shell))
           .replace("dev-placeholder", hash);
-        writeFileSync("dist/sw.js", worker);
+        writeFileSync(join(dir, "sw.js"), worker);
       },
     },
   ],

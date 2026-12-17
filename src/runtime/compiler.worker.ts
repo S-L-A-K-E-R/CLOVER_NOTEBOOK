@@ -7,6 +7,7 @@ import jsonHeader from "../vendor/cJSON.h?raw";
 import raymath from "../vendor/raymath.h?raw";
 import raylib from "../headers/raylib.h?raw";
 import plot from "../headers/plot.h?raw";
+import { availableStandard, c23Preview, isC23 } from "../model.ts";
 import { diagnostics, MAX_STEPS } from "../notebook.ts";
 import { err, type Build, type Compiled } from "./protocol.ts";
 
@@ -19,7 +20,7 @@ class CloverRuntime extends BrowserClangRuntime {
   override link(
     ...[objects, ...options]: Parameters<BrowserClangRuntime["link"]>
   ) {
-    if (!this.c23) return super.link(objects, ...options);
+    if (!c23Preview || !this.c23) return super.link(objects, ...options);
     const inputs = typeof objects === "string" ? [objects] : objects;
     return super.link([...inputs, formatter], ...options);
   }
@@ -118,24 +119,34 @@ async function load(base: string) {
     },
   });
   await runtime.ready;
-  const object = bytes.get(base + formatter);
-  if (!object)
-    throw Error(
-      "Missing C23 formatter. Reload CLOVER to refresh the compiler.",
-    );
-  runtime.memfs.addDirectory("bin");
-  runtime.memfs.addFile(formatter, object);
+  if (c23Preview) {
+    const object = bytes.get(base + formatter);
+    if (!object)
+      throw Error(
+        "Missing C23 formatter. Reload CLOVER to refresh the compiler.",
+      );
+    runtime.memfs.addDirectory("bin");
+    runtime.memfs.addFile(formatter, object);
+  }
   await runtime.getModule(runtime.assetUrls.lld);
   return runtime;
 }
 
 self.onmessage = async ({ data: job }: MessageEvent<Build>) => {
   try {
+    if (!availableStandard(job.settings.standard)) {
+      send({
+        type: "failed",
+        message:
+          "This C standard is unavailable. Choose a supported version in Compiler settings.",
+      });
+      return;
+    }
     compiler ??= await load(job.base);
     logs = "";
     send({ type: "compiling" });
     const { settings: s, code, files, fileName } = job;
-    compiler.c23 = s.standard === "c23" || s.standard === "gnu23";
+    compiler.c23 = c23Preview && isC23(s.standard);
     const usesJSON = [code, ...files.map((f) => f.content)].some((t) =>
       /#\s*include\s*[<"]cJSON\.h[>"]/.test(t),
     );

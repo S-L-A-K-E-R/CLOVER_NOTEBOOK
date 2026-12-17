@@ -1,6 +1,7 @@
 import sample from "./signals.ccnb?raw";
 import {
   defaults,
+  restoreStandard,
   newDoc,
   uid,
   type Workspace,
@@ -62,7 +63,9 @@ export async function restore(): Promise<Saved> {
   });
   if (!result)
     return { workspace: starter(), settings: defaults, versions: [] };
-  return { ...result, settings: { ...defaults, ...result.settings } };
+  const settings = { ...defaults, ...result.settings };
+  settings.standard = restoreStandard(settings.standard);
+  return { ...result, settings };
 }
 export function persist(data: Saved) {
   return new Promise<void>((resolve, reject) => {

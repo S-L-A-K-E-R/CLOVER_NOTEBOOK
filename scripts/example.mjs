@@ -27,7 +27,7 @@ const { raw, error, result } = await t.captureCompilerOutput(() =>
   t.runtime.compileArtifact(plan.source, {
     language: "C",
     fileName: "notebook.c",
-    compileArgs: ["-fgnuc-version=4.2.1", "-std=c23", "-O0"],
+    compileArgs: ["-fgnuc-version=4.2.1", "-std=c17", "-O0"],
     workspaceFiles: [
       { path: "plot.h", content: readFileSync("src/headers/plot.h", "utf8") },
     ],

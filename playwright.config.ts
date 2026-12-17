@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
+  grepInvert: /@c23-preview/,
   testDir: "./tests",
   testMatch: "*.spec.ts",
   timeout: 60000,

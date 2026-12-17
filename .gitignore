@@ -7,3 +7,5 @@ test-results/
 *.log
 *.local
 .DS_Store
+preview-public/
+dist-c23/

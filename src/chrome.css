@@ -302,6 +302,33 @@ dialog {
   position: fixed;
   width: 246px;
 }
+.pending-standard:disabled {
+  cursor: help;
+  color: var(--muted);
+  opacity: 1;
+}
+.pending-standard span:last-child,
+.standard-note {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+#standard-hint {
+  display: none;
+  padding: 3px 10px 9px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--soft);
+}
+.pending-standard:hover ~ #standard-hint {
+  display: block;
+}
+.standard-note {
+  margin: 8px 0 0;
+  line-height: 1.45;
+}
+.pref option:disabled {
+  color: var(--muted);
+}
 .dock-menu {
   top: 35px;
   right: 20px;
@@ -782,6 +809,9 @@ dialog h2 {
   }
 }
 @media (max-width: 480px) {
+  .pref {
+    padding: 9px 0;
+  }
   .brand span,
   .std,
   .layout-btns,

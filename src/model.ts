@@ -34,6 +34,20 @@ export const standards = [
   "gnu90",
 ] as const;
 export type Standard = (typeof standards)[number];
+// Only the separate developer build enables unfinished standards.
+export const c23Preview = import.meta.env?.MODE === "c23-preview";
+export const comingSoon =
+  "Coming soon. We’re finishing C23 support in the standard library.";
+export function isC23(standard: Standard) {
+  return standard === "c23" || standard === "gnu23";
+}
+export function availableStandard(value: unknown): value is Standard {
+  return standards.some((id) => id === value && (c23Preview || !isC23(id)));
+}
+export function restoreStandard(value: unknown): Standard {
+  if (availableStandard(value)) return value;
+  return value === "gnu23" ? "gnu17" : "c17";
+}
 export type Dock = "Bottom" | "Right" | "Floating" | "Full screen";
 export type Settings = {
   standard: Standard;
@@ -52,7 +66,7 @@ export type Settings = {
   autoComplete: boolean;
 };
 export const defaults: Settings = {
-  standard: "c23",
+  standard: "c17",
   optimization: "0",
   warnings: true,
   project: false,

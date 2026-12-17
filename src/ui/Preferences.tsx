@@ -1,6 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { Modal } from "./common";
-import { standards, type Settings } from "../model";
+import {
+  standards,
+  availableStandard,
+  comingSoon,
+  c23Preview,
+  type Settings,
+} from "../model";
 import { docks } from "./Terminal";
 import {
   CodeXml,
@@ -117,8 +123,36 @@ export function Preferences({ s, change, close, start }: Props) {
       {tab === 1 && (
         <>
           <Row name="C standard" detail="Clang 22.1.8 · wasm32-wasi">
-            {options("standard", standards, (n) => n.toUpperCase())}
+            <select
+              value={s.standard}
+              aria-describedby={c23Preview ? undefined : "standard-note"}
+              onChange={(e) => {
+                const standard = e.currentTarget.value;
+                if (availableStandard(standard)) change({ standard });
+              }}
+            >
+              {standards.map((id) => {
+                const disabled = !availableStandard(id);
+                return (
+                  <option
+                    key={id}
+                    value={id}
+                    disabled={disabled}
+                    title={disabled ? comingSoon : undefined}
+                  >
+                    {id.toUpperCase()}
+                    {disabled && " · Coming soon"}
+                  </option>
+                );
+              })}
+            </select>
           </Row>
+          {!c23Preview && (
+            <p id="standard-note" className="standard-note" title={comingSoon}>
+              C23 and GNU23 are coming soon. Library support is still in
+              development.
+            </p>
+          )}
           <Row name="Optimization">
             {options(
               "optimization",

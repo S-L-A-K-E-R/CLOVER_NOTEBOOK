@@ -133,7 +133,7 @@ int main(void) {
   await run(page);
   await expect(terminal(page)).toContainText("exited with code 17");
 });
-test("built-in library examples, headers, C23, virtual files, Wasm export", async ({
+test("built-in library examples, headers, C17, virtual files, Wasm export", async ({
   page,
 }) => {
   await main(page);
@@ -152,7 +152,7 @@ test("built-in library examples, headers, C23, virtual files, Wasm export", asyn
     "check.c": `#include <stdio.h>
 #include "utils.h"
 int main(void) {
-  static_assert(__STDC_VERSION__ >= 202311L);
+  _Static_assert(__STDC_VERSION__ == 201710L, "expected C17");
   FILE *in = fopen("in.txt", "r"), *out = fopen("out.txt", "w");
   if(!in || !out)return 9;
   fprintf(out, "%c %.1f", fgetc(in), clamp(10, 0, 3));
@@ -658,15 +658,18 @@ test("an older tab cannot overwrite a newer local workspace", async ({
   await expect(second.locator(".cm-content")).toContainText("return 21;");
 });
 
-test("C23 prints binary values on rerun and in mixed formats", async ({
+test("@c23-preview C23 prints binary values on rerun and in mixed formats", async ({
   page,
 }) => {
   await main(page);
+  await page.getByRole("button", { name: "C standard" }).click();
+  await page.getByRole("menuitem", { name: "C23" }).click();
   for (const value of [true, false]) {
     await source(
       page,
       `#include <stdio.h>
 int main(void) {
+    static_assert(__STDC_VERSION__ >= 202311L);
     bool hey = ${value};
     printf("Hello, over!\\n");
     printf("hey %b\\n", hey);
@@ -701,7 +704,9 @@ int main(void) {
   await expect(terminal(page)).toContainText("exited with code 0");
 });
 
-test("GNU23 notebook cells use the binary formatter", async ({ page }) => {
+test("@c23-preview GNU23 notebook cells use the binary formatter", async ({
+  page,
+}) => {
   await page.getByLabel("Settings", { exact: true }).click();
   await page.locator(".pref-tabs").getByText("Compiler").click();
   await page.getByLabel(/C standard.*Clang/).selectOption("gnu23");
@@ -715,4 +720,77 @@ test("GNU23 notebook cells use the binary formatter", async ({ page }) => {
   await expect(cellAt(page, 2).locator(".output pre")).toHaveText(
     "hey 1, mask 0b1010",
   );
+});
+
+test("C23 stays disabled in the toolbar and mobile compiler settings", async ({
+  page,
+}) => {
+  const toolbar = page.getByRole("button", { name: "C standard" });
+  await expect(toolbar).toHaveText("C17");
+  await toolbar.click();
+  const c23 = page.getByRole("menuitem", { name: "C23" });
+  await expect(c23).toBeDisabled();
+  await c23.hover();
+  await expect(page.getByRole("tooltip")).toContainText("Coming soon");
+  await page.getByRole("menuitem", { name: "C11" }).click();
+  await expect(toolbar).toHaveText("C11");
+  await page.setViewportSize({ width: 390, height: 820 });
+  await page.getByLabel("Settings", { exact: true }).click();
+  await page.locator(".pref-tabs").getByText("Compiler").click();
+  const select = page.getByLabel(/C standard.*Clang/);
+  await expect(select).toHaveValue("c11");
+  await expect(select).toHaveAccessibleDescription(
+    /C23 and GNU23 are coming soon/,
+  );
+  for (const id of ["c23", "gnu23"]) {
+    const option = select.locator(`option[value="${id}"]`);
+    await expect(option).toHaveJSProperty("disabled", true);
+    await expect(option).toContainText("Coming soon");
+  }
+  await select.selectOption("gnu17");
+  await expect(select).toHaveValue("gnu17");
+  const manifest = await (
+    await page.request.get("toolchain/assets.json")
+  ).json();
+  expect(manifest).not.toHaveProperty(["bin/vfprintf.o.bin"]);
+});
+
+test("saved C23 settings fall back without losing code or preferences", async ({
+  page,
+}) => {
+  await main(page);
+  await source(page, "int main(void){return 17;}");
+  await expect(page.locator(".saved")).toHaveText("Saved locally");
+  for (const [from, to] of [
+    ["c23", "C17"],
+    ["gnu23", "GNU17"],
+  ]) {
+    await page.evaluate(async (standard) => {
+      await new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open("clover-notebook-v1");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction("workbench", "readwrite");
+          const store = tx.objectStore("workbench");
+          const current = store.get("current");
+          current.onsuccess = () => {
+            const saved = current.result;
+            saved.settings.standard = standard;
+            saved.settings.theme = "light";
+            store.put(saved, "current");
+          };
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => reject(tx.error);
+        };
+      });
+    }, from);
+    await page.reload();
+    await expect(page.locator(".std")).toHaveText(to);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(page.locator(".cm-content")).toContainText("return 17;");
+  }
 });

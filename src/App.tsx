@@ -42,6 +42,9 @@ import type { EditorView } from "@codemirror/view";
 import {
   cell,
   MAX_FILE,
+  availableStandard,
+  comingSoon,
+  standards,
   newDoc,
   serialize,
   unique,
@@ -69,6 +72,7 @@ type Action = {
   do: () => void;
   icon?: ReactNode;
   disabled?: boolean;
+  comingSoon?: boolean;
 };
 type Menu = { id: string; items: Action[]; left: number; top: number };
 type Dialog =
@@ -166,8 +170,11 @@ export default function App({
     stored.workspace !== w ||
     stored.settings !== s ||
     stored.versions !== versions;
-  const change = (patch: Partial<Settings>) =>
+  const change = (patch: Partial<Settings>) => {
+    if (patch.standard !== undefined && !availableStandard(patch.standard))
+      return;
     settings((prev) => ({ ...prev, ...patch }));
+  };
   const close = () => {
     modal(null);
     pop(null);
@@ -840,11 +847,14 @@ export default function App({
             menuAt(
               "standard",
               [
-                { label: "C23", do: () => change({ standard: "c23" }) },
-                { label: "C17", do: () => change({ standard: "c17" }) },
-                { label: "C11", do: () => change({ standard: "c11" }) },
-                { label: "C99", do: () => change({ standard: "c99" }) },
-                { label: "C90", do: () => change({ standard: "c90" }) },
+                ...standards
+                  .filter((id) => id.startsWith("c"))
+                  .map((standard) => ({
+                    label: standard.toUpperCase(),
+                    disabled: !availableStandard(standard),
+                    comingSoon: !availableStandard(standard),
+                    do: () => change({ standard }),
+                  })),
                 { label: "More compiler settings…", do: () => prefs(1) },
               ],
               e,
@@ -1121,6 +1131,9 @@ export default function App({
               <button
                 role="menuitem"
                 disabled={item.disabled}
+                className={item.comingSoon ? "pending-standard" : undefined}
+                aria-label={item.comingSoon ? item.label : undefined}
+                aria-describedby={item.comingSoon ? "standard-hint" : undefined}
                 key={item.label}
                 onClick={() => {
                   pop(null);
@@ -1130,9 +1143,15 @@ export default function App({
                 {item.icon}
                 {item.label}
                 <span className="fill" />
+                {item.comingSoon && <span>Coming soon</span>}
                 {item.key && <kbd>{item.key}</kbd>}
               </button>
             ))}
+            {menu.items.some((item) => item.comingSoon) && (
+              <span id="standard-hint" role="tooltip">
+                {comingSoon}
+              </span>
+            )}
           </div>
         </>
       )}
