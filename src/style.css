@@ -420,7 +420,7 @@ footer {
 }
 .side-title,
 .outline-title,
-.popover small {
+.popover > small {
   display: flex;
   align-items: center;
   font-size: 11px;
@@ -737,13 +737,13 @@ main {
   scrollbar-width: none;
 }
 .nb-bar button,
-.add-end button {
+:is(.add-end, .add-between) button {
   font-size: 12.5px;
   color: var(--soft);
   font-weight: 470;
 }
 .nb-bar button svg,
-.add-end svg {
+:is(.add-end, .add-between) svg {
   width: 15px;
   height: 15px;
   color: var(--muted);
@@ -857,12 +857,8 @@ main {
 }
 .cell {
   display: flex;
-  margin-bottom: 20px;
   align-items: flex-start;
   scroll-margin-block: 25px;
-}
-.cell.md {
-  margin: 2px 0 17px;
 }
 .cell-gutter {
   flex: none;
@@ -1099,14 +1095,37 @@ main {
   overflow-wrap: anywhere;
 }
 .add-end {
+  margin-top: 20px;
+}
+.add-end,
+.add-between {
   display: flex;
+  align-items: center;
   justify-content: center;
   gap: 10px;
   padding-left: var(--gutter);
 }
-.add-end button {
+:is(.add-end, .add-between) button {
   color: var(--muted);
   border: 1px dashed var(--line);
+}
+.add-between {
+  height: 26px;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.add-between button {
+  padding: 2px 7px;
+  gap: 4px;
+  font-size: 11.5px;
+}
+.add-between:not(:hover):not(:focus-within) button {
+  pointer-events: none;
+}
+.add-between:hover,
+.add-between:focus-within {
+  opacity: 1;
 }
 .empty {
   display: flex;

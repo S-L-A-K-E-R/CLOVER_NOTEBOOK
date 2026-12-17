@@ -16,7 +16,7 @@ const executionMode = (p: Page) =>
 async function setMode(p: Page, name: "Free" | "Top to bottom") {
   await executionMode(p).click();
   await p
-    .getByRole("dialog")
+    .getByRole("group", { name: "Execution modes" })
     .getByRole("button", { name, exact: true })
     .click();
   await expect(executionMode(p)).toHaveAccessibleName(
@@ -272,6 +272,64 @@ test("service-worker input fallback can resume scanf without JSPI", async ({
   await expect(terminal(page)).toContainText("Read 29");
   await expect(terminal(page)).toContainText("exited with code 0");
 });
+test("the mode list shows short descriptions and opens full details only on request", async ({
+  page,
+}) => {
+  const trigger = executionMode(page);
+  const list = page.getByRole("group", { name: "Execution modes" });
+  await trigger.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const free = list.getByRole("button", { name: "Free", pressed: true });
+  await expect(free).toHaveAccessibleDescription(/variables/);
+  await expect(
+    list.getByRole("button", { name: "Top to bottom" }),
+  ).toHaveAccessibleDescription(/first cell/);
+  await expect(free).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(
+    list.getByRole("button", { name: "Top to bottom" }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(list).toBeHidden();
+  await trigger.click();
+  await list.getByText("More about execution modes…").click();
+  await expect(list).toBeHidden();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Changing modes resets variables",
+  );
+});
+
+test("gap controls insert code and Markdown in place without shifting cells on hover", async ({
+  page,
+}) => {
+  await notebook(page, "gaps.ccnb", ["int a = 1;", "int b = 2;", "int c = 3;"]);
+  await cellAt(page, 3).locator(".cm-content").click();
+  const gap = page.getByRole("group", { name: "Insert after cell 1" });
+  await expect(page.locator(".add-between")).toHaveCount(2);
+  await expect(gap).toHaveCSS("opacity", "0");
+  const second = await cellAt(page, 2).boundingBox();
+  await gap.hover();
+  await expect(gap).toHaveCSS("opacity", "1");
+  expect(await cellAt(page, 2).boundingBox()).toEqual(second);
+  await gap.getByRole("button", { name: "Code" }).click();
+  await expect(cellAt(page, 2).locator(".cm-content")).toBeFocused();
+  await page.keyboard.insertText("int x = 4;");
+  const next = page.getByRole("group", { name: "Insert after cell 2" });
+  await next.hover();
+  await next.getByRole("button", { name: "Markdown" }).click();
+  await expect(cellAt(page, 3).locator(".cm-content")).toBeFocused();
+  await page.keyboard.insertText("# Notes");
+  await page.keyboard.press("Control+Enter");
+  await expect(cellAt(page, 3).locator("h1")).toHaveText("Notes");
+  await expect(page.locator(".cell .cm-content")).toHaveText([
+    "int a = 1;",
+    "int x = 4;",
+    "int b = 2;",
+    "int c = 3;",
+  ]);
+  await expect(page.locator(".add-end")).toBeVisible();
+});
+
 test("3 → 4 → 5 → 4 uses the latest value and leaves unrelated cells alone", async ({
   page,
 }) => {
@@ -340,6 +398,8 @@ test("3 → 4 → 5 → 4 prints 8 in Free and 3 in Top to bottom", async ({
   await expect(printed).toHaveText("8");
   await expect(cellAt(page, 1).locator(".output")).toHaveCount(0);
 
+  await setMode(page, "Free");
+  await expect(cellAt(page, 4).locator(".stale-label")).toHaveCount(0);
   await setMode(page, "Top to bottom");
   await expect(page.locator(".execution")).toHaveText([
     "[ ]",
@@ -720,6 +780,33 @@ test("@c23-preview GNU23 notebook cells use the binary formatter", async ({
   await expect(cellAt(page, 2).locator(".output pre")).toHaveText(
     "hey 1, mask 0b1010",
   );
+});
+
+test("compiler menus show ISO publication years and explain each optimization level", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "C standard" }).click();
+  await expect(page.locator(".standard-year")).toHaveText([
+    "2024",
+    "2018",
+    "2011",
+    "1999",
+    "1990",
+  ]);
+  await page.getByRole("menuitem", { name: "More compiler settings…" }).click();
+  await expect(page.locator('option[value="c17"]')).toContainText("2018");
+  const select = page.getByLabel(/^Optimization/);
+  const help = page.locator(".pref").filter({ has: select }).locator("small");
+  for (const [level, hint] of [
+    ["0", "debugging"],
+    ["1", "Basic"],
+    ["2", "most"],
+    ["3", "larger"],
+    ["s", "smaller"],
+  ]) {
+    await select.selectOption(level);
+    await expect(help).toContainText(hint);
+  }
 });
 
 test("C23 stays disabled in the toolbar and mobile compiler settings", async ({

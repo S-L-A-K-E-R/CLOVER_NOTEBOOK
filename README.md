@@ -7,6 +7,7 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 ## Try it
 
 - **Notebook** — Open `signals.ccnb`, change `amplitude`, and press **Run All**. Click a series in the legend to hide it, hover to inspect samples, or download a PNG.
+- **Insert a cell** — Hover between two cells and choose **+ Code** or **+ Markdown**. You can also tab to the buttons. The buttons at the bottom always append a cell.
 - **Execution mode** — Choose **Free** (the default) or **Top to bottom** in the notebook toolbar. Press **Ctrl+Enter** to run just the selected cell in Free mode, or start fresh and run through that cell in Top to bottom mode. **Run All** always starts at the top. The mode is saved with each notebook. [How notebook sessions work](docs/ccnb.md#execution-order)
 - **Program** — Open `main.c` and press **F5**. The first build fetches about 29 MB of toolchain assets. The IDE verifies them against its build manifest, then caches them when storage is available.
 - **Input** — `scanf`, `fgets`, and `getchar` wait for input in the terminal. Press Enter to submit a line and Ctrl+D to send EOF. Use Shift+F5 to stop a program.
@@ -28,7 +29,7 @@ CLOVER autosaves to IndexedDB in the current browser profile. If another tab sav
 | Ctrl+B / Ctrl+backtick | Toggle the sidebar / terminal |
 | Ctrl+, | Open settings |
 
-**Compiler settings** offer C90, C99, C11, C17 and their GNU variants. New workspaces use C17. Set optimization, extra warnings, arguments and a run timeout there. Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
+**Compiler settings** offer C90, C99, C11, C17 and their GNU variants. New workspaces use C17. The C menu shows the ISO publication year beside each standard. In Compiler settings, select an optimization level to see how it affects build time, speed or file size. You can also set extra warnings, arguments and a run timeout. Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
 
 C23 and GNU23 are marked **Coming soon** until the full library is ready. Workspaces previously set to C23 open in C17, and GNU23 workspaces open in GNU17. Files are unchanged. In C17, include `<stdbool.h>` for `bool`, `true` and `false`, and use `printf("%d", hey)` for a boolean’s numeric value.
 

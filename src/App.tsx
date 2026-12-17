@@ -45,6 +45,7 @@ import {
   availableStandard,
   comingSoon,
   standards,
+  standardYears,
   newDoc,
   serialize,
   unique,
@@ -73,6 +74,7 @@ type Action = {
   icon?: ReactNode;
   disabled?: boolean;
   comingSoon?: boolean;
+  year?: number;
 };
 type Menu = { id: string; items: Action[]; left: number; top: number };
 type Dialog =
@@ -851,6 +853,7 @@ export default function App({
                   .filter((id) => id.startsWith("c"))
                   .map((standard) => ({
                     label: standard.toUpperCase(),
+                    year: standardYears[standard],
                     disabled: !availableStandard(standard),
                     comingSoon: !availableStandard(standard),
                     do: () => change({ standard }),
@@ -1132,8 +1135,11 @@ export default function App({
                 role="menuitem"
                 disabled={item.disabled}
                 className={item.comingSoon ? "pending-standard" : undefined}
-                aria-label={item.comingSoon ? item.label : undefined}
+                aria-label={item.year ? item.label : undefined}
                 aria-describedby={item.comingSoon ? "standard-hint" : undefined}
+                aria-description={
+                  item.year ? `Published in ${item.year}` : undefined
+                }
                 key={item.label}
                 onClick={() => {
                   pop(null);
@@ -1142,8 +1148,15 @@ export default function App({
               >
                 {item.icon}
                 {item.label}
+                {item.comingSoon && (
+                  <span className="standard-status">Coming soon</span>
+                )}
                 <span className="fill" />
-                {item.comingSoon && <span>Coming soon</span>}
+                {item.year && (
+                  <span className="standard-year" title="ISO publication year">
+                    {item.year}
+                  </span>
+                )}
                 {item.key && <kbd>{item.key}</kbd>}
               </button>
             ))}

@@ -34,6 +34,14 @@ export const standards = [
   "gnu90",
 ] as const;
 export type Standard = (typeof standards)[number];
+// ISO/IEC 9899 publication years can differ from the revision names.
+export const standardYears: Partial<Record<Standard, number>> = {
+  c23: 2024,
+  c17: 2018,
+  c11: 2011,
+  c99: 1999,
+  c90: 1990,
+} satisfies Record<Extract<Standard, `c${string}`>, number>;
 // Only the separate developer build enables unfinished standards.
 export const c23Preview = import.meta.env?.MODE === "c23-preview";
 export const comingSoon =

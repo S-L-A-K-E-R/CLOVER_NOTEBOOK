@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import {
@@ -78,52 +78,67 @@ const modes = {
   free: {
     name: "Free",
     icon: Shuffle,
+    summary: "Run any cell with the current variables.",
     detail:
       "Run any cell using the variables left by your last successful run.",
   },
   "top-to-bottom": {
     name: "Top to bottom",
     icon: ListOrdered,
+    summary: "Run from the first cell to the one you select.",
     detail:
       "Start fresh and run every C cell through the selected cell. Earlier input prompts appear again.",
   },
 };
 
-export function ExecutionModeDialog({
-  file,
-  close,
-  change,
-}: {
+const modeKeys = ["free", "top-to-bottom"] as const;
+
+type ModeProps = {
   file: Doc;
   close: () => void;
   change: (mode: ExecutionMode) => void;
-}) {
+};
+
+function ModeOptions({
+  file,
+  change,
+  close,
+  compact,
+}: ModeProps & { compact?: boolean }) {
   const current = file.executionMode ?? "free";
   return (
+    <div className="mode-options">
+      {modeKeys.map((key) => {
+        const { name, icon: Icon, detail, summary } = modes[key];
+        const description = compact ? summary : detail;
+        return (
+          <button
+            key={key}
+            aria-label={name}
+            aria-description={description}
+            aria-pressed={key === current}
+            onClick={() => {
+              if (key !== current) change(key);
+              close();
+            }}
+          >
+            <Icon />
+            <span>
+              <strong>{name}</strong>
+              <small>{description}</small>
+            </span>
+            {key === current && <Check />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function ExecutionModeDialog({ file, close, change }: ModeProps) {
+  return (
     <Modal title="Notebook execution mode" close={close}>
-      <div className="mode-options">
-        {(["free", "top-to-bottom"] as const).map((key) => {
-          const { name, icon: Icon, detail } = modes[key];
-          return (
-            <button
-              key={key}
-              aria-label={name}
-              aria-pressed={key === current}
-              onClick={() => {
-                if (key !== current) change(key);
-                close();
-              }}
-            >
-              <Icon />
-              <span>
-                <strong>{name}</strong>
-                <small>{detail}</small>
-              </span>
-              {key === current && <Check />}
-            </button>
-          );
-        })}
-      </div>
+      <ModeOptions file={file} close={close} change={change} />
       <p className="mode-note">
         Saved with <strong>{file.name}</strong>. Changing modes resets variables
         and keeps previous outputs. Run All always starts from the top.
@@ -131,6 +146,111 @@ export function ExecutionModeDialog({
     </Modal>
   );
 }
+
+function ModePicker({
+  file,
+  runner,
+  chooseMode,
+}: Pick<Props, "file" | "runner" | "chooseMode">) {
+  const mode = modes[file.executionMode ?? "free"];
+  const list = useRef<HTMLDivElement>(null);
+  const close = () => list.current?.hidePopover();
+  useEffect(() => {
+    if (runner.busy) close();
+  }, [runner.busy]);
+  return (
+    <>
+      <button
+        className="execution-mode"
+        aria-label={`Notebook execution mode · ${mode.name}`}
+        popoverTarget="mode-picker"
+        title={`Execution mode · ${mode.name}. ${mode.detail}`}
+        onClick={(event) => {
+          const { bottom, right } = event.currentTarget.getBoundingClientRect();
+          const style = list.current!.style;
+          style.top = `${bottom + 5}px`;
+          style.maxHeight = `calc(100dvh - ${bottom + 12}px)`;
+          style.right = `clamp(6px, ${innerWidth - right}px, 100vw - 310px)`;
+        }}
+        disabled={runner.busy}
+      >
+        <mode.icon />
+        <span>Mode</span>
+        {mode.name}
+        <ChevronDown />
+      </button>
+      <div
+        ref={list}
+        id="mode-picker"
+        popover="auto"
+        role="group"
+        aria-label="Execution modes"
+        className="popover mode-picker"
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          event.preventDefault();
+          const buttons = Array.from(
+            event.currentTarget.querySelectorAll("button"),
+          );
+          const index = buttons.indexOf(event.target as HTMLButtonElement);
+          const step = event.key === "ArrowDown" ? 1 : -1;
+          buttons[(index + step + buttons.length) % buttons.length].focus();
+        }}
+        onToggle={(event) => {
+          if (event.newState === "open")
+            event.currentTarget
+              .querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+              ?.focus();
+        }}
+      >
+        <ModeOptions
+          file={file}
+          change={(key) => runner.restart(file, key)}
+          close={close}
+          compact
+        />
+        {runner.history?.length ? (
+          <p className="mode-warning">Switching modes resets variables.</p>
+        ) : null}
+        <hr />
+        <button
+          onClick={() => {
+            close();
+            chooseMode();
+          }}
+        >
+          More about execution modes…
+        </button>
+      </div>
+    </>
+  );
+}
+
+function AddCells({
+  at,
+  add,
+  between = false,
+}: {
+  at: number;
+  add: (kind: Kind, at: number) => void;
+  between?: boolean;
+}) {
+  return (
+    <div
+      className={between ? "add-between" : "add-end"}
+      role="group"
+      aria-label={between ? `Insert after cell ${at}` : "Append cell"}
+    >
+      <button onClick={() => add("code", at)}>
+        <Plus /> Code
+      </button>
+      <button onClick={() => add("markdown", at)}>
+        <Plus /> Markdown
+      </button>
+    </div>
+  );
+}
+
 type Props = {
   file: Doc;
   active: string;
@@ -157,7 +277,6 @@ export function Notebook({
 }: Props) {
   const cells = file.cells!;
   const ordered = file.executionMode === "top-to-bottom";
-  const mode = modes[file.executionMode ?? "free"];
   const end = ordered ? prefixEnd(cells, r.history ?? []) : cells.length;
   const [above, flip] = useState(false);
   const [editing, edit] = useState(""),
@@ -283,19 +402,7 @@ export function Notebook({
         <span className="nb-meta">
           {count} code cell{count === 1 ? "" : "s"}
         </span>
-        <button
-          className="execution-mode"
-          aria-label={`Notebook execution mode · ${mode.name}`}
-          aria-haspopup="dialog"
-          title={`Execution mode · ${mode.name}. ${mode.detail}`}
-          onClick={chooseMode}
-          disabled={r.busy}
-        >
-          <mode.icon />
-          <span>Mode</span>
-          {mode.name}
-          <ChevronDown />
-        </button>
+        <ModePicker file={file} runner={r} chooseMode={chooseMode} />
       </div>
       <div className="notebook-scroll">
         <div className="sheet">
@@ -316,11 +423,10 @@ export function Notebook({
             const properties = editor(i);
             const folded = hidden.includes(c.id);
             const canShow = out && (out.text || out.series.length > 0);
-            return (
+            const section = (
               <section
                 className={`cell ${md ? "md" : ""} ${selected ? "active" : ""} ${running ? "running" : ""}`}
                 data-cell={c.id}
-                key={c.id}
                 onPointerDown={() => select(c.id)}
               >
                 <div className="cell-gutter">
@@ -555,17 +661,14 @@ export function Notebook({
                 </div>
               </section>
             );
+            return (
+              <Fragment key={c.id}>
+                {i > 0 && <AddCells at={i} add={add} between />}
+                {section}
+              </Fragment>
+            );
           })}
-          <div className="add-end">
-            <button onClick={() => add("code", cells.length)}>
-              <Plus />
-              Code
-            </button>
-            <button onClick={() => add("markdown", cells.length)}>
-              <Plus />
-              Markdown
-            </button>
-          </div>
+          <AddCells at={cells.length} add={add} />
         </div>
       </div>
     </div>

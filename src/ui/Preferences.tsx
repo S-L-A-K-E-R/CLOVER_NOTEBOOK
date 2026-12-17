@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Modal } from "./common";
 import {
   standards,
+  standardYears,
   availableStandard,
   comingSoon,
   c23Preview,
@@ -15,6 +16,14 @@ import {
   Sun,
   Moon,
 } from "lucide-react";
+const optimizationDetails: Record<Settings["optimization"], string> = {
+  "0": "Clang can make your program faster or smaller. Leave this off for quick builds and easier debugging.",
+  "1": "Basic optimizations can speed up your program with little extra compile time.",
+  "2": "Clang applies most speed optimizations. Builds take longer, but your program may run faster.",
+  "3": "Clang tries extra optimizations for speed. Builds may take longer and produce a larger file.",
+  s: "Clang favors a smaller WebAssembly file while keeping most speed optimizations.",
+};
+
 type Props = {
   s: Settings;
   change: (s: Partial<Settings>) => void;
@@ -141,6 +150,7 @@ export function Preferences({ s, change, close, start }: Props) {
                     title={disabled ? comingSoon : undefined}
                   >
                     {id.toUpperCase()}
+                    {standardYears[id] && ` · ${standardYears[id]}`}
                     {disabled && " · Coming soon"}
                   </option>
                 );
@@ -153,7 +163,7 @@ export function Preferences({ s, change, close, start }: Props) {
               development.
             </p>
           )}
-          <Row name="Optimization">
+          <Row name="Optimization" detail={optimizationDetails[s.optimization]}>
             {options(
               "optimization",
               ["0", "1", "2", "3", "s"] as const,
