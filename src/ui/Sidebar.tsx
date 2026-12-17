@@ -14,6 +14,7 @@ import {
   Braces,
   RotateCcw,
   PanelLeftClose,
+  X,
 } from "lucide-react";
 import type { Doc, Workspace } from "../model";
 import type { Snapshot } from "../storage";
@@ -38,6 +39,8 @@ type Props = {
   create: () => void;
   importFiles: () => void;
   fileMenu: (e: React.MouseEvent, f: Doc) => void;
+  menuOpen: boolean;
+  selectionMenu: (e: React.MouseEvent, files: Doc[]) => void;
   renameWorkspace: () => void;
   insert: (name: string) => void;
   example: (name: string, text: string) => void;
@@ -102,6 +105,35 @@ export function Sidebar(p: Props) {
     [library, setLibrary] = useState(-1);
   const el = useRef<HTMLElement>(null);
   const { workspace: w, file, side } = p;
+  const [checked, setChecked] = useState(new Set<string>());
+  const anchor = useRef<{ id: string; base: Set<string> } | null>(null);
+  const selection = w.files.filter((f) => checked.has(f.id));
+  const selecting = side === "Explorer" && selection.length > 0;
+  const all = selection.length === w.files.length;
+  function selectAll(on: boolean) {
+    anchor.current = null;
+    setChecked(new Set(on ? w.files.map((f) => f.id) : []));
+  }
+  function toggle(id: string, shift: boolean) {
+    // Rebuild a Shift range from its original selection so it can also shrink.
+    const start = anchor.current;
+    if (shift && start) {
+      const a = w.files.findIndex((f) => f.id === start.id);
+      if (a !== -1) {
+        const b = w.files.findIndex((f) => f.id === id);
+        const next = new Set(start.base);
+        for (const f of w.files.slice(Math.min(a, b), Math.max(a, b) + 1))
+          next.add(f.id);
+        setChecked(next);
+        return;
+      }
+    }
+    const next = new Set(selection.map((f) => f.id));
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    anchor.current = next.has(id) ? { id, base: next } : null;
+    setChecked(next);
+  }
   let codeNumber = 0;
   const outlineItems =
     file?.cells?.map((c) => ({
@@ -122,11 +154,60 @@ export function Sidebar(p: Props) {
     }) ??
     [];
   return (
-    <aside ref={el} className="sidebar">
-      <div className="side-title">
-        {side}
-        <span className="fill" />
-        {side === "Explorer" && (
+    <aside
+      ref={el}
+      className="sidebar"
+      onKeyDown={(e) => {
+        if (side !== "Explorer" || p.menuOpen) return;
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+          e.preventDefault();
+          selectAll(true);
+        } else if (e.key === "Escape" && selecting) {
+          e.stopPropagation();
+          selectAll(false);
+        }
+      }}
+    >
+      <div className={selecting ? "side-title file-selection" : "side-title"}>
+        {selecting ? (
+          <>
+            <label
+              className="file-check"
+              title={all ? "Deselect all files" : "Select all files"}
+            >
+              <input
+                type="checkbox"
+                aria-label="Select all files"
+                ref={(el) => {
+                  if (el) el.indeterminate = !all;
+                }}
+                checked={all}
+                onChange={(e) => selectAll(e.target.checked)}
+              />
+            </label>
+            <button
+              className="selection-menu"
+              aria-haspopup="menu"
+              title="Actions for selected files"
+              onClick={(e) => p.selectionMenu(e, selection)}
+            >
+              {selection.length} selected <ChevronDown />
+            </button>
+            <span className="fill" />
+            <IconButton
+              label="Clear selection"
+              onClick={() => selectAll(false)}
+            >
+              <X />
+            </IconButton>
+          </>
+        ) : (
+          <>
+            {side}
+            <span className="fill" />
+          </>
+        )}
+        {side === "Explorer" && !selecting && (
           <>
             <IconButton label="New file" onClick={p.create}>
               <FilePlus2 />
@@ -162,7 +243,28 @@ export function Sidebar(p: Props) {
                   className={"file-row " + (w.active === f.id ? "current" : "")}
                   onContextMenu={(e) => p.fileMenu(e, f)}
                 >
-                  <button onClick={() => p.open({ doc: f })}>
+                  <label
+                    className="file-check"
+                    title="Select file · Shift+click for a range"
+                  >
+                    <input
+                      type="checkbox"
+                      aria-label={"Select " + f.name}
+                      checked={checked.has(f.id)}
+                      onChange={(e) =>
+                        toggle(f.id, (e.nativeEvent as MouseEvent).shiftKey)
+                      }
+                    />
+                  </label>
+                  <button
+                    className="file-name"
+                    title={f.name}
+                    onClick={(e) => {
+                      if (e.shiftKey || e.ctrlKey || e.metaKey)
+                        toggle(f.id, e.shiftKey);
+                      else p.open({ doc: f });
+                    }}
+                  >
                     <FileIcon name={f.name} />
                     <span>{f.name}</span>
                   </button>

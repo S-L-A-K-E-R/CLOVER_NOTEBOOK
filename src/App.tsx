@@ -60,7 +60,13 @@ import {
   type Settings,
   type Workspace,
 } from "./model";
-import { backup, persist, StorageConflict, type Saved } from "./storage";
+import {
+  backup,
+  historyLimit,
+  persist,
+  StorageConflict,
+  type Saved,
+} from "./storage";
 import { useRunner } from "./runtime/useRunner";
 import { err } from "./runtime/protocol";
 import { download, FileIcon, IconButton, Modal } from "./ui/common";
@@ -151,6 +157,7 @@ export default function App({
     [pos, position] = useState([1, 1]);
   const [menu, pop] = useState<Menu | null>(null),
     [dialog, modal] = useState<Dialog | null>(null);
+  const [deleting, setDeleting] = useState<Doc[]>([]);
   const [target, choose] = useState<Doc>(),
     [purpose, mode] = useState("New file"),
     [name, rename] = useState(""),
@@ -182,6 +189,7 @@ export default function App({
     settings((prev) => ({ ...prev, ...patch }));
   };
   const close = () => {
+    if (dialog === "delete") setDeleting([]);
     modal(null);
     pop(null);
     invalid("");
@@ -226,7 +234,7 @@ export default function App({
     if (view && line) jump(view, line, col, len);
     else if (view && !doc.cells) view.focus();
   }, [w]);
-  const open = (location: Location) => {
+  const open = (location: Location, docs = [location.doc]) => {
     const { doc } = location;
     navigation.current = location;
     if (s.dock === "Full screen") r.setPanel(null);
@@ -237,22 +245,26 @@ export default function App({
     set((old) => ({
       ...old,
       active: doc.id,
-      tabs: old.tabs.includes(doc.id) ? old.tabs : [...old.tabs, doc.id],
+      tabs: [...new Set([...old.tabs, ...docs.map((f) => f.id)])],
     }));
     if (narrow) sidebar(null);
   };
-  const dismiss = (doc: Doc, remove = false) =>
+  const dismiss = (docs: Doc[], remove = false) =>
     set((old) => {
-      const tabs = old.tabs.filter((id) => id !== doc.id);
-      const active =
-        old.active === doc.id
-          ? (tabs[Math.max(0, old.tabs.indexOf(doc.id) - 1)] ?? "")
-          : old.active;
+      const ids = new Set(docs.map((f) => f.id));
+      const tabs = old.tabs.filter((id) => !ids.has(id));
+      const active = ids.has(old.active)
+        ? (old.tabs
+            .slice(0, old.tabs.indexOf(old.active))
+            .findLast((id) => !ids.has(id)) ??
+          tabs[0] ??
+          "")
+        : old.active;
       return {
         ...old,
         tabs,
         active,
-        files: remove ? old.files.filter((f) => f.id !== doc.id) : old.files,
+        files: remove ? old.files.filter((f) => !ids.has(f.id)) : old.files,
       };
     });
   function update(f: Doc) {
@@ -334,13 +346,28 @@ export default function App({
     close();
     if (narrow) sidebar(null);
   }
-  function snapshot(f: Doc) {
-    history((v) => backup(v, f));
-    notify("Snapshot saved in History");
+  function snapshot(files: Doc[]) {
+    if (files.length > historyLimit)
+      return notify(
+        `History holds up to ${historyLimit} files. Download a ZIP for larger selections.`,
+      );
+    history((v) => files.reduce(backup, v));
+    notify(
+      files.length === 1
+        ? "Snapshot saved in History"
+        : `${files.length} snapshots saved in History`,
+    );
   }
-  function duplicate(f: Doc) {
-    put(newDoc(unique(f.name, w.files), serialize(f)));
-    if (narrow) sidebar(null);
+  function duplicate(files: Doc[]) {
+    try {
+      const copies = files.map((f) =>
+        newDoc(unique(f.name, w.files), serialize(f)),
+      );
+      set((old) => copies.reduce(insertFile, old));
+      if (narrow) sidebar(null);
+    } catch (e) {
+      notify(err(e));
+    }
   }
   function exportFile(f = file) {
     if (!f) return;
@@ -348,15 +375,13 @@ export default function App({
     download(f.name, data);
     notify("Downloaded " + f.name);
   }
-  async function exportAll() {
+  async function exportZip(files: Doc[], name: string) {
     try {
       const { zipSync, strToU8 } = await import("fflate");
       download(
-        w.name + ".zip",
+        name + ".zip",
         zipSync(
-          Object.fromEntries(
-            w.files.map((f) => [f.name, strToU8(serialize(f))]),
-          ),
+          Object.fromEntries(files.map((f) => [f.name, strToU8(serialize(f))])),
         ),
       );
     } catch (e) {
@@ -552,8 +577,8 @@ export default function App({
   useEffect(() => {
     const handle = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        pop(null);
-        if (narrow) sidebar(null);
+        if (menu) pop(null);
+        else if (narrow && !dialog) sidebar(null);
         return;
       }
       if (dialog) return;
@@ -598,28 +623,53 @@ export default function App({
     const b = e.currentTarget.getBoundingClientRect();
     openMenu(id, items, right ? b.right - 246 : b.left, b.bottom + 6);
   }
-  const askDelete = (f: Doc) => {
-    choose(f);
-    modal("delete");
-  };
+  function fileActions(files: Doc[]): Action[] {
+    const [f] = files;
+    const many = files.length > 1;
+    const items: Action[] = [
+      {
+        label: many ? "Open selected" : "Open",
+        icon: <FolderOpen />,
+        do: () => open({ doc: f }, files),
+      },
+    ];
+    if (!many)
+      items.push({
+        label: "Rename",
+        icon: <Pencil />,
+        do: () => create("Rename file", f),
+      });
+    return [
+      ...items,
+      { label: "Duplicate", icon: <Copy />, do: () => duplicate(files) },
+      {
+        label: many ? "Download ZIP" : "Download",
+        icon: <Download />,
+        do: () =>
+          many ? exportZip(files, w.name + "-selection") : exportFile(f),
+      },
+      {
+        label: many ? "Save snapshots" : "Save snapshot",
+        icon: <Camera />,
+        do: () => snapshot(files),
+      },
+      {
+        label: many ? "Delete selected" : "Delete",
+        icon: <Trash2 />,
+        do: () => {
+          setDeleting(files);
+          modal("delete");
+        },
+      },
+    ];
+  }
   const fileMenu = (e: React.MouseEvent, f: Doc) => {
     e.preventDefault();
     e.stopPropagation();
     const bounds = e.currentTarget.getBoundingClientRect();
     openMenu(
       "doc",
-      [
-        { label: "Open", icon: <FolderOpen />, do: () => open({ doc: f }) },
-        {
-          label: "Rename",
-          icon: <Pencil />,
-          do: () => create("Rename file", f),
-        },
-        { label: "Duplicate", icon: <Copy />, do: () => duplicate(f) },
-        { label: "Download", icon: <Download />, do: () => exportFile(f) },
-        { label: "Save snapshot", icon: <Camera />, do: () => snapshot(f) },
-        { label: "Delete", icon: <Trash2 />, do: () => askDelete(f) },
-      ],
+      fileActions([f]),
       e.clientX || bounds.left,
       e.clientY || bounds.bottom,
     );
@@ -662,12 +712,12 @@ export default function App({
         : []),
       {
         label: "Export workspace ZIP",
-        do: exportAll,
+        do: () => exportZip(w.files, w.name),
         disabled: !w.files.length,
       },
       {
         label: "Save snapshot",
-        do: () => file && snapshot(file),
+        do: () => file && snapshot([file]),
         disabled: !file,
       },
       {
@@ -675,7 +725,11 @@ export default function App({
         do: () => create("Rename file", file),
         disabled: !file,
       },
-      { label: "Close tab", do: () => file && dismiss(file), disabled: !file },
+      {
+        label: "Close tab",
+        do: () => file && dismiss([file]),
+        disabled: !file,
+      },
     ],
     Edit: [
       { label: "Undo", do: editAction(undo), key: "Ctrl Z" },
@@ -957,6 +1011,8 @@ export default function App({
             create={() => create()}
             importFiles={pick}
             fileMenu={fileMenu}
+            menuOpen={!!menu}
+            selectionMenu={(e, files) => menuAt("doc", fileActions(files), e)}
             renameWorkspace={() => create("Rename workspace")}
             insert={include}
             example={(name, text) => {
@@ -964,8 +1020,8 @@ export default function App({
               if (narrow) sidebar(null);
             }}
             versions={versions}
-            restore={(v) => duplicate(v.file)}
-            saveVersion={() => file && snapshot(file)}
+            restore={(v) => duplicate([v.file])}
+            saveVersion={() => file && snapshot([file])}
             clear={() => modal("clear")}
           />
         )}
@@ -981,7 +1037,7 @@ export default function App({
                     className={"tab " + (f === file ? "current" : "")}
                     onContextMenu={(e) => fileMenu(e, f)}
                     onAuxClick={(e) => {
-                      if (e.button === 1) dismiss(f);
+                      if (e.button === 1) dismiss([f]);
                     }}
                   >
                     <button onClick={() => open({ doc: f })}>
@@ -990,7 +1046,7 @@ export default function App({
                     </button>
                     <IconButton
                       label={"Close " + f.name}
-                      onClick={() => dismiss(f)}
+                      onClick={() => dismiss([f])}
                     >
                       <X />
                     </IconButton>
@@ -1226,19 +1282,36 @@ export default function App({
           </form>
         </Modal>
       )}
-      {dialog === "delete" && target && (
-        <Modal title={"Delete " + target.name + "?"} close={close}>
+      {dialog === "delete" && deleting.length > 0 && (
+        <Modal
+          title={
+            deleting.length === 1
+              ? `Delete ${deleting[0].name}?`
+              : `Delete ${deleting.length} files?`
+          }
+          close={close}
+        >
+          {deleting.length > 1 && (
+            <ul className="delete-files">
+              {deleting.map((f) => (
+                <li key={f.id}>{f.name}</li>
+              ))}
+            </ul>
+          )}
           <p>
-            A copy will stay in History until cleared or replaced by newer
-            snapshots.
+            {deleting.length > historyLimit
+              ? `Only the last ${historyLimit} files in this list will be recoverable from History. Download a ZIP first to keep them all.`
+              : deleting.length === 1
+                ? "A copy will stay in History until cleared or replaced by newer snapshots."
+                : "Copies will stay in History until cleared or replaced by newer snapshots."}
           </p>
           <div className="actions">
             <button onClick={close}>Cancel</button>
             <button
               className="danger"
               onClick={() => {
-                history((v) => backup(v, target));
-                dismiss(target, true);
+                history((v) => deleting.reduce(backup, v));
+                dismiss(deleting, true);
                 close();
               }}
             >

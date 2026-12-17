@@ -959,3 +959,105 @@ test("documentation comments stand out only on parsed C comments in files and ce
   await notebook(page, "docs.ccnb", ["/// Cell", "/** Notes */"]);
   await expect(docs).toHaveText(["/// Cell", "/** Notes */"]);
 });
+
+test("Explorer checks ranges in both directions without opening files or hijacking editor shortcuts", async ({
+  page,
+}) => {
+  const rows = page.locator(".file-row");
+  const boxes = rows.getByRole("checkbox");
+  const names = rows.locator(".file-name");
+  const checked = rows.locator("input:checked");
+  const shift = { modifiers: ["Shift"] as ["Shift"] };
+  await boxes.first().click();
+  await names.last().click(shift);
+  await expect(checked).toHaveCount(3);
+  await expect(page.locator(".tab.current")).toContainText("signals.ccnb");
+  await boxes.nth(1).click(shift);
+  await expect(checked).toHaveCount(2);
+  await expect(boxes.last()).not.toBeChecked();
+  const all = page.getByLabel("Select all files", { exact: true });
+  await expect(all).toBeChecked({ indeterminate: true });
+  await all.click();
+  await expect(checked).toHaveCount(3);
+  await all.click();
+  await expect(checked).toHaveCount(0);
+  await boxes.last().click();
+  await boxes.first().click(shift);
+  await expect(checked).toHaveCount(3);
+  await names.nth(1).click({ modifiers: ["Control"] });
+  await expect(boxes.nth(1)).not.toBeChecked();
+  await names.first().press("Control+a");
+  await expect(checked).toHaveCount(3);
+  await page.getByRole("button", { name: "3 selected" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(checked).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await expect(checked).toHaveCount(0);
+  await boxes.last().press("Space");
+  await names.nth(1).click();
+  await expect(page.locator(".tab.current")).toContainText("main.c");
+  await page.keyboard.press("Control+a");
+  await expect(checked).toHaveCount(1);
+  await page.getByLabel("Clear selection").click();
+  await expect(checked).toHaveCount(0);
+});
+
+test("compact file menus stay independent from selection actions and ZIP contents", async ({
+  page,
+}) => {
+  const rows = page.locator(".file-row");
+  const menu = page.getByRole("menuitem");
+  const actions = page.getByRole("button", { name: "2 selected" });
+  await page.getByLabel("Select main.c", { exact: true }).check();
+  await page.getByLabel("Select utils.h", { exact: true }).check();
+  await rows.first().hover();
+  await page.getByLabel("Options for signals.ccnb").click();
+  await expect(menu).toHaveText([
+    "Open",
+    "Rename",
+    "Duplicate",
+    "Download",
+    "Save snapshot",
+    "Delete",
+  ]);
+  await expect(menu.locator("svg")).toHaveCount(6);
+  await expect(menu.first()).toHaveCSS("height", "31px");
+  await expect
+    .poll(() =>
+      menu.nth(1).evaluate((el) => getComputedStyle(el, "::before").height),
+    )
+    .toBe("1px");
+  await menu.filter({ hasText: "Delete" }).click();
+  await expect(page.getByRole("dialog")).toHaveAccessibleName(
+    "Delete signals.ccnb?",
+  );
+  await page.getByText("Cancel", { exact: true }).click();
+  await actions.click();
+  await menu.filter({ hasText: "Open selected" }).click();
+  await expect(page.locator(".tab")).toHaveCount(3);
+  await actions.click();
+  const pending = page.waitForEvent("download");
+  await menu.filter({ hasText: "Download ZIP" }).click();
+  const download = await pending;
+  const bytes = await (
+    await import("node:fs/promises")
+  ).readFile(await download.path());
+  const files = (await import("fflate")).unzipSync(bytes);
+  expect(Object.keys(files)).toEqual(["main.c", "utils.h"]);
+  await actions.click();
+  await menu.filter({ hasText: "Duplicate" }).click();
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(3)).toContainText("main-2.c");
+  await expect(rows.last()).toContainText("utils-2.h");
+  await actions.click();
+  await menu.filter({ hasText: "Delete selected" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("listitem")).toHaveText(["main.c", "utils.h"]);
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(rows).toHaveCount(3);
+  await expect(rows.locator("input:checked")).toHaveCount(0);
+  await expect(page.locator(".tab")).toHaveCount(3);
+  await page.getByLabel("History", { exact: true }).click();
+  await expect(page.locator(".match")).toHaveCount(2);
+});

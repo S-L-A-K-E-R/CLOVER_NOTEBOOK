@@ -421,6 +421,13 @@ dialog h2 {
   padding: 20px;
   line-height: 1.5;
 }
+.delete-files {
+  max-height: 28vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  margin: 0;
+  padding-left: 20px;
+}
 .modal-body p:first-child {
   margin-top: 0;
 }

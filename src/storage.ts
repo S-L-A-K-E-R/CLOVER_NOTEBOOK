@@ -37,9 +37,10 @@ export type Saved = {
   settings: Settings;
   versions: Snapshot[];
 };
+export const historyLimit = 20;
 export function backup(versions: Snapshot[], file: Doc) {
   const copy = { id: uid(), when: Date.now(), file };
-  return [copy, ...versions].slice(0, 20);
+  return [copy, ...versions].slice(0, historyLimit);
 }
 let db: IDBDatabase;
 let revision: string | undefined;
