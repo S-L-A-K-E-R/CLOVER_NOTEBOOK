@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   Files,
   Search,
@@ -182,7 +188,27 @@ export default function App({
         ?.scrollIntoView({ block: "nearest" });
     });
   const put = (f: Doc) => set((old) => insertFile(old, f));
-  const open = ({ doc, cell: cellId, line, col, len }: Location) => {
+  // Focus the newly mounted editor in the same commit as the tab change.
+  // A deferred animation frame could lose the first shortcut to the tab button.
+  const navigation = useRef<Location | null>(null);
+  useLayoutEffect(() => {
+    const target = navigation.current;
+    if (!target || target.doc.id !== w.active) return;
+    navigation.current = null;
+    const { doc, cell: cellId, line, col, len } = target;
+    const view = editors.current.get(cellId ?? doc.id);
+    if (cellId) {
+      select(cellId);
+      document
+        .querySelector(`[data-cell="${cellId}"]`)
+        ?.scrollIntoView({ block: "nearest" });
+    }
+    if (view && line) jump(view, line, col, len);
+    else if (view && !doc.cells) view.focus();
+  }, [w]);
+  const open = (location: Location) => {
+    const { doc } = location;
+    navigation.current = location;
     if (s.dock === "Full screen") r.setPanel(null);
     if (doc.id !== w.active) {
       position([1, 1]);
@@ -194,12 +220,6 @@ export default function App({
       tabs: old.tabs.includes(doc.id) ? old.tabs : [...old.tabs, doc.id],
     }));
     if (narrow) sidebar(null);
-    if (cellId) focusCell(cellId);
-    requestAnimationFrame(() => {
-      const view = editors.current.get(cellId ?? doc.id);
-      if (view && line) jump(view, line, col, len);
-      else if (view && !doc.cells) view.focus();
-    });
   };
   const dismiss = (doc: Doc, remove = false) =>
     set((old) => {

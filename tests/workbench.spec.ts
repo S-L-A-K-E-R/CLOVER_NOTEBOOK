@@ -17,15 +17,13 @@ async function source(p: Page, text: string, index = 0) {
   await p.keyboard.insertText(text);
 }
 async function setFiles(p: Page, files: Record<string, string>) {
-  await p
-    .locator('input[type="file"]')
-    .setInputFiles(
-      Object.entries(files).map(([name, value]) => ({
-        name,
-        mimeType: "text/plain",
-        buffer: Buffer.from(value),
-      })),
-    );
+  await p.locator('input[type="file"]').setInputFiles(
+    Object.entries(files).map(([name, value]) => ({
+      name,
+      mimeType: "text/plain",
+      buffer: Buffer.from(value),
+    })),
+  );
 }
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
@@ -278,6 +276,7 @@ test("switching tabs preserves undo, and workspace ZIP reopens without overwriti
   await source(page, "int main(void){return 9;}");
   await page.locator(".tab").first().locator("button").first().click();
   await main(page);
+  await expect(page.locator(".cm-content")).toBeFocused();
   await page.keyboard.press("Control+z");
   await expect(page.locator(".cm-content")).toContainText("Hello, Clover!");
   await page.keyboard.press("Control+Shift+z");
