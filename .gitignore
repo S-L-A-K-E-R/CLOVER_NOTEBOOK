@@ -1,0 +1,9 @@
+node_modules/
+dist/
+public/toolchain/
+public/third-party/
+playwright-report/
+test-results/
+*.log
+*.local
+.DS_Store
