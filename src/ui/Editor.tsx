@@ -1,0 +1,107 @@
+import {useEffect,useLayoutEffect,useRef} from "react"
+import {Compartment,EditorSelection,EditorState,Prec} from "@codemirror/state"
+import {EditorView,keymap,lineNumbers,highlightActiveLine,highlightActiveLineGutter,drawSelection,highlightSpecialChars,rectangularSelection,crosshairCursor,highlightTrailingWhitespace} from "@codemirror/view"
+import {indentUnit,bracketMatching,indentOnInput,foldGutter,foldKeymap,syntaxHighlighting,HighlightStyle} from "@codemirror/language"
+import {tags as t} from "@lezer/highlight"
+import {history,defaultKeymap,historyKeymap,indentWithTab} from "@codemirror/commands"
+import {searchKeymap,highlightSelectionMatches} from "@codemirror/search"
+import {autocompletion,completionKeymap,closeBrackets,closeBracketsKeymap,snippetCompletion,completeFromList,acceptCompletion, type CompletionContext} from "@codemirror/autocomplete"
+import {setDiagnostics, type Diagnostic} from "@codemirror/lint"
+import {cpp,cppLanguage} from "@codemirror/lang-cpp"
+import {markdown} from "@codemirror/lang-markdown"
+import type {Problem} from "../notebook"
+import type {Settings} from "../model"
+
+const colors=HighlightStyle.define([
+  {tag:[t.keyword,t.controlKeyword,t.modifier,t.definitionKeyword],color:"var(--purple)"},
+  {tag:[t.typeName,t.standard(t.typeName),t.className],color:"var(--blue)"},
+  {tag:[t.comment],color:"var(--comment)",fontStyle:"italic"},
+  {tag:[t.string,t.special(t.string),t.character,t.regexp],color:"var(--string)"},
+  {tag:[t.function(t.variableName),t.function(t.propertyName)],color:"var(--fn)"},
+  {tag:[t.number,t.bool,t.null,t.constant(t.name),t.literal],color:"var(--orange)"},
+  {tag:[t.meta,t.processingInstruction,t.macroName],color:"var(--pink)"},
+  {tag:[t.operator,t.punctuation,t.bracket],color:"var(--punct)"},
+  {tag:[t.escape],color:"var(--orange)"},
+  {tag:[t.heading,t.strong],fontWeight:"bold",color:"var(--accent)"},
+])
+const cWords=[
+  ..."auto bool break case char const continue default do double else enum extern false float for goto if inline int long nullptr register restrict return short signed sizeof static struct switch true typedef union unsigned void volatile while constexpr alignas alignof".split(" ").map(label=>({label,type:"keyword"})),
+  ..."printf fprintf scanf fscanf snprintf sscanf puts fputs fgets getchar putchar fopen fclose fflush fread fwrite fseek ftell rewind feof perror malloc realloc calloc free exit rand srand abs atoi strtol strtod qsort bsearch memcpy memset memcmp memmove strlen strcmp strcpy strncpy strstr strcat strchr sqrt pow exp log sin cos tan atan2 floor ceil round fabs fmax fmin time clock plot InitWindow BeginDrawing ClearBackground EndDrawing WindowShouldClose CloseWindow DrawCircle DrawText DrawLine DrawRectangle SetTargetFPS".split(" ").map(label=>({label,type:"function"})),
+  snippetCompletion("for (int ${i} = 0; ${i} < ${n}; ${i}++) {\n\t${}\n}",{label:"for",detail:"loop",type:"snippet"}),
+  snippetCompletion("int main(void) {\n\t${}\n\treturn 0;\n}",{label:"main",detail:"entry point",type:"snippet"}),
+  snippetCompletion('printf("${}\\n");',{label:"printf",detail:"print line",type:"snippet"})
+];
+function completions(context:CompletionContext){
+  const before=context.matchBefore(/\w*/);
+  if(!before||(!context.explicit&&before.text.length<2))return null;
+  const ids=new Set(context.state.sliceDoc(0,Math.min(context.state.doc.length,120000)).match(/\b[a-zA-Z_]\w{2,}\b/g)??[]);
+  cWords.forEach(c=>ids.delete(c.label));ids.delete(before.text);
+  return completeFromList([...cWords,...[...ids].slice(0,500).map(label=>({label,type:"variable"}))])(context)
+}
+function configure(s:Settings){
+  return [EditorState.tabSize.of(s.indent),indentUnit.of(" ".repeat(s.indent)),
+    EditorView.theme({}, {dark:s.theme==="dark"}),s.wrap?EditorView.lineWrapping:[],
+    autocompletion({activateOnTyping:s.autoComplete,activateOnTypingDelay:170,icons:true,defaultKeymap:false,
+      tooltipClass:()=>"clover-suggest"})]
+}
+export function jump(v:EditorView,line:number,col=1,len=0){
+  const row=v.state.doc.line(Math.min(v.state.doc.lines,Math.max(1,line)));
+  const from=Math.min(row.to,row.from+Math.max(0,col-1));
+  v.dispatch({selection:EditorSelection.single(from,Math.min(row.to,from+len)),effects:EditorView.scrollIntoView(from,{y:"center"})});
+  v.focus()
+}
+export type EditorProps={
+  text:string;name:string;mini?:boolean;md?:boolean;settings:Settings;problems:Problem[];
+  onChange:(s:string)=>void;onRun:(advance:boolean)=>void;onReady:(v:EditorView|null)=>void;
+  onFocus:(v:EditorView)=>void;onPosition:(line:number,col:number)=>void;
+}
+export function Editor(p:EditorProps){
+  const root=useRef<HTMLDivElement>(null),view=useRef<EditorView|null>(null),props=useRef(p);
+  const conf=useRef(new Compartment());
+  props.current=p;
+  useLayoutEffect(()=>{
+    const v=new EditorView({
+      parent:root.current!,doc:p.text,
+      extensions:[
+        lineNumbers(),highlightSpecialChars(),history(),drawSelection(),rectangularSelection(),crosshairCursor(),highlightTrailingWhitespace(),
+        p.mini?[]:[foldGutter(),highlightActiveLineGutter(),highlightActiveLine()],
+        p.md?markdown():[cpp(),cppLanguage.data.of({autocomplete:completions})],
+        syntaxHighlighting(colors),bracketMatching(),indentOnInput(),closeBrackets(),highlightSelectionMatches(),
+        EditorView.contentAttributes.of({"aria-label":p.name,spellcheck:"false",autocorrect:"off",autocapitalize:"off"}),
+        conf.current.of(configure(p.settings)),
+        Prec.highest(keymap.of([
+          {key:"Mod-Enter",run:()=>{props.current.onRun(false);return true}},
+          {key:"Shift-Enter",run:()=>{props.current.onRun(true);return true}},
+          {key:"Tab",run:acceptCompletion},...completionKeymap,...closeBracketsKeymap
+        ])),
+        keymap.of([indentWithTab,...defaultKeymap,...historyKeymap,...searchKeymap,...foldKeymap]),
+        EditorView.updateListener.of(u=>{
+          if(u.docChanged)props.current.onChange(u.state.doc.toString());
+          if(u.view.hasFocus&&(u.focusChanged||u.docChanged||u.selectionSet)){
+            if(u.focusChanged)props.current.onFocus(u.view);
+            const pos=u.state.selection.main.head,line=u.state.doc.lineAt(pos);
+            props.current.onPosition(line.number,pos-line.from+1)
+          }
+        })
+      ]});
+    view.current=v;
+    p.onReady(v);
+    return ()=>{p.onReady(null);v.destroy();view.current=null};
+  },[p.mini,p.md,p.name]);
+  useEffect(()=>{
+    const v=view.current!;
+    if(v.state.doc.toString()!==p.text)v.dispatch({changes:{from:0,to:v.state.doc.length,insert:p.text}});
+  },[p.text]);
+  useEffect(()=>{
+    view.current!.dispatch({effects:conf.current.reconfigure(configure(p.settings))});
+  },[p.settings]);
+  useEffect(()=>{
+    const v=view.current!;
+    const marks:Diagnostic[]=p.problems.filter(d=>d.file===p.name&&d.line<=v.state.doc.lines&&d.line>=1).map(d=>{
+      const row=v.state.doc.line(d.line),from=Math.min(row.to,row.from+d.col-1);
+      return {from,to:Math.min(row.to,from+((v.state.wordAt(from)?.to??from)-from||1)),severity:d.severity==="note"?"info":d.severity,message:d.message}
+    });
+    v.dispatch(setDiagnostics(v.state,marks))
+  },[p.problems,p.name]);
+  return <div ref={root} className={p.mini?"editor mini":"editor full"}/>
+}

@@ -1,0 +1,100 @@
+import { BrowserClangRuntime, parseRuntimeManifest } from "@wasm-idle/llvm-core/clang";
+import cjson from "../vendor/cJSON.c?raw";
+import jsonHeader from "../vendor/cJSON.h?raw";
+import raymath from "../vendor/raymath.h?raw";
+import raylib from "../headers/raylib.h?raw";
+import plot from "../headers/plot.h?raw";
+import { diagnostics } from "../notebook.ts";
+import {err, type Build,type Compiled} from "./protocol.ts";
+
+const send = (m:Compiled) => self.postMessage(m);
+let compiler:BrowserClangRuntime|undefined, logs="";
+const headers:Record<string,string>={"cJSON.h":jsonHeader,"raymath.h":raymath,"raylib.h":raylib,"plot.h":plot};
+
+// Cache only verified compressed assets. Private browsing may disable CacheStorage.
+async function load(base:string){
+  const metadata=await fetch(base+"assets.json").then(r=>r.json()) as Record<string,{bytes:number;hash:string}>;
+  const total=Object.values(metadata).reduce((sum,f)=>sum+f.bytes,0);
+  let received=0,previous=-1;
+  function progress(n:number){
+    received+=n;
+    const percent=Math.min(100,Math.floor(100*received/total));
+    if(percent!==previous)send({type:"loading",percent});
+    previous=percent;
+  }
+  const cache=await globalThis.caches?.open("clover-llvm-22-v1").catch(()=>undefined);
+  const bytes=new Map<string,Uint8Array<ArrayBuffer>>();
+  await Promise.all(Object.entries(metadata).map(async([name,info])=>{
+    const url=base+name+(name.endsWith(".gz")?".bin":"");
+    const cached=await cache?.match(url).catch(()=>undefined);
+    let data:Uint8Array<ArrayBuffer>|undefined;
+    const valid=async (buf:Uint8Array<ArrayBuffer>)=>{
+      if(buf.length!==info.bytes)return false;
+      const hash=await crypto.subtle.digest("SHA-256",buf);
+      return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("")===info.hash;
+    };
+    if(cached){
+      const candidate=new Uint8Array(await cached.arrayBuffer());
+      if(await valid(candidate)){data=candidate;progress(data.length);}
+    }
+    if(!data){
+      const response=await fetch(url);
+      if(!response.ok||!response.body)throw Error(`Could not fetch ${name} (${response.status})`);
+      data=new Uint8Array(info.bytes);
+      const reader=response.body.getReader();
+      let offset=0;
+      for(;;){
+        const {done,value}=await reader.read();
+        if(done)break;
+        data.set(value,offset);offset+=value.byteLength;progress(value.byteLength);
+      }
+      if(offset!==info.bytes||!await valid(data))throw Error(`Incomplete compiler asset: ${name}. Retry when online.`);
+      await cache?.put(url,new Response(data)).catch(()=>undefined);
+    }
+    bytes.set(base+name,data);
+  }));
+  // The host checks instanceof SharedArrayBuffer even in single-thread mode.
+  if(typeof SharedArrayBuffer==="undefined")Object.defineProperty(globalThis,"SharedArrayBuffer",{value:class {}});
+  const manifest=parseRuntimeManifest(JSON.parse(new TextDecoder().decode(bytes.get(base+"runtime-manifest.v1.json"))));
+  const runtime=new BrowserClangRuntime({runtimeBaseUrl:base,manifest,log:true,
+    stdout:chunk=>{if(logs.length<150000)logs+=chunk;},
+    fetchImpl:async input=>{
+      const url=input instanceof Request?input.url:input.toString();
+      const asset=bytes.get(url);
+      if(!asset)throw Error("Unknown compiler resource: "+url);
+      return new Response(asset);
+    }
+  });
+  await runtime.ready;
+  await runtime.getModule(runtime.assetUrls.lld);
+  return runtime;
+}
+
+self.onmessage=async({data:job}:MessageEvent<Build>)=>{
+  try {
+    compiler??=await load(job.base);
+    logs="";
+    send({type:"compiling"});
+    const {settings:s,code,files,fileName}=job;
+    const usesJSON=[code,...files.map(f=>f.content)].some(t=>/#\s*include\s*[<"]cJSON\.h[>"]/.test(t));
+    const workspaceFiles=Object.entries(headers).map(([path,content])=>({path,content}));
+    if(usesJSON&&!files.some(f=>f.path==="cJSON.h"||f.path==="cJSON.c")&&fileName!=="cJSON.c")
+      workspaceFiles.push({path:"clover_cjson.c",content:cjson});
+    workspaceFiles.push(...files);
+    // Keep an interactive printf prompt visible even when it lacks a newline.
+    const init=`#include <stdio.h>
+__attribute__((constructor)) static void __clover_stdio(void) {
+    setvbuf(stdout, NULL, _IONBF, 0);
+    setvbuf(stderr, NULL, _IONBF, 0);
+}`;
+    workspaceFiles.push({path:"__clover_stdio.c",content:init});
+    let failure="";
+    const result=await compiler.compileArtifact(code,{
+      language:"C",fileName,workspaceFiles, maxWasmMemoryBytes:128*1024*1024,
+      compileArgs:["-fgnuc-version=4.2.1","-std="+s.standard,"-O"+s.optimization,"-I.","-DRAYMATH_STATIC_INLINE",...(s.warnings?["-Wall","-Wextra"]:[])],
+    }).catch(e=>{failure=err(e);return null});
+    const {text,problems}=diagnostics(logs);
+    const bytes=result?new Uint8Array(result.bytes):undefined;
+    send({type:"compiled",problems,text:text||failure,bytes});
+  }catch(e){console.error((e as Error).stack);compiler=undefined;send({type:"failed",message:err(e)});}
+};

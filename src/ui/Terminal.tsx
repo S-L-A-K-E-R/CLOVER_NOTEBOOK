@@ -1,0 +1,127 @@
+import {useEffect,useLayoutEffect,useRef,useState,type RefObject} from "react"
+import {ChevronDown,Copy,Download,Maximize2,Minimize2,Trash2,X,Terminal as TerminalIcon,PanelBottom,PanelRight,PanelsTopLeft,ExternalLink} from "lucide-react"
+import type {Runner,Panel} from "../runtime/useRunner"
+import type {Settings,Dock} from "../model"
+import type {Problem} from "../notebook"
+import {Plot} from "./Plot"
+import {IconButton,download} from "./common"
+
+export const docks:Dock[]=["Bottom","Right","Floating","Full screen"];
+export const dockIcons=[PanelBottom,PanelRight,PanelsTopLeft,Maximize2];
+
+function Graphics({r}:{r:Runner}){
+  const canvas=useRef<HTMLCanvasElement>(null);
+  const frame=r.frame!;
+  const keys=r.controls;
+  function reset(){keys.current={...keys.current,buttons:0,keys:[]}}
+  useLayoutEffect(()=>{
+    const c=canvas.current!.getContext("2d")!;
+    for(const [op,x,y,a,b,color,label] of frame.draw){
+      c.strokeStyle=c.fillStyle="#"+(color>>>0).toString(16).padStart(8,"0");
+      switch(op){
+        case 0:c.clearRect(0,0,frame.width,frame.height);c.fillRect(0,0,frame.width,frame.height);break;
+        case 1:c.beginPath();c.arc(x,y,Math.max(0,a),0,Math.PI*2);c.fill();break;
+        case 2:c.fillRect(x,y,a,b);break;
+        case 3:c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.stroke();break;
+        case 4:c.font="bold "+Math.max(1,Math.min(500,a))+"px sans-serif";c.textBaseline="top";c.fillText(label,x,y);break;
+      }
+    }
+  },[frame]);
+  useEffect(()=>{canvas.current?.focus();return reset},[]);
+  const codes:Record<string,number>={ArrowDown:264,ArrowLeft:263,ArrowRight:262,ArrowUp:265,Escape:256,Enter:257};
+  const key=(value:string)=>codes[value]??value.toUpperCase().charCodeAt(0);
+  return <div className="game">
+    <canvas tabIndex={0} aria-label={frame.title||"Graphics"} ref={canvas} width={frame.width} height={frame.height}
+      onBlur={reset}
+      onPointerMove={e=>{const b=e.currentTarget.getBoundingClientRect();keys.current.x=(e.clientX-b.left)*frame.width/b.width;keys.current.y=(e.clientY-b.top)*frame.height/b.height;keys.current.buttons=e.buttons}}
+      onPointerDown={e=>{e.currentTarget.focus();keys.current.buttons=e.buttons;e.currentTarget.setPointerCapture(e.pointerId)}}
+      onPointerUp={e=>{keys.current.buttons=e.buttons}} onContextMenu={e=>e.preventDefault()}
+      onKeyDown={e=>{if(e.key==="Tab")return;e.preventDefault();if(!keys.current.keys.includes(key(e.key)))keys.current.keys.push(key(e.key))}}
+      onKeyUp={e=>{keys.current.keys=keys.current.keys.filter(k=>k!==key(e.key))}}
+    />
+    <IconButton label="Save frame" onClick={()=>canvas.current?.toBlob(b=>{if(b)download("frame.png",b)})}><Download/></IconButton>
+  </div>
+}
+type Props={r:Runner;s:Settings;dock:(d:Dock)=>void;onProblem:(p:Problem)=>void;notify:(m:string)=>void;rerun:()=>void};
+function Console({r,rerun}:{r:Runner;rerun:()=>void}){
+  const [line,edit]=useState("");
+  const ref=useRef<HTMLInputElement>(null),scroll=useRef<HTMLDivElement>(null);
+  const waiting=r.phase==="Waiting for input";
+  useEffect(()=>{if(waiting)ref.current?.focus()},[waiting]);
+  useLayoutEffect(()=>{if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight},[r.log,waiting]);
+  return <div className="console" ref={scroll} onClick={()=>{if(!window.getSelection()?.toString())ref.current?.focus()}}>
+    {!r.log.length&&<div className="ready-line"><span className="mint">❯</span> {r.busy?r.status:"Ready"}</div>}
+    {r.log.map((e,i)=><span key={i} className={"chunk "+e.kind}>{e.kind==="cmd"&&<b className="mint">❯ </b>}{e.text}</span>)}
+    {waiting&&<form className="stdin" onSubmit={e=>{e.preventDefault();r.input(line);edit("")}}>
+      <span className="mint">❯</span><input aria-label="Program input" ref={ref} autoComplete="off" autoCorrect="off" spellCheck={false} value={line} onChange={e=>edit(e.target.value)}
+        placeholder="Enter input" onKeyDown={e=>{if(e.key==="d"&&e.ctrlKey){e.preventDefault();r.input(null);edit("")}}}/>
+      <button type="button" onClick={()=>{r.input(null);edit("")}} title="Send end of file (Ctrl+D)">EOF</button>
+    </form>}
+    {!r.busy&&r.log.length>0&&<button className="rerun" onClick={rerun}>Run again</button>}
+  </div>
+}
+function resizeStart(e:React.PointerEvent,el:RefObject<HTMLDivElement|null>,side:boolean){
+  if(e.button!==0||!el.current)return;
+  const node=el.current,parent=node.parentElement!;
+  const bounds=parent.getBoundingClientRect();
+  const move=(evt:PointerEvent)=>{
+    const value=side?bounds.right-evt.clientX:bounds.bottom-evt.clientY;
+    const px=Math.floor(Math.max(side?260:115,Math.min(value,(side?bounds.width:bounds.height)*.82)));
+    node.style.setProperty(side?"--tw":"--th",px+"px");
+    try{localStorage.setItem(side?"clover.tw":"clover.th",String(px))}catch{}
+  };
+  window.addEventListener("pointermove",move);
+  window.addEventListener("pointerup",()=>window.removeEventListener("pointermove",move),{once:true});
+}
+export function Terminal({r,s,dock,onProblem,notify,rerun}:Props){
+  const [menu,toggle]=useState(false),ref=useRef<HTMLDivElement>(null);
+  const [offset,setOffset]=useState([0,0]);
+  const side=s.dock==="Right",floating=s.dock==="Floating",max=s.dock==="Full screen";
+  const prev=useRef<Dock>("Bottom");
+  useLayoutEffect(()=>{
+    try{for(const key of ["tw","th"]){
+      const size=Number(localStorage.getItem("clover."+key));
+      if(size>0)ref.current!.style.setProperty("--"+key,size+"px")
+    }}catch{}
+  },[]);
+  const panels:Panel[]=["Terminal","Problems"];
+  if(r.plots.length)panels.push("Plot");
+  if(r.frame)panels.push("Graphics");
+  if(r.artifacts.length)panels.push("Files");
+  const current=r.panel&&panels.includes(r.panel)?r.panel:"Terminal";
+  function drag(e:React.PointerEvent){
+    if(!floating||(e.target as HTMLElement).closest("button"))return;
+    const b=ref.current!.getBoundingClientRect();
+    const move=(p:PointerEvent)=>setOffset([Math.max(-b.left,Math.min(innerWidth-b.right,p.clientX-e.clientX))+offset[0],
+      Math.max(-b.top,Math.min(innerHeight-b.bottom,p.clientY-e.clientY))+offset[1]]);
+    window.addEventListener("pointermove",move);window.addEventListener("pointerup",()=>window.removeEventListener("pointermove",move),{once:true});
+  }
+  return <div ref={ref} className={"terminal "+(side?"right":floating?"floating":max?"max":"bottom")} style={floating?{transform:`translate(${offset[0]}px,${offset[1]}px)`}:undefined}>
+    {!max&&!floating&&<div className="resizer" onPointerDown={e=>resizeStart(e,ref,side)} />}
+    <div className="term-head" onPointerDown={drag}>
+      <div className="term-tabs">
+        {panels.map(t=><button key={t} className={current===t?"selected":""} onClick={()=>r.show(t)}>
+          {t==="Terminal"&&<TerminalIcon/>}{t}{t==="Problems"&&<span className="count">{r.problems.length}</span>}
+        </button>)}
+      </div>
+      <div className="term-tools">
+        {current==="Terminal"&&<>
+          <IconButton label="Copy terminal" onClick={async()=>{try{await navigator.clipboard.writeText(r.log.map(e=>e.text+(e.kind==="out"?"":"\n")).join(""));notify("Terminal copied")}catch{notify("Clipboard unavailable")}}}><Copy/></IconButton>
+          <IconButton label="Clear terminal" onClick={r.clear}><Trash2/></IconButton>
+        </>}
+        <button className="dock-button" aria-label="Terminal position" title="Terminal position" onClick={()=>toggle(!menu)}><PanelBottom/><ChevronDown size={11}/></button>
+        <IconButton label={max?"Restore terminal":"Maximize terminal"} onClick={()=>{if(!max)prev.current=s.dock;dock(max?prev.current:"Full screen")}}>{max?<Minimize2/>:<Maximize2/>}</IconButton>
+        <IconButton label="Close panel" onClick={()=>r.setPanel(null)}><X/></IconButton>
+      </div>
+      {menu&&<><div className="curtain" onPointerDown={()=>toggle(false)}/><div className="popover dock-menu">
+        {docks.map((d,i)=>{const Icon=dockIcons[i];return <button key={d} className={s.dock===d?"mint":""} onClick={()=>{dock(d);toggle(false)}}><Icon/>{d}</button>})}
+      </div></>}
+    </div>
+    {current==="Terminal"&&<Console r={r} rerun={rerun}/>}
+    {current==="Problems"&&<div className="problems">{r.problems.length===0?"No problems reported.":r.problems.map((p,i)=>
+      <button key={i} onClick={()=>onProblem(p)}><span className={p.severity}>{p.severity}</span><b>{p.file&&`${p.file}:${p.line}:${p.col}`}</b>{p.message}</button>)}</div>}
+    {current==="Plot"&&<div className="term-plot"><Plot series={r.plots}/></div>}
+    {current==="Graphics"&&r.frame&&<Graphics r={r}/>}
+    {current==="Files"&&<div className="problems">{r.artifacts.map((f,i)=><button key={i} onClick={()=>download(f.name,f.data)}><ExternalLink/>{f.name} · {f.data.length} B</button>)}</div>}
+  </div>
+}

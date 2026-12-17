@@ -1,0 +1,432 @@
+import {useEffect,useRef,useState,type ReactNode} from "react"
+import {Files,Search,Boxes,History,Settings as Gear,Keyboard,Sun,Moon,PanelLeft,SquareTerminal,Play,Square,ChevronDown,Plus,X,Download,Check,Command as CommandIcon,LoaderCircle,CloudCheck,TriangleAlert,CircleX,FilePlus2,BookOpen,FolderOpen,PanelBottom,MoreHorizontal,SlidersHorizontal,Hash} from "lucide-react"
+import {redo,undo,toggleComment} from "@codemirror/commands"
+import {openSearchPanel,gotoLine} from "@codemirror/search"
+import type {EditorView} from "@codemirror/view"
+import {cell,MAX_FILE,newDoc,serialize,stale,unique,validName,type Cell,type Doc,type Kind,type Settings,type Workspace} from "./model"
+import {backup,persist,type Saved} from "./storage"
+import {useRunner} from "./runtime/useRunner"
+import {err} from "./runtime/protocol"
+import {download,FileIcon,IconButton,Modal} from "./ui/common"
+import {Editor,jump,type EditorProps} from "./ui/Editor"
+import {Notebook} from "./ui/Notebook"
+import {Terminal} from "./ui/Terminal"
+import {Preferences} from "./ui/Preferences"
+import {Sidebar,type Location,type Side} from "./ui/Sidebar"
+import type {Problem} from "./notebook"
+
+type Action={label:string;key?:string;do:()=>void;icon?:ReactNode;disabled?:boolean}
+type Menu={id:string;items:Action[];left:number;top:number}
+type Dialog="name"|"delete"|"palette"|"keys"|"settings"|"about"|"clear"
+const sides:Side[]=["Explorer","Search","Libraries","History"]
+const sideIcons=[Files,Search,Boxes,History];
+const emptyProblems:Problem[]=[];
+const helpKeys=[
+  ["Run file or all cells","F5"],["Run through cell","Ctrl + Enter"],["Run and advance","Shift + Enter"],
+  ["Stop","Shift + F5"],["Command palette","Ctrl + K"],["New file","Ctrl + Alt + N"],["Open files","Ctrl + O"],["Download active file","Ctrl + S"],
+  ["Toggle terminal","Ctrl + `"],["Toggle sidebar","Ctrl + B"],["Find and replace","Ctrl + F"],
+  ["Go to line","Ctrl + G"],["Toggle comment","Ctrl + /"],["Format C","Alt + Shift + F"],["Complete","Ctrl + Space"],["Settings","Ctrl + ,"],
+];
+function insertFile(w:Workspace,f:Doc):Workspace{
+  return {...w,files:[...w.files,f],tabs:[...w.tabs,f.id],active:f.id};
+}
+function useNarrow(){
+  const [n,set]=useState(innerWidth<=800);
+  useEffect(()=>{
+    const resize=()=>set(innerWidth<=800);
+    window.addEventListener("resize",resize);return ()=>window.removeEventListener("resize",resize);
+  },[]);
+  return n;
+}
+export default function App({initial,writable}:{initial:Saved;writable:boolean}){
+  const narrow=useNarrow();
+  const [w,set]=useState(initial.workspace),[s,settings]=useState(initial.settings),[versions,history]=useState(initial.versions);
+  const file=w.files.find(f=>f.id===w.active);
+  const [side,sidebar]=useState<Side|null>(narrow?null:"Explorer");
+  const [saved,save]=useState(writable?"Saved locally":"Storage unavailable");
+  const [selected,select]=useState(""),[pos,position]=useState([1,1]);
+  const [menu,pop]=useState<Menu|null>(null),[dialog,modal]=useState<Dialog|null>(null);
+  const [target,choose]=useState<Doc>(),[purpose,mode]=useState("New file"),[name,rename]=useState(""),[error,invalid]=useState("");
+  const [notice,toast]=useState(""),[tab,settingsTab]=useState(0),[dragging,drop]=useState(false);
+  const editors=useRef(new Map<string,EditorView>()),filePicker=useRef<HTMLInputElement>(null),timer=useRef(0);
+  const add=useRef<(kind:Kind)=>void>(()=>{});
+  const notify=(text:string)=>{clearTimeout(timer.current);toast(text);timer.current=window.setTimeout(()=>toast(""),3600)};
+  const r=useRunner(w,set,s,notify);
+  const primary=file?.cells?"Run All":"Run";
+  const canRun=!!(file?.cells||file?.name.endsWith(".c"));
+  const [dirty,setDirty]=useState(false);
+  const change=(patch:Partial<Settings>)=>settings(prev=>({...prev,...patch}));
+  const close=()=>{modal(null);pop(null);invalid("")};
+  const prefs=(index=0)=>{settingsTab(index);modal("settings")};
+  const sideToggle=(item:Side)=>sidebar(side===item?null:item);
+  const panelToggle=()=>r.setPanel(r.panel?null:"Terminal");
+  const currentId=()=>file?.cells?.find(c=>c.id===selected)?.id??file?.cells?.find(c=>c.kind!=="markdown")?.id??file?.id??"";
+  const currentEditor=()=>editors.current.get(currentId());
+  const focusCell=(id:string)=>requestAnimationFrame(()=>{
+    select(id);
+    const v=editors.current.get(id);v?.focus();
+    document.querySelector(`[data-cell="${id}"]`)?.scrollIntoView({block:"nearest"});
+  });
+  const put=(f:Doc)=>set(old=>insertFile(old,f));
+  const open=({doc,cell:cellId,line,col,len}:Location)=>{
+    if(doc.id!==w.active){position([1,1]);select("")}
+    set(old=>({...old,active:doc.id,tabs:old.tabs.includes(doc.id)?old.tabs:[...old.tabs,doc.id]}));
+    if(narrow)sidebar(null);
+    if(cellId)focusCell(cellId);
+    requestAnimationFrame(()=>{
+      const view=editors.current.get(cellId??doc.id);
+      if(view&&line)jump(view,line,col,len);
+      else if(view&&!doc.cells)view.focus();
+    });
+  };
+  const dismiss=(doc:Doc,remove=false)=>set(old=>{
+    const tabs=old.tabs.filter(id=>id!==doc.id);
+    const active=old.active===doc.id?tabs[Math.max(0,old.tabs.indexOf(doc.id)-1)]??"":old.active;
+    return {...old,tabs,active,files:remove?old.files.filter(f=>f.id!==doc.id):old.files}
+  });
+  function update(f:Doc){
+    set(old=>({...old,files:old.files.map(doc=>doc.id===f.id?f:doc)}));
+    if(r.problems.length)r.clearProblems()
+  }
+  function cells(next:Cell[]){if(file)update({...file,cells:next})}
+  function onProblem(p:Problem){
+    if(!p.file){r.show("Terminal");return}
+    const match=p.file.match(/^cell-(\d+)\.c$/);
+    const doc=w.files.find(f=>match?f.id===r.owner:f.name===p.file);
+    if(!doc)return r.show("Terminal");
+    if(s.dock==="Full screen"||narrow)r.setPanel(null);
+    open({doc,cell:match?doc.cells?.[+match[1]-1]?.id:undefined,line:p.line,col:p.col})
+  }
+  const run=()=>file&&r.run(file);
+  const create=(kind="New file",f?:Doc)=>{
+    choose(f);mode(kind);invalid("");
+    rename(f?.name??(kind==="Rename workspace"?w.name:unique(kind==="New notebook"?"untitled.ccnb":"untitled.c",w.files)));
+    modal("name")
+  };
+  function submitName(){
+    const trimmed=name.trim();
+    if(purpose==="Rename workspace"){
+      if(!trimmed||trimmed.length>48)return invalid("Choose a name up to 48 characters.");
+      set({...w,name:trimmed});
+    }else{
+      if(!validName(trimmed))return invalid("Use letters, numbers, spaces, _ or - and a supported extension.");
+      if(w.files.some(f=>f.id!==target?.id&&f.name.toLowerCase()===trimmed.toLowerCase()))return invalid("This filename is already in use.");
+      if(target){
+        if(!!target.cells!==trimmed.endsWith(".ccnb"))return invalid("Notebook files must keep their .ccnb extension.");
+        update({...target,name:trimmed});
+      }else put(newDoc(trimmed));
+    }
+    close();if(narrow)sidebar(null)
+  }
+  function snapshot(f:Doc){
+    history(v=>backup(v,f));notify("Snapshot saved in History")
+  }
+  function duplicate(f:Doc){
+    put(newDoc(unique(f.name,w.files),serialize(f)));if(narrow)sidebar(null)
+  }
+  function exportFile(f=file){
+    if(!f)return;
+    const data=serialize(f);
+    download(f.name,data);notify("Downloaded "+f.name)
+  }
+  async function exportAll(){
+    try{
+      const {zipSync,strToU8}=await import("fflate");
+      download(w.name+".zip",zipSync(Object.fromEntries(w.files.map(f=>[f.name,strToU8(serialize(f))]))));
+    }catch(e){notify(err(e))}
+  }
+  async function importFiles(input:File[]){
+    if(!input.length)return;
+    try{
+      const added:Doc[]=[];
+      let total=0;
+      const parse=(name:string,bytes:Uint8Array)=>{
+        if(bytes.length>MAX_FILE||(total+=bytes.length)>32*MAX_FILE||added.length>=150)throw Error("Import limit: 150 files, 4 MiB each, 128 MiB total.");
+        const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+        added.push(newDoc(unique(name,[...w.files,...added]),text));
+      };
+      for(const f of input){
+        if(f.size>(f.name.endsWith(".zip")?MAX_FILE*8:MAX_FILE))throw Error("File too large: "+f.name);
+        const data=new Uint8Array(await f.arrayBuffer());
+        if(f.name.endsWith(".zip")){
+          const {unzipSync}=await import("fflate");
+          let size=0,count=0;
+          const files=unzipSync(data,{filter(entry){
+            if(!validName(entry.name))return false;
+            if(++count>150||entry.originalSize>MAX_FILE||(size+=entry.originalSize)>32*MAX_FILE)throw Error("Archive exceeds import limits.");
+            return true;
+          }});
+          for(const [name,bytes] of Object.entries(files))parse(name,bytes);
+        }else parse(f.name,data);
+      }
+      if(!added.length)throw Error("No supported files at the root of this archive.");
+      set(old=>added.reduce(insertFile,old));notify(`Opened ${added.length} file(s)`);if(narrow)sidebar(null)
+    }catch(e){notify("Import failed · "+err(e))}
+  }
+  const pick=()=>filePicker.current?.click();
+  async function format(){
+    const v=currentEditor();
+    if(!v||!file||file.cells?.find(c=>c.id===selected)?.kind==="markdown")return notify("Select C code first.");
+    const before=v.state.doc;
+    try{
+      const lib=await import("@wasm-fmt/clang-format/vite");await lib.default();
+      if(before!==v.state.doc)return notify("Code changed. Format again.");
+      const result=lib.format(before.toString(),"code.c",`{BasedOnStyle: LLVM, IndentWidth: ${s.indent}, ColumnLimit: 100}`);
+      v.dispatch({changes:{from:0,to:before.length,insert:file.cells?result.trimEnd():result}});v.focus();notify("Formatted with clang-format")
+    }catch(e){notify("Format failed · "+err(e))}
+  }
+  function include(header:string){
+    if(!file||(!file.cells&&!/\.[ch]$/.test(file.name)))return notify("Select a C file or notebook first.");
+    const inc=header==="math.h"?"#include <math.h>":`#include "${header}"`;
+    const sources=file.cells?.map(c=>c.source)??[file.source];
+    if(sources.some(t=>t.includes(inc)))return notify("Header already included.");
+    if(file.cells){
+      const i=file.cells.findIndex(c=>c.kind!=="markdown");
+      if(i<0)cells([...file.cells,cell("code",inc+"\n")]);
+      else cells(stale(file.cells.with(i,{...file.cells[i],source:inc+"\n"+file.cells[i].source}),i));
+    }else update({...file,source:inc+"\n"+file.source});
+    notify("Added "+header);if(narrow)sidebar(null)
+  }
+  function editor(i=-1):EditorProps{
+    const f=file!,c=f.cells?.[i],id=c?.id??f.id;
+    return {text:c?.source??f.source,name:c?`cell-${i+1}.c`:f.name,settings:s,md:f.name.endsWith(".md"),
+      problems:!c||r.owner===f.id?r.problems:emptyProblems,
+      onReady:v=>{if(v)editors.current.set(id,v);else editors.current.delete(id)},
+      onFocus:()=>{select(id)},onPosition:(a,b)=>position([a,b]),
+      onRun:advance=>{
+        r.run(f,c?i:undefined);
+        if(c&&advance&&f.cells?.[i+1])focusCell(f.cells[i+1].id)
+      },
+      onChange:text=>{
+        if(c&&f.cells&&text!==c.source){
+          const next=f.cells.with(i,{...c,source:text});
+          cells(c.kind==="markdown"?next:stale(next,i));
+        }else if(!c&&text!==f.source)update({...f,source:text})
+      }}
+  }
+
+  useEffect(()=>{document.documentElement.dataset.theme=s.theme},[s.theme]);
+  useEffect(()=>{
+    document.title=(file?file.name+" · ":"")+"CLOVER NOTEBOOK";
+    document.querySelector(".tab.current")?.scrollIntoView({block:"nearest",inline:"nearest"});
+  },[file?.name,w.active]);
+  useEffect(()=>{
+    if(!writable)return;
+    let active=true;
+    setDirty(true);
+    function write(){
+      clearTimeout(id);
+      persist({workspace:w,settings:s,versions}).then(()=>{
+        if(active){save("Saved locally");setDirty(false)}
+      },()=>{if(active){save("Storage full · download a copy");setDirty(false)}})
+    }
+    function onHidden(){if(document.visibilityState==="hidden")write()}
+    const id=window.setTimeout(write,180);
+    window.addEventListener("pagehide",write);
+    document.addEventListener("visibilitychange",onHidden);
+    return ()=>{active=false;clearTimeout(id);window.removeEventListener("pagehide",write);document.removeEventListener("visibilitychange",onHidden)};
+  },[w,s,versions,writable]);
+  useEffect(()=>{
+    const handle=(e:KeyboardEvent)=>{
+      if(e.key==="Escape"){pop(null);if(narrow)sidebar(null);return}
+      if(dialog)return;
+      const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+      if(e.key==="F5"){if(e.shiftKey)r.stop();else run()}
+      else if(mod&&k==="k")modal("palette");
+      else if(mod&&k==="s")exportFile();
+      else if(mod&&k==="o")pick();
+      else if(mod&&k==="b")sidebar(side?null:"Explorer");
+      else if(mod&&e.altKey&&k==="n")create();
+      else if(mod&&k===",")prefs();
+      else if(mod&&(e.code==="Backquote"||k==="`"))panelToggle();
+      else if(mod&&e.shiftKey&&k==="f")sidebar("Search");
+      else if(e.altKey&&e.shiftKey&&k==="f")void format();
+      else if(mod&&k==="enter"&&!(e.target as HTMLElement)?.closest(".cm-editor"))run();
+      else return;
+      pop(null);e.preventDefault()
+    };
+    window.addEventListener("keydown",handle);return ()=>window.removeEventListener("keydown",handle)
+  });
+  function openMenu(id:string,items:Action[],x:number,y:number){
+    const left=Math.max(6,Math.min(innerWidth-258,x)),top=Math.max(6,Math.min(innerHeight-48-items.length*35,y));
+    pop({id,items,left,top})
+  }
+  function menuAt(id:string,items:Action[],e:React.MouseEvent,right=false){
+    const b=e.currentTarget.getBoundingClientRect();
+    openMenu(id,items,right?b.right-246:b.left,b.bottom+6)
+  }
+  const askDelete=(f:Doc)=>{choose(f);modal("delete")};
+  const fileMenu=(e:React.MouseEvent,f:Doc)=>{
+    e.preventDefault();e.stopPropagation();
+    openMenu("doc",[
+      {label:"Open",do:()=>open({doc:f})},{label:"Rename",do:()=>create("Rename file",f)},
+      {label:"Duplicate",do:()=>duplicate(f)},{label:"Download",do:()=>exportFile(f)},
+      {label:"Save snapshot",do:()=>snapshot(f)},{label:"Delete",do:()=>askDelete(f)}
+    ],e.clientX,e.clientY)
+  };
+  const editAction=(fn:(v:EditorView)=>boolean)=>()=>{
+    const v=currentEditor();if(v){v.focus();fn(v)}else notify("Select an editor first.")
+  };
+  const actions:Record<string,Action[]>={
+    File:[
+      {label:"New file",do:()=>create(),key:"Ctrl Alt N",icon:<FilePlus2/>},
+      {label:"New notebook",do:()=>create("New notebook"),icon:<BookOpen/>},
+      {label:"Open files…",do:pick,key:"Ctrl O",icon:<FolderOpen/>},
+      {label:"Download file",do:()=>exportFile(),key:"Ctrl S",disabled:!file,icon:<Download/>},
+      {label:"Export workspace ZIP",do:exportAll,disabled:!w.files.length},
+      {label:"Save snapshot",do:()=>file&&snapshot(file),disabled:!file},
+      {label:"Rename file",do:()=>create("Rename file",file),disabled:!file},
+      {label:"Close tab",do:()=>file&&dismiss(file),disabled:!file},
+    ],
+    Edit:[
+      {label:"Undo",do:editAction(undo),key:"Ctrl Z"},{label:"Redo",do:editAction(redo),key:"Ctrl Y"},
+      {label:"Find and replace",do:editAction(openSearchPanel),key:"Ctrl F"},{label:"Go to line",do:editAction(gotoLine),key:"Ctrl G"},
+      {label:"Toggle comment",do:editAction(toggleComment),key:"Ctrl /"},
+      {label:"Format C",do:format,key:"Alt Shift F",disabled:!file},
+      {label:"Settings",do:()=>prefs(),key:"Ctrl ,"}
+    ],
+    View:[
+      {label:"Command palette",key:"Ctrl K",do:()=>modal("palette")},
+      {label:"Toggle sidebar",key:"Ctrl B",do:()=>sidebar(side?null:"Explorer")},
+      {label:"Toggle terminal",key:"Ctrl `",do:panelToggle},
+      {label:"Search workspace",key:"Ctrl Shift F",do:()=>sidebar("Search")},
+      {label:"Libraries",do:()=>sidebar("Libraries")},{label:"History",do:()=>sidebar("History")},
+      {label:"Toggle theme",do:()=>change({theme:s.theme==="dark"?"light":"dark"})},
+      {label:"Toggle word wrap",do:()=>change({wrap:!s.wrap})}
+    ],
+    Run:[
+      {label:file?.cells?"Run all cells":"Run program",key:"F5",do:run,disabled:r.busy||!canRun},
+      ...(file?.cells?[{label:"Run through cell",key:"Ctrl Enter",do:()=>r.run(file,file.cells!.findIndex(c=>c.id===currentId())),disabled:r.busy}]:[]),
+      {label:"Build only",do:()=>file&&r.run(file,undefined,"check"),disabled:r.busy||!canRun},
+      {label:"Export WebAssembly",do:()=>file&&r.run(file,undefined,"wasm"),disabled:r.busy||!canRun},
+      {label:"Stop",key:"Shift F5",do:()=>r.stop(),disabled:!r.busy},
+      {label:"Compiler settings",do:()=>prefs(1),icon:<SlidersHorizontal/>},{label:"Terminal settings",do:()=>prefs(2),icon:<SquareTerminal/>},
+    ],
+    Help:[{label:"Keyboard shortcuts",do:()=>modal("keys")},{label:"About CLOVER",do:()=>modal("about")}]
+  };
+  const all=Object.values(actions).flat();
+  const status=saved==="Saved locally"?dirty?"Saving…":saved:saved;
+  return <div className="app" style={{"--font":s.font+"px"} as React.CSSProperties}
+    onDragOver={e=>{if(e.dataTransfer.types.includes("Files")){e.preventDefault();drop(true)}}} onDragLeave={e=>{if(!e.relatedTarget)drop(false)}}
+    onDrop={e=>{e.preventDefault();drop(false);void importFiles([...e.dataTransfer.files])}}>
+    <input type="file" multiple hidden ref={filePicker} accept=".ccnb,.c,.h,.txt,.csv,.json,.md,.dat,.zip" onChange={e=>{void importFiles([...e.target.files??[]]);e.target.value=""}}/>
+    <header className="top">
+      <div className="brand"><img src="./clover.svg" alt=""/>CLOVER<span>NOTEBOOK</span></div>
+      <nav className="menubar">{Object.entries(actions).map(([label,items])=>
+        <button key={label} className={menu?.id===label?"picked":""} onClick={e=>menuAt(label,items,e)}>{label}</button>)}</nav>
+      <button className="quick" onClick={()=>modal("palette")} aria-label="Search files and commands"><Search/><span>Search files and commands</span><kbd>Ctrl K</kbd></button>
+      <span className="fill"/>
+      <IconButton label="Command palette" className="mini-search" onClick={()=>modal("palette")}><Search/></IconButton>
+      <div className="layout-btns">
+        <IconButton label="Toggle sidebar" onClick={()=>sidebar(side?null:"Explorer")}><PanelLeft/></IconButton>
+        <IconButton label="Toggle terminal" onClick={panelToggle} className={r.panel?"mint":""}><SquareTerminal/></IconButton>
+      </div>
+      <span className="separator"/>
+      <button className="std" aria-label="C standard" onClick={e=>menuAt("standard",[{label:"C23",do:()=>change({standard:"c23"})},{label:"C17",do:()=>change({standard:"c17"})},{label:"C11",do:()=>change({standard:"c11"})},{label:"C99",do:()=>change({standard:"c99"})},{label:"C90",do:()=>change({standard:"c90"})},{label:"More compiler settings…",do:()=>prefs(1)}],e,true)}>{s.standard.toUpperCase()}<ChevronDown/></button>
+      <div className={"run "+(r.busy?"stop":"")}>
+        <button disabled={!r.busy&&!canRun} onClick={()=>r.busy?r.stop():run()} title={r.busy?"Stop (Shift+F5)":primary+" (F5)"}>
+          {r.busy?<Square fill="currentColor"/>:<Play fill="currentColor"/>}{r.busy?"Stop":primary}
+        </button>
+        <button title="Run options" aria-label="Run options" onClick={e=>menuAt("Run",actions.Run,e,true)}><ChevronDown/></button>
+      </div>
+      <IconButton label="All commands" className="mobile-menu" onClick={()=>modal("palette")}><MoreHorizontal/></IconButton>
+    </header>
+    <div className="workbench">
+      <nav className="rail">
+        {sides.map((item,i)=>{const Icon=sideIcons[i];return <IconButton key={item} label={item} className={side===item?"on":""} onClick={()=>sideToggle(item)}><Icon/></IconButton>})}
+        <span className="fill"/>
+        <IconButton label="Keyboard shortcuts" onClick={()=>modal("keys")}><Keyboard/></IconButton>
+        <IconButton label="Toggle theme" onClick={()=>change({theme:s.theme==="dark"?"light":"dark"})}>{s.theme==="dark"?<Sun/>:<Moon/>}</IconButton>
+        <IconButton label="Settings" onClick={()=>prefs()}><Gear/></IconButton>
+      </nav>
+      {side&&narrow&&<div className="side-shade" onClick={()=>sidebar(null)}/>}
+      {side&&<Sidebar side={side} workspace={w} file={file} narrow={narrow} close={()=>sidebar(null)}
+        open={open} create={()=>create()} importFiles={pick} fileMenu={fileMenu} renameWorkspace={()=>create("Rename workspace")}
+        insert={include} example={(name,text)=>{put(newDoc(unique(name,w.files),text));if(narrow)sidebar(null)}}
+        versions={versions} restore={v=>duplicate(v.file)} saveVersion={()=>file&&snapshot(file)} clear={()=>modal("clear")}/>}
+      <main>
+        <div className="tabline">
+          <div className="tabs">
+            {w.tabs.map(id=>w.files.find(f=>f.id===id)!).filter(Boolean).map(f=><div key={f.id} className={"tab "+(f===file?"current":"")} onContextMenu={e=>fileMenu(e,f)}
+              onAuxClick={e=>{if(e.button===1)dismiss(f)}}>
+              <button onClick={()=>open({doc:f})}><FileIcon name={f.name}/>{f.name}</button>
+              <IconButton label={"Close "+f.name} onClick={()=>dismiss(f)}><X/></IconButton>
+            </div>)}
+          </div>
+          <IconButton label="New…" className="add-tab" onClick={e=>menuAt("add",actions.File.slice(0,3),e)}><Plus/></IconButton>
+          <span className="fill"/>
+          <span className="saved">{saved==="Saved locally"?<CloudCheck/>:<TriangleAlert/>}{status}</span>
+          <IconButton label="Download file" disabled={!file} onClick={()=>exportFile()}><Download/></IconButton>
+          <IconButton label="File actions" onClick={e=>file?fileMenu(e,file):menuAt("File",actions.File,e,true)}><MoreHorizontal/></IconButton>
+        </div>
+        <div className={"content "+(s.dock==="Right"?"split":"")}>
+          {file?(file.cells?<Notebook key={file.id} file={file} active={selected} select={select} change={cells}
+            editor={editor} runner={r} addRef={add} focusCell={focusCell} notify={notify}/>:
+            <Editor key={file.id} {...editor()}/>):<div className="empty">
+            <img src="./clover.svg" alt=""/><h2>CLOVER NOTEBOOK</h2>
+            <button onClick={()=>create()}><FilePlus2/>New C file</button><button onClick={()=>create("New notebook")}><BookOpen/>New notebook</button>
+            <button onClick={pick}><FolderOpen/>Open files</button>
+          </div>}
+          {r.panel&&<Terminal r={r} s={s} onProblem={onProblem} rerun={run} dock={dock=>change({dock})} notify={notify}/>}
+        </div>
+      </main>
+    </div>
+    <footer>
+      <button className={"term-trigger "+(r.panel?"on":"")} onClick={panelToggle}><SquareTerminal/>Terminal</button>
+      <button onClick={()=>r.show("Problems")} title="Problems"><CircleX/>{r.problems.filter(d=>d.severity==="error").length}<TriangleAlert/>{r.problems.filter(d=>d.severity==="warning").length}</button>
+      <button className={r.busy?"busy":""} onClick={()=>r.busy?r.show("Terminal"):prefs(1)}>
+        {r.busy?<LoaderCircle className="spin"/>:<i className="dot"/>}{r.busy?r.status:"Clang 22"}<span className="platform">{!r.busy&&"· WebAssembly"}</span>
+      </button>
+      <span className="fill"/>
+      <button className="location" onClick={editAction(gotoLine)}>Ln {pos[0]}, Col {pos[1]}</button>
+      <button className="spaces" onClick={()=>prefs()}>Spaces: {s.indent}</button>
+      <span className="utf">UTF-8</span>
+      <button onClick={()=>prefs(1)}>{file?.cells?<><BookOpen/>C Notebook</>:file?.name.endsWith(".c")?<><Hash/>C</>:file?.name.split(".").at(-1)?.toUpperCase()}</button>
+      <IconButton label="Terminal settings" onClick={()=>prefs(2)}><PanelBottom/></IconButton>
+    </footer>
+    {menu&&<><div className="curtain" onPointerDown={()=>pop(null)} onContextMenu={e=>{e.preventDefault();pop(null)}}/>
+      <div className="popover app-menu" role="menu" style={{top:menu.top,left:menu.left}}>
+        {menu.items.map(item=><button role="menuitem" disabled={item.disabled} key={item.label} onClick={()=>{pop(null);item.do()}}>
+          {item.icon}{item.label}<span className="fill"/>{item.key&&<kbd>{item.key}</kbd>}</button>)}
+      </div></>}
+    {dialog==="name"&&<Modal title={purpose} close={close}><form onSubmit={e=>{e.preventDefault();submitName()}}>
+      <label>{purpose==="Rename workspace"?"Workspace name":"File name"}
+        <input data-focus value={name} onFocus={e=>e.target.setSelectionRange(0,name.lastIndexOf(".")>0?name.lastIndexOf("."):name.length)} onChange={e=>{rename(e.target.value);invalid("")}}/>
+      </label>
+      {purpose!=="Rename workspace"&&<p className="muted">.c &nbsp; .h &nbsp; .ccnb &nbsp; .txt &nbsp; .md &nbsp; .json &nbsp; .csv &nbsp; .dat</p>}
+      {error&&<p className="error">{error}</p>}
+      <div className="actions"><button type="button" onClick={close}>Cancel</button><button className="primary">{purpose.startsWith("Rename")?"Rename":"Create"}</button></div>
+    </form></Modal>}
+    {dialog==="delete"&&target&&<Modal title={"Delete "+target.name+"?"} close={close}>
+      <p>A copy will stay in History until cleared or replaced by newer snapshots.</p>
+      <div className="actions"><button onClick={close}>Cancel</button><button className="danger" onClick={()=>{history(v=>backup(v,target));dismiss(target,true);close()}}>Delete</button></div>
+    </Modal>}
+    {dialog==="clear"&&<Modal title="Clear local history?" close={close}><p>This permanently removes all saved snapshots and deleted files.</p><div className="actions"><button onClick={close}>Cancel</button><button className="danger" onClick={()=>{history([]);close()}}>Clear history</button></div></Modal>}
+    {dialog==="settings"&&<Preferences s={s} change={change} close={close} start={tab}/>}
+    {dialog==="palette"&&<Palette items={[...w.files.map(f=>({label:f.name,do:()=>open({doc:f}),icon:<FileIcon name={f.name}/>})),...all]} close={close}/>}
+    {dialog==="keys"&&<Modal title="Keyboard shortcuts" close={close}><div className="shortcuts">{helpKeys.map(([name,key])=><div key={name}>{name}<kbd>{key}</kbd></div>)}</div></Modal>}
+    {dialog==="about"&&<Modal title="CLOVER NOTEBOOK" close={close}>
+      <p>Version 0.1 · Clang 22.1.8 · wasm32-wasi</p>
+      <p>Code runs in this browser. The first build downloads about 29 MB. Export your files for a portable backup. Clearing site data removes local work and history.</p>
+      <p>Running a cell executes all preceding C cells in order. Code cells share one function scope. Put functions and global types in Declarations. Markdown renders on Ctrl+Enter.</p>
+      <p>Use Libraries for the built-in headers and example programs. The Raylib adapter supports a subset of 2D calls.</p>
+      <a href="./third-party/notices.txt" target="_blank" rel="noreferrer">Third-party notices</a>
+    </Modal>}
+    {dragging&&<div className="drop">Drop files to open</div>}
+    {r.busy&&<button className="progress" onClick={()=>r.show("Terminal")}><LoaderCircle className="spin"/>{r.status}</button>}
+    {notice&&<div role="status" className="toast" onClick={()=>toast("")}><Check/>{notice}</div>}
+  </div>
+}
+function Palette({items,close}:{items:Action[];close:()=>void}){
+  const [query,search]=useState(""),[index,select]=useState(0);
+  const matches=items.filter(a=>!a.disabled&&a.label.toLowerCase().includes(query.toLowerCase()));
+  function choose(action:Action){close();action.do()}
+  useEffect(()=>{document.querySelector(".commands .picked")?.scrollIntoView({block:"nearest"})},[index]);
+  return <Modal title="Search files and commands" close={close}>
+    <input data-focus placeholder="Type a filename or command…" value={query} onChange={e=>{search(e.target.value);select(0)}}
+      onKeyDown={e=>{if(e.key==="Enter"&&matches[index]){e.preventDefault();choose(matches[index])}
+        if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();select(Math.max(0,Math.min(matches.length-1,index+(e.key==="ArrowDown"?1:-1))))}}}/>
+    <div className="commands">{matches.map((a,i)=><button key={a.label} className={i===index?"picked":""} onClick={()=>choose(a)}>
+      {a.icon??<CommandIcon/>}{a.label}<span className="fill"/>{a.key&&<kbd>{a.key}</kbd>}</button>)}{!matches.length&&<p>No results</p>}</div>
+  </Modal>
+}

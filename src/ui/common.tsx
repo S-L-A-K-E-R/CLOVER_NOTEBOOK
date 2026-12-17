@@ -1,0 +1,32 @@
+import {useEffect,useRef,type ReactNode,type ButtonHTMLAttributes} from "react"
+import {Notebook,FileText,X,FileJson,FileSpreadsheet} from "lucide-react"
+export function IconButton({label,children,className="",...rest}:ButtonHTMLAttributes<HTMLButtonElement>&{label:string}){
+  return <button aria-label={label} title={label} className={"icon "+className} {...rest}>{children}</button>
+}
+export function FileIcon({name}:{name:string}){
+  if(name.endsWith(".ccnb"))return <Notebook size={16} className="mint"/>
+  if(name.endsWith(".c"))return <span className="file-letter c-logo">C</span>
+  if(name.endsWith(".h"))return <span className="file-letter h-logo">H</span>
+  if(name.endsWith(".csv"))return <FileSpreadsheet size={16} className="mint"/>
+  if(name.endsWith(".json"))return <FileJson size={16}/>
+  return <FileText size={16}/>
+}
+export function Modal({title,children,close,wide=false}:{title:string;children:ReactNode;close:()=>void;wide?:boolean}){
+  const ref=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{
+    const d=ref.current!;d.showModal();d.querySelector<HTMLInputElement>("[data-focus]")?.focus();
+    return ()=>d.close();
+  },[]);
+  return <dialog ref={ref} className={wide?"wide":""} aria-label={title} onCancel={e=>{e.preventDefault();close()}}
+    onClick={e=>{if(e.target===ref.current)close()}}>
+    <div><header><h2>{title}</h2><IconButton label="Close" onClick={close}><X/></IconButton></header>
+    <div className="modal-body">{children}</div></div>
+  </dialog>
+}
+export function download(name:string,data:string|Blob|Uint8Array){
+  const blob=data instanceof Blob?data:new Blob([typeof data==="string"?data:Uint8Array.from(data)],{type:typeof data==="string"?"text/plain;charset=utf-8":"application/octet-stream"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+export function keyHint(key:string){return <kbd>{key}</kbd>}
