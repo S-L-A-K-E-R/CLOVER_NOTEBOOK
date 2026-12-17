@@ -2,7 +2,7 @@
 
 CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser.
 
-[Open on GitHub Pages](https://s-l-a-k-e-r.github.io/CLOVER/) · [Build and deployment](https://github.com/S-L-A-K-E-R/CLOVER/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md)
+[Open on GitHub Pages](https://s-l-a-k-e-r.github.io/CLOVER_NOTEBOOK/) · [Build and deployment](https://github.com/S-L-A-K-E-R/CLOVER_NOTEBOOK/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md)
 
 ## Try it
 
@@ -67,13 +67,15 @@ npx playwright install --with-deps chromium --only-shell
 npm run e2e
 ```
 
-The Playwright tests open a production build under `/CLOVER/`. To use a locally installed Chromium, set `CHROMIUM_PATH` to the executable. Run `npm run example` to regenerate the bundled notebook with real output.
+The Playwright tests open a production build under `/CLOVER_NOTEBOOK/`. To use a locally installed Chromium, set `CHROMIUM_PATH` to the executable. Run `npm run example` to regenerate the bundled notebook with real output.
 
 ### Developer-only C23 preview
 
 Run `npm run build:c23` and `npm run e2e:c23` to test experimental C23 and GNU23 support, including binary output with `%b`. Use `npm run preview -- --outDir dist-c23 --port 4174` to try the preview on a separate local origin. The preview has its own assets and output directory. GitHub Pages publishes only the regular `dist/` build.
 
 ## Hosting
+
+If a saved tab at the old `/CLOVER/` address opens but Clang returns 404, wait for **Saved locally**, close the old tab and open [CLOVER Notebook](https://s-l-a-k-e-r.github.io/CLOVER_NOTEBOOK/) in the same browser profile. Both addresses share the workspace on this origin. Update your bookmark and keep site data intact.
 
 Deploy the contents of `dist/` to a static HTTPS origin, or serve them locally with `npm run preview`. Open the HTTP URL. Workers and offline storage require a web origin. The build uses relative paths and hosts the compiler, JavaScript and fonts together.
 

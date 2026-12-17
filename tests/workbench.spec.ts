@@ -91,6 +91,48 @@ test("notebook runs real math, exports .ccnb, restores locally, imports and runs
   await run(page);
   await expect(page.locator(".output pre")).toHaveText("Peak-to-peak: 8.00");
 });
+test("compiler reuses verified binaries after a Pages rename, even offline", async ({
+  page,
+  context,
+}) => {
+  await notebook(page, "move.ccnb", ["int x ;", 'x = 42; printf("%d", x);']);
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const cache = await caches.open("clover-llvm-22-v1");
+    const assets = await (await fetch("./toolchain/assets.json")).json();
+    for (const name of Object.keys(assets)) {
+      const file = name + (name.endsWith(".gz") ? ".bin" : "");
+      const response = await fetch("./toolchain/" + file);
+      await cache.put("/CLOVER/toolchain/" + file, response);
+    }
+  });
+  await context.setOffline(true);
+  await runCell(page, 1);
+  await expect(cellAt(page, 1).locator(".execution")).toHaveText("[1]");
+  await runCell(page, 2);
+  await expect(cellAt(page, 2).locator(".output pre")).toHaveText("42");
+});
+
+test("a stale Clang 404 retries once at the current Pages path", async ({
+  page,
+  context,
+}) => {
+  const requests: string[] = [];
+  await context.route("**/toolchain/bin/clang.wasm.gz.bin*", async (route) => {
+    requests.push(route.request().url());
+    if (requests.length === 1) await route.fulfill({ status: 404 });
+    else await route.continue();
+  });
+  await notebook(page, "declaration.ccnb", [
+    "/// Major comment\n// Normal comment\n\nint x ;",
+  ]);
+  await runCell(page, 1);
+  await expect(cellAt(page, 1).locator(".execution")).toHaveText("[1]");
+  const clang = new URL("toolchain/bin/clang.wasm.gz.bin", page.url()).href;
+  expect(requests).toEqual([clang, expect.stringMatching(/^.+[?]retry=\d+$/)]);
+  expect(requests[1].split("?")[0]).toBe(clang);
+});
+
 test("live repeated input, EOF, compiler errors, reruns and stop", async ({
   page,
 }) => {

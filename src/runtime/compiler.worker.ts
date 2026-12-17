@@ -36,11 +36,26 @@ const headers: Record<string, string> = {
   "plot.h": plot,
 };
 
+// A cached 404 can outlive a Pages deployment. Retry once with a fresh URL.
+async function fetchAsset(url: string) {
+  let response = await fetch(url);
+  if (response.status === 404) {
+    response = await fetch(url + "?retry=" + Date.now(), { cache: "no-store" });
+  }
+  if (!response.ok || !response.body)
+    throw Error(
+      `Could not fetch ${new URL(url).pathname} (${response.status}). Check the site address and reopen CLOVER online.`,
+    );
+  return response;
+}
+
 // Cache only verified compressed assets. Private browsing may disable CacheStorage.
 async function load(base: string) {
-  const metadata = (await fetch(base + "assets.json").then((r) =>
-    r.json(),
-  )) as Record<string, { bytes: number; hash: string }>;
+  const manifestResponse = await fetchAsset(base + "assets.json");
+  const metadata = (await manifestResponse.json()) as Record<
+    string,
+    { bytes: number; hash: string }
+  >;
   const total = Object.values(metadata).reduce((sum, f) => sum + f.bytes, 0);
   let received = 0,
     previous = -1;
@@ -53,11 +68,20 @@ async function load(base: string) {
   const cache = await globalThis.caches
     ?.open("clover-llvm-22-v1")
     .catch(() => undefined);
+  // A Pages rename changes the URL, but verified binaries on this origin
+  // can still be used. Never fetch from a former deployment.
+  const keys = await cache?.keys().catch(() => undefined);
   const bytes = new Map<string, Uint8Array<ArrayBuffer>>();
   await Promise.all(
     Object.entries(metadata).map(async ([name, info]) => {
-      const url = base + name + (name.endsWith(".gz") ? ".bin" : "");
-      const cached = await cache?.match(url).catch(() => undefined);
+      const file = name + (name.endsWith(".gz") ? ".bin" : "");
+      const url = base + file;
+      const alternatives = (keys ?? []).filter(
+        ({ url: key }) =>
+          key !== url &&
+          new URL(key).origin === self.location.origin &&
+          key.endsWith("/toolchain/" + file),
+      );
       let data: Uint8Array<ArrayBuffer> | undefined;
       const valid = async (buf: Uint8Array<ArrayBuffer>) => {
         if (buf.length !== info.bytes) return false;
@@ -68,19 +92,20 @@ async function load(base: string) {
           ).join("") === info.hash
         );
       };
-      if (cached) {
+      for (const key of [url, ...alternatives]) {
+        const cached = await cache?.match(key).catch(() => undefined);
+        if (!cached) continue;
         const candidate = new Uint8Array(await cached.arrayBuffer());
         if (await valid(candidate)) {
           data = candidate;
           progress(data.length);
+          break;
         }
       }
       if (!data) {
-        const response = await fetch(url);
-        if (!response.ok || !response.body)
-          throw Error(`Could not fetch ${name} (${response.status})`);
+        const response = await fetchAsset(url);
         data = new Uint8Array(info.bytes);
-        const reader = response.body.getReader();
+        const reader = response.body!.getReader();
         let offset = 0;
         for (;;) {
           const { done, value } = await reader.read();

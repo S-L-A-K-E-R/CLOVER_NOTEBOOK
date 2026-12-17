@@ -1,4 +1,13 @@
 import { defineConfig } from "@playwright/test";
+const base = "/CLOVER_NOTEBOOK/";
+const baseURL = "http://127.0.0.1:4173" + base;
+export function preview(outDir = "dist") {
+  return {
+    command: `npm run preview -- --outDir ${outDir} --base ${base} --port 4173 --host 127.0.0.1 --strictPort`,
+    url: baseURL,
+  };
+}
+
 export default defineConfig({
   grepInvert: /@c23-preview/,
   testDir: "./tests",
@@ -7,16 +16,12 @@ export default defineConfig({
   workers: 1,
   expect: { timeout: 25000 },
   use: {
-    baseURL: "http://127.0.0.1:4173/CLOVER/",
+    baseURL,
     viewport: { width: 1440, height: 900 },
     screenshot: "only-on-failure",
     launchOptions: process.env.CHROMIUM_PATH
       ? { executablePath: process.env.CHROMIUM_PATH, args: ["--disable-gpu"] }
       : {},
   },
-  webServer: {
-    command:
-      "npm run preview -- --base /CLOVER/ --port 4173 --host 127.0.0.1 --strictPort",
-    url: "http://127.0.0.1:4173/CLOVER/",
-  },
+  webServer: preview(),
 });
