@@ -1,24 +1,72 @@
 export type Kind = "code" | "markdown" | "declarations";
-export type Series = { name:string; points:[number,number][] };
-export type Output = {text:string; series:Series[]; stale?:boolean; error?:boolean};
-export type Cell = { id:string; kind:Kind; source:string; output?:Output };
-export type Doc = {id:string; name:string; source:string; cells?:Cell[]};
-export type Workspace = { files:Doc[]; tabs:string[]; active:string; name:string };
-export const standards = ["c23", "c17", "c11", "c99", "c90", "gnu23", "gnu17", "gnu11", "gnu99", "gnu90"] as const;
-export type Standard = typeof standards[number];
+export type Series = { name: string; points: [number, number][] };
+export type Output = {
+  text: string;
+  series: Series[];
+  stale?: boolean;
+  error?: boolean;
+};
+export type Cell = { id: string; kind: Kind; source: string; output?: Output };
+export type Doc = { id: string; name: string; source: string; cells?: Cell[] };
+export type Workspace = {
+  files: Doc[];
+  tabs: string[];
+  active: string;
+  name: string;
+};
+export const standards = [
+  "c23",
+  "c17",
+  "c11",
+  "c99",
+  "c90",
+  "gnu23",
+  "gnu17",
+  "gnu11",
+  "gnu99",
+  "gnu90",
+] as const;
+export type Standard = (typeof standards)[number];
 export type Dock = "Bottom" | "Right" | "Floating" | "Full screen";
 export type Settings = {
-  standard: Standard; optimization:"0"|"1"|"2"|"3"|"s"; warnings:boolean; project:boolean;
-  args:string; limit:number; theme:"dark"|"light"; font:number; indent:number; wrap:boolean;
-  dock:Dock; reveal:"On run"|"On input or error"|"Manual"; clear:boolean; autoComplete:boolean
+  standard: Standard;
+  optimization: "0" | "1" | "2" | "3" | "s";
+  warnings: boolean;
+  project: boolean;
+  args: string;
+  limit: number;
+  theme: "dark" | "light";
+  font: number;
+  indent: number;
+  wrap: boolean;
+  dock: Dock;
+  reveal: "On run" | "On input or error" | "Manual";
+  clear: boolean;
+  autoComplete: boolean;
 };
 export const defaults: Settings = {
-  standard:"c23", optimization:"0",warnings:true,project:false,args:"",limit:30,theme:"dark",font:14,
-  indent:4,wrap:false,dock:"Bottom",reveal:"On run",clear:true,autoComplete:true
+  standard: "c23",
+  optimization: "0",
+  warnings: true,
+  project: false,
+  args: "",
+  limit: 30,
+  theme: "dark",
+  font: 14,
+  indent: 4,
+  wrap: false,
+  dock: "Bottom",
+  reveal: "On run",
+  clear: true,
+  autoComplete: true,
 };
 export const uid = () => crypto.randomUUID();
-export const cell=(kind:Kind="code",source=""):Cell=>({id:uid(),kind,source});
-export const emptyOutput=():Output=>({text:"",series:[]});
+export const cell = (kind: Kind = "code", source = ""): Cell => ({
+  id: uid(),
+  kind,
+  source,
+});
+export const emptyOutput = (): Output => ({ text: "", series: [] });
 export const hello = `#include <stdio.h>
 
 int main(void) {
@@ -26,62 +74,150 @@ int main(void) {
     return 0;
 }
 `;
-export function validName(name:string){
-  return /^[a-zA-Z0-9_][a-zA-Z0-9_. -]{0,88}\.(c|h|ccnb|txt|md|csv|json|dat)$/.test(name) && !name.startsWith("__wasm_idle_build.");
+export function validName(name: string) {
+  return (
+    /^[a-zA-Z0-9_][a-zA-Z0-9_. -]{0,88}\.(c|h|ccnb|txt|md|csv|json|dat)$/.test(
+      name,
+    ) && !name.startsWith("__wasm_idle_build.")
+  );
 }
-export function newDoc(name:string,source?:string):Doc{
-  if(!validName(name))throw Error("Use a simple filename ending in .c, .h, .ccnb, .md, .txt, .csv, .dat or .json.");
-  const id=uid();
-  if(name.endsWith(".ccnb"))return {id,name,source:"",cells:source===undefined ? [cell()] : decodeNotebook(source)};
-  return {id,name,source:source??(name.endsWith(".c")?hello:"")};
+export function newDoc(name: string, source?: string): Doc {
+  if (!validName(name))
+    throw Error(
+      "Use a simple filename ending in .c, .h, .ccnb, .md, .txt, .csv, .dat or .json.",
+    );
+  const id = uid();
+  if (name.endsWith(".ccnb"))
+    return {
+      id,
+      name,
+      source: "",
+      cells: source === undefined ? [cell()] : decodeNotebook(source),
+    };
+  return { id, name, source: source ?? (name.endsWith(".c") ? hello : "") };
 }
-export function unique(name:string,files:Doc[]){
-  const ext=name.lastIndexOf(".");
-  let next=name, i=1;
-  while(files.some(f=>f.name.toLowerCase()===next.toLowerCase()))next=name.slice(0,ext)+"-"+(++i)+name.slice(ext);
+export function unique(name: string, files: Doc[]) {
+  const ext = name.lastIndexOf(".");
+  let next = name,
+    i = 1;
+  while (files.some((f) => f.name.toLowerCase() === next.toLowerCase()))
+    next = name.slice(0, ext) + "-" + ++i + name.slice(ext);
   return next;
 }
-export function serialize(file:Doc, includeOutput=true) {
-  if(!file.cells)return file.source;
-  return JSON.stringify({format:"clover-c-notebook",version:1,cells:file.cells.map(({kind,source,output})=>({kind,source,output:includeOutput?output:undefined}))},null,2)+"\n";
+export function serialize(file: Doc, includeOutput = true) {
+  if (!file.cells) return file.source;
+  return (
+    JSON.stringify(
+      {
+        format: "clover-c-notebook",
+        version: 1,
+        cells: file.cells.map(({ kind, source, output }) => ({
+          kind,
+          source,
+          output: includeOutput ? output : undefined,
+        })),
+      },
+      null,
+      2,
+    ) + "\n"
+  );
 }
-export const MAX_FILE=4*1024*1024;
-function readOutput(o:Output):Output {
-  if(!o || typeof o.text!=="string"||!Array.isArray(o.series)||o.series.length>16)throw Error("Invalid cell output.");
-  const series=o.series.map(s=>{
-    if(!s||typeof s.name!=="string"||s.name.length>512||!Array.isArray(s.points)||s.points.length>20000||
-        !s.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))throw Error("Invalid plot data.");
-    return {name:s.name,points:s.points};
+export const MAX_FILE = 4 * 1024 * 1024;
+function readOutput(o: Output): Output {
+  if (
+    !o ||
+    typeof o.text !== "string" ||
+    !Array.isArray(o.series) ||
+    o.series.length > 16
+  )
+    throw Error("Invalid cell output.");
+  const series = o.series.map((s) => {
+    if (
+      !s ||
+      typeof s.name !== "string" ||
+      s.name.length > 512 ||
+      !Array.isArray(s.points) ||
+      s.points.length > 20000 ||
+      !s.points.every(
+        (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite),
+      )
+    )
+      throw Error("Invalid plot data.");
+    return { name: s.name, points: s.points };
   });
-  return {text:o.text,series,stale:o.stale===true||undefined,error:o.error===true||undefined};
+  return {
+    text: o.text,
+    series,
+    stale: o.stale === true || undefined,
+    error: o.error === true || undefined,
+  };
 }
-export function decodeNotebook(source:string):Cell[]{
+export function decodeNotebook(source: string): Cell[] {
   let data;
-  try {data=JSON.parse(source)}catch{throw Error("This .ccnb file is not valid JSON.")}
-  if(!data||data.format!=="clover-c-notebook"||data.version!==1||!Array.isArray(data.cells)||data.cells.length>200)
+  try {
+    data = JSON.parse(source);
+  } catch {
+    throw Error("This .ccnb file is not valid JSON.");
+  }
+  if (
+    !data ||
+    data.format !== "clover-c-notebook" ||
+    data.version !== 1 ||
+    !Array.isArray(data.cells) ||
+    data.cells.length > 200
+  )
     throw Error("Expected a CLOVER notebook (version 1, up to 200 cells).");
-  if(!data.cells.length)return [cell()];
-  return data.cells.map((c:Cell,i:number)=>{
-    if(!c||!["code","markdown","declarations"].includes(c.kind)||typeof c.source!=="string")
-      throw Error(`Invalid cell ${i+1}.`);
-    return {...cell(c.kind,c.source),output:c.output===undefined?undefined:readOutput(c.output)};
+  if (!data.cells.length) return [cell()];
+  return data.cells.map((c: Cell, i: number) => {
+    if (
+      !c ||
+      !["code", "markdown", "declarations"].includes(c.kind) ||
+      typeof c.source !== "string"
+    )
+      throw Error(`Invalid cell ${i + 1}.`);
+    return {
+      ...cell(c.kind, c.source),
+      output: c.output === undefined ? undefined : readOutput(c.output),
+    };
   });
 }
-export function stale(cells:Cell[],from=0):Cell[]{
-  return cells.map((c,i)=>i>=from&&c.output&&!c.output.stale?{...c,output:{...c.output,stale:true}}:c);
+export function stale(cells: Cell[], from = 0): Cell[] {
+  return cells.map((c, i) =>
+    i >= from && c.output && !c.output.stale
+      ? { ...c, output: { ...c.output, stale: true } }
+      : c,
+  );
 }
-export function argv(command:string){
-  const words:string[]=[];
-  let quote="", escape=false, word="", active=false;
-  for(const ch of command){
-    if(escape){word+=ch;escape=false;}
-    else if(ch==="\\"&&quote!=="'"){escape=true;active=true;}
-    else if(quote){if(ch===quote)quote="";else word+=ch;}
-    else if(ch==='"'||ch==="'"){quote=ch;active=true;}
-    else if(/\s/.test(ch)){if(active)words.push(word);active=false;word="";}
-    else {active=true;word+=ch;}
+export function argv(command: string) {
+  const words: string[] = [];
+  let quote = "",
+    escape = false,
+    word = "",
+    active = false;
+  for (const ch of command) {
+    if (escape) {
+      word += ch;
+      escape = false;
+    } else if (ch === "\\" && quote !== "'") {
+      escape = true;
+      active = true;
+    } else if (quote) {
+      if (ch === quote) quote = "";
+      else word += ch;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+      active = true;
+    } else if (/\s/.test(ch)) {
+      if (active) words.push(word);
+      active = false;
+      word = "";
+    } else {
+      active = true;
+      word += ch;
+    }
   }
-  if(quote||escape)throw Error("Close the quote or escape in program arguments.");
-  if(active)words.push(word);
+  if (quote || escape)
+    throw Error("Close the quote or escape in program arguments.");
+  if (active) words.push(word);
   return words;
 }

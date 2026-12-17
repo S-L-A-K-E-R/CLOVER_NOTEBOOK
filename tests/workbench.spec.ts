@@ -1,0 +1,345 @@
+import { test, expect, type Page } from "@playwright/test";
+import { libraries } from "../src/libraries.ts";
+const run = (p: Page) => p.locator(".run button").first().click();
+const done = (p: Page) => expect(p.locator(".run")).not.toHaveClass(/stop/);
+const main = (p: Page) =>
+  p
+    .locator(".tab")
+    .filter({ hasText: "main.c" })
+    .locator("button")
+    .first()
+    .click();
+const terminal = (p: Page) => p.locator(".console");
+async function source(p: Page, text: string, index = 0) {
+  const area = p.locator(".cm-content").nth(index);
+  await area.click();
+  await p.keyboard.press("Control+a");
+  await p.keyboard.insertText(text);
+}
+async function setFiles(p: Page, files: Record<string, string>) {
+  await p
+    .locator('input[type="file"]')
+    .setInputFiles(
+      Object.entries(files).map(([name, value]) => ({
+        name,
+        mimeType: "text/plain",
+        buffer: Buffer.from(value),
+      })),
+    );
+}
+test.beforeEach(async ({ page }) => {
+  page.on("pageerror", (error) => {
+    throw error;
+  });
+  await page.goto("./");
+  await expect(page.locator(".plot canvas")).toBeVisible();
+});
+test("notebook runs real math, exports .ccnb, restores locally, imports and runs offline", async ({
+  page,
+  context,
+}) => {
+  await source(
+    page,
+    '#include <math.h>\n#include "plot.h"\ndouble amplitude = sqrt(16);\nplot("run",1,amplitude);',
+  );
+  await run(page);
+  await expect(page.locator(".output pre")).toHaveText("Peak-to-peak: 8.00");
+  await expect(page.locator(".legend")).toHaveText("run");
+  await expect(page.locator(".saved")).toHaveText("Saved locally");
+  const pending = page.waitForEvent("download");
+  await page.locator(".tabline [aria-label='Download file']").click();
+  const d = await pending;
+  expect(d.suggestedFilename()).toBe("signals.ccnb");
+  const data = await (
+    await import("node:fs/promises")
+  ).readFile(await d.path(), "utf8");
+  expect(JSON.parse(data).cells[1].output.series[0].points).toEqual([[1, 4]]);
+  await setFiles(page, { "imported.ccnb": data });
+  await expect(page.locator(".tab.current")).toContainText("imported.ccnb");
+  await expect(page.locator(".saved")).toHaveText("Saved locally");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator(".tab.current")).toContainText("imported.ccnb");
+  await page.getByText("Clear outputs", { exact: true }).click();
+  await expect(page.locator(".plot")).toHaveCount(0);
+  await run(page);
+  await expect(page.locator(".output pre")).toHaveText("Peak-to-peak: 8.00");
+});
+test("live repeated input, EOF, compiler errors, reruns and stop", async ({
+  page,
+}) => {
+  await main(page);
+  await source(
+    page,
+    `#include <stdio.h>
+int main(void) {
+  int a,b;
+  printf("First? "); if(scanf("%d",&a)!=1)return 2;
+  printf("Second? "); if(scanf("%d",&b)!=1)return 3;
+  printf("Total=%d\\n",a+b);
+  if(scanf("%d",&a)==EOF)puts("Done");
+  return 0;
+}`,
+  );
+  await run(page);
+  await expect(terminal(page)).toContainText("First?");
+  const input = page.getByLabel("Program input");
+  await input.fill("19");
+  await input.press("Enter");
+  await expect(terminal(page)).toContainText("Second?");
+  await input.fill("23");
+  await input.press("Enter");
+  await expect(terminal(page)).toContainText("Total=42");
+  await input.press("Control+d");
+  await expect(terminal(page)).toContainText("Done");
+  await expect(terminal(page)).toContainText("exited with code 0");
+  await source(page, "int main(void) {\n  return 3\n}");
+  await run(page);
+  await expect(page.locator(".problems")).toContainText("main.c:2");
+  await page.locator(".problems button").first().click();
+  await expect(page.locator(".location")).toContainText("Ln 2");
+  await source(page, "int main(void){for(;;){}}");
+  await run(page);
+  await expect(page.locator(".progress")).toHaveText("Running");
+  await run(page);
+  await expect(terminal(page)).toContainText("Stopped");
+  await source(page, "int main(void){return 17;}");
+  await run(page);
+  await expect(terminal(page)).toContainText("exited with code 17");
+});
+test("built-in library examples, headers, C23, virtual files, Wasm export", async ({
+  page,
+}) => {
+  await main(page);
+  for (const [name, output] of [
+    ["cJSON", "Value: 42"],
+    ["raymath", "Unit vector: 0.60, 0.80"],
+    ["Math", "Distance: 13.00"],
+  ]) {
+    await source(page, libraries.find((l) => l.name === name)!.example);
+    await run(page);
+    await done(page);
+    await expect(terminal(page)).toContainText(output);
+  }
+  await setFiles(page, {
+    "in.txt": "test",
+    "check.c": `#include <stdio.h>
+#include "utils.h"
+int main(void) {
+  static_assert(__STDC_VERSION__ >= 202311L);
+  FILE *in = fopen("in.txt", "r"), *out = fopen("out.txt", "w");
+  if(!in || !out)return 9;
+  fprintf(out, "%c %.1f", fgetc(in), clamp(10, 0, 3));
+  fclose(out); fclose(in);
+  return 0;
+}`,
+  });
+  await expect(page.locator(".tab.current")).toContainText("check.c");
+  await run(page);
+  await done(page);
+  await expect(terminal(page)).toContainText("exited with code 0");
+  await page.locator(".term-tabs").getByText("Files").click();
+  await expect(page.locator(".problems")).toContainText("out.txt");
+  await page.getByLabel("Run options").click();
+  const wasm = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Export WebAssembly" }).click();
+  expect((await wasm).suggestedFilename()).toBe("check.wasm");
+});
+test("graphics worker renders frames on a browser canvas", async ({ page }) => {
+  await page.getByLabel("Libraries", { exact: true }).click();
+  await page.getByText("Raylib 2D", { exact: true }).click();
+  await page.getByText("Open example").click();
+  await run(page);
+  const canvas = page.locator(".game canvas");
+  await expect(canvas).toBeVisible();
+  expect(
+    await canvas.evaluate((el: HTMLCanvasElement) =>
+      Array.from(el.getContext("2d")!.getImageData(1, 1, 1, 1).data),
+    ),
+  ).toEqual([22, 24, 33, 255]);
+  await canvas.press("Escape", { delay: 140 });
+  await done(page);
+});
+test("new notebook, declarations, shift-enter, local history and mobile", async ({
+  page,
+}) => {
+  await page.getByLabel("New…").click();
+  await page.getByRole("menuitem", { name: "New notebook" }).click();
+  await page.getByLabel("File name").fill("calc.ccnb");
+  await page.getByText("Create", { exact: true }).click();
+  await page.locator(".nb-bar").getByText("Declarations").click();
+  await source(page, "int twice(int x){return x*2;}", 1);
+  await page.locator(".cell").nth(1).hover();
+  await page.locator(".cell").nth(1).getByLabel("Move cell up").click();
+  await source(page, 'printf("answer=%d",twice(21));', 1);
+  await page.keyboard.press("Shift+Enter");
+  await expect(page.locator(".output pre")).toHaveText("answer=42");
+  await page.getByLabel("History", { exact: true }).click();
+  await page.getByText("Save snapshot").click();
+  await page.locator(".match").first().click();
+  await expect(page.locator(".tab.current")).toContainText("calc-2.ccnb");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".run")).toBeInViewport();
+  await expect(page.locator(".output pre")).toBeInViewport();
+});
+
+test("format, select C17, link two translation units, pass argv and reposition the terminal", async ({
+  page,
+}) => {
+  await setFiles(page, { "helper.c": "int twice(int x){return 2*x;}" });
+  await expect(page.locator(".tab.current")).toContainText("helper.c");
+  await main(page);
+  await source(
+    page,
+    '#include <stdio.h>\nint twice(int x);\nint main(int argc,char **argv){printf("%ld %d %d %s",__STDC_VERSION__,twice(21),argc,argv[1]);return 0;}',
+  );
+  await page.keyboard.press("Alt+Shift+f");
+  await expect(page.locator(".toast")).toContainText("Formatted");
+  await page.getByLabel("Settings", { exact: true }).click();
+  await page.locator(".pref-tabs").getByText("Compiler").click();
+  await page.getByLabel(/C standard.*Clang/).selectOption("c17");
+  await page.getByLabel(/Link all C files/).check();
+  await page.getByLabel(/Program arguments/).fill('"café noir"');
+  await page.locator(".pref-tabs").getByText("Terminal").click();
+  await page.locator(".pref select").first().selectOption("Right");
+  await page.getByText("Done", { exact: true }).click();
+  await run(page);
+  await done(page);
+  await expect(page.locator(".terminal.right")).toBeVisible();
+  await expect(terminal(page)).toContainText("201710 42 2 café noir");
+  for (const name of ["Floating", "Full screen", "Bottom"]) {
+    await page.locator(".dock-button").click();
+    await page.locator(".dock-menu").getByText(name, { exact: true }).click();
+    await expect(terminal(page)).toBeInViewport();
+  }
+});
+test("service-worker input fallback can resume scanf without JSPI", async ({
+  page,
+}) => {
+  // Limit feature emulation to this test's disposable browser context.
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const cache = await caches.open(
+      (await caches.keys()).find((n) => n.startsWith("clover-shell-"))!,
+    );
+    const worker = (await cache.keys()).find((req) =>
+      req.url.includes("/run.worker-"),
+    )!;
+    const source = await (await cache.match(worker))!.text();
+    await cache.put(
+      worker,
+      new Response("WebAssembly.Suspending=undefined;\n" + source, {
+        headers: { "Content-Type": "text/javascript" },
+      }),
+    );
+  });
+  await main(page);
+  await source(
+    page,
+    '#include <stdio.h>\nint main(void){int n;printf("Number? ");if(scanf("%d",&n)==1)printf("Read %d",n);return 0;}',
+  );
+  await run(page);
+  const input = page.getByLabel("Program input");
+  await input.fill("29");
+  await input.press("Enter");
+  await expect(terminal(page)).toContainText("Read 29");
+  await expect(terminal(page)).toContainText("exited with code 0");
+});
+test("single-cell run replays prior state and skips later invalid code", async ({
+  page,
+}) => {
+  await setFiles(page, {
+    "split.ccnb": JSON.stringify({
+      format: "clover-c-notebook",
+      version: 1,
+      cells: [
+        { kind: "code", source: "int counter = 7;" },
+        { kind: "code", source: 'printf("%d",++counter);' },
+        { kind: "code", source: "invalid @;" },
+      ],
+    }),
+  });
+  await expect(page.locator(".tab.current")).toContainText("split.ccnb");
+  await page.locator(".play-cell").nth(1).click();
+  await expect(page.locator(".output pre")).toHaveText("8");
+  await run(page);
+  await expect(page.locator(".problems")).toContainText("cell-3.c:1");
+  await page.locator(".problems button").first().click();
+  await expect(page.locator(".cell.active .cm-content")).toHaveText(
+    "invalid @;",
+  );
+});
+
+test("switching tabs preserves undo, and workspace ZIP reopens without overwriting", async ({
+  page,
+}) => {
+  await main(page);
+  await source(page, "int main(void){return 9;}");
+  await page.locator(".tab").first().locator("button").first().click();
+  await main(page);
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".cm-content")).toContainText("Hello, Clover!");
+  await page.keyboard.press("Control+Shift+z");
+  await expect(page.locator(".cm-content")).toContainText("return 9;");
+  const pending = page.waitForEvent("download");
+  await page.locator(".menubar").getByText("File").click();
+  await page.getByRole("menuitem", { name: "Export workspace ZIP" }).click();
+  const d = await pending;
+  const buffer = await (
+    await import("node:fs/promises")
+  ).readFile(await d.path());
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "backup.zip", mimeType: "application/zip", buffer });
+  await expect(page.locator(".file-row")).toHaveCount(6);
+  await page
+    .locator(".file-row")
+    .filter({ hasText: "main-2.c" })
+    .locator("button")
+    .first()
+    .click();
+  await expect(page.locator(".cm-content")).toContainText("return 9;");
+});
+test("reject bad imports and render Markdown safely in a new mobile workspace", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.reload();
+  await expect(page.locator(".sidebar")).toHaveCount(0);
+  await expect(page.locator(".run")).toBeInViewport();
+  await setFiles(page, { "broken.ccnb": "{}" });
+  await expect(page.getByRole("status")).toContainText("Import failed");
+  await setFiles(page, {
+    "notes.ccnb": JSON.stringify({
+      format: "clover-c-notebook",
+      version: 1,
+      cells: [
+        {
+          kind: "markdown",
+          source:
+            '# Notes\n<img src="invalid" onerror="bad()">\n<script>bad()</script>',
+        },
+      ],
+    }),
+  });
+  await expect(page.locator(".prose")).toContainText("Notes");
+  await expect(page.locator(".prose img,.prose script")).toHaveCount(0);
+  await page.getByLabel("Toggle theme", { exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+test("an older tab cannot overwrite a newer local workspace", async ({
+  page,
+  context,
+}) => {
+  const second = await context.newPage();
+  await second.goto("./");
+  await expect(second.locator(".tab.current")).toContainText("signals.ccnb");
+  await main(page);
+  await source(page, "int main(void){return 21;}");
+  await expect(page.locator(".saved")).toHaveText("Saved locally");
+  await main(second);
+  await expect(second.locator(".saved")).toContainText("Unsaved");
+  await second.reload();
+  await expect(second.locator(".cm-content")).toContainText("return 21;");
+});

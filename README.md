@@ -1,0 +1,78 @@
+# CLOVER NOTEBOOK
+
+CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser.
+
+[Open on GitHub Pages](https://s-l-a-k-e-r.github.io/CLOVER/) · [Build and deployment](https://github.com/S-L-A-K-E-R/CLOVER/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md)
+
+## Try it
+
+- **Notebook** — Open `signals.ccnb`, change `amplitude`, and press **Run All**. Click a series in the legend to hide it, hover to inspect samples, or download a PNG.
+- **Program** — Open `main.c` and press **F5**. The first build fetches about 29 MB of toolchain assets. The IDE verifies them against its build manifest, then caches them when storage is available.
+- **Input** — `scanf`, `fgets`, and `getchar` wait for input in the terminal. Press Enter to submit a line and Ctrl+D to send EOF. Use Shift+F5 to stop a program.
+- **Files** — Drop files onto the workspace or use **File → Open files**. Ctrl+S downloads the current file. Export a workspace ZIP for a portable backup. ZIP import accepts supported files at the root and gives duplicates new names.
+- **Libraries** — The boxes icon opens the library picker. Insert a header or open a standalone example. The example runs when you press Run.
+
+CLOVER autosaves to IndexedDB in the current browser profile. If another tab saves newer work, export your pending changes before reloading. Save a snapshot before a major edit. History keeps the last 20 snapshots and deletions. Restore opens a separate copy. Clearing site data removes local work. For a shared computer, download your work and clear the site data when finished.
+
+## Workspace
+
+| Control | What it does |
+| --- | --- |
+| Ctrl+K | Search files and commands |
+| Ctrl+Shift+F | Find text across the workspace |
+| Ctrl+F / Ctrl+G | Find and replace in an editor / go to line |
+| Ctrl+Space / Ctrl+/ | Complete a word / toggle a comment |
+| Alt+Shift+F | Format the active C file or cell with clang-format |
+| Ctrl+Enter / Shift+Enter | Run through the current cell / run and advance |
+| Ctrl+B / Ctrl+backtick | Toggle the sidebar / terminal |
+| Ctrl+, | Open settings |
+
+**Compiler settings** offer C90, C99, C11, C17, C23 and their GNU variants. Set optimization, extra warnings, arguments and a run timeout there. Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
+
+A program uses the active `.c` and workspace headers. Turn on **Link all C files** to build multiple translation units with one `main`. Notebooks build independently. The Run menu also supports building without execution and downloading the linked WebAssembly module. Programs using CLOVER imports need a matching host.
+
+**Terminal settings** control when the panel opens and whether it sits below the editor, docks on the right, floats, or fills the workbench. Drag a dock divider to resize. In manual mode use the status bar to answer an input request. On narrow screens the right panel stacks below the editor.
+
+**Virtual files** are isolated to one run. Sibling text files are readable via `fopen`. New or modified top-level files up to 4 MiB each appear in the terminal's Files panel for download, up to 50 files. They do not overwrite workspace files. The next run starts fresh.
+
+## Included libraries
+
+| Header | Available functionality |
+| --- | --- |
+| `math.h` and C library headers | WASI SDK sysroot and libm |
+| [plot.h](src/headers/plot.h) | `plot("series", x, y)` adds a point. Up to 16 series per plot and 20,000 points per run. |
+| [cJSON.h](src/vendor/cJSON.h) | cJSON 1.7.19. A direct include links its implementation automatically. |
+| [raymath.h](src/vendor/raymath.h) | raymath from raylib 5.5, configured for static inline use |
+| [raylib.h](src/headers/raylib.h) | CLOVER's independent Canvas implementation of a subset of the Raylib 2D API. Window sizing, primitives, text, frame timing, selected keys, mouse position and buttons. No audio, textures, 3D or full engine. |
+
+Click the Graphics canvas to give it keyboard focus. The Orbit example accepts Escape to exit. Choose a longer timeout for continuous graphics.
+
+## Build and verify
+
+Use Node.js 24 and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+```sh
+npm test
+npm run build
+npx playwright install --with-deps chromium --only-shell
+npm run e2e
+```
+
+The Playwright tests open a production build under `/CLOVER/`. To use a locally installed Chromium, set `CHROMIUM_PATH` to the executable. Run `npm run example` to regenerate the bundled notebook with real output.
+
+## Hosting
+
+Deploy the contents of `dist/` to a static HTTPS origin, or serve them locally with `npm run preview`. Open the HTTP URL. Workers and offline storage require a web origin. The build uses relative paths and hosts the compiler, JavaScript and fonts together.
+
+For GitHub Pages choose **Settings → Pages → Build and deployment → Source → GitHub Actions**. The [workflow](.github/workflows/pages.yml) runs checks on pull requests, then builds and publishes pushes to `main`. It also supports **Run workflow**. Deployment uses GitHub's Pages environment.
+
+After the service worker installs and one build with network access finishes, cached assets can support offline reload and compilation. Private browsing and storage eviction can affect availability. The compiler runs in a separate worker, and each program gets a fresh worker. The default runtime limit is 30 seconds, suspended during input. WebAssembly memory is limited to 128 MiB and terminal output to 512 KiB per run.
+
+## Source and notices
+
+The compiler uses [llvm-core](https://www.npmjs.com/package/@wasm-idle/llvm-core) with assets from [clang-wasm](https://www.npmjs.com/package/@live-codes/clang-wasm). The editor uses CodeMirror 6. The WASI adapter extends browser_wasi_shim for live input. Browser builds include generated dependency notices in `third-party/notices.txt`. Vendored [cJSON](https://github.com/DaveGamble/cJSON/tree/v1.7.19) and [raymath](https://github.com/raysan5/raylib/blob/5.5/src/raymath.h) retain their upstream notices.

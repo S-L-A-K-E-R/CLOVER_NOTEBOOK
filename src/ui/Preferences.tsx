@@ -1,43 +1,183 @@
-import {useState,type ReactNode} from "react"
-import {Modal} from "./common"
-import {standards,type Settings} from "../model"
-import {docks} from "./Terminal"
-import {CodeXml,SquareTerminal,SlidersHorizontal,Sun,Moon} from "lucide-react"
-type Props={s:Settings;change:(s:Partial<Settings>)=>void;close:()=>void;start:number}
-function Row({name,detail,children}:{name:string;detail?:string;children:ReactNode}){
-  return <label className="pref"><span>{name}{detail&&<small>{detail}</small>}</span>{children}</label>
+import { useState, type ReactNode } from "react";
+import { Modal } from "./common";
+import { standards, type Settings } from "../model";
+import { docks } from "./Terminal";
+import {
+  CodeXml,
+  SquareTerminal,
+  SlidersHorizontal,
+  Sun,
+  Moon,
+} from "lucide-react";
+type Props = {
+  s: Settings;
+  change: (s: Partial<Settings>) => void;
+  close: () => void;
+  start: number;
+};
+function Row({
+  name,
+  detail,
+  children,
+}: {
+  name: string;
+  detail?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className="pref">
+      <span>
+        {name}
+        {detail && <small>{detail}</small>}
+      </span>
+      {children}
+    </label>
+  );
 }
-export function Preferences({s,change,close,start}:Props){
-  const [tab,go]=useState(start);
-  function options<K extends keyof Settings>(key:K,values:readonly Settings[K][],label:(n:Settings[K])=>string=String){
-    return <select value={String(s[key])} onChange={e=>change({[key]:values[e.currentTarget.selectedIndex]})}>
-      {values.map(n=><option key={String(n)} value={String(n)}>{label(n)}</option>)}
-    </select>
+export function Preferences({ s, change, close, start }: Props) {
+  const [tab, go] = useState(start);
+  function options<K extends keyof Settings>(
+    key: K,
+    values: readonly Settings[K][],
+    label: (n: Settings[K]) => string = String,
+  ) {
+    return (
+      <select
+        value={String(s[key])}
+        onChange={(e) =>
+          change({ [key]: values[e.currentTarget.selectedIndex] })
+        }
+      >
+        {values.map((n) => (
+          <option key={String(n)} value={String(n)}>
+            {label(n)}
+          </option>
+        ))}
+      </select>
+    );
   }
-  function check(key:keyof Settings){return <input type="checkbox" checked={!!s[key]} onChange={e=>change({[key]:e.target.checked})}/>}
-  return <Modal title="Settings" close={close}>
-    <nav className="pref-tabs">{[SlidersHorizontal,CodeXml,SquareTerminal].map((Icon,i)=><button key={i} className={tab===i?"picked":""} onClick={()=>go(i)}><Icon/>{["Editor","Compiler","Terminal"][i]}</button>)}</nav>
-    {tab===0&&<>
-      <Row name="Appearance"><span className="themes">{[Sun,Moon].map((Icon,i)=><button className={s.theme===(i?"dark":"light")?"picked":""} key={i} onClick={()=>change({theme:i?"dark":"light"})}><Icon/>{i?"Dark":"Light"}</button>)}</span></Row>
-      <Row name="Font size" detail="JetBrains Mono">{options("font",[11,12,13,14,15,16,17,18,20,22,24],n=>n+" px")}</Row>
-      <Row name="Indentation">{options("indent",[2,3,4,8],n=>n+" spaces")}</Row>
-      <Row name="Wrap long lines">{check("wrap")}</Row>
-      <Row name="Suggest completions" detail="Ctrl+Space always opens suggestions.">{check("autoComplete")}</Row>
-    </>}
-    {tab===1&&<>
-      <Row name="C standard" detail="Clang 22.1.8 · wasm32-wasi">{options("standard",standards,n=>n.toUpperCase())}</Row>
-      <Row name="Optimization">{options("optimization",["0","1","2","3","s"] as const,n=>"-O"+n)}</Row>
-      <Row name="Extra warnings" detail="-Wall and -Wextra">{check("warnings")}</Row>
-      <Row name="Link all C files" detail="Build every .c file together. Use a single main. Notebooks stay separate.">{check("project")}</Row>
-      <Row name="Program arguments" detail="Quote values containing spaces."><input type="text" placeholder='--name "Clover"' value={s.args} onChange={e=>change({args:e.target.value})}/></Row>
-      <Row name="Run timeout" detail="Pauses for terminal input.">{options("limit",[5,15,30,60,120,300,0],n=>n?n+" seconds":"Unlimited")}</Row>
-    </>}
-    {tab===2&&<>
-      <Row name="Terminal position">{options("dock",docks)}</Row>
-      <Row name="Open terminal" detail="Notebooks use inline output. Input and errors open the panel unless set to Manual.">{options("reveal",["On run","On input or error","Manual"] as const)}</Row>
-      <Row name="Clear before each run">{check("clear")}</Row>
-      <p className="muted note">Press Enter to send a line of input. Ctrl+D sends end of file. Use Ctrl+` to toggle the terminal.</p>
-    </>}
-    <div className="actions"><button className="primary" onClick={close}>Done</button></div>
-  </Modal>
+  function check(key: keyof Settings) {
+    return (
+      <input
+        type="checkbox"
+        checked={!!s[key]}
+        onChange={(e) => change({ [key]: e.target.checked })}
+      />
+    );
+  }
+  return (
+    <Modal title="Settings" close={close}>
+      <nav className="pref-tabs">
+        {[SlidersHorizontal, CodeXml, SquareTerminal].map((Icon, i) => (
+          <button
+            key={i}
+            className={tab === i ? "picked" : ""}
+            onClick={() => go(i)}
+          >
+            <Icon />
+            {["Editor", "Compiler", "Terminal"][i]}
+          </button>
+        ))}
+      </nav>
+      {tab === 0 && (
+        <>
+          <Row name="Appearance">
+            <span className="themes">
+              {[Sun, Moon].map((Icon, i) => (
+                <button
+                  className={s.theme === (i ? "dark" : "light") ? "picked" : ""}
+                  key={i}
+                  onClick={() => change({ theme: i ? "dark" : "light" })}
+                >
+                  <Icon />
+                  {i ? "Dark" : "Light"}
+                </button>
+              ))}
+            </span>
+          </Row>
+          <Row name="Font size" detail="JetBrains Mono">
+            {options(
+              "font",
+              [11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24],
+              (n) => n + " px",
+            )}
+          </Row>
+          <Row name="Indentation">
+            {options("indent", [2, 3, 4, 8], (n) => n + " spaces")}
+          </Row>
+          <Row name="Wrap long lines">{check("wrap")}</Row>
+          <Row
+            name="Suggest completions"
+            detail="Ctrl+Space always opens suggestions."
+          >
+            {check("autoComplete")}
+          </Row>
+        </>
+      )}
+      {tab === 1 && (
+        <>
+          <Row name="C standard" detail="Clang 22.1.8 · wasm32-wasi">
+            {options("standard", standards, (n) => n.toUpperCase())}
+          </Row>
+          <Row name="Optimization">
+            {options(
+              "optimization",
+              ["0", "1", "2", "3", "s"] as const,
+              (n) => "-O" + n,
+            )}
+          </Row>
+          <Row name="Extra warnings" detail="-Wall and -Wextra">
+            {check("warnings")}
+          </Row>
+          <Row
+            name="Link all C files"
+            detail="Build every .c file together. Use a single main. Notebooks stay separate."
+          >
+            {check("project")}
+          </Row>
+          <Row
+            name="Program arguments"
+            detail="Quote values containing spaces."
+          >
+            <input
+              type="text"
+              placeholder='--name "Clover"'
+              value={s.args}
+              onChange={(e) => change({ args: e.target.value })}
+            />
+          </Row>
+          <Row name="Run timeout" detail="Pauses for terminal input.">
+            {options("limit", [5, 15, 30, 60, 120, 300, 0], (n) =>
+              n ? n + " seconds" : "Unlimited",
+            )}
+          </Row>
+        </>
+      )}
+      {tab === 2 && (
+        <>
+          <Row name="Terminal position">{options("dock", docks)}</Row>
+          <Row
+            name="Open terminal"
+            detail="Notebooks use inline output. Input and errors open the panel unless set to Manual."
+          >
+            {options("reveal", [
+              "On run",
+              "On input or error",
+              "Manual",
+            ] as const)}
+          </Row>
+          <Row name="Clear before each run">{check("clear")}</Row>
+          <p className="muted note">
+            Press Enter to send a line of input. Ctrl+D sends end of file. Use
+            Ctrl+` to toggle the terminal.
+          </p>
+        </>
+      )}
+      <div className="actions">
+        <button className="primary" onClick={close}>
+          Done
+        </button>
+      </div>
+    </Modal>
+  );
 }

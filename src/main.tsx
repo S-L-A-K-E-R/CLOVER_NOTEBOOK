@@ -1,12 +1,22 @@
-import {createRoot} from "react-dom/client"
-import App from "./App"
-import {restore,starter} from "./storage"
-import {defaults} from "./model"
-import "@fontsource/jetbrains-mono/latin-400.css"
-import "./style.css"
+import { createRoot } from "react-dom/client";
+import App from "./App";
+import { restore, starter } from "./storage";
+import { defaults } from "./model";
+import "@fontsource/jetbrains-mono/latin-400.css";
+import "./style.css";
+import "./chrome.css";
 
-const root=createRoot(document.getElementById("root")!);
-restore().then(saved=>root.render(<App initial={saved} writable/>),()=>{
-  root.render(<App initial={{workspace:starter(),settings:defaults,versions:[]}} writable={false}/>)
-});
-if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+const root = createRoot(document.getElementById("root")!);
+restore().then(
+  (saved) => root.render(<App initial={saved} writable />),
+  () => {
+    root.render(
+      <App
+        initial={{ workspace: starter(), settings: defaults, versions: [] }}
+        writable={false}
+      />,
+    );
+  },
+);
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker.register("./sw.js").catch(() => {});

@@ -1,5 +1,10 @@
-export const libraries=[
-  {name:"Clover Plot",header:"plot.h",description:"Interactive series with point inspection and PNG export.",file:"chart.c",example:`#include <math.h>
+export const libraries = [
+  {
+    name: "Clover Plot",
+    header: "plot.h",
+    description: "Interactive series with point inspection and PNG export.",
+    file: "chart.c",
+    example: `#include <math.h>
 #include "plot.h"
 
 int main(void) {
@@ -9,8 +14,15 @@ int main(void) {
     }
     return 0;
 }
-`},
-  {name:"Raylib 2D",header:"raylib.h",description:"Clover’s Canvas adapter for a subset of the Raylib API. Shapes, text, frame timing, mouse and keys.",file:"canvas.c",example:`#include "raylib.h"
+`,
+  },
+  {
+    name: "Raylib 2D",
+    header: "raylib.h",
+    description:
+      "Clover’s Canvas adapter for a subset of the Raylib API. Shapes, text, frame timing, mouse and keys.",
+    file: "canvas.c",
+    example: `#include "raylib.h"
 
 int main(void) {
     InitWindow(640, 320, "Orbit");
@@ -31,8 +43,14 @@ int main(void) {
     CloseWindow();
     return 0;
 }
-`},
-  {name:"raymath",header:"raymath.h",description:"Raylib 5.5 vector, matrix and quaternion math.",file:"vectors.c",example:`#include <stdio.h>
+`,
+  },
+  {
+    name: "raymath",
+    header: "raymath.h",
+    description: "Raylib 5.5 vector, matrix and quaternion math.",
+    file: "vectors.c",
+    example: `#include <stdio.h>
 #include "raymath.h"
 
 int main(void) {
@@ -41,8 +59,14 @@ int main(void) {
     printf("Unit vector: %.2f, %.2f\\n", b.x, b.y);
     return 0;
 }
-`},
-  {name:"cJSON",header:"cJSON.h",description:"Parse, create and serialize JSON in C. Version 1.7.19.",file:"data.c",example:`#include <stdio.h>
+`,
+  },
+  {
+    name: "cJSON",
+    header: "cJSON.h",
+    description: "Parse, create and serialize JSON in C. Version 1.7.19.",
+    file: "data.c",
+    example: `#include <stdio.h>
 #include "cJSON.h"
 
 int main(void) {
@@ -52,13 +76,21 @@ int main(void) {
     cJSON_Delete(item);
     return 0;
 }
-`},
-  {name:"Math",header:"math.h",description:"Trigonometric, logarithmic and exponential functions from the C library.",file:"math.c",example:`#include <stdio.h>
+`,
+  },
+  {
+    name: "Math",
+    header: "math.h",
+    description:
+      "Trigonometric, logarithmic and exponential functions from the C library.",
+    file: "math.c",
+    example: `#include <stdio.h>
 #include <math.h>
 
 int main(void) {
     printf("Distance: %.2f\\n", hypot(5, 12));
     return 0;
 }
-`}
-]
+`,
+  },
+];
