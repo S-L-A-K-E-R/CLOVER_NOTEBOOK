@@ -22,6 +22,10 @@ import {
   Plus,
   X,
   Download,
+  Copy,
+  Pencil,
+  Camera,
+  Trash2,
   Check,
   Command as CommandIcon,
   LoaderCircle,
@@ -601,18 +605,23 @@ export default function App({
   const fileMenu = (e: React.MouseEvent, f: Doc) => {
     e.preventDefault();
     e.stopPropagation();
+    const bounds = e.currentTarget.getBoundingClientRect();
     openMenu(
       "doc",
       [
-        { label: "Open", do: () => open({ doc: f }) },
-        { label: "Rename", do: () => create("Rename file", f) },
-        { label: "Duplicate", do: () => duplicate(f) },
-        { label: "Download", do: () => exportFile(f) },
-        { label: "Save snapshot", do: () => snapshot(f) },
-        { label: "Delete", do: () => askDelete(f) },
+        { label: "Open", icon: <FolderOpen />, do: () => open({ doc: f }) },
+        {
+          label: "Rename",
+          icon: <Pencil />,
+          do: () => create("Rename file", f),
+        },
+        { label: "Duplicate", icon: <Copy />, do: () => duplicate(f) },
+        { label: "Download", icon: <Download />, do: () => exportFile(f) },
+        { label: "Save snapshot", icon: <Camera />, do: () => snapshot(f) },
+        { label: "Delete", icon: <Trash2 />, do: () => askDelete(f) },
       ],
-      e.clientX,
-      e.clientY,
+      e.clientX || bounds.left,
+      e.clientY || bounds.bottom,
     );
   };
   const editAction = (fn: (v: EditorView) => boolean) => () => {
@@ -1126,7 +1135,11 @@ export default function App({
             }}
           />
           <div
-            className="popover app-menu"
+            className={
+              menu.id === "doc"
+                ? "popover app-menu file-menu"
+                : "popover app-menu"
+            }
             role="menu"
             style={{ top: menu.top, left: menu.left }}
           >

@@ -302,6 +302,21 @@ dialog {
   position: fixed;
   width: 246px;
 }
+.file-menu {
+  width: 224px;
+}
+.file-menu button {
+  position: relative;
+  height: 31px;
+  padding-block: 5px;
+}
+.file-menu button + button::before {
+  content: "";
+  position: absolute;
+  inset: 0 9px auto;
+  height: 1px;
+  background: color-mix(in srgb, var(--fg) 6%, var(--pop));
+}
 .popover.mode-picker {
   position: fixed;
   inset: auto;
