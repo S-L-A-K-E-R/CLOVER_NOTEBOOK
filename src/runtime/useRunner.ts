@@ -14,8 +14,7 @@ import {
   type Settings,
   type Workspace,
 } from "../model";
-import type { Problem } from "../notebook";
-import { notebookSource } from "../notebook";
+import { planNotebook, type Problem, type Step } from "../notebook";
 import { download } from "../ui/common";
 import {
   err,
@@ -25,6 +24,7 @@ import {
   type Answer,
   type Controls,
   type Frame,
+  type Trace,
 } from "./protocol";
 
 export type Panel = "Terminal" | "Problems" | "Plot" | "Graphics" | "Files";
@@ -34,6 +34,7 @@ export type Entry = {
 };
 type Phase = "Idle" | "Loading" | "Compiling" | "Running" | "Waiting for input";
 type Update = Dispatch<SetStateAction<Workspace>>;
+type Session = { steps: Step[]; traces: Trace[] };
 export function useRunner(
   workspace: Workspace,
   setWorkspace: Update,
@@ -46,11 +47,19 @@ export function useRunner(
   const [log, setLog] = useState<Entry[]>([]),
     [problems, setProblems] = useState<Problem[]>([]);
   const [owner, setOwner] = useState(""),
-    [focus, setFocus] = useState(-1),
+    [focus, setFocus] = useState(""),
+    [lastCell, setLastCell] = useState<string>(),
     [plots, setPlots] = useState<Output["series"]>([]);
   const [frame, setFrame] = useState<Frame | null>(null),
     [artifacts, setFiles] = useState<{ name: string; data: Uint8Array }[]>([]);
   const [ready, setReady] = useState(false);
+  // Sessions outlive editor tab switches, but never enter autosave or exports.
+  const [sessions, setSessions] = useState(new Map<string, Session>());
+  useEffect(() => {
+    const ids = new Set(workspace.files.map((file) => file.id));
+    if ([...sessions.keys()].some((id) => !ids.has(id)))
+      setSessions(new Map([...sessions].filter(([id]) => ids.has(id))));
+  }, [workspace.files, sessions]);
   const pendingLimit = useRef(s.limit);
   const controls = useRef<Controls>({ x: 0, y: 0, keys: [], buttons: 0 });
   const compiler = useRef<Worker | null>(null),
@@ -79,7 +88,7 @@ export function useRunner(
     executor.current = null;
     running.current = false;
     setPhase("Idle");
-    setFocus(-1);
+    setFocus("");
     ticket.current = undefined;
   }
   function stop(reason = "Stopped") {
@@ -125,32 +134,48 @@ export function useRunner(
     setPhase("Running");
     arm(pendingLimit.current);
   }
+  function restart(file: Doc) {
+    if (!file.cells || running.current) return;
+    setSessions((prev) => {
+      const next = new Map(prev);
+      next.delete(file.id);
+      return next;
+    });
+    setWorkspace((w) => ({
+      ...w,
+      files: w.files.map((f) =>
+        f.id === file.id && f.cells ? { ...f, cells: stale(f.cells) } : f,
+      ),
+    }));
+    if (owner === file.id) setProblems([]);
+    notify("Notebook session restarted");
+  }
   function run(
     file: Doc,
-    through?: number,
+    selected?: number,
     action: "run" | "check" | "wasm" = "run",
   ) {
     if (running.current) return;
     const notebook = file.cells;
     if (!notebook && !file.name.endsWith(".c"))
       return notify("Open a .c file or a notebook to run.");
-    const end = through ?? (notebook?.length ?? 0) - 1;
-    if (
-      notebook &&
-      !notebook.slice(0, end + 1).some((c) => c.kind !== "markdown")
-    )
-      return notify("Add a code cell to run this notebook.");
-    let args;
+    const previous = selected === undefined ? undefined : sessions.get(file.id);
+    let args, planned;
     try {
       args = argv(s.args);
+      if (notebook) planned = planNotebook(notebook, selected, previous?.steps);
     } catch (e) {
       notify(err(e));
       return;
     }
-    const runArgs = args;
+    const runArgs = args,
+      plan = planned;
     running.current = true;
     pendingLimit.current = s.limit;
     setOwner(file.id);
+    const target = selected === undefined ? undefined : notebook?.[selected].id;
+    setLastCell(target);
+    setFocus(target ?? "");
     setProblems([]);
     setPercent(0);
     if (s.clear) setLog([]);
@@ -160,7 +185,7 @@ export function useRunner(
       setFiles([]);
     }
     const runningName =
-      file.name + (through == null ? "" : " · through cell " + (through + 1));
+      file.name + (selected == null ? "" : " · cell " + (selected + 1));
     append(
       `${action === "run" ? "Run" : action === "check" ? "Build" : "Export"} ${runningName}`,
       "cmd",
@@ -168,7 +193,6 @@ export function useRunner(
     if ((!notebook && s.reveal === "On run") || action !== "run")
       show("Terminal");
     const fileName = notebook ? "notebook.c" : file.name;
-    const source = notebook ? notebookSource(notebook, end) : file.source;
     const siblings = workspace.files.filter(
       (f) => f.id !== file.id && !f.cells,
     );
@@ -182,46 +206,40 @@ export function useRunner(
     const build: Build = {
       base: new URL("./toolchain/", document.baseURI).href,
       settings: s,
-      code: source,
+      code: plan?.source ?? file.source,
+      notebook: !!plan,
       fileName,
       files,
     };
     setPhase(ready ? "Compiling" : "Loading");
     arm(120);
-    const update = (outputs: Map<number, Output>, preserve = false) => {
+    const update = (outputs: Map<number, Output>) => {
+      if (!notebook || !outputs.size) return;
+      // Route results by cell identity, even after a reorder or Shift+Enter.
+      // An edit in flight must not receive results for an older revision.
       const result = new Map(
-        [...outputs].map(([n, out]) => [n, { ...out }] as const),
+        [...outputs].map(
+          ([i, out]) =>
+            [
+              notebook[i].id,
+              { cell: notebook[i], output: { ...out } },
+            ] as const,
+        ),
       );
-      if (!notebook) return;
       setWorkspace((w) => ({
         ...w,
         files: w.files.map((f) => {
           if (f.id !== file.id || !f.cells) return f;
-          const cells = f.cells;
-          const changed =
-            cells.length <= end ||
-            cells.some(
-              (c, i) =>
-                i <= end &&
-                (c.source !== notebook[i]?.source ||
-                  c.id !== notebook[i]?.id ||
-                  c.kind !== notebook[i]?.kind),
-            );
-          if (changed) return f;
           return {
             ...f,
-            cells: stale(
-              cells.map((c, i) =>
-                i <= end
-                  ? {
-                      ...c,
-                      output:
-                        result.get(i) ?? (preserve ? c.output : undefined),
-                    }
-                  : c,
-              ),
-              end + 1,
-            ),
+            cells: f.cells.map((c) => {
+              const entry = result.get(c.id);
+              return entry &&
+                c.kind === entry.cell.kind &&
+                c.source === entry.cell.source
+                ? { ...c, output: entry.output }
+                : c;
+            }),
           };
         }),
       }));
@@ -238,7 +256,6 @@ export function useRunner(
       const outputs = new Map<number, Output>();
       let index = -1,
         hasFrame = false;
-      update(outputs);
       const worker = (executor.current = new Worker(
         new URL("./run.worker.ts", import.meta.url),
         { type: "module" },
@@ -249,10 +266,9 @@ export function useRunner(
         const out = outputs.get(index);
         switch (e.type) {
           case "cell":
-            index = e.index;
-            setFocus(index);
-            if (notebook?.[index]?.kind === "code")
-              outputs.set(index, emptyOutput());
+            index = plan!.indices[e.index];
+            setFocus(notebook![index].id);
+            outputs.set(index, emptyOutput());
             break;
           case "output":
             append(e.text, e.stderr ? "error" : "out");
@@ -293,6 +309,16 @@ export function useRunner(
             if (e.code !== 0) {
               if (s.reveal !== "Manual") show("Terminal");
               notify(`Exited with code ${e.code}`);
+            } else if (plan && e.traces) {
+              const next = {
+                steps: plan.steps,
+                traces: [...(previous?.traces ?? []), ...e.traces],
+              };
+              setSessions((prev) => new Map(prev).set(file.id, next));
+            } else if (plan) {
+              notify(
+                "Notebook exited early. The previous session is unchanged.",
+              );
             }
             if (e.files.length)
               notify(`${e.files.length} file(s) available in the Files panel`);
@@ -316,6 +342,10 @@ export function useRunner(
           bytes,
           fileName,
           args: runArgs,
+          notebook: plan && {
+            count: plan.steps.length,
+            previous: previous?.traces ?? [],
+          },
           files: siblings.map((f) => ({ path: f.name, content: f.source })),
           bridge,
         },
@@ -353,11 +383,11 @@ export function useRunner(
       if (!e.bytes) {
         const issue = e.problems.find((p) => p.severity === "error");
         if (notebook && issue) {
-          const i = Number(issue.file.match(/^cell-(\d+)\.c$/)?.[1]) - 1;
+          const i =
+            selected ?? Number(issue.file.match(/^cell-(\d+)\.c$/)?.[1]) - 1;
           if (notebook[i])
             update(
               new Map([[i, { ...emptyOutput(), error: true, text: e.text }]]),
-              true,
             );
         }
         if (s.reveal !== "Manual")
@@ -374,6 +404,13 @@ export function useRunner(
     c.postMessage(build);
   }
   const status = phase === "Loading" ? `Loading Clang · ${percent}%` : phase;
+  function rerun(file: Doc) {
+    if (owner !== file.id || !lastCell || !file.cells) return run(file);
+    const i = file.cells.findIndex((c) => c.id === lastCell);
+    if (i < 0)
+      return notify("That cell was deleted. Select another cell to run.");
+    run(file, i);
+  }
   return {
     panel,
     setPanel,
@@ -391,6 +428,9 @@ export function useRunner(
     controls,
     input,
     run,
+    rerun,
+    restart,
+    history: sessions.get(workspace.active)?.steps,
     stop,
     clear: () => setLog([]),
     clearProblems: () => setProblems([]),

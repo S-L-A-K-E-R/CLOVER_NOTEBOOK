@@ -716,6 +716,7 @@ dialog h2 {
     margin: 0 3px;
   }
   .nb-bar .clear-output span,
+  .nb-bar .restart-session span,
   .tabline > .icon:last-child {
     display: none;
   }

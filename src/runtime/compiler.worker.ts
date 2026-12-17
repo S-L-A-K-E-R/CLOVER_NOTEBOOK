@@ -7,7 +7,7 @@ import jsonHeader from "../vendor/cJSON.h?raw";
 import raymath from "../vendor/raymath.h?raw";
 import raylib from "../headers/raylib.h?raw";
 import plot from "../headers/plot.h?raw";
-import { diagnostics } from "../notebook.ts";
+import { diagnostics, MAX_STEPS } from "../notebook.ts";
 import { err, type Build, type Compiled } from "./protocol.ts";
 
 const send = (m: Compiled) => self.postMessage(m);
@@ -146,6 +146,7 @@ __attribute__((constructor)) static void __clover_stdio(void) {
           "-std=" + s.standard,
           "-O" + s.optimization,
           "-I.",
+          ...(job.notebook ? ["-fbracket-depth", String(MAX_STEPS + 256)] : []),
           "-DRAYMATH_STATIC_INLINE",
           ...(s.warnings ? ["-Wall", "-Wextra"] : []),
         ],

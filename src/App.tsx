@@ -79,7 +79,7 @@ const sideIcons = [Files, Search, Boxes, History];
 const emptyProblems: Problem[] = [];
 const helpKeys = [
   ["Run file or all cells", "F5"],
-  ["Run through cell", "Ctrl + Enter"],
+  ["Run current cell", "Ctrl + Enter"],
   ["Run and advance", "Shift + Enter"],
   ["Stop", "Shift + F5"],
   ["Command palette", "Ctrl + K"],
@@ -264,6 +264,13 @@ export default function App({
     });
   }
   const run = () => file && r.run(file);
+  const runCurrent = () => {
+    if (!file?.cells) return run();
+    r.run(
+      file,
+      file.cells.findIndex((c) => c.id === currentId()),
+    );
+  };
   const create = (kind = "New file", f?: Doc) => {
     choose(f);
     mode(kind);
@@ -552,7 +559,7 @@ export default function App({
         k === "enter" &&
         !(e.target as HTMLElement)?.closest(".cm-editor")
       )
-        run();
+        runCurrent();
       else return;
       pop(null);
       e.preventDefault();
@@ -692,14 +699,15 @@ export default function App({
       ...(file?.cells
         ? [
             {
-              label: "Run through cell",
+              label: "Run current cell",
               key: "Ctrl Enter",
-              do: () =>
-                r.run(
-                  file,
-                  file.cells!.findIndex((c) => c.id === currentId()),
-                ),
+              do: runCurrent,
               disabled: r.busy,
+            },
+            {
+              label: "Restart session",
+              do: () => r.restart(file),
+              disabled: r.busy || !r.history,
             },
           ]
         : []),
@@ -838,7 +846,13 @@ export default function App({
           <button
             disabled={!r.busy && !canRun}
             onClick={() => (r.busy ? r.stop() : run())}
-            title={r.busy ? "Stop (Shift+F5)" : primary + " (F5)"}
+            title={
+              r.busy
+                ? "Stop (Shift+F5)"
+                : file?.cells
+                  ? "Run all cells from a fresh session (F5)"
+                  : "Run (F5)"
+            }
           >
             {r.busy ? (
               <Square fill="currentColor" />
@@ -1019,7 +1033,7 @@ export default function App({
                 r={r}
                 s={s}
                 onProblem={onProblem}
-                rerun={run}
+                rerun={() => file && r.rerun(file)}
                 dock={(dock) => change({ dock })}
                 notify={notify}
               />
@@ -1228,9 +1242,10 @@ export default function App({
             local work and history.
           </p>
           <p>
-            Running a cell executes all preceding C cells in order. Code cells
-            share one function scope. Put functions and global types in
-            Declarations. Markdown renders on Ctrl+Enter.
+            Run cells in any order with Ctrl+Enter. Each notebook remembers
+            successful runs until you restart its session or reload the page.
+            Run All starts fresh in page order. Use Declarations for functions
+            and global types. Markdown renders on Ctrl+Enter.
           </p>
           <p>
             Use Libraries for the built-in headers and example programs. The

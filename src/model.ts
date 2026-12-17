@@ -181,9 +181,9 @@ export function decodeNotebook(source: string): Cell[] {
     };
   });
 }
-export function stale(cells: Cell[], from = 0): Cell[] {
+export function stale(cells: Cell[], index?: number): Cell[] {
   return cells.map((c, i) =>
-    i >= from && c.output && !c.output.stale
+    (index === undefined || i === index) && c.output && !c.output.stale
       ? { ...c, output: { ...c.output, stale: true } }
       : c,
   );

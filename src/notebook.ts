@@ -1,28 +1,87 @@
 import type { Cell } from "./model.ts";
 
-// Statement cells share one function scope. File-scope cells precede main.
-// Preserve line numbers when lifting single-line includes to file scope.
-export function notebookSource(cells: Cell[], through = cells.length - 1) {
+// Capture the source as it ran. Never include a cell's mutable output or
+// consult its current contents to reconstruct the value of a variable.
+export type Step = Pick<Cell, "id" | "source" | "kind">;
+export const MAX_STEPS = 512;
+
+export function planNotebook(
+  cells: Cell[],
+  selected?: number,
+  history: Step[] = [],
+) {
+  const previous = selected === undefined ? [] : history;
+  const fresh = cells
+    .filter(
+      (c, i) =>
+        c.kind !== "markdown" && (selected === undefined || i === selected),
+    )
+    .map(({ id, source, kind }) => ({ id, source, kind }));
+  if (!fresh.length) throw Error("Select a Code or Declarations cell to run.");
+  const steps = [...previous, ...fresh];
+  if (
+    steps.length > MAX_STEPS ||
+    steps.reduce((n, c) => n + c.source.length, 0) > 8 * 1024 * 1024
+  )
+    throw Error("Notebook session full. Restart the session or use Run All.");
+
+  const positions = new Map(cells.map((c, i) => [c.id, i]));
+  const indices = steps.map((step) => positions.get(step.id) ?? -1);
+  const names = steps.map((step, i) => {
+    const cell = cells[indices[i]];
+    return cell?.source === step.source && cell.kind === step.kind
+      ? `cell-${indices[i] + 1}.c`
+      : `execution-${i + 1}.c`;
+  });
+  return { steps, indices, source: notebookSource(steps, names) };
+}
+
+function notebookSource(steps: Step[], names: string[]) {
   const prologue = [
     "#include <stdio.h>",
     '__attribute__((import_module("clover"), import_name("cell"))) void clover_cell(int);',
   ];
   const body = ["int main(int argc, char **argv) {", "(void)argc; (void)argv;"];
-  for (const [i, c] of cells.entries()) {
-    if (i > through || c.kind === "markdown") continue;
-    const line = (n: number) => `#line ${n} "cell-${i + 1}.c"`;
+  // Use one definition per Declarations cell, in its original file-scope slot.
+  const declarations = new Map<string, number>();
+  const emitted = new Set<string>();
+  steps.forEach((s, i) => {
+    if (s.kind === "declarations") declarations.set(s.id, i);
+  });
+  const mark = (i: number) => `fflush(NULL); clover_cell(${i});`;
+  let scopes = 0;
+  for (const [i, c] of steps.entries()) {
+    body.push(mark(i));
     if (c.kind === "declarations") {
-      prologue.push(line(1), c.source);
+      if (!emitted.has(c.id)) {
+        const latest = declarations.get(c.id)!;
+        prologue.push(`#line 1 "${names[latest]}"`, steps[latest].source);
+        emitted.add(c.id);
+      }
       continue;
     }
+    const line = (n: number) => `#line ${n} "${names[i]}"`;
     const source = c.source.split("\n").map((s, j) => {
       if (!/^\s*#\s*include\s*[<"]/.test(s)) return s;
       prologue.push(line(j + 1), s);
       return "";
     });
-    body.push(`fflush(NULL); clover_cell(${i});`, line(1), ...source);
+    // Nest the *following* steps inside this scope. Assignments keep working
+    // on the outer object, and a new declaration can shadow it legally in C.
+    body.push("{", line(1), ...source);
+    scopes++;
   }
-  return [...prologue, ...body, "return 0;", "}", ""].join("\n");
+  // A return or exit inside a cell skips this final boundary. Such a program
+  // cannot be extended with another step and must not replace the session.
+  return [
+    ...prologue,
+    ...body,
+    "}".repeat(scopes),
+    mark(steps.length),
+    "return 0;",
+    "}",
+    "",
+  ].join("\n");
 }
 export type Problem = {
   file: string;

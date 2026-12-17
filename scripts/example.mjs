@@ -2,7 +2,7 @@
 import { createToolchain } from "@live-codes/clang-wasm/toolchain";
 import { readFileSync, writeFileSync } from "node:fs";
 import { cell, serialize, emptyOutput } from "../src/model.ts";
-import { notebookSource } from "../src/notebook.ts";
+import { planNotebook } from "../src/notebook.ts";
 import { execute } from "../src/runtime/execute.ts";
 
 const cells = [
@@ -22,8 +22,9 @@ for (int i = 0; i <= 240; i++) {
   cell("code", `printf("Peak-to-peak: %.2f\\n", 2 * amplitude);`),
 ];
 const t = await createToolchain();
+const plan = planNotebook(cells);
 const { raw, error, result } = await t.captureCompilerOutput(() =>
-  t.runtime.compileArtifact(notebookSource(cells), {
+  t.runtime.compileArtifact(plan.source, {
     language: "C",
     fileName: "notebook.c",
     compileArgs: ["-fgnuc-version=4.2.1", "-std=c23", "-O0"],
@@ -35,14 +36,21 @@ const { raw, error, result } = await t.captureCompilerOutput(() =>
 if (error) throw Error(raw);
 let current;
 await execute(
-  { fileName: "notebook.c", bytes: result.bytes, args: [], files: [] },
+  {
+    fileName: "notebook.c",
+    bytes: result.bytes,
+    args: [],
+    files: [],
+    notebook: { count: plan.steps.length, previous: [] },
+  },
   {
     async: false,
     exchange() {
       throw Error("unexpected input");
     },
     send(e) {
-      if (e.type === "cell") current = cells[e.index].output = emptyOutput();
+      if (e.type === "cell")
+        current = cells[plan.indices[e.index]].output = emptyOutput();
       if (e.type === "series") current.series = e.series;
       if (e.type === "output") current.text += e.text;
       if (e.type === "exit" && e.code !== 0) throw Error("Example failed");

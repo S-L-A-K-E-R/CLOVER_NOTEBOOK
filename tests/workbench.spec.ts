@@ -10,6 +10,21 @@ const main = (p: Page) =>
     .first()
     .click();
 const terminal = (p: Page) => p.locator(".console");
+const cellAt = (p: Page, number: number) => p.locator(".cell").nth(number - 1);
+async function runCell(p: Page, number: number) {
+  await cellAt(p, number).locator(".play-cell").click();
+  await done(p);
+}
+async function notebook(p: Page, name: string, sources: string[]) {
+  await setFiles(p, {
+    [name]: JSON.stringify({
+      format: "clover-c-notebook",
+      version: 1,
+      cells: sources.map((source) => ({ kind: "code", source })),
+    }),
+  });
+  await expect(p.locator(".tab.current")).toContainText(name);
+}
 async function source(p: Page, text: string, index = 0) {
   const area = p.locator(".cm-content").nth(index);
   await area.click();
@@ -170,6 +185,7 @@ test("new notebook, declarations, shift-enter, local history and mobile", async 
   await source(page, "int twice(int x){return x*2;}", 1);
   await page.locator(".cell").nth(1).hover();
   await page.locator(".cell").nth(1).getByLabel("Move cell up").click();
+  await runCell(page, 1);
   await source(page, 'printf("answer=%d",twice(21));', 1);
   await page.keyboard.press("Shift+Enter");
   await expect(page.locator(".output pre")).toHaveText("answer=42");
@@ -244,7 +260,158 @@ test("service-worker input fallback can resume scanf without JSPI", async ({
   await expect(terminal(page)).toContainText("Read 29");
   await expect(terminal(page)).toContainText("exited with code 0");
 });
-test("single-cell run replays prior state and skips later invalid code", async ({
+test("3 → 4 → 5 → 4 uses the latest value and leaves unrelated cells alone", async ({
+  page,
+}) => {
+  await notebook(page, "order.ccnb", [
+    "invalid @;",
+    'puts("untouched");',
+    "int x = 3;",
+    'printf("%d", x);',
+    "int x = 8;",
+  ]);
+  const printed = cellAt(page, 4).locator(".output pre");
+  await runCell(page, 3);
+  await runCell(page, 4);
+  await expect(printed).toHaveText("3");
+  await runCell(page, 5);
+  await expect(printed).toHaveText("3");
+  await expect(page.locator(".stale-label")).toHaveCount(0);
+  await cellAt(page, 4).locator(".cm-content").click();
+  await page.keyboard.press("Control+Enter");
+  await expect(printed).toHaveText("8");
+  await expect(page.locator(".execution")).toHaveText([
+    "[ ]",
+    "[ ]",
+    "[1]",
+    "[4]",
+    "[3]",
+  ]);
+  await expect(page.locator(".output")).toHaveCount(1);
+  await source(page, "x = 21;", 4);
+  await runCell(page, 4);
+  await expect(printed).toHaveText("8");
+  await runCell(page, 5);
+  await runCell(page, 4);
+  await expect(printed).toHaveText("21");
+  await page.getByLabel("Clear outputs").click();
+  await expect(printed).toHaveCount(0);
+  await runCell(page, 4);
+  await expect(printed).toHaveText("21");
+  await page.getByLabel("Restart session").click();
+  await expect(page.locator(".execution")).toHaveText([
+    "[ ]",
+    "[ ]",
+    "[ ]",
+    "[ ]",
+    "[ ]",
+  ]);
+  await runCell(page, 4);
+  await expect(page.locator(".problems")).toContainText(
+    "undeclared identifier 'x'",
+  );
+});
+
+test("repeated increments accumulate, errors roll back, and Run All starts fresh", async ({
+  page,
+}) => {
+  await notebook(page, "counter.ccnb", [
+    "int x = 3;",
+    'printf("%d",++x);',
+    "x = 8;",
+  ]);
+  const printed = cellAt(page, 2).locator(".output pre");
+  await run(page);
+  await expect(printed).toHaveText("4");
+  await runCell(page, 2);
+  await expect(printed).toHaveText("9");
+  await source(page, "x = 99; return 3;", 2);
+  await runCell(page, 3);
+  await expect(terminal(page)).toContainText("exited with code 3");
+  await runCell(page, 2);
+  await expect(printed).toHaveText("10");
+  await source(page, "x = 99; return 0;", 2);
+  await runCell(page, 3);
+  await runCell(page, 2);
+  await expect(printed).toHaveText("11");
+  await source(page, "x = 8;", 2);
+  await run(page);
+  await expect(printed).toHaveText("4");
+  await expect(page.locator(".execution")).toHaveText(["[1]", "[2]", "[3]"]);
+});
+
+test("previous scanf answers and time values survive without repeated prompts or output", async ({
+  page,
+}) => {
+  await notebook(page, "input.ccnb", [
+    '#include <time.h>\nint x; puts("First?"); scanf("%d",&x); time_t t=time(NULL); printf("%lld",(long long)t);',
+    'printf("%d at %lld",x,(long long)t);',
+    'printf("Next? "); scanf("%d",&x);',
+  ]);
+  await cellAt(page, 1).locator(".play-cell").click();
+  const input = page.getByLabel("Program input");
+  await input.fill("13");
+  await input.press("Enter");
+  await done(page);
+  const first = cellAt(page, 1).locator(".output pre");
+  const stamp = (await first.innerText()).split("\n").at(-1);
+  expect(stamp).toMatch(/^\d+$/);
+  await runCell(page, 2);
+  await expect(cellAt(page, 2).locator(".output pre")).toHaveText(
+    `13 at ${stamp}`,
+  );
+  await expect(terminal(page)).not.toContainText("First?");
+  await cellAt(page, 3).locator(".play-cell").click();
+  await expect(terminal(page)).toContainText("Next?");
+  await input.fill("71");
+  await input.press("Enter");
+  await done(page);
+  await runCell(page, 2);
+  await expect(cellAt(page, 2).locator(".output pre")).toHaveText(
+    `71 at ${stamp}`,
+  );
+  await expect(terminal(page)).not.toContainText("Next?");
+  await expect(first).toHaveText(`First?\n${stamp}`);
+});
+
+test("sessions follow cell identity across moves, survive tab switches and stay out of saved files", async ({
+  page,
+}) => {
+  await notebook(page, "one.ccnb", ["int x = 7;", 'printf("%d",++x);']);
+  await runCell(page, 1);
+  await runCell(page, 2);
+  await expect(page.locator(".output pre")).toHaveText("8");
+  await cellAt(page, 2).hover();
+  await cellAt(page, 2).getByLabel("Move cell up").click();
+  await expect(page.locator(".execution")).toHaveText(["[2]", "[1]"]);
+  await page.keyboard.press("Control+Backquote");
+  await page.getByText("Run again", { exact: true }).click();
+  await expect(cellAt(page, 1).locator(".output pre")).toHaveText("9");
+  await page.getByLabel("Close panel").click();
+
+  await notebook(page, "two.ccnb", ["int x = 40;", 'printf("%d",++x);']);
+  await run(page);
+  await expect(page.locator(".output pre")).toHaveText("41");
+  await page
+    .locator(".tab")
+    .filter({ hasText: "one.ccnb" })
+    .locator("button")
+    .first()
+    .click();
+  await runCell(page, 1);
+  await expect(page.locator(".output pre")).toHaveText("10");
+  await expect(page.locator(".execution")).toHaveText(["[4]", "[1]"]);
+  await expect(page.locator(".saved")).toHaveText("Saved locally");
+  await page.reload();
+  await expect(page.locator(".output pre")).toHaveText("10");
+  await expect(page.locator(".execution")).toHaveText(["[ ]", "[ ]"]);
+  await runCell(page, 1);
+  await expect(page.locator(".problems")).toContainText(
+    "undeclared identifier 'x'",
+  );
+});
+
+test("failed compilation leaves state intact and keeps physical diagnostic coordinates", async ({
   page,
 }) => {
   await setFiles(page, {
@@ -259,6 +426,7 @@ test("single-cell run replays prior state and skips later invalid code", async (
     }),
   });
   await expect(page.locator(".tab.current")).toContainText("split.ccnb");
+  await runCell(page, 1);
   await page.locator(".play-cell").nth(1).click();
   await expect(page.locator(".output pre")).toHaveText("8");
   await run(page);
@@ -267,6 +435,8 @@ test("single-cell run replays prior state and skips later invalid code", async (
   await expect(page.locator(".cell.active .cm-content")).toHaveText(
     "invalid @;",
   );
+  await runCell(page, 2);
+  await expect(cellAt(page, 2).locator(".output pre")).toHaveText("9");
 });
 
 test("switching tabs preserves undo, and workspace ZIP reopens without overwriting", async ({

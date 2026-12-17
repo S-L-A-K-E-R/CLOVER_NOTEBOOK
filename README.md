@@ -7,6 +7,7 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 ## Try it
 
 - **Notebook** — Open `signals.ccnb`, change `amplitude`, and press **Run All**. Click a series in the legend to hide it, hover to inspect samples, or download a PNG.
+- **Run one cell** — Press **Ctrl+Enter** to run the selected cell using the last successful state of this notebook. The numbers in brackets show execution order. **Restart session** forgets variables and input history. **Run All** starts fresh from the top. [How notebook sessions work](docs/ccnb.md#execution-order)
 - **Program** — Open `main.c` and press **F5**. The first build fetches about 29 MB of toolchain assets. The IDE verifies them against its build manifest, then caches them when storage is available.
 - **Input** — `scanf`, `fgets`, and `getchar` wait for input in the terminal. Press Enter to submit a line and Ctrl+D to send EOF. Use Shift+F5 to stop a program.
 - **Files** — Drop files onto the workspace or use **File → Open files**. Ctrl+S downloads the current file. Export a workspace ZIP for a portable backup. ZIP import accepts supported files at the root and gives duplicates new names.
@@ -23,7 +24,7 @@ CLOVER autosaves to IndexedDB in the current browser profile. If another tab sav
 | Ctrl+F / Ctrl+G | Find and replace in an editor / go to line |
 | Ctrl+Space / Ctrl+/ | Complete a word / toggle a comment |
 | Alt+Shift+F | Format the active C file or cell with clang-format |
-| Ctrl+Enter / Shift+Enter | Run through the current cell / run and advance |
+| Ctrl+Enter / Shift+Enter | Run the current cell / run it and advance |
 | Ctrl+B / Ctrl+backtick | Toggle the sidebar / terminal |
 | Ctrl+, | Open settings |
 
@@ -33,7 +34,7 @@ A program uses the active `.c` and workspace headers. Turn on **Link all C files
 
 **Terminal settings** control when the panel opens and whether it sits below the editor, docks on the right, floats, or fills the workbench. Drag a dock divider to resize. In manual mode use the status bar to answer an input request. On narrow screens the right panel stacks below the editor.
 
-**Virtual files** are isolated to one run. Sibling text files are readable via `fopen`. New or modified top-level files up to 4 MiB each appear in the terminal's Files panel for download, up to 50 files. They do not overwrite workspace files. The next run starts fresh.
+**Virtual files** are isolated to one program run or notebook session. Sibling text files are readable via `fopen`. New or modified top-level files up to 4 MiB each appear in the terminal's Files panel for download, up to 50 files. They do not overwrite workspace files.
 
 ## Included libraries
 

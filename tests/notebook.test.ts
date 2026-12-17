@@ -11,7 +11,8 @@ import {
   validName,
   unique,
 } from "../src/model.ts";
-import { diagnostics, notebookSource } from "../src/notebook.ts";
+import { diagnostics, planNotebook, MAX_STEPS } from "../src/notebook.ts";
+import { SessionRun } from "../src/runtime/session.ts";
 test("versioned .ccnb keeps code, Markdown, numeric points and output, regenerating only UI IDs", () => {
   const text = readFileSync("src/signals.ccnb", "utf8");
   const file = newDoc("x.ccnb", text);
@@ -47,20 +48,75 @@ test("reject malformed notebooks and traversal names without loading them", () =
     assert.ok(!validName(name));
   assert.equal(unique("a.c", [newDoc("a.c")]), "a-2.c");
 });
-test("cell prefix, source locations and file-scope declarations", () => {
-  const source = notebookSource(
-    [
-      cell("markdown", "never include"),
-      cell("declarations", "double square(double x){return x*x;}"),
-      cell("code", "#include <math.h>\nint n=4;"),
-      cell("code", 'printf("%d",n);'),
-    ],
-    2,
-  );
-  assert.ok(!source.includes("never include") && !source.includes("printf"));
+test("Run All builds document order with source locations and file-scope declarations", () => {
+  const { source, indices } = planNotebook([
+    cell("markdown", "never include"),
+    cell("declarations", "double square(double x){return x*x;}"),
+    cell("code", "#include <math.h>\nint n=4;"),
+    cell("code", 'printf("%d",n);'),
+  ]);
+  assert.deepEqual(indices, [1, 2, 3]);
+  assert.ok(!source.includes("never include") && source.includes("printf"));
   assert.ok(source.indexOf("double square") < source.indexOf("int main("));
   assert.ok(source.indexOf("#include <math.h>") < source.indexOf("int main("));
   assert.match(source, /#line 1 "cell-3.c"\n\nint n=4;/);
+});
+test("a single run appends a frozen step even after edits, reorders or deletion", () => {
+  const cells = [
+    cell("code", 'printf("%d", x);'),
+    cell("code", "int x=3;"),
+    cell("code", "int x=8;"),
+  ];
+  const init = planNotebook(cells, 1);
+  assert.deepEqual(init.indices, [1]);
+  assert.ok(!init.source.includes("printf") && !init.source.includes("x=8"));
+  const before = planNotebook(cells, 0, init.steps);
+  cells[1].source = "broken @;";
+  const write = planNotebook(cells, 2, before.steps);
+  const after = planNotebook([cells[2], cells[0]], 1, write.steps);
+  assert.deepEqual(after.indices, [-1, 1, 0, 1]);
+  assert.deepEqual(
+    after.steps.map((s) => s.source),
+    ["int x=3;", cells[0].source, "int x=8;", cells[0].source],
+  );
+  assert.match(after.source, /#line 1 "cell-2.c"\nprintf/);
+  assert.equal(planNotebook(cells, undefined, after.steps).steps.length, 3);
+  assert.throws(() => planNotebook([cell("markdown")], 0), /Select/);
+  assert.throws(
+    () => planNotebook(cells, 0, Array(MAX_STEPS).fill(cells[0])),
+    /session full/,
+  );
+});
+test("a rerun of one Declarations cell emits just its latest definition", () => {
+  const fn = cell("declarations", "int twice(int x){return x+x;}");
+  const first = planNotebook([fn], 0);
+  const next = planNotebook(
+    [{ ...fn, source: "int twice(int x){return 2*x;}" }],
+    0,
+    first.steps,
+  );
+  assert.equal(next.source.match(/int twice/g)?.length, 1);
+  assert.ok(next.source.includes("return 2*x"));
+  assert.equal(next.steps.length, 2);
+});
+test("host input is kept per step and replay cannot ask for another step's input", () => {
+  const run = new SessionRun({
+    count: 2,
+    previous: [[{ type: "input", input: "8" }]],
+  });
+  run.enter(0);
+  assert.equal(run.silent, true);
+  assert.equal(run.read("input")?.input, "8");
+  assert.equal(run.result, undefined);
+  run.enter(1);
+  assert.equal(run.silent, false);
+  run.record({ type: "input", input: null });
+  run.enter(2);
+  assert.deepEqual(run.result, [[{ type: "input", input: null }]]);
+  const drift = new SessionRun({ count: 2, previous: [[]] });
+  drift.enter(0);
+  assert.throws(() => drift.read("input"), /Restart/);
+  assert.throws(() => drift.enter(2), /transition/);
 });
 test("Clang diagnostics keep real coordinates and remove terminal escapes", () => {
   const result = diagnostics(

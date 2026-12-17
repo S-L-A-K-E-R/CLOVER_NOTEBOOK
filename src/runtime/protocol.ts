@@ -3,6 +3,7 @@ import type { Problem } from "../notebook.ts";
 export type Source = { path: string; content: string };
 export type Build = {
   base: string;
+  notebook?: boolean;
   fileName: string;
   code: string;
   files: Source[];
@@ -24,7 +25,17 @@ export type Execute = {
   args: string[];
   files: Source[];
   bridge: string;
+  notebook?: { count: number; previous: Trace[] };
 };
+// Host values needed to reproduce a completed step in a new Wasm instance.
+// These exist only in the current page and never enter a workspace or .ccnb.
+export type Observation =
+  | { type: "input"; input: string | null }
+  | { type: "frame"; controls: Controls; dt: number }
+  | { type: "time"; seconds: number }
+  | { type: "clock"; bytes: Uint8Array }
+  | { type: "random"; bytes: Uint8Array };
+export type Trace = Observation[];
 export type Controls = {
   x: number;
   y: number;
@@ -45,7 +56,12 @@ export type Event =
   | { type: "series"; series: Series[] }
   | { type: "input"; ticket?: string }
   | (Frame & { ticket?: string })
-  | { type: "exit"; code: number; files: { name: string; data: Uint8Array }[] }
+  | {
+      type: "exit";
+      code: number;
+      files: { name: string; data: Uint8Array }[];
+      traces?: Trace[];
+    }
   | { type: "failed"; message: string };
 export type Answer = { input?: string | null; controls?: Controls };
 export const err = (e: unknown) => (e instanceof Error ? e.message : String(e));

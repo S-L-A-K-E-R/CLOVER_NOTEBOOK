@@ -6,6 +6,7 @@ import {
   WASIProcExit,
 } from "@bjorn3/browser_wasi_shim";
 import type { Series } from "../model.ts";
+import { SessionRun } from "./session.ts";
 import type {
   Answer,
   Controls,
@@ -32,6 +33,7 @@ export const supportsJSPI =
 
 export async function execute(job: Execute, host: Host) {
   const { send, exchange } = host;
+  const session = job.notebook && new SessionRun(job.notebook);
   const root = new PreopenDirectory(
     ".",
     new Map(job.files.map((f) => [f.path, new File(encode.encode(f.content))])),
@@ -41,8 +43,7 @@ export async function execute(job: Execute, host: Host) {
     total = 0,
     last = 0;
   let points = 0,
-    series: Series[] = [],
-    runningCell = -1;
+    series: Series[] = [];
   function flush() {
     if (text) send({ type: "output", text, stderr: channel });
     text = "";
@@ -56,6 +57,7 @@ export async function execute(job: Execute, host: Host) {
   const stream = (stderr: boolean) => {
     const decoder = new TextDecoder();
     return new ConsoleStdout((chunk) => {
+      if (session?.silent) return;
       total += chunk.length;
       if (total > 512 * 1024)
         throw Error(
@@ -75,6 +77,35 @@ export async function execute(job: Execute, host: Host) {
   );
   const mem = () => wasi.inst.exports.memory.buffer;
   const view = () => new DataView(mem());
+  if (session) {
+    // Both WASI imports write their result into guest memory. Preserve those
+    // bytes so a time-based seed or random draw keeps its original value.
+    const sample = (
+      type: "clock" | "random",
+      ptr: number,
+      size: number,
+      call: () => unknown,
+    ) => {
+      const saved = session.read(type);
+      const data = new Uint8Array(mem(), ptr, size);
+      if (saved) {
+        if (saved.bytes.length !== size)
+          throw Error(
+            "Random input size changed. Restart the notebook session.",
+          );
+        data.set(saved.bytes);
+        return 0;
+      }
+      const status = call();
+      session.record({ type, bytes: data.slice() });
+      return status;
+    };
+    const { clock_time_get, random_get } = wasi.wasiImport;
+    wasi.wasiImport.clock_time_get = (id, precision, ptr) =>
+      sample("clock", ptr, 8, () => clock_time_get(id, precision, ptr));
+    wasi.wasiImport.random_get = (ptr, size) =>
+      sample("random", ptr, size, () => random_get(ptr, size));
+  }
   const str = (ptr: number, n = 512) => {
     const b = new Uint8Array(mem(), ptr, Math.min(n, mem().byteLength - ptr));
     const end = b.indexOf(0);
@@ -115,8 +146,14 @@ export async function execute(job: Execute, host: Host) {
     };
     if (eof || input.length || !len) return deliver();
     flush();
+    const saved = session?.read("input");
+    if (saved) return deliver(saved);
+    const accept = (answer: Answer) => {
+      session?.record({ type: "input", input: answer.input ?? null });
+      return deliver(answer);
+    };
     const answer = exchange({ type: "input" });
-    return answer instanceof Promise ? answer.then(deliver) : deliver(answer);
+    return answer instanceof Promise ? answer.then(accept) : accept(answer);
   };
   const suspend = (fn: (...args: number[]) => unknown) =>
     host.async
@@ -134,11 +171,19 @@ export async function execute(job: Execute, host: Host) {
     dt = 1 / 60;
   const frame = () => {
     flush();
+    const saved = session?.read("frame");
+    if (saved) {
+      controls = saved.controls;
+      dt = saved.dt;
+      prev = performance.now();
+      return;
+    }
     const capture = (answer: Answer) => {
       controls = answer.controls ?? controls;
       const now = performance.now();
       dt = (now - prev) / 1000;
       prev = now;
+      session?.record({ type: "frame", controls, dt });
     };
     const present = () => {
       const reply = exchange({ type: "frame", width, height, title, draw });
@@ -154,13 +199,13 @@ export async function execute(job: Execute, host: Host) {
     wasi_snapshot_preview1: { ...wasi.wasiImport, fd_read: suspend(read) },
     clover: {
       cell: (index: number) => {
-        if (index < 0 || index >= 200 || index <= runningCell)
-          throw Error("Invalid notebook cell transition.");
+        if (!session) throw Error("Missing notebook session.");
         finishCell();
-        runningCell = index;
-        send({ type: "cell", index });
+        session.enter(index);
+        if (!session.silent && !session.complete) send({ type: "cell", index });
       },
       plot: (ptr: number, x: number, y: number) => {
+        if (session?.silent) return;
         if (!Number.isFinite(x) || !Number.isFinite(y)) return;
         if (++points > 20000)
           throw Error("Plot limit reached (20,000 points per run).");
@@ -186,7 +231,13 @@ export async function execute(job: Execute, host: Host) {
         closed = true;
       },
       WindowShouldClose: () => Number(closed || controls.keys.includes(256)),
-      GetTime: () => (performance.now() - started) / 1000,
+      GetTime: () => {
+        const saved = session?.read("time");
+        if (saved) return saved.seconds;
+        const seconds = (performance.now() - started) / 1000;
+        session?.record({ type: "time", seconds });
+        return seconds;
+      },
       GetFrameTime: () => dt,
       SetTargetFPS: (n: number) => {
         fps = Math.max(1, Math.min(n || 60, 120));
@@ -206,6 +257,7 @@ export async function execute(job: Execute, host: Host) {
         color: number,
         label: number,
       ) => {
+        if (session?.silent) return;
         if (draw.length >= 30000)
           throw Error("Frame exceeds 30,000 primitives.");
         draw.push([op, x, y, a, b, color, label ? str(label, 1024) : ""]);
@@ -239,5 +291,5 @@ export async function execute(job: Execute, host: Host) {
         files.push({ name, data: node.data });
     }
   }
-  send({ type: "exit", code, files });
+  send({ type: "exit", code, files, traces: session?.result });
 }

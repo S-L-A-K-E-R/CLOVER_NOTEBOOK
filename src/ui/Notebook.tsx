@@ -14,12 +14,13 @@ import {
   Check,
   PenLine,
   Eraser,
+  RotateCcw,
   ChevronRight,
   Braces,
   LoaderCircle,
   MoreHorizontal,
 } from "lucide-react";
-import { cell, stale, type Doc, type Kind, type Cell } from "../model";
+import { cell, type Doc, type Kind, type Cell } from "../model";
 import { Editor, type EditorProps } from "./Editor";
 import { IconButton } from "./common";
 import { Plot } from "./Plot";
@@ -102,7 +103,7 @@ export function Notebook({
     if (cells.length >= 200)
       return notify("Notebook limit reached (200 cells).");
     const c = cell(kind, source);
-    change(stale(cells.toSpliced(at, 0, c), at));
+    change(cells.toSpliced(at, 0, c));
     select(c.id);
     setMenu("");
     if (kind === "markdown") edit(c.id);
@@ -112,20 +113,20 @@ export function Notebook({
   function move(i: number, to: number) {
     const next = cells.slice();
     next.splice(to, 0, ...next.splice(i, 1));
-    change(stale(next, Math.min(i, to)));
+    change(next);
     select(cells[i].id);
     setMenu("");
   }
   function remove(i: number) {
     remember({ index: i, cell: cells[i] });
     const next = cells.toSpliced(i, 1);
-    change(stale(next, i));
+    change(next);
     select(next[Math.min(i, next.length - 1)]?.id ?? "");
     setMenu("");
   }
   function convert(i: number, kind: Kind) {
     const c = cells[i];
-    change(stale(cells.with(i, { ...c, kind, output: undefined }), i));
+    change(cells.with(i, { ...c, kind, output: undefined }));
     setMenu("");
     if (kind === "markdown") edit(c.id);
     focusCell(c.id);
@@ -138,7 +139,9 @@ export function Notebook({
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [menu]);
-  let n = 0;
+  const executions = new Map(
+    r.history?.map((step, i) => [step.id, { step, number: i + 1 }] as const),
+  );
   return (
     <div className="notebook">
       <div className="nb-bar">
@@ -160,8 +163,19 @@ export function Notebook({
         </button>
         <i className="separator" />
         <button
+          className="restart-session"
+          aria-label="Restart session"
+          title="Forget variables and execution history. Keep previous outputs."
+          disabled={r.busy || !r.history}
+          onClick={() => r.restart(file)}
+        >
+          <RotateCcw />
+          <span>Restart session</span>
+        </button>
+        <button
           className="clear-output"
-          title="Clear all cell outputs"
+          aria-label="Clear outputs"
+          title="Clear all cell outputs. Keep session variables."
           disabled={r.busy}
           onClick={() =>
             change(cells.map((c) => ({ ...c, output: undefined })))
@@ -174,12 +188,7 @@ export function Notebook({
         {removed && (
           <button
             onClick={() => {
-              change(
-                stale(
-                  cells.toSpliced(removed.index, 0, removed.cell),
-                  removed.index,
-                ),
-              );
+              change(cells.toSpliced(removed.index, 0, removed.cell));
               remember(undefined);
             }}
           >
@@ -196,9 +205,13 @@ export function Notebook({
             const md = c.kind === "markdown",
               rendered = md && editing !== c.id,
               selected = active === c.id;
-            const running = r.busy && r.owner === file.id && r.focus === i;
+            const running = r.busy && r.owner === file.id && r.focus === c.id;
             const out = c.output;
-            const number = md ? "" : ++n;
+            const last = executions.get(c.id);
+            const number =
+              last && last.step.source === c.source && last.step.kind === c.kind
+                ? last.number
+                : undefined;
             const properties = editor(i);
             const folded = hidden.includes(c.id);
             const canShow = out && (out.text || out.series.length > 0);
@@ -213,8 +226,8 @@ export function Notebook({
                   {!md && (
                     <>
                       <IconButton
-                        label={`Run through cell ${i + 1} (Ctrl+Enter)`}
-                        title="Run this cell and all preceding C cells (Ctrl+Enter)"
+                        label={`Run cell ${i + 1} (Ctrl+Enter)`}
+                        title="Run this cell in the current session (Ctrl+Enter)"
                         className="play-cell"
                         disabled={r.busy}
                         onClick={() => r.run(file, i)}
@@ -225,8 +238,15 @@ export function Notebook({
                           <Play size={15} fill="currentColor" />
                         )}
                       </IconButton>
-                      <span className="execution">
-                        [{out && !out.stale ? number : " "}]
+                      <span
+                        className="execution"
+                        title={
+                          number
+                            ? `Last successful execution: ${number}`
+                            : "Not run in this session"
+                        }
+                      >
+                        [{running ? "*" : (number ?? " ")}]
                       </span>
                     </>
                   )}
