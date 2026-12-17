@@ -30,6 +30,8 @@ CLOVER autosaves to IndexedDB in the current browser profile. If another tab sav
 
 **Compiler settings** offer C90, C99, C11, C17, C23 and their GNU variants. Set optimization, extra warnings, arguments and a run timeout there. Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
 
+In C23 and GNU23, `printf("%b", 10u)` prints `1010` and `printf("%#b", 10u)` prints `0b1010`. A `bool` prints as `1` or `0`. For the words, use `printf("%s", hey ? "true" : "false")`. Binary output also works in notebooks and with `fprintf` and `snprintf`.
+
 A program uses the active `.c` and workspace headers. Turn on **Link all C files** to build multiple translation units with one `main`. Notebooks build independently. The Run menu also supports building without execution and downloading the linked WebAssembly module. Programs using CLOVER imports need a matching host.
 
 **Terminal settings** control when the panel opens and whether it sits below the editor, docks on the right, floats, or fills the workbench. Drag a dock divider to resize. In manual mode use the status bar to answer an input request. On narrow screens the right panel stacks below the editor.
@@ -75,5 +77,7 @@ For GitHub Pages choose **Settings → Pages → Build and deployment → Source
 After the service worker installs and one build with network access finishes, cached assets can support offline reload and compilation. Private browsing and storage eviction can affect availability. The compiler runs in a separate worker, and each program gets a fresh worker. The default runtime limit is 30 seconds, suspended during input. WebAssembly memory is limited to 128 MiB and terminal output to 512 KiB per run.
 
 ## Source and notices
+
+For C23 and GNU23, the build compiles a [modified WASI libc formatter](src/vendor/wasi-libc/vfprintf.c) from [WASI SDK 33](https://github.com/WebAssembly/wasi-libc/tree/wasi-sdk-33/libc-top-half) with binary output support (`%b` and `%B`). Its [musl license](src/vendor/wasi-libc/COPYRIGHT) is included in the generated notices. When changing the compiler package, verify the private `FILE` layout and formatter configuration against the new sysroot before updating the checksum in `scripts/prepare.mjs`.
 
 The compiler uses [llvm-core](https://www.npmjs.com/package/@wasm-idle/llvm-core) with assets from [clang-wasm](https://www.npmjs.com/package/@live-codes/clang-wasm). The editor uses CodeMirror 6. The WASI adapter extends browser_wasi_shim for live input. Browser builds include generated dependency notices in `third-party/notices.txt`. Vendored [cJSON](https://github.com/DaveGamble/cJSON/tree/v1.7.19) and [raymath](https://github.com/raysan5/raylib/blob/5.5/src/raymath.h) retain their upstream notices.

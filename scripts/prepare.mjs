@@ -3,23 +3,58 @@ import {
   readdirSync,
   mkdirSync,
   writeFileSync,
-  copyFileSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
+import { createToolchain } from "@live-codes/clang-wasm/toolchain";
 const src = "node_modules/@live-codes/clang-wasm/assets/";
 const dest = "public/toolchain/";
 mkdirSync(dest + "bin", { recursive: true });
 const info = {};
-for (const name of [
-  "runtime-manifest.v1.json",
-  ...readdirSync(src + "bin").map((f) => "bin/" + f),
-]) {
-  copyFileSync(src + name, dest + name + (name.endsWith(".gz") ? ".bin" : ""));
-  const bytes = readFileSync(src + name);
+function asset(name, bytes) {
+  writeFileSync(dest + name + (name.endsWith(".gz") ? ".bin" : ""), bytes);
   info[name] = {
     bytes: bytes.length,
     hash: createHash("sha256").update(bytes).digest("hex"),
   };
+}
+for (const name of [
+  "runtime-manifest.v1.json",
+  ...readdirSync(src + "bin").map((f) => "bin/" + f),
+]) {
+  asset(name, readFileSync(src + name));
+}
+
+// Build once with the packaged Clang. vfprintf uses this sysroot's private FILE ABI.
+if (
+  info["bin/sysroot.tar.gz"].hash !==
+  "195e8083bace1baf86014f134a210db354cd77825988eaac7d262161cf496c4f"
+)
+  throw Error(
+    "Check src/vendor/wasi-libc against the new WASI sysroot before updating its hash.",
+  );
+const vendor = "src/vendor/wasi-libc/";
+const toolchain = await createToolchain();
+try {
+  const { runtime } = toolchain;
+  const { error, raw } = await toolchain.captureCompilerOutput(() =>
+    runtime.compile({
+      language: "C",
+      input: "vfprintf.c",
+      obj: "vfprintf.o",
+      code: readFileSync(vendor + "vfprintf.c", "utf8"),
+      workspaceFiles: ["stdio_impl.h", "printscan.h"].map((path) => ({
+        path,
+        content: readFileSync(vendor + path, "utf8"),
+      })),
+      compileArgs: ["-fgnuc-version=4.2.1", "-std=c23", "-Os"],
+    }),
+  );
+  if (error) throw Error(raw, { cause: error });
+  const bytes = runtime.memfs.getFileContents("vfprintf.o");
+  if (!bytes.length) throw Error("Empty vfprintf object");
+  asset("bin/vfprintf.o.bin", bytes);
+} finally {
+  toolchain.dispose();
 }
 writeFileSync(dest + "assets.json", JSON.stringify(info));
 mkdirSync("public/third-party", { recursive: true });
@@ -40,4 +75,8 @@ for (const file of ["cJSON.h", "raymath.h"])
     file,
     readFileSync("src/vendor/" + file, "utf8").split("*/")[0] + "*/",
   );
+records.push(
+  "WASI libc vfprintf (wasi-sdk-33), modified for C23 binary output",
+  readFileSync(vendor + "COPYRIGHT", "utf8"),
+);
 writeFileSync("public/third-party/notices.txt", records.join("\n\n"));

@@ -657,3 +657,62 @@ test("an older tab cannot overwrite a newer local workspace", async ({
   await second.reload();
   await expect(second.locator(".cm-content")).toContainText("return 21;");
 });
+
+test("C23 prints binary values on rerun and in mixed formats", async ({
+  page,
+}) => {
+  await main(page);
+  for (const value of [true, false]) {
+    await source(
+      page,
+      `#include <stdio.h>
+int main(void) {
+    bool hey = ${value};
+    printf("Hello, over!\\n");
+    printf("hey %b\\n", hey);
+    return 0;
+}`,
+    );
+    await run(page);
+    await done(page);
+    expect(await terminal(page).textContent()).toContain(
+      `Hello, over!\nhey ${Number(value)}\n`,
+    );
+  }
+
+  await source(
+    page,
+    `#include <stdio.h>
+int main(void) {
+    char buf[5];
+    const char *fmt = "%#b";
+    int n = snprintf(buf, sizeof buf, fmt, 10u);
+    printf("%s (%d) %%b %.1f %#08b %#B %d\\n", buf, n, 2.5, 5u, 3u, 42);
+    fprintf(stdout, "[%*.*b][%.0b][%#b] %llb\\n", -6, 4, 3u, 0u, 0u, 1ULL << 63);
+    return printf("hey %b\\n", true) == 6 ? 0 : 1;
+}`,
+  );
+  await run(page);
+  await done(page);
+  expect(await terminal(page).textContent()).toContain(
+    "0b10 (6) %b 2.5 0b000101 0B11 42\n" +
+      `[0011  ][][0] 1${"0".repeat(63)}\nhey 1\n`,
+  );
+  await expect(terminal(page)).toContainText("exited with code 0");
+});
+
+test("GNU23 notebook cells use the binary formatter", async ({ page }) => {
+  await page.getByLabel("Settings", { exact: true }).click();
+  await page.locator(".pref-tabs").getByText("Compiler").click();
+  await page.getByLabel(/C standard.*Clang/).selectOption("gnu23");
+  await page.getByText("Done", { exact: true }).click();
+  await notebook(page, "binary.ccnb", [
+    "#include <stdio.h>\nbool hey = true;",
+    'printf("hey %b, mask %#b\\n", hey, 10u);',
+  ]);
+  await runCell(page, 1);
+  await runCell(page, 2);
+  await expect(cellAt(page, 2).locator(".output pre")).toHaveText(
+    "hey 1, mask 0b1010",
+  );
+});

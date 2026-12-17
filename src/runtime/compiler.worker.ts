@@ -10,8 +10,23 @@ import plot from "../headers/plot.h?raw";
 import { diagnostics, MAX_STEPS } from "../notebook.ts";
 import { err, type Build, type Compiled } from "./protocol.ts";
 
+// Link before libc.a so all narrow printf functions use the same formatter,
+// including calls from other translation units and exported Wasm programs.
+const formatter = "bin/vfprintf.o.bin";
+class CloverRuntime extends BrowserClangRuntime {
+  c23 = false;
+
+  override link(
+    ...[objects, ...options]: Parameters<BrowserClangRuntime["link"]>
+  ) {
+    if (!this.c23) return super.link(objects, ...options);
+    const inputs = typeof objects === "string" ? [objects] : objects;
+    return super.link([...inputs, formatter], ...options);
+  }
+}
+
 const send = (m: Compiled) => self.postMessage(m);
-let compiler: BrowserClangRuntime | undefined,
+let compiler: CloverRuntime | undefined,
   logs = "";
 const headers: Record<string, string> = {
   "cJSON.h": jsonHeader,
@@ -88,7 +103,7 @@ async function load(base: string) {
       new TextDecoder().decode(bytes.get(base + "runtime-manifest.v1.json")),
     ),
   );
-  const runtime = new BrowserClangRuntime({
+  const runtime = new CloverRuntime({
     runtimeBaseUrl: base,
     manifest,
     log: true,
@@ -103,6 +118,13 @@ async function load(base: string) {
     },
   });
   await runtime.ready;
+  const object = bytes.get(base + formatter);
+  if (!object)
+    throw Error(
+      "Missing C23 formatter. Reload CLOVER to refresh the compiler.",
+    );
+  runtime.memfs.addDirectory("bin");
+  runtime.memfs.addFile(formatter, object);
   await runtime.getModule(runtime.assetUrls.lld);
   return runtime;
 }
@@ -113,6 +135,7 @@ self.onmessage = async ({ data: job }: MessageEvent<Build>) => {
     logs = "";
     send({ type: "compiling" });
     const { settings: s, code, files, fileName } = job;
+    compiler.c23 = s.standard === "c23" || s.standard === "gnu23";
     const usesJSON = [code, ...files.map((f) => f.content)].some((t) =>
       /#\s*include\s*[<"]cJSON\.h[>"]/.test(t),
     );
