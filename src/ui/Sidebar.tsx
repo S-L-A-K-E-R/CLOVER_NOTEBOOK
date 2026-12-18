@@ -161,12 +161,16 @@ export function Sidebar(p: Props) {
     checked,
     files: selection,
     all,
-    selectAll,
     toggle,
     begin,
     selecting,
   } = p.selection;
   const showSelection = side === "Explorer" && selecting;
+  function selectAll(on: boolean) {
+    // The title controls disappear when selection mode changes.
+    if (document.activeElement?.closest(".side-title")) el.current?.focus();
+    p.selection.selectAll(on);
+  }
   function rowMenu(e: React.MouseEvent, f: Doc) {
     p.fileMenu(e, checked.has(f.id) ? selection : [f]);
   }
@@ -237,10 +241,7 @@ export function Sidebar(p: Props) {
             <span className="fill" />
             <IconButton
               label="Clear selection"
-              onClick={() => {
-                el.current?.focus();
-                selectAll(false);
-              }}
+              onClick={() => selectAll(false)}
             >
               <X />
             </IconButton>
