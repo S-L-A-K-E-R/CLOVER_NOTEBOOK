@@ -1,5 +1,5 @@
 import {
-  useEffect,
+  useLayoutEffect,
   useRef,
   type ReactNode,
   type ButtonHTMLAttributes,
@@ -43,7 +43,8 @@ export function Modal({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // Close while the dialog is still mounted so the browser restores focus.
+  useLayoutEffect(() => {
     const d = ref.current!;
     d.showModal();
     d.querySelector<HTMLInputElement>("[data-focus]")?.focus();

@@ -500,6 +500,17 @@ footer {
   padding-inline: 5px;
   gap: 4px;
 }
+/* Reserve the gutter so revealing a checkbox never moves the filename. */
+.files-scroll:not(.selecting)
+  .file-row:not(:hover):not(:has(:focus-visible))
+  .file-check {
+  opacity: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .side-title .begin-selection {
+    display: none;
+  }
+}
 .file-check {
   display: grid;
   place-items: center;

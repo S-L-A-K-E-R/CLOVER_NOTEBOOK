@@ -67,6 +67,10 @@ test("reject malformed notebooks and traversal names without loading them", () =
   ])
     assert.ok(!validName(name));
   assert.equal(unique("a.c", [newDoc("a.c")]), "a-2.c");
+  const long = newDoc("a".repeat(89) + ".ccnb");
+  const copy = newDoc(unique(long.name, [long]));
+  assert.equal(copy.name, "a".repeat(87) + "-2.ccnb");
+  assert.equal(unique(long.name, [long, copy]), "a".repeat(87) + "-3.ccnb");
 });
 test("Run All builds document order with source locations and file-scope declarations", () => {
   const { source, indices } = planNotebook([

@@ -1003,7 +1003,7 @@ test("Explorer checks ranges in both directions without opening files or hijacki
   await expect(checked).toHaveCount(0);
 });
 
-test("compact file menus stay independent from selection actions and ZIP contents", async ({
+test("Explorer menus target the checked group or a single unchecked file", async ({
   page,
 }) => {
   const rows = page.locator(".file-row");
@@ -1016,12 +1016,14 @@ test("compact file menus stay independent from selection actions and ZIP content
   await expect(menu).toHaveText([
     "Open",
     "Rename",
+    "Copy",
+    "Paste",
     "Duplicate",
     "Download",
     "Save snapshot",
     "Delete",
   ]);
-  await expect(menu.locator("svg")).toHaveCount(6);
+  await expect(menu.locator("svg")).toHaveCount(8);
   await expect(menu.first()).toHaveCSS("height", "31px");
   await expect
     .poll(() =>
@@ -1036,7 +1038,8 @@ test("compact file menus stay independent from selection actions and ZIP content
   await actions.click();
   await menu.filter({ hasText: "Open selected" }).click();
   await expect(page.locator(".tab")).toHaveCount(3);
-  await actions.click();
+  await rows.last().click({ button: "right" });
+  await expect(menu.filter({ hasText: "Rename" })).toHaveCount(0);
   const pending = page.waitForEvent("download");
   await menu.filter({ hasText: "Download ZIP" }).click();
   const download = await pending;
@@ -1050,7 +1053,7 @@ test("compact file menus stay independent from selection actions and ZIP content
   await expect(rows).toHaveCount(5);
   await expect(rows.nth(3)).toContainText("main-2.c");
   await expect(rows.last()).toContainText("utils-2.h");
-  await actions.click();
+  await page.getByLabel("Options for main.c", { exact: true }).click();
   await menu.filter({ hasText: "Delete selected" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("listitem")).toHaveText(["main.c", "utils.h"]);
@@ -1060,4 +1063,117 @@ test("compact file menus stay independent from selection actions and ZIP content
   await expect(page.locator(".tab")).toHaveCount(3);
   await page.getByLabel("History", { exact: true }).click();
   await expect(page.locator(".match")).toHaveCount(2);
+});
+
+test("Explorer reveals one checkbox on hover or focus, then all until cleared", async ({
+  page,
+}) => {
+  const rows = page.locator(".file-row");
+  const checks = rows.locator(".file-check");
+  const names = rows.locator(".file-name");
+  await expect(checks.first()).toHaveCSS("opacity", "0");
+  const before = await names.first().boundingBox();
+  await names.first().hover();
+  await expect(checks.first()).toHaveCSS("opacity", "1");
+  await expect(checks.last()).toHaveCSS("opacity", "0");
+  await checks.first().click();
+  await page.mouse.move(0, 0);
+  await expect(checks.last()).toHaveCSS("opacity", "1");
+  expect(await names.first().boundingBox()).toEqual(before);
+  await page.keyboard.press("Escape");
+  await expect(checks.last()).toHaveCSS("opacity", "0");
+  await page.keyboard.press("Tab");
+  await expect(checks.first()).toHaveCSS("opacity", "1");
+});
+
+test("Explorer copies all files, confirms Delete once and pastes after deletion", async ({
+  page,
+}) => {
+  const rows = page.locator(".file-row");
+  const checked = rows.locator("input:checked");
+  await rows.first().getByRole("checkbox").press("Control+a");
+  await page.keyboard.press("Control+c");
+  await page.keyboard.press("Delete");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("listitem")).toHaveText([
+    "signals.ccnb",
+    "main.c",
+    "utils.h",
+  ]);
+  await dialog.getByText("Cancel").click();
+  await expect(checked).toHaveCount(3);
+  await page.keyboard.press("Delete");
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(rows).toHaveCount(0);
+  await page.keyboard.press("Control+v");
+  await expect(checked).toHaveCount(3);
+  await expect(rows.first()).toContainText("signals.ccnb");
+  await page.keyboard.press("Control+v");
+  await expect(rows).toHaveCount(6);
+  await expect(checked).toHaveCount(3);
+  await expect(rows.nth(3)).toContainText("signals-2.ccnb");
+  await expect(rows.nth(3).getByRole("checkbox")).toBeChecked();
+  await rows.nth(3).locator(".file-name").click();
+  await expect(page.locator(".plot canvas")).toBeVisible();
+  await expect(page.locator(".output pre")).toContainText("Peak-to-peak");
+});
+
+test("Explorer menu copy survives selection changes and editor shortcuts stay local", async ({
+  page,
+}) => {
+  const rows = page.locator(".file-row");
+  await rows.nth(1).getByRole("checkbox").check();
+  await rows.last().getByRole("checkbox").check();
+  await rows.last().click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Copy selected" }).click();
+  await page.keyboard.press("Escape");
+  await expect(rows.locator("input:checked")).toHaveCount(0);
+  await rows.nth(1).locator(".file-name").click();
+  await source(page, "int edited;");
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Delete");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await rows.first().click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Paste" }).click();
+  await expect(rows).toHaveCount(5);
+  await expect(rows.locator("input:checked")).toHaveCount(2);
+  await page.keyboard.press("Control+d");
+  await expect(rows).toHaveCount(7);
+  const pending = page.waitForEvent("download");
+  await page.keyboard.press("Control+s");
+  const download = await pending;
+  const bytes = await (
+    await import("node:fs/promises")
+  ).readFile(await download.path());
+  const files = (await import("fflate")).unzipSync(bytes);
+  expect(Object.keys(files)).toEqual(["main-2.c", "utils-2.h"]);
+  expect(new TextDecoder().decode(files["main-2.c"])).toContain(
+    "Hello, Clover!",
+  );
+  await page.locator(".cm-content").first().click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Control+c");
+  await page.keyboard.press("Control+v");
+  await page.keyboard.press("Delete");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(rows).toHaveCount(7);
+});
+
+test.describe("touch Explorer", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test("Select files exposes checkboxes without hover", async ({ page }) => {
+    await page.getByLabel("Explorer", { exact: true }).tap();
+    const rows = page.locator(".file-row");
+    await expect(rows.first().locator(".file-check")).toHaveCSS("opacity", "0");
+    await page.getByRole("button", { name: "Select files", exact: true }).tap();
+    await expect(rows.last().locator(".file-check")).toHaveCSS("opacity", "1");
+    await rows.first().getByRole("checkbox").tap();
+    await rows.last().getByRole("checkbox").tap();
+    await page.getByLabel("Options for utils.h").tap();
+    await page.getByRole("menuitem", { name: "Delete selected" }).tap();
+    await expect(page.getByRole("listitem")).toHaveText([
+      "signals.ccnb",
+      "utils.h",
+    ]);
+  });
 });
