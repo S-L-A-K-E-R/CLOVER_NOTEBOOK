@@ -1108,6 +1108,8 @@ test("Explorer copies all files, confirms Delete once and pastes after deletion"
   await page.keyboard.press("Control+v");
   await expect(checked).toHaveCount(3);
   await expect(rows.first()).toContainText("signals.ccnb");
+  await page.getByLabel("Select all files", { exact: true }).click();
+  await expect(checked).toHaveCount(0);
   await page.keyboard.press("Control+v");
   await expect(rows).toHaveCount(6);
   await expect(checked).toHaveCount(3);
