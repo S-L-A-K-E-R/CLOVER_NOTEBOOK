@@ -131,8 +131,13 @@ export function unique(name: string, files: Doc[]) {
   const ext = name.lastIndexOf(".");
   let next = name,
     i = 1;
-  while (files.some((f) => f.name.toLowerCase() === next.toLowerCase()))
-    next = name.slice(0, ext) + "-" + ++i + name.slice(ext);
+  while (files.some((f) => f.name.toLowerCase() === next.toLowerCase())) {
+    const suffix = "-" + ++i;
+    next =
+      name.slice(0, Math.min(ext, 89 - suffix.length)) +
+      suffix +
+      name.slice(ext);
+  }
   return next;
 }
 export function serialize(file: Doc, includeOutput = true) {

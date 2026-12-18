@@ -23,6 +23,8 @@ import {
   X,
   Download,
   Copy,
+  CopyPlus,
+  ClipboardPaste,
   Pencil,
   Camera,
   Trash2,
@@ -74,7 +76,12 @@ import { Editor, jump, type EditorProps } from "./ui/Editor";
 import { Notebook, ExecutionModeDialog } from "./ui/Notebook";
 import { Terminal } from "./ui/Terminal";
 import { Preferences } from "./ui/Preferences";
-import { Sidebar, type Location, type Side } from "./ui/Sidebar";
+import {
+  Sidebar,
+  useFileSelection,
+  type Location,
+  type Side,
+} from "./ui/Sidebar";
 import { editedCells, type Problem } from "./notebook";
 
 type Action = {
@@ -107,6 +114,11 @@ const helpKeys = [
   ["Command palette", "Ctrl + K"],
   ["New file", "Ctrl + Alt + N"],
   ["Open files", "Ctrl + O"],
+  ["Explorer · Select all / clear", "Ctrl + A / Esc"],
+  ["Explorer · Copy / paste files", "Ctrl + C / V"],
+  ["Explorer · Duplicate selected", "Ctrl + D"],
+  ["Explorer · Download selected", "Ctrl + S"],
+  ["Explorer · Delete selected", "Delete"],
   ["Download active file", "Ctrl + S"],
   ["Toggle terminal", "Ctrl + `"],
   ["Toggle sidebar", "Ctrl + B"],
@@ -157,6 +169,9 @@ export default function App({
     [pos, position] = useState([1, 1]);
   const [menu, pop] = useState<Menu | null>(null),
     [dialog, modal] = useState<Dialog | null>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const selection = useFileSelection(w);
+  const [clipboard, setClipboard] = useState<Doc[]>([]);
   const [deleting, setDeleting] = useState<Doc[]>([]);
   const [target, choose] = useState<Doc>(),
     [purpose, mode] = useState("New file"),
@@ -360,14 +375,66 @@ export default function App({
   }
   function duplicate(files: Doc[]) {
     try {
-      const copies = files.map((f) =>
-        newDoc(unique(f.name, w.files), serialize(f)),
-      );
+      const copies: Doc[] = [];
+      for (const f of files)
+        copies.push(
+          newDoc(unique(f.name, [...w.files, ...copies]), serialize(f)),
+        );
       set((old) => copies.reduce(insertFile, old));
       if (narrow) sidebar(null);
+      return copies;
     } catch (e) {
       notify(err(e));
     }
+  }
+  function copyFiles(files: Doc[]) {
+    // Capture contents now, even if the originals change or are deleted before paste.
+    setClipboard(structuredClone(files));
+    notify(
+      files.length === 1
+        ? "Copied " + files[0].name
+        : `Copied ${files.length} files`,
+    );
+  }
+  function pasteFiles() {
+    if (!clipboard.length) return;
+    const copies = duplicate(clipboard);
+    if (!copies) return;
+    selection.replace(copies);
+    sidebarRef.current?.focus();
+    notify(
+      copies.length === 1
+        ? "Pasted " + copies[0].name
+        : `Pasted ${copies.length} files`,
+    );
+  }
+  function requestDelete(files: Doc[]) {
+    // The trigger row may be removed when the dialog closes.
+    if (sidebarRef.current?.contains(document.activeElement))
+      sidebarRef.current.focus();
+    setDeleting(files);
+    modal("delete");
+  }
+  function downloadFiles(files: Doc[]) {
+    if (files.length > 1) void exportZip(files, w.name + "-selection");
+    else exportFile(files[0]);
+  }
+  function onFileKey(e: React.KeyboardEvent) {
+    const files = selection.files;
+    const mod = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    if (mod && key === "v" && clipboard.length) {
+      if (!e.repeat) pasteFiles();
+    } else if (!files.length) return;
+    else if (!mod && key === "delete") requestDelete(files);
+    else if (mod && key === "c") copyFiles(files);
+    else if (mod && key === "d") {
+      if (!e.repeat) duplicate(files);
+    } else if (mod && key === "s") {
+      if (!e.repeat) downloadFiles(files);
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
   }
   function exportFile(f = file) {
     if (!f) return;
@@ -623,9 +690,16 @@ export default function App({
     const b = e.currentTarget.getBoundingClientRect();
     openMenu(id, items, right ? b.right - 246 : b.left, b.bottom + 6);
   }
-  function fileActions(files: Doc[]): Action[] {
+  function fileActions(files: Doc[], explorer = false): Action[] {
     const [f] = files;
     const many = files.length > 1;
+    const paste: Action = {
+      label: "Paste",
+      icon: <ClipboardPaste />,
+      do: pasteFiles,
+      disabled: !clipboard.length,
+    };
+    if (!f) return [paste];
     const items: Action[] = [
       {
         label: many ? "Open selected" : "Open",
@@ -639,14 +713,22 @@ export default function App({
         icon: <Pencil />,
         do: () => create("Rename file", f),
       });
+    if (explorer)
+      items.push(
+        {
+          label: many ? "Copy selected" : "Copy",
+          icon: <Copy />,
+          do: () => copyFiles(files),
+        },
+        paste,
+      );
     return [
       ...items,
-      { label: "Duplicate", icon: <Copy />, do: () => duplicate(files) },
+      { label: "Duplicate", icon: <CopyPlus />, do: () => duplicate(files) },
       {
         label: many ? "Download ZIP" : "Download",
         icon: <Download />,
-        do: () =>
-          many ? exportZip(files, w.name + "-selection") : exportFile(f),
+        do: () => downloadFiles(files),
       },
       {
         label: many ? "Save snapshots" : "Save snapshot",
@@ -656,20 +738,17 @@ export default function App({
       {
         label: many ? "Delete selected" : "Delete",
         icon: <Trash2 />,
-        do: () => {
-          setDeleting(files);
-          modal("delete");
-        },
+        do: () => requestDelete(files),
       },
     ];
   }
-  const fileMenu = (e: React.MouseEvent, f: Doc) => {
+  const fileMenu = (e: React.MouseEvent, files: Doc[], explorer = false) => {
     e.preventDefault();
     e.stopPropagation();
     const bounds = e.currentTarget.getBoundingClientRect();
     openMenu(
-      "doc",
-      fileActions([f]),
+      explorer ? "explorer" : "doc",
+      fileActions(files, explorer),
       e.clientX || bounds.left,
       e.clientY || bounds.bottom,
     );
@@ -1010,9 +1089,15 @@ export default function App({
             open={open}
             create={() => create()}
             importFiles={pick}
-            fileMenu={fileMenu}
+            sidebarRef={sidebarRef}
+            selection={selection}
+            onFileKey={onFileKey}
+            paste={clipboard.length ? pasteFiles : undefined}
+            fileMenu={(e, files) => fileMenu(e, files, true)}
             menuOpen={!!menu}
-            selectionMenu={(e, files) => menuAt("doc", fileActions(files), e)}
+            selectionMenu={(e, files) =>
+              menuAt("explorer", fileActions(files, true), e)
+            }
             renameWorkspace={() => create("Rename workspace")}
             insert={include}
             example={(name, text) => {
@@ -1035,7 +1120,7 @@ export default function App({
                   <div
                     key={f.id}
                     className={"tab " + (f === file ? "current" : "")}
-                    onContextMenu={(e) => fileMenu(e, f)}
+                    onContextMenu={(e) => fileMenu(e, [f])}
                     onAuxClick={(e) => {
                       if (e.button === 1) dismiss([f]);
                     }}
@@ -1077,7 +1162,9 @@ export default function App({
             <IconButton
               label="File actions"
               onClick={(e) =>
-                file ? fileMenu(e, file) : menuAt("File", actions.File, e, true)
+                file
+                  ? fileMenu(e, [file])
+                  : menuAt("File", actions.File, e, true)
               }
             >
               <MoreHorizontal />
@@ -1192,7 +1279,7 @@ export default function App({
           />
           <div
             className={
-              menu.id === "doc"
+              menu.id === "doc" || menu.id === "explorer"
                 ? "popover app-menu file-menu"
                 : "popover app-menu"
             }
@@ -1211,6 +1298,7 @@ export default function App({
                 }
                 key={item.label}
                 onClick={() => {
+                  if (menu.id === "explorer") sidebarRef.current?.focus();
                   pop(null);
                   item.do();
                 }}
@@ -1312,6 +1400,11 @@ export default function App({
               onClick={() => {
                 history((v) => deleting.reduce(backup, v));
                 dismiss(deleting, true);
+                const removed = new Set(deleting.map((f) => f.id));
+                if (selection.files.some((f) => removed.has(f.id)))
+                  selection.replace(
+                    selection.files.filter((f) => !removed.has(f.id)),
+                  );
                 close();
               }}
             >

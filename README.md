@@ -12,7 +12,8 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Program** — Open `main.c` and press **F5**. The first build fetches about 29 MB of toolchain assets. The IDE verifies them against its build manifest, then caches them when storage is available.
 - **Input** — `scanf`, `fgets`, and `getchar` wait for input in the terminal. Press Enter to submit a line and Ctrl+D to send EOF. Use Shift+F5 to stop a program.
 - **Files** — Drop files onto the workspace or use **File → Open files**. Ctrl+S downloads the current file. Export a workspace ZIP for a portable backup. ZIP import accepts supported files at the root and gives duplicates new names.
-- **Select files** — Check a box in Explorer, then Shift+click a filename or checkbox to select a range. Ctrl/Cmd+click toggles individual files. With focus in Explorer, Ctrl/Cmd+A selects all and Escape clears the selection. Click the selected count to open, duplicate, download, snapshot or delete the checked files. Each row’s **…** menu still acts on that file alone.
+- **Select files** — Hover over a row in Explorer or use Tab to reveal its checkbox. On a touchscreen, tap **Select files**. Check one file to reveal all boxes. Shift+click selects a range and Ctrl/Cmd+click toggles individual files.
+- **Work with a selection** — Right-click a checked row, open its **…** menu or click the selected count to open, copy, duplicate, download, snapshot or delete the group. An unchecked row’s menu acts on that file alone. Paste creates independent copies in the same workspace and selects them. The file clipboard lasts until you reload or close the tab.
 - **Documentation comments** — Use `///` for one line or `/** … */` for a block. Clover shows these comments in bold teal in C files, headers and notebook code cells.
 - **Libraries** — The boxes icon opens the library picker. Insert a header or open a standalone example. The example runs when you press Run.
 
@@ -28,6 +29,11 @@ CLOVER autosaves to IndexedDB in the current browser profile. If another tab sav
 | Ctrl+Space / Ctrl+/ | Complete a word / toggle a comment |
 | Alt+Shift+F | Format the active C file or cell with clang-format |
 | Ctrl+Enter / Shift+Enter | Run the current cell / run it and advance |
+| Ctrl/Cmd+A / Escape in Explorer | Select all files / clear selection |
+| Ctrl/Cmd+C / Ctrl/Cmd+V in Explorer | Copy selected files / paste copies |
+| Ctrl/Cmd+D in Explorer | Duplicate selected files |
+| Ctrl/Cmd+S in Explorer | Download selected files as a ZIP or a single file |
+| Delete in Explorer | Review the checked files and confirm deletion |
 | Ctrl+B / Ctrl+backtick | Toggle the sidebar / terminal |
 | Ctrl+, | Open settings |
 
