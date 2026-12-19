@@ -1,0 +1,33 @@
+/* Keep editors mounted so that selections, diagnostics and undo survive a fold. */
+.app:not(.focus-view) .cell.in-fold,
+.app:not(.focus-view) .cell.input-fold .editor,
+.app:not(.focus-view) .cell.input-fold .scope-label,
+.focus-view .input-summary {
+  display: none;
+}
+.cell .chapter-toggle {
+  color: var(--muted);
+  margin-top: -6px;
+}
+.cell .chapter-toggle[aria-expanded="false"] {
+  color: var(--accent);
+  background: var(--shade);
+}
+.cell .chapter-summary,
+.cell .input-summary {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  margin-top: 6px;
+  gap: 6px;
+}
+.cell .chapter-summary {
+  color: var(--accent);
+  background: var(--shade);
+}
+.cell .input-summary {
+  margin: 8px 12px;
+  min-height: 36px;
+  font-family: var(--mono);
+}

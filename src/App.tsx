@@ -234,8 +234,10 @@ export default function App({
     file?.id ??
     "";
   const currentEditor = () => editors.current.get(currentId());
+  const revealCell = useRef<(id: string) => void>(() => {});
   const focusCell = (id: string) =>
     requestAnimationFrame(() => {
+      revealCell.current(id);
       select(id);
       const v = editors.current.get(id);
       v?.focus();
@@ -254,6 +256,7 @@ export default function App({
     const { doc, cell: cellId, line, col, len } = target;
     const view = editors.current.get(cellId ?? doc.id);
     if (cellId) {
+      revealCell.current(cellId);
       select(cellId);
       document
         .querySelector(`[data-cell="${cellId}"]`)
@@ -1287,6 +1290,7 @@ export default function App({
                   change={cells}
                   editor={editor}
                   runner={r}
+                  revealRef={revealCell}
                   addRef={add}
                   focusCell={focusCell}
                   notify={notify}
