@@ -23,6 +23,8 @@ CLOVER autosaves to IndexedDB in the current browser profile. If another tab sav
 
 ## Workspace
 
+After Run or Build, Clang errors and warnings appear at the end of the relevant line. Hover for all messages there. Toggle inline messages under Settings → Editor. Editing clears old messages.
+
 | Control | What it does |
 | --- | --- |
 | Ctrl+K | Search files and commands |

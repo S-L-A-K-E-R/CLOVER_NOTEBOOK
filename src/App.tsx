@@ -300,7 +300,7 @@ export default function App({
       ...old,
       files: old.files.map((doc) => (doc.id === f.id ? f : doc)),
     }));
-    if (r.problems.length) r.clearProblems();
+    if (r.busy || r.problems.length) r.clearProblems();
   }
   function cells(next: Cell[]) {
     if (file) update({ ...file, cells: editedCells(file, next) });

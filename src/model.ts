@@ -71,6 +71,7 @@ export type Settings = {
   dock: Dock;
   reveal: "On run" | "On input or error" | "Manual";
   clear: boolean;
+  inlineErrors: boolean;
   autoComplete: boolean;
 };
 export const defaults: Settings = {
@@ -87,6 +88,7 @@ export const defaults: Settings = {
   dock: "Bottom",
   reveal: "On run",
   clear: true,
+  inlineErrors: true,
   autoComplete: true,
 };
 export const uid = () => crypto.randomUUID();

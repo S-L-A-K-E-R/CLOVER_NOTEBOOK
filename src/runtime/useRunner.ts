@@ -66,6 +66,7 @@ export function useRunner(
     if ([...sessions.keys()].some((id) => !ids.has(id)))
       setSessions(new Map([...sessions].filter(([id]) => ids.has(id))));
   }, [workspace.files, sessions]);
+  const revision = useRef(0);
   const pendingLimit = useRef(s.limit);
   const controls = useRef<Controls>({ x: 0, y: 0, keys: [], buttons: 0 });
   const compiler = useRef<Worker | null>(null),
@@ -176,6 +177,7 @@ export function useRunner(
     action: "run" | "check" | "wasm" | "visualize" = "run",
   ) {
     if (running.current) return;
+    const builtRevision = revision.current;
     const notebook = file.cells;
     if (!notebook && !file.name.endsWith(".c"))
       return notify("Open a .c file or a notebook to run.");
@@ -441,7 +443,8 @@ export function useRunner(
         fail(e.message);
         return;
       }
-      setProblems(e.problems);
+      const current = revision.current === builtRevision;
+      if (current) setProblems(e.problems);
       if (e.text) append(e.text, e.bytes ? "info" : "error");
       if (!e.bytes) {
         const issue = e.problems.find((p) => p.severity === "error");
@@ -454,7 +457,7 @@ export function useRunner(
             );
         }
         if (s.reveal !== "Manual")
-          show(e.problems.length ? "Problems" : "Terminal");
+          show(current && e.problems.length ? "Problems" : "Terminal");
         notify(issue?.message || "Build failed. See terminal.");
         finish();
       } else if (action !== "run" && !visualize) {
@@ -499,7 +502,10 @@ export function useRunner(
     history: sessions.get(workspace.active)?.steps,
     stop,
     clear: () => setLog([]),
-    clearProblems: () => setProblems([]),
+    clearProblems: () => {
+      revision.current++;
+      setProblems([]);
+    },
     ready,
     append,
   };
