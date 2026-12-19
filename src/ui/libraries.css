@@ -1,0 +1,105 @@
+@media (min-width: 801px) {
+  .sidebar:has(.catalog) {
+    width: var(--sw, 276px);
+  }
+}
+.catalog {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+}
+.catalog-search {
+  position: relative;
+  margin: 2px 12px 12px;
+}
+.catalog-search svg {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  color: var(--muted);
+}
+.catalog .catalog-search input[type="search"] {
+  padding-left: 31px;
+  font-size: 12px;
+}
+.catalog-list {
+  overflow: auto;
+  padding: 0 10px 24px;
+}
+.catalog-group,
+.catalog-name {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+.catalog-group {
+  border-radius: 0;
+  border-top: 1px solid var(--edge);
+  padding: 11px 4px;
+  font-weight: 600;
+}
+.catalog-group svg:first-child {
+  color: var(--accent);
+}
+.catalog-group svg:last-child {
+  width: 13px;
+}
+.catalog-name {
+  padding: 7px 8px 7px 27px;
+}
+.catalog-name span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.catalog-name svg,
+.catalog small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+.catalog-name .mint {
+  color: var(--accent);
+}
+.catalog-entry.selected {
+  background: var(--panel);
+  border-radius: 7px;
+}
+.catalog-entry.selected .catalog-name {
+  color: var(--accent);
+  padding-left: 10px;
+}
+.catalog-detail {
+  padding: 3px 10px 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.catalog-detail p {
+  margin: 7px 0;
+}
+.catalog-detail code,
+.catalog-symbols {
+  font: 11px/1.6 var(--mono);
+  user-select: text;
+}
+.catalog-detail code {
+  color: var(--string);
+}
+.catalog-symbols,
+.catalog-empty {
+  color: var(--muted);
+}
+.catalog-actions {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.catalog-actions button {
+  padding: 5px 7px;
+  font-size: 11px;
+}
+.catalog-empty {
+  margin: 8px;
+}

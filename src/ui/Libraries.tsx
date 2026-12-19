@@ -1,0 +1,176 @@
+import { useMemo, useState } from "react";
+import {
+  ChartNoAxesCombined,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Database,
+  FileCode2,
+  Gamepad2,
+  Plus,
+  Search,
+  Sigma,
+} from "lucide-react";
+import { catalog, groups, included, includeLine } from "../catalog";
+import type { Doc } from "../model";
+import "./libraries.css";
+
+const icons = [Gamepad2, Sigma, ChartNoAxesCombined, Database, FileCode2];
+export function Libraries({
+  file,
+  insert,
+  example,
+}: {
+  file?: Doc;
+  insert: (header: string) => void;
+  example: (name: string, source: string) => void;
+}) {
+  const [query, search] = useState("");
+  const [active, expand] = useState("");
+  const [folded, toggle] = useState<string[]>([]);
+  const headers = useMemo(() => included(file), [file]);
+  const words = query
+    .trim()
+    .toLowerCase()
+    .replace(/[<>"()]/g, "")
+    .split(/\s+/)
+    .filter(Boolean);
+  const matches = catalog.filter((e) => {
+    const haystack = [
+      e.header,
+      e.name,
+      e.group,
+      e.description,
+      e.keywords,
+      e.edition,
+      e.sample?.example,
+    ]
+      .join(" ")
+      .toLowerCase();
+    return words.every((w) => haystack.includes(w));
+  });
+  const canInsert = !!(file?.cells || file?.name.match(/\.[ch]$/));
+  return (
+    <div className="catalog">
+      <label className="catalog-search">
+        <Search />
+        <input
+          type="search"
+          aria-label="Search libraries"
+          placeholder="Header or function"
+          value={query}
+          onChange={(e) => {
+            search(e.target.value);
+            expand("");
+            toggle([]);
+          }}
+        />
+      </label>
+      <div className="catalog-list">
+        {groups.map((group, i) => {
+          const entries = matches.filter((e) => e.group === group);
+          if (!entries.length) return null;
+          const open = !folded.includes(group);
+          const Icon = icons[i];
+          return (
+            <section key={group}>
+              <button
+                className="catalog-group"
+                aria-expanded={open}
+                onClick={() =>
+                  toggle(
+                    open
+                      ? [...folded, group]
+                      : folded.filter((g) => g !== group),
+                  )
+                }
+              >
+                <Icon />
+                {group}
+                <small>{entries.length}</small>
+                {open ? <ChevronDown /> : <ChevronRight />}
+              </button>
+              {open &&
+                entries.map((e) => {
+                  const added = headers.has(e.header),
+                    selected = active === e.header;
+                  return (
+                    <div
+                      key={e.header}
+                      className={
+                        "catalog-entry" + (selected ? " selected" : "")
+                      }
+                    >
+                      <button
+                        className="catalog-name"
+                        aria-expanded={selected}
+                        onClick={() => expand(selected ? "" : e.header)}
+                        title={e.description}
+                      >
+                        <span>{e.name}</span>
+                        {added ? (
+                          <Check aria-label="Included" className="mint" />
+                        ) : e.blocked ? (
+                          <small>Unavailable</small>
+                        ) : e.note ? (
+                          <small>Subset</small>
+                        ) : e.edition ? (
+                          <small>{e.edition}</small>
+                        ) : null}
+                      </button>
+                      {selected && (
+                        <div className="catalog-detail">
+                          <code>{includeLine(e.header)}</code>
+                          <p>{e.description}</p>
+                          {e.edition && (
+                            <p className="catalog-symbols">{e.keywords}</p>
+                          )}
+                          {e.blocked ? (
+                            <p className="warning">{e.blocked}</p>
+                          ) : (
+                            <div className="catalog-actions">
+                              <button
+                                className="border"
+                                disabled={added || !canInsert}
+                                title={
+                                  !canInsert
+                                    ? "Open a C file, header or notebook"
+                                    : undefined
+                                }
+                                onClick={() => insert(e.header)}
+                              >
+                                {added ? <Check /> : <Plus />}
+                                {added ? "Included" : "Add include"}
+                              </button>
+                              {e.sample && (
+                                <button
+                                  className="link"
+                                  onClick={() =>
+                                    example(e.sample!.file, e.sample!.example)
+                                  }
+                                >
+                                  Open example
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+            </section>
+          );
+        })}
+        {!matches.length && (
+          <div className="catalog-empty">
+            No matching libraries.
+            <button className="link" onClick={() => search("")}>
+              Clear search
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

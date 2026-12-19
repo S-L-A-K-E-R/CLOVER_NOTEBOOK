@@ -1,5 +1,80 @@
 export const libraries = [
   {
+    name: "SDL3 Canvas",
+    header: "SDL3/SDL.h",
+    description:
+      "Clover’s SDL3 subset for one canvas. Draw lines, points and rectangles. Escape sends a quit event. No textures, audio or other events.",
+    file: "bounce.c",
+    example: `#include <SDL3/SDL.h>
+#include <math.h>
+
+int main(void) {
+    SDL_Window *window;
+    SDL_Renderer *renderer;
+    if (!SDL_Init(SDL_INIT_VIDEO) ||
+        !SDL_CreateWindowAndRenderer("Bounce", 480, 240, 0, &window, &renderer))
+        return 1;
+
+    bool playing = true;
+    while (playing) {
+        SDL_Event event;
+        while (SDL_PollEvent(&event))
+            if (event.type == SDL_EVENT_QUIT) playing = false;
+
+        float t = SDL_GetTicks() / 1000.0f;
+        SDL_FRect player = {224 + 188 * sinf(2 * t), 176 - 142 * fabsf(sinf(4 * t)), 32, 32};
+        SDL_SetRenderDrawColor(renderer, 18, 24, 35, 255);
+        SDL_RenderClear(renderer);
+        SDL_SetRenderDrawColor(renderer, 116, 153, 212, 255);
+        SDL_RenderLine(renderer, 28, 209, 452, 209);
+        SDL_SetRenderDrawColor(renderer, 104, 232, 183, 255);
+        SDL_RenderFillRect(renderer, &player);
+        SDL_RenderPresent(renderer);
+    }
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return 0;
+}
+`,
+  },
+  {
+    name: "stb_ds",
+    header: "stb_ds.h",
+    description:
+      "Dynamic arrays and hash tables. Clover links the implementation automatically. Use arrfree or hmfree when done.",
+    file: "arrays.c",
+    example: `#include <stdio.h>
+#include "stb_ds.h"
+
+int main(void) {
+    int *values = NULL;
+    for (int i = 0; i < 10; ++i) arrput(values, i * i);
+    printf("Count: %td, last: %d\\n", arrlen(values), arrlast(values));
+    arrfree(values);
+    return 0;
+}
+`,
+  },
+  {
+    name: "Clover Stats",
+    header: "stats.h",
+    description:
+      "Streaming mean, minimum, maximum, population variance and standard deviation. Start with Stats s = {0}.",
+    file: "statistics.c",
+    example: `#include <stdio.h>
+#include "stats.h"
+
+int main(void) {
+    Stats s = {0};
+    double scores[] = {2, 4, 4, 4, 5, 5, 7, 9};
+    for (size_t i = 0; i < 8; ++i) stats_push(&s, scores[i]);
+    printf("Mean %.2f, SD %.2f\\n", stats_mean(&s), stats_stddev(&s));
+    return 0;
+}
+`,
+  },
+  {
     name: "Clover Plot",
     header: "plot.h",
     description: "Interactive series with point inspection and PNG export.",

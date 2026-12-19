@@ -2,6 +2,9 @@ import {
   BrowserClangRuntime,
   parseRuntimeManifest,
 } from "@wasm-idle/llvm-core/clang";
+import sdl from "../headers/SDL.h?raw";
+import stats from "../headers/stats.h?raw";
+import stb from "../vendor/stb_ds.h?raw";
 import cjson from "../vendor/cJSON.c?raw";
 import jsonHeader from "../vendor/cJSON.h?raw";
 import raymath from "../vendor/raymath.h?raw";
@@ -30,6 +33,9 @@ const send = (m: Compiled) => self.postMessage(m);
 let compiler: CloverRuntime | undefined,
   logs = "";
 const headers: Record<string, string> = {
+  "SDL3/SDL.h": sdl,
+  "stats.h": stats,
+  "stb_ds.h": stb,
   "cJSON.h": jsonHeader,
   "raymath.h": raymath,
   "raylib.h": raylib,
@@ -185,6 +191,19 @@ self.onmessage = async ({ data: job }: MessageEvent<Build>) => {
       fileName !== "cJSON.c"
     )
       workspaceFiles.push({ path: "clover_cjson.c", content: cjson });
+    const sources = [code, ...files.map((f) => f.content)];
+    if (
+      sources.some((t) => /^\s*#\s*include\s*[<"]stb_ds\.h[>"]/m.test(t)) &&
+      !sources.some((t) =>
+        /^\s*#\s*define\s+STB_DS_IMPLEMENTATION\b/m.test(t),
+      ) &&
+      !files.some((f) => f.path === "stb_ds.h" || f.path === "clover_stb.c") &&
+      fileName !== "clover_stb.c"
+    )
+      workspaceFiles.push({
+        path: "clover_stb.c",
+        content: '#define STB_DS_IMPLEMENTATION\n#include "stb_ds.h"\n',
+      });
     workspaceFiles.push(...files);
     // Keep an interactive printf prompt visible even when it lacks a newline.
     const init = `#include <stdio.h>
