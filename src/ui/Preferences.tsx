@@ -120,6 +120,12 @@ export function Preferences({ s, change, close, start }: Props) {
           <Row name="Indentation">
             {options("indent", [2, 3, 4, 8], (n) => n + " spaces")}
           </Row>
+          <Row
+            name="Inline errors and warnings"
+            detail="Show Clang messages beside the code after a build."
+          >
+            {check("inlineErrors")}
+          </Row>
           <Row name="Wrap long lines">{check("wrap")}</Row>
           <Row
             name="Suggest completions"

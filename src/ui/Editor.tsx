@@ -1,3 +1,4 @@
+import { inlineMessages } from "../editor/inline";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   Compartment,
@@ -161,6 +162,7 @@ function configure(s: Settings) {
     EditorState.tabSize.of(s.indent),
     indentUnit.of(" ".repeat(s.indent)),
     EditorView.theme({}, { dark: s.theme === "dark" }),
+    s.inlineErrors ? inlineMessages : [],
     s.wrap ? EditorView.lineWrapping : [],
     autocompletion({
       activateOnTyping: s.autoComplete,
@@ -346,11 +348,15 @@ export function Editor(p: EditorProps) {
     const v = view.current!;
     const marks: Diagnostic[] = p.problems
       .filter(
-        (d) => d.file === p.name && d.line <= v.state.doc.lines && d.line >= 1,
+        (d) =>
+          !p.md &&
+          d.file === p.name &&
+          d.line <= v.state.doc.lines &&
+          d.line >= 1,
       )
       .map((d) => {
         const row = v.state.doc.line(d.line),
-          from = Math.min(row.to, row.from + d.col - 1);
+          from = Math.min(row.to, row.from + Math.max(0, d.col - 1));
         return {
           from,
           to: Math.min(
@@ -362,6 +368,6 @@ export function Editor(p: EditorProps) {
         };
       });
     v.dispatch(setDiagnostics(v.state, marks));
-  }, [p.problems, p.name]);
+  }, [p.problems, p.name, p.identity, p.md, p.settings.inlineErrors]);
   return <div ref={root} className={p.mini ? "editor mini" : "editor full"} />;
 }

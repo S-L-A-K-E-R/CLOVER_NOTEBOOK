@@ -1345,3 +1345,25 @@ main {
   overflow: auto;
   white-space: pre-wrap;
 }
+
+.cm-inline-message {
+  display: inline-block;
+  max-width: min(45vw, 64ch);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: top;
+  user-select: none;
+  cursor: help;
+  margin-inline-start: 2ch;
+  padding-inline: 0.65em;
+  font: 500 0.88em Inter, sans-serif;
+  line-height: inherit;
+  color: var(--warn);
+  border-left: 2px solid currentColor;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border-radius: 2px 5px 5px 2px;
+}
+.cm-inline-message.error {
+  color: var(--bad);
+}
