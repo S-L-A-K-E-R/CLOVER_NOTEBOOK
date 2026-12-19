@@ -240,3 +240,31 @@ test("coverage maps cells and leaves the Free session intact", async ({
     "1",
   );
 });
+
+test("profiler counts actual recursion, uncalled functions and preserves output", async ({
+  page,
+}) => {
+  await load(
+    page,
+    "profile.c",
+    `#include <stdio.h>
+int unused(void) { return 1; }
+int factorial(int n) { if(n<=1) return 1; return n*factorial(n-1); }
+int main(void){ printf("answer=%d",factorial(6)); return 0; }`,
+  );
+  await runTool(page, "Profile execution");
+  const profile = page.getByRole("region", { name: "Execution profiler" });
+  await expect(profile).toContainText("7 calls");
+  await profile.getByRole("button", { name: "Calls", exact: true }).click();
+  const rows = profile.locator("tbody tr");
+  await expect(rows.first()).toContainText("factorial");
+  await expect(rows.first().locator("td").nth(1)).toHaveText("6");
+  await expect(rows.last().locator("td").nth(1)).toHaveText("0");
+  await rows.first().getByRole("button").click();
+  await expect(page.locator(".location")).toContainText("Ln 3");
+  await page
+    .locator(".term-tabs")
+    .getByRole("button", { name: "Terminal" })
+    .click();
+  await expect(page.locator(".console")).toContainText("answer=720");
+});

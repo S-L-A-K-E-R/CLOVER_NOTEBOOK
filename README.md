@@ -68,6 +68,12 @@ Green means reached, red means missed and amber indicates a missing outcome or s
 
 Analysis runs a private build in document order without replacing notebook outputs or Free mode history. Ordinary Run stays uninstrumented. Analysis supports up to 128 KiB of parseable C without conditional compilation. The counter totals are independent of playback limits.
 
+## Execution profiler
+
+Choose **Run → Profile execution**. Click a function to visit its source. Sort by calls, self time (excluding measured callees) or inclusive time (including them). Recursive intervals can overlap in the inclusive column. The share bar uses self time only. The notebook wrapper appears as **Notebook**.
+
+These are instrumented wall-clock measurements in the browser. Input and frame waits are excluded. The code coverage source and session limits apply. Time in library functions and other translation units is attributed to the measured caller. Browser clock resolution and probe overhead can dominate very small functions. A value below one observable clock tick is shown as **< tick**.
+
 ## Execution visualizer
 
 Paste this into a C file and choose **Run → Visualize execution**. Step through the loop, then click different calls to `factorial` in the call stack. Each one has its own `n`. Watch the return values as the stack shrinks and the array changes to `{2, 6, 24}`.
