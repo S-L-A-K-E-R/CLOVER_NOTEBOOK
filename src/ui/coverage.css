@@ -1,0 +1,80 @@
+.coverage-report {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font-size: 12px;
+  color: var(--soft);
+}
+.coverage-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--edge);
+}
+.coverage-summary strong {
+  color: var(--accent);
+  font-size: 15px;
+}
+.coverage-summary progress {
+  height: 8px;
+  width: 100px;
+  accent-color: var(--accent);
+}
+.coverage-summary label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+.coverage-rows {
+  overflow: auto;
+  padding: 5px 12px;
+}
+.coverage-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  justify-content: flex-start;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.coverage-row b {
+  color: var(--accent);
+  text-transform: capitalize;
+  min-width: 50px;
+  text-align: left;
+}
+.coverage-row.missed b {
+  color: var(--bad);
+}
+.coverage-row.partial b {
+  color: var(--warn);
+}
+.coverage-row code {
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+.cm-coverage {
+  --hit: var(--accent);
+  background: color-mix(in srgb, var(--hit) 8%, transparent);
+  box-shadow: inset 3px 0 var(--hit);
+}
+.cm-coverage.missed {
+  --hit: var(--bad);
+}
+.cm-coverage.partial {
+  --hit: var(--warn);
+}
+.cm-coverage::before {
+  content: attr(data-hits);
+  float: right;
+  color: var(--hit);
+  padding: 0 12px;
+  font-size: 0.83em;
+}

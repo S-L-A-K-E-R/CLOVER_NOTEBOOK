@@ -358,7 +358,7 @@ export default function App({
       ...old,
       files: old.files.map((doc) => (doc.id === f.id ? f : doc)),
     }));
-    if (r.busy || r.problems.length) r.clearProblems();
+    if (r.busy || r.coverage || r.problems.length) r.clearProblems();
   }
   function cells(next: Cell[]) {
     if (file) update({ ...file, cells: editedCells(file, next) });
@@ -671,6 +671,10 @@ export default function App({
     return {
       identity: id,
       onDefinition: (offset) => goToDefinition(id, offset),
+      coverage:
+        r.panel === "Coverage" && r.coverage?.file.id === f.id
+          ? r.coverage.lines.filter((l) => l.cell === i)
+          : undefined,
       playbackLine: highlighted?.cell === i ? highlighted.line : undefined,
       text: c?.source ?? f.source,
       name: c ? `cell-${i + 1}.c` : f.name,
@@ -1016,6 +1020,11 @@ export default function App({
         label: file?.cells ? "Visualize all cells" : "Visualize execution",
         icon: <Workflow />,
         do: () => file && r.run(file, undefined, "visualize"),
+        disabled: r.busy || !canRun,
+      },
+      {
+        label: "Run with coverage",
+        do: () => file && r.run(file, undefined, "coverage"),
         disabled: r.busy || !canRun,
       },
       {
@@ -1391,6 +1400,11 @@ export default function App({
                 r={r}
                 s={s}
                 onProblem={onProblem}
+                jumpToAnalysis={(cell, line) => {
+                  const source = r.coverage?.file;
+                  const doc = w.files.find((f) => f.id === source?.id);
+                  if (doc) open({ doc, cell: doc.cells?.[cell]?.id, line });
+                }}
                 rerun={() => file && r.rerun(file)}
                 dock={(dock) => change({ dock })}
                 notify={notify}

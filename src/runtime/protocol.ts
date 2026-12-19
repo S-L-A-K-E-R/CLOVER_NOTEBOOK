@@ -27,6 +27,7 @@ export type Execute = {
   files: Source[];
   bridge: string;
   visualize?: boolean;
+  coverage?: number;
   notebook?: { count: number; previous: Trace[]; ordered?: boolean };
 };
 // Host values needed to reproduce a completed step in a new Wasm instance.
@@ -53,6 +54,7 @@ export type Frame = {
   draw: Draw[];
 };
 export type Event =
+  | { type: "coverage"; hits: Float64Array }
   | { type: "recording"; data: Recording }
   | { type: "cell"; index: number }
   | { type: "output"; text: string; stderr: boolean }
