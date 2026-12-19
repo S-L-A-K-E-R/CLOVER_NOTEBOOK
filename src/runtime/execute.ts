@@ -1,3 +1,4 @@
+import { recorder } from "./recording.ts";
 import {
   ConsoleStdout,
   File,
@@ -195,9 +196,11 @@ export async function execute(job: Execute, host: Host) {
       return new Promise<void>((r) => setTimeout(r, delay)).then(present);
     return present();
   };
+  const recording = job.visualize ? recorder() : undefined;
   const imports = {
     wasi_snapshot_preview1: { ...wasi.wasiImport, fd_read: suspend(read) },
     clover: {
+      ...recording?.imports,
       cell: (index: number) => {
         if (!session) throw Error("Missing notebook session.");
         finishCell();
@@ -278,6 +281,7 @@ export async function execute(job: Execute, host: Host) {
     else throw e;
   } finally {
     finishCell();
+    if (recording) send({ type: "recording", data: recording.data });
   }
   const files = [];
   for (const [name, node] of root.dir.contents) {

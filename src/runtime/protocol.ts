@@ -1,3 +1,4 @@
+import type { Recording } from "./recording.ts";
 import type { Settings, Series } from "../model.ts";
 import type { Problem } from "../notebook.ts";
 export type Source = { path: string; content: string };
@@ -25,6 +26,7 @@ export type Execute = {
   args: string[];
   files: Source[];
   bridge: string;
+  visualize?: boolean;
   notebook?: { count: number; previous: Trace[]; ordered?: boolean };
 };
 // Host values needed to reproduce a completed step in a new Wasm instance.
@@ -51,6 +53,7 @@ export type Frame = {
   draw: Draw[];
 };
 export type Event =
+  | { type: "recording"; data: Recording }
   | { type: "cell"; index: number }
   | { type: "output"; text: string; stderr: boolean }
   | { type: "series"; series: Series[] }

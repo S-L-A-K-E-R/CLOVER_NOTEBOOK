@@ -1,3 +1,5 @@
+import { instrument } from "./instrument";
+import { playback, type Playback } from "./recording";
 import {
   useEffect,
   useRef,
@@ -28,7 +30,8 @@ import {
   type Trace,
 } from "./protocol";
 
-export type Panel = "Terminal" | "Problems" | "Plot" | "Graphics" | "Files";
+export type Panel =
+  "Terminal" | "Problems" | "Plot" | "Graphics" | "Files" | "Visualizer";
 export type Entry = {
   kind: "cmd" | "info" | "error" | "out" | "ok" | "in";
   text: string;
@@ -53,6 +56,8 @@ export function useRunner(
     [plots, setPlots] = useState<Output["series"]>([]);
   const [frame, setFrame] = useState<Frame | null>(null),
     [artifacts, setFiles] = useState<{ name: string; data: Uint8Array }[]>([]);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [visualization, setVisualization] = useState<Playback>();
   const [ready, setReady] = useState(false);
   // Sessions outlive editor tab switches, but never enter autosave or exports.
   const [sessions, setSessions] = useState(new Map<string, Session>());
@@ -168,7 +173,7 @@ export function useRunner(
   function run(
     file: Doc,
     selected?: number,
-    action: "run" | "check" | "wasm" = "run",
+    action: "run" | "check" | "wasm" | "visualize" = "run",
   ) {
     if (running.current) return;
     const notebook = file.cells;
@@ -176,7 +181,9 @@ export function useRunner(
       return notify("Open a .c file or a notebook to run.");
     const ordered = file.executionMode === "top-to-bottom";
     const session = sessions.get(file.id);
-    let args, planned;
+    const visualize = action === "visualize";
+    const fileName = notebook ? "notebook.c" : file.name;
+    let args, planned, instrumented;
     try {
       args = argv(s.args);
       if (notebook)
@@ -186,11 +193,18 @@ export function useRunner(
           session?.steps,
           file.executionMode,
         );
+      if (visualize)
+        instrumented = instrument(
+          planned?.source ?? file.source,
+          fileName,
+          !!notebook,
+        );
     } catch (e) {
       notify(err(e));
       return;
     }
-    const runArgs = args,
+    const trace = instrumented,
+      runArgs = args,
       plan = planned,
       previous = plan?.replay ? session!.traces : [];
     running.current = true;
@@ -202,8 +216,9 @@ export function useRunner(
     setProblems([]);
     setPercent(0);
     if (s.clear) setLog([]);
-    if (action === "run") {
-      if (ordered) forget(file.id);
+    if (action === "run" || visualize) {
+      setVisualization(undefined);
+      if (ordered && !visualize) forget(file.id);
       setPlots([]);
       setFrame(null);
       setFiles([]);
@@ -214,12 +229,11 @@ export function useRunner(
         ? ""
         : (ordered ? " · through cell " : " · cell ") + (selected + 1));
     append(
-      `${action === "run" ? "Run" : action === "check" ? "Build" : "Export"} ${runningName}`,
+      `${visualize ? "Visualize" : action === "run" ? "Run" : action === "check" ? "Build" : "Export"} ${runningName}`,
       "cmd",
     );
     if ((!notebook && s.reveal === "On run") || action !== "run")
       show("Terminal");
-    const fileName = notebook ? "notebook.c" : file.name;
     const siblings = workspace.files.filter(
       (f) => f.id !== file.id && !f.cells,
     );
@@ -233,7 +247,7 @@ export function useRunner(
     const build: Build = {
       base: new URL("./toolchain/", document.baseURI).href,
       settings: s,
-      code: plan?.source ?? file.source,
+      code: trace?.code ?? plan?.source ?? file.source,
       notebook: !!plan,
       fileName,
       files,
@@ -241,7 +255,7 @@ export function useRunner(
     setPhase(ready ? "Compiling" : "Loading");
     arm(120);
     const update = (outputs: Map<number, Output>) => {
-      if (!notebook || !outputs.size) return;
+      if (visualize || !notebook || !outputs.size) return;
       // Route results by cell identity, even after a reorder or Shift+Enter.
       // An edit in flight must not receive results for an older revision.
       const result = new Map(
@@ -300,6 +314,16 @@ export function useRunner(
         if (worker !== executor.current) return;
         const out = outputs.get(index);
         switch (e.type) {
+          case "recording":
+            if (trace) {
+              const view = playback(file, trace, e.data);
+              if (view.steps.length) {
+                setStepIndex(0);
+                setVisualization(view);
+                show("Visualizer");
+              } else notify("No supported functions were called.");
+            }
+            break;
           case "cell":
             index = plan!.indices[e.index];
             setFocus(notebook![index].id);
@@ -324,7 +348,7 @@ export function useRunner(
             ticket.current = e.ticket;
             setPhase("Waiting for input");
             update(outputs);
-            if (s.reveal !== "Manual") show("Terminal");
+            if (visualize || s.reveal !== "Manual") show("Terminal");
             break;
           case "frame":
             setFrame(e);
@@ -344,13 +368,13 @@ export function useRunner(
             if (e.code !== 0) {
               if (s.reveal !== "Manual") show("Terminal");
               notify(`Exited with code ${e.code}`);
-            } else if (plan && e.traces) {
+            } else if (!visualize && plan && e.traces) {
               const next = {
                 steps: plan.steps,
                 traces: [...previous, ...e.traces],
               };
               setSessions((prev) => new Map(prev).set(file.id, next));
-            } else if (plan) {
+            } else if (!visualize && plan) {
               notify(
                 ordered
                   ? "Notebook exited before the last cell finished."
@@ -377,12 +401,13 @@ export function useRunner(
       worker.postMessage(
         {
           bytes,
+          visualize,
           fileName,
           args: runArgs,
           notebook: plan && {
             count: plan.steps.length,
             previous,
-            ordered,
+            ordered: ordered || visualize,
           },
           files: siblings.map((f) => ({ path: f.name, content: f.source })),
           bridge,
@@ -432,7 +457,7 @@ export function useRunner(
           show(e.problems.length ? "Problems" : "Terminal");
         notify(issue?.message || "Build failed. See terminal.");
         finish();
-      } else if (action !== "run") {
+      } else if (action !== "run" && !visualize) {
         if (action === "wasm")
           download(file.name.replace(/\.[^.]+$/, ".wasm"), e.bytes);
         append("Build succeeded", "ok");
@@ -451,6 +476,9 @@ export function useRunner(
   }
   return {
     panel,
+    visualization,
+    stepIndex,
+    setStepIndex,
     setPanel,
     show,
     busy,

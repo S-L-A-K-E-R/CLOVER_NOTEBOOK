@@ -192,6 +192,7 @@ export type EditorProps = {
   text: string;
   name: string;
   mini?: boolean;
+  playbackLine?: number;
   md?: boolean;
   settings: Settings;
   problems: Problem[];
@@ -205,6 +206,7 @@ export function Editor(p: EditorProps) {
   const root = useRef<HTMLDivElement>(null),
     view = useRef<EditorView | null>(null),
     props = useRef(p);
+  const playback = useRef(new Compartment());
   const conf = useRef(new Compartment());
   props.current = p;
   useLayoutEffect(() => {
@@ -240,6 +242,7 @@ export function Editor(p: EditorProps) {
         autocapitalize: "off",
       }),
       conf.current.of(configure(p.settings)),
+      playback.current.of([]),
       Prec.highest(
         keymap.of([
           {
@@ -320,6 +323,25 @@ export function Editor(p: EditorProps) {
       effects: conf.current.reconfigure(configure(p.settings)),
     });
   }, [p.settings]);
+  useEffect(() => {
+    const v = view.current!;
+    const line = p.playbackLine;
+    if (!line || line > v.state.doc.lines) return;
+    const pos = v.state.doc.line(line).from;
+    const mark = Decoration.line({ class: "cm-playback" }).range(pos);
+    v.dispatch({
+      effects: [
+        playback.current.reconfigure(
+          EditorView.decorations.of(Decoration.set([mark])),
+        ),
+        EditorView.scrollIntoView(pos, { y: "nearest" }),
+      ],
+    });
+    return () => {
+      if (view.current === v)
+        v.dispatch({ effects: playback.current.reconfigure([]) });
+    };
+  }, [p.playbackLine, p.identity, p.name]);
   useEffect(() => {
     const v = view.current!;
     const marks: Diagnostic[] = p.problems

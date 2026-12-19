@@ -17,6 +17,7 @@ import {
   PanelLeft,
   SquareTerminal,
   Play,
+  Workflow,
   Square,
   ChevronDown,
   Plus,
@@ -557,12 +558,29 @@ export default function App({
     notify("Added " + header);
     if (narrow) sidebar(null);
   }
+  // Only point at source that still matches the recorded run.
+  const recorded = r.visualization?.file;
+  const highlighted =
+    r.panel === "Visualizer" &&
+    recorded &&
+    recorded.id === file?.id &&
+    recorded.source === file.source &&
+    recorded.cells?.length === file.cells?.length &&
+    !recorded.cells?.some(
+      (c, i) =>
+        c.id !== file.cells?.[i].id ||
+        c.source !== file.cells[i].source ||
+        c.kind !== file.cells[i].kind,
+    )
+      ? r.visualization?.steps[r.stepIndex]
+      : undefined;
   function editor(i = -1): EditorProps {
     const f = file!,
       c = f.cells?.[i],
       id = c?.id ?? f.id;
     return {
       identity: id,
+      playbackLine: highlighted?.cell === i ? highlighted.line : undefined,
       text: c?.source ?? f.source,
       name: c ? `cell-${i + 1}.c` : f.name,
       settings: s,
@@ -875,6 +893,12 @@ export default function App({
                 ]),
           ]
         : []),
+      {
+        label: file?.cells ? "Visualize all cells" : "Visualize execution",
+        icon: <Workflow />,
+        do: () => file && r.run(file, undefined, "visualize"),
+        disabled: r.busy || !canRun,
+      },
       {
         label: "Build only",
         do: () => file && r.run(file, undefined, "check"),
