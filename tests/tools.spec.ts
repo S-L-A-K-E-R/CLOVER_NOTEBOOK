@@ -67,3 +67,54 @@ test("inline warnings can be hidden without losing compiler diagnostics", async 
   await expect(page.locator(".cm-inline-message")).toHaveCount(0);
   await expect(page.locator(".cm-lintRange-warning")).toHaveCount(1);
 });
+
+test("parameter names require Alt and a caret or pointer inside a call", async ({
+  page,
+}) => {
+  await load(
+    page,
+    "hint.c",
+    "int sum(int left, int right){return left+right;}\nint main(void){return sum(12, 34);}",
+  );
+  const editor = page.locator(".cm-content"),
+    hints = page.locator(".cm-parameter-hint");
+  await editor.click();
+  await page.keyboard.press("Control+End");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+  await page.mouse.move(5, 5);
+  await expect(hints).toHaveCount(0);
+  await page.keyboard.down("Alt");
+  await expect(hints).toHaveText(["left:", "right:"]);
+  await page.keyboard.up("Alt");
+  await expect(hints).toHaveCount(0);
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.down("Alt");
+  await expect(hints).toHaveCount(0);
+  await editor.getByText("12", { exact: true }).hover();
+  await expect(hints).toHaveCount(2);
+  await page.keyboard.up("Alt");
+  await expect(hints).toHaveCount(0);
+  await expect(editor).toContainText("sum(12, 34)");
+});
+
+test("F2 previews and renames a binding across cells with collision protection", async ({
+  page,
+}) => {
+  await load(page, "scope.ccnb", ["int n=3;", "n++;", "int n=4;"]);
+  const editors = page.locator(".cm-content");
+  await editors.nth(1).click();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("F2");
+  const modal = page.getByRole("dialog", { name: "Rename symbol" });
+  await expect(modal).toContainText("2 occurrences");
+  await modal.getByRole("textbox").fill("int");
+  await modal.getByRole("button", { name: "Rename", exact: true }).click();
+  await expect(modal.getByRole("alert")).toBeVisible();
+  await modal.getByRole("textbox").fill("counter");
+  await modal.getByRole("button", { name: "Rename", exact: true }).click();
+  await expect(editors).toHaveText([
+    "int counter=3;",
+    "counter++;",
+    "int n=4;",
+  ]);
+});

@@ -1,3 +1,4 @@
+import { parameterHints } from "../editor/hints";
 import { inlineMessages } from "../editor/inline";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
@@ -228,6 +229,7 @@ export function Editor(p: EditorProps) {
         : /\.[ch]$/.test(p.name)
           ? [
               cpp(),
+              parameterHints,
               cppLanguage.data.of({ autocomplete: completions }),
               Prec.highest(highlightDocComments),
             ]

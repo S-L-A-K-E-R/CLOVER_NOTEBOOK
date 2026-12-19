@@ -1,3 +1,6 @@
+import { prepareRename } from "./editor/symbols";
+import { RenameSymbol } from "./ui/RenameSymbol";
+import { listenForHints } from "./editor/hints";
 import {
   useEffect,
   useLayoutEffect,
@@ -99,6 +102,7 @@ type Action = {
 };
 type Menu = { id: string; items: Action[]; left: number; top: number };
 type Dialog =
+  | "rename-symbol"
   | "name"
   | "delete"
   | "palette"
@@ -134,10 +138,12 @@ const helpKeys = [
   ["Toggle terminal", "Ctrl + `"],
   ["Toggle sidebar", "Ctrl + B"],
   ["Find and replace", "Ctrl + F"],
+  ["Rename symbol", "F2"],
   ["Go to line", "Ctrl + G"],
   ["Toggle comment", "Ctrl + /"],
   ["Format C", "Alt + Shift + F"],
   ["Complete", "Ctrl + Space"],
+  ["Parameter hints · hover or place caret inside a call", "Hold Alt"],
   ["Settings", "Ctrl + ,"],
 ];
 function insertFile(w: Workspace, f: Doc): Workspace {
@@ -169,6 +175,9 @@ export default function App({
     [s, settings] = useState(initial.settings),
     [versions, history] = useState(initial.versions);
   const file = w.files.find((f) => f.id === w.active);
+  const liveWorkspace = useRef(w);
+  liveWorkspace.current = w;
+  useEffect(() => listenForHints(() => liveWorkspace.current), []);
   const [extensions, setExtensions] = useState<Extension[]>([]);
   const [side, sidebar] = useState<Side | null>(narrow ? null : "Explorer");
   useEffect(() => {
@@ -217,6 +226,7 @@ export default function App({
     settings((prev) => ({ ...prev, ...patch }));
   };
   const close = () => {
+    if (dialog === "rename-symbol") planRename(undefined);
     if (dialog === "delete") setDeleting([]);
     modal(null);
     pop(null);
@@ -233,7 +243,32 @@ export default function App({
     file?.cells?.find((c) => c.kind !== "markdown")?.id ??
     file?.id ??
     "";
+  const [renamePlan, planRename] = useState<ReturnType<typeof prepareRename>>();
   const currentEditor = () => editors.current.get(currentId());
+  function renameSymbol() {
+    const view = currentEditor();
+    if (
+      !view ||
+      !file ||
+      file.cells?.find((c) => c.id === currentId())?.kind === "markdown" ||
+      (!file.cells && !/\.[ch]$/.test(file.name))
+    )
+      return notify("Select a C symbol first.");
+    if (r.busy) return notify("Wait for the current run to finish.");
+    try {
+      planRename(
+        prepareRename(
+          file,
+          currentId(),
+          view.state.selection.main.head,
+          w.files,
+        ),
+      );
+      modal("rename-symbol");
+    } catch (error) {
+      notify(err(error));
+    }
+  }
   const focusCell = (id: string) =>
     requestAnimationFrame(() => {
       select(id);
@@ -714,7 +749,9 @@ export default function App({
         return;
       }
       if (dialog) return;
-      if (e.key === "F5") {
+      if (e.key === "F2" && (e.target as HTMLElement)?.closest(".cm-editor"))
+        renameSymbol();
+      else if (e.key === "F5") {
         if (e.shiftKey) r.stop();
         else run();
       } else if (mod && k === "k") modal("palette");
@@ -879,6 +916,12 @@ export default function App({
         label: "Find and replace",
         do: editAction(openSearchPanel),
         key: "Ctrl F",
+      },
+      {
+        label: "Rename symbol",
+        do: renameSymbol,
+        key: "F2",
+        disabled: !file || r.busy,
       },
       { label: "Go to line", do: editAction(gotoLine), key: "Ctrl G" },
       { label: "Toggle comment", do: editAction(toggleComment), key: "Ctrl /" },
@@ -1433,6 +1476,21 @@ export default function App({
             )}
           </div>
         </>
+      )}
+      {dialog === "rename-symbol" && renamePlan && (
+        <RenameSymbol
+          plan={renamePlan}
+          close={close}
+          commit={(next) => {
+            if (file !== renamePlan.doc || r.busy)
+              throw Error(
+                "The document changed. Close this preview and try again.",
+              );
+            snapshot([file]);
+            update(next);
+            close();
+          }}
+        />
       )}
       {dialog === "name" && (
         <Modal title={purpose} close={close}>
