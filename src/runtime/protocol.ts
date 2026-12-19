@@ -10,6 +10,9 @@ export type Build = {
   files: Source[];
   settings: Settings;
 };
+export type CompletionQuery = Build & {
+  completion: { line: number; column: number; reply: MessagePort };
+};
 export type Compiled =
   | { type: "loading"; percent: number }
   | { type: "compiling" }
