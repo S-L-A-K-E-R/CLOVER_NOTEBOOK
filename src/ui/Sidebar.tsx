@@ -1,3 +1,4 @@
+import { TodoExplorer } from "./TodoExplorer";
 import { useState, useRef } from "react";
 import {
   ChevronRight,
@@ -23,7 +24,12 @@ import type { Snapshot } from "../storage";
 import { libraries } from "../libraries";
 import { FileIcon, IconButton } from "./common";
 export type Side =
-  "Explorer" | "Search" | "Libraries" | "History" | "Extensions";
+  | "Explorer"
+  | "Search"
+  | "Libraries"
+  | "History"
+  | "Extensions"
+  | "TODO Explorer";
 export type Location = {
   doc: Doc;
   cell?: string;
@@ -367,6 +373,9 @@ export function Sidebar(p: Props) {
             </div>
           )}
         </>
+      )}
+      {side === "TODO Explorer" && (
+        <TodoExplorer files={w.files} open={p.open} />
       )}
       {side === "Search" && <Search w={w} open={p.open} />}
       {side === "Libraries" && (

@@ -11,6 +11,7 @@ import {
 } from "react";
 import {
   Files,
+  ListTodo,
   Search,
   Boxes,
   History,
@@ -118,8 +119,9 @@ const sides: Side[] = [
   "Libraries",
   "History",
   "Extensions",
+  "TODO Explorer",
 ];
-const sideIcons = [Files, Search, Boxes, History, Blocks];
+const sideIcons = [Files, Search, Boxes, History, Blocks, ListTodo];
 const emptyProblems: Problem[] = [];
 const helpKeys = [
   ["Run file or all cells", "F5"],
@@ -969,6 +971,7 @@ export default function App({
         key: "Ctrl Shift F",
         do: () => sidebar("Search"),
       },
+      { label: "TODO Explorer", do: () => sidebar("TODO Explorer") },
       { label: "Libraries", do: () => sidebar("Libraries") },
       { label: "History", do: () => sidebar("History") },
       { label: "Extensions", do: () => sidebar("Extensions") },
