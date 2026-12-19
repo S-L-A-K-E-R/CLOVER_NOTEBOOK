@@ -10,6 +10,7 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Insert a cell** — Hover between two cells and choose **+ Code** or **+ Markdown**. You can also tab to the buttons. The buttons at the bottom always append a cell.
 - **Execution mode** — Choose **Free** (the default) or **Top to bottom** in the notebook toolbar. Press **Ctrl+Enter** to run just the selected cell in Free mode, or start fresh and run through that cell in Top to bottom mode. **Run All** always starts at the top. The mode is saved with each notebook. [How notebook sessions work](docs/ccnb.md#execution-order)
 - **Program** — Open `main.c` and press **F5**. The first build fetches about 29 MB of toolchain assets. The IDE verifies them against its build manifest, then caches them when storage is available.
+- **Visualize execution** — Open the arrow beside Run and choose **Visualize execution** for a C file or **Visualize all cells** for a notebook. [Try the factorial example](#execution-visualizer).
 - **Input** — `scanf`, `fgets`, and `getchar` wait for input in the terminal. Press Enter to submit a line and Ctrl+D to send EOF. Use Shift+F5 to stop a program.
 - **Files** — Drop files onto the workspace or use **File → Open files**. Ctrl+S downloads the current file. Export a workspace ZIP for a portable backup. ZIP import accepts supported files at the root and gives duplicates new names.
 - **Select files** — Hover over a row in Explorer or use Tab to reveal its checkbox. On a touchscreen, tap **Select files**. Check one file to reveal all boxes. Shift+click selects a range and Ctrl/Cmd+click toggles individual files. Open a file normally or click elsewhere in the workspace to clear the selection.
@@ -46,6 +47,30 @@ A program uses the active `.c` and workspace headers. Turn on **Link all C files
 **Terminal settings** control when the panel opens and whether it sits below the editor, docks on the right, floats, or fills the workbench. Drag a dock divider to resize. In manual mode use the status bar to answer an input request. On narrow screens the right panel stacks below the editor.
 
 **Virtual files** are isolated to one program run or notebook session. Sibling text files are readable via `fopen`. New or modified top-level files up to 4 MiB each appear in the terminal's Files panel for download, up to 50 files. They do not overwrite workspace files.
+
+## Execution visualizer
+
+Paste this into a C file and choose **Run → Visualize execution**. Step through the loop, then click different calls to `factorial` in the call stack. Each one has its own `n`. Watch the return values as the stack shrinks and the array changes to `{2, 6, 24}`.
+
+```c
+int factorial(int n) {
+    if (n <= 1) return 1;
+    return n * factorial(n - 1);
+}
+
+int main(void) {
+    int a[] = {2, 3, 4};
+    for (int i = 0; i < 3; i++)
+        a[i] = factorial(a[i]);
+    return 0;
+}
+```
+
+CLOVER compiles a temporary copy in your browser. Answer input prompts in Terminal as usual. When execution finishes, play the recording, drag the timeline, or step in either direction. The editor highlights the recorded line while the source matches. **After** shows values after the statement. **Loop** marks entry to the loop body. Suspended calls and returning functions show their last observed values. Notebook visualization starts fresh in document order and leaves the current session and cell outputs intact. The recording lives in memory until the next run or reload.
+
+This teaching view covers common C examples in the active file or notebook. It samples up to 16 initialized numeric locals and parameters per step, including the first 12 elements of initialized one-dimensional numeric arrays. Initialize inputs before `scanf` to make them visible. Pointers, structures, globals, library internals, and code in other files are outside the view. Complex declarations, macros and switch bodies can be skipped. Use ordinary Run for unsupported syntax, conditional compilation, or `goto`.
+
+The visualizer accepts up to 128 KiB of C source and limits the added instrumentation to 512 KiB. It shows the 12 innermost calls and records up to 1,500 steps or 64,000 values. A notice flags truncated recordings. The program can still finish and print its output.
 
 ## Included libraries
 

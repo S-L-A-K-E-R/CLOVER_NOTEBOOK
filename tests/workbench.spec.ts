@@ -1225,3 +1225,115 @@ test.describe("touch Explorer", () => {
     ]);
   });
 });
+
+async function visualize(page: Page) {
+  await page.getByRole("button", { name: "Run options" }).click();
+  await page.getByText(/^Visualize (all cells|execution)$/).click();
+}
+
+test("visualize nested calls, input, loops and array updates without changing Run", async ({
+  page,
+}) => {
+  await main(page);
+  await source(
+    page,
+    `#include <stdio.h>
+int fact(int n) {
+  if (n <= 1) return 1;
+  return n * fact(n-1);
+}
+int main(void) {
+  int x = 0;
+  scanf("%d", &x);
+  int a[] = {1, 2, 3};
+  for (int i=0; i<3; i++) a[i] += x;
+  int answer = fact(a[1]);
+  printf("result=%d\\n", answer);
+  return 0;
+}`,
+  );
+  await expect(page.locator(".visualizer")).toHaveCount(0);
+  await visualize(page);
+  const input = page.getByLabel("Program input");
+  await input.fill("2");
+  await input.press("Enter");
+  const slider = page.getByLabel("Execution step", { exact: true });
+  await expect(slider).toBeVisible();
+  await expect(page.locator(".viz-line")).toContainText("main(void)");
+  await page.getByLabel("Next step", { exact: true }).click();
+  await expect(page.locator(".viz-vars")).toContainText("x0");
+  await page.getByLabel("Previous step", { exact: true }).click();
+  await expect(slider).toHaveValue("1");
+  await slider.fill("6");
+  await expect(page.locator(".viz-var .changed")).toContainText("[0]13");
+  await slider.fill("14");
+  await expect(page.locator(".viz-stack button")).toHaveCount(5);
+  await expect(page.locator(".viz-vars")).toHaveText("n1");
+  await expect(page.locator(".cm-playback")).toContainText("int fact(int n)");
+  await page.locator(".viz-stack button").nth(1).click();
+  await expect(page.locator(".viz-vars")).toHaveText("n4");
+  await slider.fill("18");
+  await expect(page.locator(".viz-result")).toHaveText("→ 24");
+  await page.getByLabel("Last step", { exact: true }).click();
+  await expect(page.locator(".viz-line")).toContainText("return 0;");
+  await expect(page.locator(".viz-vars")).toContainText("answer24");
+  await page.getByLabel("Play execution").click();
+  await expect(slider).toHaveValue("2");
+  await page.getByLabel("Pause playback").click();
+  await page.locator(".term-tabs").getByText("Terminal").click();
+  await expect(terminal(page)).toContainText("result=24");
+  await expect(page.locator(".cm-playback")).toHaveCount(0);
+  await source(
+    page,
+    '#include <stdio.h>\nint main(void){ puts("ordinary run"); }',
+  );
+  await run(page);
+  await expect(terminal(page)).toContainText("ordinary run");
+  await expect(page.locator(".term-tabs")).not.toContainText("Visualizer");
+});
+
+test("visualize all cells preserves free-mode session and saved output", async ({
+  page,
+}) => {
+  await notebook(page, "steps.ccnb", [
+    "int x = 1;",
+    "x += 2;",
+    'printf("%d", x);',
+  ]);
+  await runCell(page, 1);
+  await runCell(page, 3);
+  await expect(cellAt(page, 3).locator("pre")).toHaveText("1");
+  await visualize(page);
+  await page.getByLabel("Last step", { exact: true }).click();
+  await page.getByLabel("Previous step", { exact: true }).click();
+  await expect(page.locator(".viz-line")).toContainText("Cell 3 · L1");
+  await expect(page.locator(".viz-vars")).toHaveText("x3");
+  await expect(cellAt(page, 3).locator(".cm-playback")).toContainText("printf");
+  await expect(cellAt(page, 3).locator("pre")).toHaveText("1");
+  await runCell(page, 3);
+  await expect(cellAt(page, 3).locator("pre")).toHaveText("1");
+});
+
+test("visualize limits recording without cutting off execution and clears highlights on edit", async ({
+  page,
+}) => {
+  await main(page);
+  await source(
+    page,
+    `#include <stdio.h>
+int main(void) {
+  int sum = 0;
+  for (int i=0; i<2000; ++i) sum++;
+  printf("total=%d", sum);
+  return 0;
+}`,
+  );
+  await visualize(page);
+  await expect(page.locator(".viz-line")).toContainText("first 1500 steps");
+  await page.getByLabel("Last step", { exact: true }).click();
+  await expect(page.locator(".cm-playback")).toContainText("sum++");
+  await source(page, "int main(void) {return 1;}");
+  await expect(page.locator(".cm-playback")).toHaveCount(0);
+  await page.locator(".term-tabs").getByText("Terminal").click();
+  await expect(terminal(page)).toContainText("total=2000");
+});

@@ -1,0 +1,158 @@
+.visualizer {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--soft);
+  font-size: 12px;
+}
+.viz-controls,
+.viz-line,
+.viz-stack,
+.viz-stack span,
+.viz-vars,
+.viz-var,
+.viz-var span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.viz-controls {
+  padding: 5px 13px;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--edge);
+}
+.viz-controls .icon {
+  width: 27px;
+  height: 26px;
+}
+.viz-controls input[type="range"] {
+  width: auto;
+  padding: 0;
+  min-height: 24px;
+  flex: 1;
+  min-width: 60px;
+  margin: 0 10px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.viz-controls select {
+  width: auto;
+  min-height: 26px;
+  margin-left: 8px;
+  padding: 3px;
+  font-size: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--soft);
+}
+.viz-scroll {
+  overflow: auto;
+  padding: 10px 16px 14px;
+}
+.viz-line {
+  gap: 10px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+.viz-line b {
+  color: var(--purple);
+}
+.viz-line strong {
+  color: var(--warn);
+}
+.viz-line code,
+.viz-stack button,
+.viz-var {
+  font: 12px var(--mono);
+  color: var(--code);
+}
+.viz-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 18px;
+}
+.viz-columns h4 {
+  margin: 14px 0 7px;
+  color: var(--muted);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.viz-stack {
+  gap: 4px;
+}
+.viz-stack button,
+.viz-var {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  padding: 6px 9px;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.viz-stack button[aria-pressed="true"] {
+  border-color: var(--focus);
+  background: var(--shade);
+  color: var(--accent);
+}
+.viz-stack button:hover {
+  border-color: var(--accent);
+}
+.viz-columns small,
+.viz-var s,
+.viz-stack svg {
+  color: var(--muted);
+}
+.viz-columns svg {
+  width: 13px;
+  height: 13px;
+}
+.viz-vars {
+  color: var(--muted);
+}
+.viz-var {
+  padding: 3px;
+  gap: 3px;
+}
+.viz-var b {
+  color: var(--fn);
+  font-weight: 500;
+  margin: 0 6px;
+}
+.viz-var span {
+  border-radius: 4px;
+  padding: 3px 6px;
+  background: var(--field);
+  gap: 4px;
+}
+.viz-var .changed {
+  background: var(--shade);
+  color: var(--accent);
+}
+@container (max-width: 560px) {
+  .viz-columns {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .viz-controls input[type="range"] {
+    order: 1;
+    flex-basis: 100%;
+    margin: 3px 0;
+  }
+  .viz-controls {
+    justify-content: space-between;
+  }
+}
+
+.editor .cm-editor .cm-line.cm-playback {
+  background: var(--shade);
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+.viz-line .viz-result {
+  color: var(--accent);
+  font-weight: 600;
+}

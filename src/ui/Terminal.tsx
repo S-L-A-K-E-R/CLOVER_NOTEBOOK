@@ -1,3 +1,4 @@
+import { Visualizer } from "./Visualizer";
 import {
   useEffect,
   useLayoutEffect,
@@ -261,6 +262,7 @@ export function Terminal({ r, s, dock, onProblem, notify, rerun }: Props) {
     } catch {}
   }, []);
   const panels: Panel[] = ["Terminal", "Problems"];
+  if (r.visualization) panels.unshift("Visualizer");
   if (r.plots.length) panels.push("Plot");
   if (r.frame) panels.push("Graphics");
   if (r.artifacts.length) panels.push("Files");
@@ -392,6 +394,13 @@ export function Terminal({ r, s, dock, onProblem, notify, rerun }: Props) {
           </>
         )}
       </div>
+      {current === "Visualizer" && r.visualization && (
+        <Visualizer
+          view={r.visualization}
+          index={r.stepIndex}
+          setIndex={r.setStepIndex}
+        />
+      )}
       {current === "Terminal" && <Console r={r} rerun={rerun} />}
       {current === "Problems" && (
         <div className="problems">
