@@ -40,10 +40,13 @@ import {
   BookOpen,
   FolderOpen,
   PanelBottom,
+  Maximize,
+  Minimize,
   MoreHorizontal,
   SlidersHorizontal,
   Hash,
 } from "lucide-react";
+import "./ui/focus.css";
 import { redo, undo, toggleComment } from "@codemirror/commands";
 import { openSearchPanel, gotoLine } from "@codemirror/search";
 import type { EditorView } from "@codemirror/view";
@@ -228,6 +231,26 @@ export default function App({
   };
   const sideToggle = (item: Side) => sidebar(side === item ? null : item);
   const panelToggle = () => r.setPanel(r.panel ? null : "Terminal");
+  const [focused, setFocused] = useState(false);
+  const hasCode = file?.cells
+    ? file.cells.some((c) => c.kind !== "markdown")
+    : !!file;
+  // Reveal run results, interactive input, and any newly opened file.
+  useLayoutEffect(() => {
+    setFocused(false);
+  }, [w.active, r.busy, side, r.panel]);
+  function toggleFocus() {
+    setFocused(!focused);
+    requestAnimationFrame(() => {
+      const current = currentEditor();
+      const view = current?.dom.getClientRects().length
+        ? current
+        : [...editors.current.values()].find(
+            (v) => v.dom.getClientRects().length,
+          );
+      view?.focus();
+    });
+  }
   const currentId = () =>
     file?.cells?.find((c) => c.id === selected)?.id ??
     file?.cells?.find((c) => c.kind !== "markdown")?.id ??
@@ -695,6 +718,8 @@ export default function App({
     const handle = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (menu) pop(null);
+        else if (focused && !dialog && !e.defaultPrevented && !e.isComposing)
+          toggleFocus();
         else if (narrow && !dialog) sidebar(null);
         return;
       }
@@ -886,6 +911,12 @@ export default function App({
       { label: "Settings", do: () => prefs(), key: "Ctrl ," },
     ],
     View: [
+      {
+        label: focused ? "Exit focus view" : "Focus view",
+        icon: focused ? <Minimize /> : <Maximize />,
+        do: toggleFocus,
+        disabled: !hasCode || r.busy,
+      },
       { label: "Command palette", key: "Ctrl K", do: () => modal("palette") },
       {
         label: "Toggle sidebar",
@@ -976,7 +1007,7 @@ export default function App({
     saved === "Saved locally" ? (dirty ? "Saving…" : saved) : saved;
   return (
     <div
-      className="app"
+      className={focused ? "app focus-view" : "app"}
       style={{ "--font": s.font + "px" } as React.CSSProperties}
       onClickCapture={(e) => {
         if (!selection.selecting || dialog) return;
@@ -1018,6 +1049,15 @@ export default function App({
           e.target.value = "";
         }}
       />
+      {focused && (
+        <IconButton
+          className="exit-focus"
+          label="Exit focus view (Esc)"
+          onClick={toggleFocus}
+        >
+          <Minimize />
+        </IconButton>
+      )}
       <header className="top">
         <div className="brand">
           <img src="./clover.svg" alt="" />
