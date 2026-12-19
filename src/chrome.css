@@ -620,7 +620,7 @@ dialog h2 {
   .layout-btns,
   .top > .separator,
   .nb-bar .minor,
-  .saved {
+  .saved > span {
     display: none;
   }
   .sheet {
@@ -910,6 +910,10 @@ dialog h2 {
     animation: none !important;
   }
 }
+.saved[aria-busy="true"] {
+  --save-highlight: var(--soft);
+}
 .saved.error {
   color: var(--bad);
+  --save-highlight: var(--bad);
 }

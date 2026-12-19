@@ -117,9 +117,10 @@ const helpKeys = [
   ["Explorer · Select all / clear", "Ctrl + A / Esc"],
   ["Explorer · Copy / paste files", "Ctrl + C / V"],
   ["Explorer · Duplicate selected", "Ctrl + D"],
-  ["Explorer · Download selected", "Ctrl + S"],
+  ["Explorer · Download selected", "Ctrl + Shift + S"],
   ["Explorer · Delete selected", "Delete"],
-  ["Download active file", "Ctrl + S"],
+  ["Highlight autosave status", "Ctrl + S"],
+  ["Download active file", "Ctrl + Shift + S"],
   ["Toggle terminal", "Ctrl + `"],
   ["Toggle sidebar", "Ctrl + B"],
   ["Find and replace", "Ctrl + F"],
@@ -165,6 +166,7 @@ export default function App({
   const [saved, save] = useState(
     writable ? "Saved locally" : "Storage unavailable",
   );
+  const saveStatus = useRef<HTMLSpanElement>(null);
   const [selected, select] = useState(""),
     [pos, position] = useState([1, 1]);
   const [menu, pop] = useState<Menu | null>(null),
@@ -415,6 +417,28 @@ export default function App({
     setDeleting(files);
     modal("delete");
   }
+  function highlightSaveStatus() {
+    const badge = saveStatus.current;
+    if (!badge) return;
+    for (const animation of badge.getAnimations()) animation.cancel();
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const glow = {
+      offset: 0.3,
+      color: "var(--save-highlight)",
+      filter:
+        "drop-shadow(0 0 3px color-mix(in srgb, currentColor 40%, transparent))",
+    };
+    badge.animate(
+      reduced
+        ? [glow]
+        : [
+            { offset: 0.15, transform: "translateX(-1.5px)" },
+            { ...glow, transform: "translateX(1px)" },
+            { offset: 0.5, transform: "none" },
+          ],
+      { duration: 540, easing: "ease-out" },
+    );
+  }
   function downloadFiles(files: Doc[]) {
     if (files.length > 1) void exportZip(files, w.name + "-selection");
     else exportFile(files[0]);
@@ -430,8 +454,6 @@ export default function App({
     else if (mod && key === "c") copyFiles(files);
     else if (mod && key === "d") {
       if (!e.repeat) duplicate(files);
-    } else if (mod && key === "s") {
-      if (!e.repeat) downloadFiles(files);
     } else return;
     e.preventDefault();
     e.stopPropagation();
@@ -648,14 +670,26 @@ export default function App({
         else if (narrow && !dialog) sidebar(null);
         return;
       }
-      if (dialog) return;
       const mod = e.ctrlKey || e.metaKey,
         k = e.key.toLowerCase();
+      if (mod && k === "s" && !e.altKey && !e.isComposing) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (!e.shiftKey) return highlightSaveStatus();
+        if (dialog) return;
+        const inExplorer =
+          side === "Explorer" && sidebarRef.current?.contains(e.target as Node);
+        if (inExplorer && selection.files.length)
+          downloadFiles(selection.files);
+        else exportFile();
+        pop(null);
+        return;
+      }
+      if (dialog) return;
       if (e.key === "F5") {
         if (e.shiftKey) r.stop();
         else run();
       } else if (mod && k === "k") modal("palette");
-      else if (mod && k === "s") exportFile();
       else if (mod && k === "o") pick();
       else if (mod && k === "b") sidebar(side ? null : "Explorer");
       else if (mod && e.altKey && k === "n") create();
@@ -777,7 +811,7 @@ export default function App({
       {
         label: "Download file",
         do: () => exportFile(),
-        key: "Ctrl S",
+        key: "Ctrl Shift S",
         disabled: !file,
         icon: <Download />,
       },
@@ -1161,13 +1195,21 @@ export default function App({
             </IconButton>
             <span className="fill" />
             <span
-              className={"saved " + (saved !== "Saved locally" ? "error" : "")}
+              ref={saveStatus}
+              className={saved === "Saved locally" ? "saved" : "saved error"}
+              aria-busy={dirty && saved === "Saved locally"}
+              title={
+                status === "Saved locally"
+                  ? "Changes are saved automatically in this browser"
+                  : status
+              }
             >
               {saved === "Saved locally" ? <CloudCheck /> : <TriangleAlert />}
-              {status}
+              <span>{status}</span>
             </span>
             <IconButton
               label="Download file"
+              title="Download file (Ctrl+Shift+S)"
               disabled={!file}
               onClick={() => exportFile()}
             >
