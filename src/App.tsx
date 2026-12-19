@@ -178,6 +178,18 @@ export default function App({
     writable ? "Saved locally" : "Storage unavailable",
   );
   const saveStatus = useRef<HTMLSpanElement>(null);
+  const recentSaves = useRef<number[]>([]);
+  const remindAfter = useRef(0);
+  const [saveTip, showSaveTip] = useState(false);
+  useEffect(() => {
+    if (!saveTip) return;
+    if (saved !== "Saved locally") {
+      showSaveTip(false);
+      return;
+    }
+    const timer = window.setTimeout(() => showSaveTip(false), 3500);
+    return () => clearTimeout(timer);
+  }, [saveTip, saved]);
   const [selected, select] = useState(""),
     [pos, position] = useState([1, 1]);
   const [menu, pop] = useState<Menu | null>(null),
@@ -429,6 +441,21 @@ export default function App({
     modal("delete");
   }
   function highlightSaveStatus() {
+    // Count distinct shortcuts only. Never cover a warning or claim a pending save succeeded.
+    const now = Date.now();
+    if (
+      writable &&
+      saved === "Saved locally" &&
+      !dialog &&
+      now >= remindAfter.current
+    ) {
+      recentSaves.current = recentSaves.current.filter((t) => now - t < 60_000);
+      if (recentSaves.current.push(now) >= 5 && !notice) {
+        recentSaves.current = [];
+        remindAfter.current = now + 15 * 60_000;
+        showSaveTip(true);
+      }
+    }
     const badge = saveStatus.current;
     if (!badge) return;
     for (const animation of badge.getAnimations()) animation.cancel();
@@ -1604,6 +1631,12 @@ export default function App({
           <LoaderCircle className="spin" />
           {r.status}
         </button>
+      )}
+      {saveTip && !dirty && !notice && !dialog && saved === "Saved locally" && (
+        <div className="toast save-tip" role="status">
+          <CloudCheck /> Clover saves automatically in this browser. You can
+          keep typing.
+        </div>
       )}
       {notice && (
         <div role="status" className="toast" onClick={() => toast("")}>
