@@ -28,6 +28,7 @@ After Run or Build, Clang errors and warnings appear at the end of the relevant 
 | Control | What it does |
 | --- | --- |
 | Hold Alt | Show parameter names while hovering or with the caret in a call. Uses named parameters from the file, Declarations cells, workspace headers and common library signatures. |
+| F2 | Preview a scope-aware rename in this file or notebook, with a History snapshot on apply. Uses static document order. Run All afterwards. |
 | Ctrl+K | Search files and commands |
 | Ctrl+Shift+F | Find text across the workspace |
 | Ctrl+F / Ctrl+G | Find and replace in an editor / go to line |
@@ -42,6 +43,8 @@ After Run or Build, Clang errors and warnings appear at the end of the relevant 
 | Delete in Explorer | Review the checked files and confirm deletion |
 | Ctrl+B / Ctrl+backtick | Toggle the sidebar / terminal |
 | Ctrl+, | Open settings |
+
+Rename handles ordinary C functions, variables and parameters. Check the preview before applying. It skips comments, strings and struct members, and can decline ambiguous syntax, macros, name collisions or cross-file changes.
 
 **Compiler settings** offer C90, C99, C11, C17 and their GNU variants. New workspaces use C17. The C menu shows the ISO publication year beside each standard. In Compiler settings, select an optimization level to see how it affects build time, speed or file size. You can also set extra warnings, arguments and a run timeout. Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
 
