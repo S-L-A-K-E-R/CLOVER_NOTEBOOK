@@ -1,3 +1,4 @@
+import { watchCollector } from "./watch.ts";
 import { profiler } from "./profiler.ts";
 import { coverageCounters } from "./coverage.ts";
 import { recorder } from "./recording.ts";
@@ -36,6 +37,7 @@ export const supportsJSPI =
 
 export async function execute(job: Execute, host: Host) {
   const { send, exchange } = host;
+  const watches = job.watches ? watchCollector(job.watches) : undefined;
   const profile = job.profile ? profiler(job.profile) : undefined;
   const session = job.notebook && new SessionRun(job.notebook);
   const root = new PreopenDirectory(
@@ -210,6 +212,7 @@ export async function execute(job: Execute, host: Host) {
     clover: {
       ...recording?.imports,
       ...profile?.imports,
+      ...watches?.imports,
       ...(coverage && { cover: coverage.cover }),
       cell: (index: number) => {
         if (!session) throw Error("Missing notebook session.");
@@ -307,5 +310,11 @@ export async function execute(job: Execute, host: Host) {
         files.push({ name, data: node.data });
     }
   }
-  send({ type: "exit", code, files, traces: session?.result });
+  send({
+    type: "exit",
+    code,
+    files,
+    traces: session?.result,
+    captures: watches?.values,
+  });
 }
