@@ -126,6 +126,16 @@ export function Preferences({ s, change, close, start }: Props) {
           >
             {check("inlineErrors")}
           </Row>
+          <Row
+            name="Function parameters"
+            detail="Show the argument list while typing or hold Alt over a call. Ctrl+Shift+Space opens it on demand."
+          >
+            {options("parameterHelp", [
+              "Hold Alt",
+              "Automatic",
+              "Off",
+            ] as const)}
+          </Row>
           <Row name="Wrap long lines">{check("wrap")}</Row>
           <Row
             name="Suggest completions"

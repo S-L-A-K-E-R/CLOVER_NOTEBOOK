@@ -27,7 +27,8 @@ After Run or Build, Clang errors and warnings appear at the end of the relevant 
 
 | Control | What it does |
 | --- | --- |
-| Hold Alt | Show parameter names while hovering or with the caret in a call. Uses named parameters from the file, Declarations cells, workspace headers and common library signatures. |
+| Hold Alt | See the signature and inline argument names while hovering over a call or placing the caret inside it. |
+| Ctrl+Shift+Space | Show the current signature and highlight the active argument. Settings → Editor → Function parameters offers Hold Alt (default), Automatic and Off. |
 | F2 | Preview a scope-aware rename in this file or notebook, with a History snapshot on apply. Uses static document order. Run All afterwards. |
 | Ctrl+K | Search files and commands |
 | Ctrl+Shift+F | Find text across the workspace |
@@ -79,6 +80,10 @@ CLOVER compiles a temporary copy in your browser. Answer input prompts in Termin
 This teaching view covers common C examples in the active file or notebook. It samples up to 16 initialized numeric locals and parameters per step, including the first 12 elements of initialized one-dimensional numeric arrays. Initialize inputs before `scanf` to make them visible. Pointers, structures, globals, library internals, and code in other files are outside the view. Complex declarations, macros and switch bodies can be skipped. Use ordinary Run for unsupported syntax, conditional compilation, or `goto`.
 
 The visualizer accepts up to 128 KiB of C source and limits the added instrumentation to 512 KiB. It shows the 12 innermost calls and records up to 1,500 steps or 64,000 values. A notice flags truncated recordings. The program can still finish and print its output.
+
+## Function parameters
+
+Signature help covers direct calls in C files and notebooks. It reads workspace declarations and included headers, plus an offline index generated from the packaged Clang headers. Built-in signatures are reference information and may also appear before an include has been added. The compiler determines availability in your selected C standard. Some headers omit argument names. In those cases Clover displays types and common argument roles where known. Macro-generated declarations and indirect calls can be missed.
 
 ## Included libraries
 

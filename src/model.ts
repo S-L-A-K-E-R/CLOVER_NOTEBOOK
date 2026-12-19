@@ -67,6 +67,7 @@ export type Settings = {
   theme: "dark" | "light";
   font: number;
   indent: number;
+  parameterHelp: "Hold Alt" | "Automatic" | "Off";
   wrap: boolean;
   dock: Dock;
   reveal: "On run" | "On input or error" | "Manual";
@@ -84,6 +85,7 @@ export const defaults: Settings = {
   theme: "dark",
   font: 14,
   indent: 4,
+  parameterHelp: "Hold Alt",
   wrap: false,
   dock: "Bottom",
   reveal: "On run",
