@@ -196,6 +196,7 @@ export default function App({
   const editors = useRef(new Map<string, EditorView>()),
     filePicker = useRef<HTMLInputElement>(null),
     timer = useRef(0);
+  const revealCell = useRef<(id: string) => void>(() => {});
   const add = useRef<(kind: Kind) => void>(() => {});
   const notify = (text: string) => {
     clearTimeout(timer.current);
@@ -236,6 +237,7 @@ export default function App({
   const currentEditor = () => editors.current.get(currentId());
   const focusCell = (id: string) =>
     requestAnimationFrame(() => {
+      revealCell.current(id);
       select(id);
       const v = editors.current.get(id);
       v?.focus();
@@ -254,6 +256,7 @@ export default function App({
     const { doc, cell: cellId, line, col, len } = target;
     const view = editors.current.get(cellId ?? doc.id);
     if (cellId) {
+      revealCell.current(cellId);
       select(cellId);
       document
         .querySelector(`[data-cell="${cellId}"]`)
@@ -1287,6 +1290,7 @@ export default function App({
                   change={cells}
                   editor={editor}
                   runner={r}
+                  revealRef={revealCell}
                   addRef={add}
                   focusCell={focusCell}
                   notify={notify}
