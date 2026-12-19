@@ -917,3 +917,10 @@ dialog h2 {
   color: var(--bad);
   --save-highlight: var(--bad);
 }
+
+.problems .format-hint {
+  flex-basis: 100%;
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1.5;
+}

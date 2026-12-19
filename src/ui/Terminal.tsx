@@ -411,6 +411,7 @@ export function Terminal({ r, s, dock, onProblem, notify, rerun }: Props) {
                   <span className={p.severity}>{p.severity}</span>
                   <b>{p.file && `${p.file}:${p.line}:${p.col}`}</b>
                   {p.message}
+                  {p.hint && <span className="format-hint">{p.hint}</span>}
                 </button>
               ))}
         </div>

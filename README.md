@@ -26,6 +26,8 @@ CLOVER autosaves to IndexedDB in the current browser profile. If another tab sav
 
 After Run or Build, Clang errors and warnings appear at the end of the relevant line. Hover for all messages there. Toggle inline messages under Settings → Editor. Editing clears old messages.
 
+For common printf and scanf format warnings, Clover explains the type or argument mismatch inline. Open Problems for the explanation alongside the original Clang warning. Run → Build only checks the program without executing it. No edits are applied.
+
 | Control | What it does |
 | --- | --- |
 | Hold Alt | Show parameter names while hovering or with the caret in a call. Uses named parameters from the file, Declarations cells, workspace headers and common library signatures. |

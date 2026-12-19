@@ -400,7 +400,7 @@ export function Editor(p: EditorProps) {
             from + ((v.state.wordAt(from)?.to ?? from) - from || 1),
           ),
           severity: d.severity === "note" ? "info" : d.severity,
-          message: d.message,
+          message: d.hint ? d.hint + "\n" + d.message : d.message,
         };
       });
     v.dispatch(setDiagnostics(v.state, marks));
