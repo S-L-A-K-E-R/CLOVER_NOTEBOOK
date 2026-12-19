@@ -12,7 +12,7 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Program** — Open `main.c` and press **F5**. The first build fetches about 29 MB of toolchain assets. The IDE verifies them against its build manifest, then caches them when storage is available.
 - **Visualize execution** — Open the arrow beside Run and choose **Visualize execution** for a C file or **Visualize all cells** for a notebook. [Try the factorial example](#execution-visualizer).
 - **Input** — `scanf`, `fgets`, and `getchar` wait for input in the terminal. Press Enter to submit a line and Ctrl+D to send EOF. Use Shift+F5 to stop a program.
-- **Files** — Drop files onto the workspace or use **File → Open files**. Ctrl+S downloads the current file. Export a workspace ZIP for a portable backup. ZIP import accepts supported files at the root and gives duplicates new names.
+- **Files** — Drop files onto the workspace or use **File → Open files**. Press Ctrl+Shift+S to download the current file or choose **File → Export workspace ZIP** for a portable backup. ZIP import accepts supported files at the root and gives duplicates new names.
 - **Select files** — Hover over a row in Explorer or use Tab to reveal its checkbox. On a touchscreen, tap **Select files**. Check one file to reveal all boxes. Shift+click selects a range and Ctrl/Cmd+click toggles individual files. Open a file normally or click elsewhere in the workspace to clear the selection.
 - **Work with a selection** — Right-click a checked row, open its **…** menu or click the selected count to open, copy, duplicate, download, snapshot or delete the group. An unchecked row’s menu acts on that file alone. Paste creates independent copies in the same workspace and selects them. The file clipboard lasts until you reload or close the tab.
 - **Documentation comments** — Use `///` for one line or `/** … */` for a block. Clover shows these comments in bold teal in C files, headers and notebook code cells.
@@ -34,7 +34,8 @@ CLOVER autosaves to IndexedDB in the current browser profile. If another tab sav
 | Ctrl/Cmd+A / Escape in Explorer | Select all files / clear selection |
 | Ctrl/Cmd+C / Ctrl/Cmd+V in Explorer | Copy selected files / paste copies |
 | Ctrl/Cmd+D in Explorer | Duplicate selected files |
-| Ctrl/Cmd+S in Explorer | Download selected files as a ZIP or a single file |
+| Ctrl/Cmd+S | Highlight the local autosave status without downloading anything |
+| Ctrl/Cmd+Shift+S | Download the active file, or the checked files in Explorer (multiple files become one ZIP) |
 | Delete in Explorer | Review the checked files and confirm deletion |
 | Ctrl+B / Ctrl+backtick | Toggle the sidebar / terminal |
 | Ctrl+, | Open settings |

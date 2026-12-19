@@ -59,6 +59,61 @@ test.beforeEach(async ({ page }) => {
   await page.goto("./");
   await expect(page.locator(".plot canvas")).toBeVisible();
 });
+test("Ctrl+S highlights autosave without exporting or moving focus, Shift downloads", async ({
+  page,
+}) => {
+  const downloads: string[] = [];
+  page.on("download", (file) => downloads.push(file.suggestedFilename()));
+  const badge = page.locator(".saved");
+  await source(page, "int saved = 42;");
+  await page.keyboard.press("Control+s");
+  await expect(page.locator(".cm-content").first()).toBeFocused();
+  await expect(badge).toHaveText("Saved locally");
+  await page.keyboard.press("Control+s");
+  expect(await badge.evaluate((el) => el.getAnimations().length)).toBe(1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.keyboard.press("Meta+s");
+  const frames = await badge.evaluate((el) =>
+    (el.getAnimations()[0].effect as KeyframeEffect).getKeyframes(),
+  );
+  expect(frames.some((frame) => frame.transform)).toBe(false);
+  await expect
+    .poll(() => badge.evaluate((el) => el.getAnimations().length))
+    .toBe(0);
+  expect(downloads).toEqual([]);
+
+  const pending = page.waitForEvent("download");
+  await page.keyboard.press("Control+Shift+s");
+  expect((await pending).suggestedFilename()).toBe("signals.ccnb");
+  await page.reload();
+  await expect(page.locator(".cm-content").first()).toContainText(
+    "int saved = 42;",
+  );
+});
+
+test("Explorer keeps checked files on Ctrl+S and downloads a single checked file directly", async ({
+  page,
+}) => {
+  const box = page
+    .locator(".file-row")
+    .filter({ hasText: "main.c" })
+    .getByRole("checkbox");
+  const downloads: string[] = [];
+  page.on("download", (file) => downloads.push(file.suggestedFilename()));
+  await box.check();
+  await page.keyboard.press("Control+s");
+  await expect(box).toBeChecked();
+  await expect(box).toBeFocused();
+  await expect(page.locator(".tab.current")).toContainText("signals.ccnb");
+  expect(
+    await page.locator(".saved").evaluate((el) => el.getAnimations().length),
+  ).toBe(1);
+  const pending = page.waitForEvent("download");
+  await page.keyboard.press("Meta+Shift+s");
+  await pending;
+  expect(downloads).toEqual(["main.c"]);
+});
+
 test("notebook runs real math, exports .ccnb, restores locally, imports and runs offline", async ({
   page,
   context,
@@ -756,6 +811,8 @@ test("an older tab cannot overwrite a newer local workspace", async ({
   await expect(page.locator(".saved")).toHaveText("Saved locally");
   await main(second);
   await expect(second.locator(".saved")).toContainText("Unsaved");
+  await second.keyboard.press("Control+s");
+  await expect(second.locator(".saved.error")).toContainText("Unsaved");
   await second.reload();
   await expect(second.locator(".cm-content")).toContainText("return 21;");
 });
@@ -1184,7 +1241,7 @@ test("Explorer menu copy survives selection changes and editor shortcuts stay lo
   await page.keyboard.press("Control+d");
   await expect(rows).toHaveCount(7);
   const pending = page.waitForEvent("download");
-  await page.keyboard.press("Control+s");
+  await page.keyboard.press("Control+Shift+s");
   const download = await pending;
   const bytes = await (
     await import("node:fs/promises")
