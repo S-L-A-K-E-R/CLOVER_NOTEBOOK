@@ -44,3 +44,30 @@ test("rename functions across prototypes, recursion and calls, reject macros", (
     /preprocessor/,
   );
 });
+
+import { definition } from "../src/editor/definition.ts";
+test("definition prefers local binding, then implementation over prototype, never text or ambiguous matches", () => {
+  const file = newDoc(
+    "app.c",
+    "int sum(int);\nint f(){int n=3; return sum(n);}\n// sum",
+  );
+  const impl = newDoc("impl.c", "int sum(int n){return n;}");
+  const scope = [file, impl];
+  assert.equal(
+    definition(file, file.id, file.source.indexOf("sum(n"), scope)?.doc,
+    impl,
+  );
+  assert.equal(
+    definition(file, file.id, file.source.indexOf("n)"), scope)?.col,
+    13,
+  );
+  assert.equal(
+    definition(file, file.id, file.source.lastIndexOf("sum"), scope),
+    undefined,
+  );
+  assert.throws(
+    () =>
+      definition(file, file.id, 4, [...scope, newDoc("dup.c", impl.source)]),
+    /Multiple/,
+  );
+});

@@ -113,3 +113,22 @@ test("F2 previews and renames a binding across cells with collision protection",
     "int n=4;",
   ]);
 });
+
+test("F12 navigates across notebook cells and Ctrl-click opens a workspace definition", async ({
+  page,
+}) => {
+  await load(page, "goto.ccnb", ["int n=3;", "n++;"]);
+  const editors = page.locator(".cm-content");
+  await editors.nth(1).click();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("F12");
+  await expect(editors.first()).toBeFocused();
+  await expect(page.locator(".location")).toContainText("Ln 1, Col 6");
+  await load(page, "mathlib.c", "int twice(int x){return 2*x;}");
+  await load(page, "client.c", "int main(){return twice(4);}");
+  await editors
+    .getByText("twice", { exact: true })
+    .click({ modifiers: ["Control"] });
+  await expect(page.locator(".tab.current")).toContainText("mathlib.c");
+  await expect(editors).toBeFocused();
+});
