@@ -196,6 +196,7 @@ export default function App({
   const editors = useRef(new Map<string, EditorView>()),
     filePicker = useRef<HTMLInputElement>(null),
     timer = useRef(0);
+  const revealCell = useRef<(id: string) => void>(() => {});
   const add = useRef<(kind: Kind) => void>(() => {});
   const notify = (text: string) => {
     clearTimeout(timer.current);
@@ -234,7 +235,6 @@ export default function App({
     file?.id ??
     "";
   const currentEditor = () => editors.current.get(currentId());
-  const revealCell = useRef<(id: string) => void>(() => {});
   const focusCell = (id: string) =>
     requestAnimationFrame(() => {
       revealCell.current(id);
