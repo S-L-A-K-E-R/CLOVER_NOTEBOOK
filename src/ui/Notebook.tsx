@@ -647,7 +647,12 @@ export function Notebook({
                       ) : (
                         <>
                           {out.text && (
-                            <pre className={out.error ? "error" : ""}>
+                            <pre
+                              className={out.error ? "error" : ""}
+                              role="region"
+                              aria-label={`Cell ${i + 1} output`}
+                              tabIndex={0}
+                            >
                               {out.text}
                             </pre>
                           )}
