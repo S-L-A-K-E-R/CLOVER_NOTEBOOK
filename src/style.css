@@ -1364,6 +1364,9 @@ main {
   background: color-mix(in srgb, currentColor 8%, transparent);
   border-radius: 2px 5px 5px 2px;
 }
+.cm-inline-message::after {
+  content: attr(data-message);
+}
 .cm-inline-message.error {
   color: var(--bad);
 }
