@@ -78,9 +78,14 @@ The visualizer accepts up to 128 KiB of C source and limits the added instrument
 
 ## Included libraries
 
+Use **Libraries** to filter by header, keyword or common function name. Standard C lists the 31 ISO headers through C23 with their introduction dates. A check mark means an explicit include is already present. The panel explains why unsupported headers are unavailable. In Free mode an include goes into the selected C cell when possible. In Top to bottom mode it goes into the first C cell. Run the edited cell before using that header elsewhere.
+
 | Header | Available functionality |
 | --- | --- |
-| `math.h` and C library headers | WASI SDK sysroot and libm |
+| Standard C | WASI SDK and libm. The runtime lacks signal emulation, non-local jumps and native threads. C23 additions remain on hold. |
+| [SDL3/SDL.h](src/headers/SDL.h) | Independent Canvas subset for single-file video examples. One window, default flags and renderer, lines, points, rectangles, frame presentation, ticks and Escape as SDL_EVENT_QUIT. No audio, textures or general input events. |
+| [stats.h](src/headers/stats.h) | Clover Stats computes a streaming mean, range, population variance and standard deviation. |
+| [stb_ds.h](src/vendor/stb_ds.h) | Dynamic arrays and hash tables. Clover links the implementation automatically unless your source already defines STB_DS_IMPLEMENTATION. |
 | [plot.h](src/headers/plot.h) | `plot("series", x, y)` adds a point. Up to 16 series per plot and 20,000 points per run. |
 | [cJSON.h](src/vendor/cJSON.h) | cJSON 1.7.19. A direct include links its implementation automatically. |
 | [raymath.h](src/vendor/raymath.h) | raymath from raylib 5.5, configured for static inline use |
@@ -124,4 +129,4 @@ After the service worker installs and one build with network access finishes, ca
 
 The isolated C23 preview compiles a [modified WASI libc formatter](src/vendor/wasi-libc/vfprintf.c) from [WASI SDK 33](https://github.com/WebAssembly/wasi-libc/tree/wasi-sdk-33/libc-top-half) with binary output support (`%b` and `%B`). Its [musl license](src/vendor/wasi-libc/COPYRIGHT) is included in the generated notices. When changing the compiler package, verify the private `FILE` layout and formatter configuration against the new sysroot before updating the checksum in `scripts/prepare.mjs`.
 
-The compiler uses [llvm-core](https://www.npmjs.com/package/@wasm-idle/llvm-core) with assets from [clang-wasm](https://www.npmjs.com/package/@live-codes/clang-wasm). The editor uses CodeMirror 6. The WASI adapter extends browser_wasi_shim for live input. Browser builds include generated dependency notices in `third-party/notices.txt`. Vendored [cJSON](https://github.com/DaveGamble/cJSON/tree/v1.7.19) and [raymath](https://github.com/raysan5/raylib/blob/5.5/src/raymath.h) retain their upstream notices.
+The compiler uses [llvm-core](https://www.npmjs.com/package/@wasm-idle/llvm-core) with assets from [clang-wasm](https://www.npmjs.com/package/@live-codes/clang-wasm). The editor uses CodeMirror 6. The WASI adapter extends browser_wasi_shim for live input. Browser builds include generated dependency notices in `third-party/notices.txt`. Vendored [stb_ds 0.98](https://github.com/nothings/stb/blob/master/stb_ds.h) (upstream blob `f3704462f9873e43cd33eed46a25a3de3087547a`, trailing spaces removed), [cJSON](https://github.com/DaveGamble/cJSON/tree/v1.7.19) and [raymath](https://github.com/raysan5/raylib/blob/5.5/src/raymath.h) retain their upstream notices.
