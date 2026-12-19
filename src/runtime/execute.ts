@@ -1,3 +1,4 @@
+import { profiler } from "./profiler.ts";
 import { coverageCounters } from "./coverage.ts";
 import { recorder } from "./recording.ts";
 import {
@@ -35,6 +36,7 @@ export const supportsJSPI =
 
 export async function execute(job: Execute, host: Host) {
   const { send, exchange } = host;
+  const profile = job.profile ? profiler(job.profile) : undefined;
   const session = job.notebook && new SessionRun(job.notebook);
   const root = new PreopenDirectory(
     ".",
@@ -151,9 +153,11 @@ export async function execute(job: Execute, host: Host) {
     const saved = session?.read("input");
     if (saved) return deliver(saved);
     const accept = (answer: Answer) => {
+      profile?.resume();
       session?.record({ type: "input", input: answer.input ?? null });
       return deliver(answer);
     };
+    profile?.pause();
     const answer = exchange({ type: "input" });
     return answer instanceof Promise ? answer.then(accept) : accept(answer);
   };
@@ -180,7 +184,9 @@ export async function execute(job: Execute, host: Host) {
       prev = performance.now();
       return;
     }
+    profile?.pause();
     const capture = (answer: Answer) => {
+      profile?.resume();
       controls = answer.controls ?? controls;
       const now = performance.now();
       dt = (now - prev) / 1000;
@@ -203,6 +209,7 @@ export async function execute(job: Execute, host: Host) {
     wasi_snapshot_preview1: { ...wasi.wasiImport, fd_read: suspend(read) },
     clover: {
       ...recording?.imports,
+      ...profile?.imports,
       ...(coverage && { cover: coverage.cover }),
       cell: (index: number) => {
         if (!session) throw Error("Missing notebook session.");
@@ -286,6 +293,7 @@ export async function execute(job: Execute, host: Host) {
     finishCell();
     if (recording) send({ type: "recording", data: recording.data });
   }
+  if (profile) send({ type: "profile", ...profile.finish() });
   if (coverage) send({ type: "coverage", hits: coverage.hits });
   const files = [];
   for (const [name, node] of root.dir.contents) {

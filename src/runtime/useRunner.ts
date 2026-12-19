@@ -1,3 +1,4 @@
+import { profileSource, type Profile } from "./profiler";
 import { coverSource, coverageLines, type Coverage } from "./coverage";
 import { explainFormats } from "../editor/format";
 import { instrument } from "./instrument";
@@ -39,7 +40,8 @@ export type Panel =
   | "Graphics"
   | "Files"
   | "Visualizer"
-  | "Coverage";
+  | "Coverage"
+  | "Profiler";
 export type Entry = {
   kind: "cmd" | "info" | "error" | "out" | "ok" | "in";
   text: string;
@@ -65,6 +67,7 @@ export function useRunner(
   const [frame, setFrame] = useState<Frame | null>(null),
     [artifacts, setFiles] = useState<{ name: string; data: Uint8Array }[]>([]);
   const [stepIndex, setStepIndex] = useState(0);
+  const [profile, setProfile] = useState<Profile>();
   const [coverage, setCoverage] = useState<Coverage>();
   const [visualization, setVisualization] = useState<Playback>();
   const [ready, setReady] = useState(false);
@@ -183,7 +186,8 @@ export function useRunner(
   function run(
     file: Doc,
     selected?: number,
-    action: "run" | "check" | "wasm" | "visualize" | "coverage" = "run",
+    action:
+      "run" | "check" | "wasm" | "visualize" | "coverage" | "profile" = "run",
   ) {
     if (running.current) return;
     const builtRevision = revision.current;
@@ -193,9 +197,9 @@ export function useRunner(
     const ordered = file.executionMode === "top-to-bottom";
     const session = sessions.get(file.id);
     const visualize = action === "visualize";
-    const analyze = visualize || action === "coverage";
+    const analyze = visualize || action === "coverage" || action === "profile";
     const fileName = notebook ? "notebook.c" : file.name;
-    let args, planned, instrumented, measured;
+    let args, planned, instrumented, measured, profiled;
     try {
       args = argv(s.args);
       if (notebook)
@@ -204,6 +208,12 @@ export function useRunner(
           selected,
           session?.steps,
           file.executionMode,
+        );
+      if (action === "profile")
+        profiled = profileSource(
+          planned?.source ?? file.source,
+          fileName,
+          !!notebook,
         );
       if (action === "coverage")
         measured = coverSource(
@@ -221,7 +231,8 @@ export function useRunner(
       notify(err(e));
       return;
     }
-    const measurement = measured,
+    const timing = profiled,
+      measurement = measured,
       trace = instrumented,
       runArgs = args,
       plan = planned,
@@ -236,6 +247,7 @@ export function useRunner(
     setPercent(0);
     if (s.clear) setLog([]);
     if (action === "run" || analyze) {
+      setProfile(undefined);
       setCoverage(undefined);
       setVisualization(undefined);
       if (ordered && !analyze) forget(file.id);
@@ -248,10 +260,15 @@ export function useRunner(
       (selected == null
         ? ""
         : (ordered ? " · through cell " : " · cell ") + (selected + 1));
-    append(
-      `${action === "coverage" ? "Coverage" : visualize ? "Visualize" : action === "run" ? "Run" : action === "check" ? "Build" : "Export"} ${runningName}`,
-      "cmd",
-    );
+    const labels = {
+      run: "Run",
+      check: "Build",
+      wasm: "Export",
+      visualize: "Visualize",
+      coverage: "Coverage",
+      profile: "Profile",
+    };
+    append(labels[action] + " " + runningName, "cmd");
     if ((!notebook && s.reveal === "On run") || action !== "run")
       show("Terminal");
     const siblings = workspace.files.filter(
@@ -267,7 +284,12 @@ export function useRunner(
     const build: Build = {
       base: new URL("./toolchain/", document.baseURI).href,
       settings: s,
-      code: measurement?.code ?? trace?.code ?? plan?.source ?? file.source,
+      code:
+        timing?.code ??
+        measurement?.code ??
+        trace?.code ??
+        plan?.source ??
+        file.source,
       notebook: !!plan,
       fileName,
       files,
@@ -334,6 +356,19 @@ export function useRunner(
         if (worker !== executor.current) return;
         const out = outputs.get(index);
         switch (e.type) {
+          case "profile":
+            if (timing && builtRevision === revision.current) {
+              setProfile({
+                file,
+                rows: timing.sites.map((site, i) => ({
+                  ...site,
+                  ...e.timings[i],
+                })),
+                incomplete: e.incomplete,
+              });
+              show("Profiler");
+            }
+            break;
           case "coverage":
             if (measurement && builtRevision === revision.current) {
               setCoverage({
@@ -431,6 +466,7 @@ export function useRunner(
         {
           bytes,
           visualize,
+          profile: timing?.sites.length,
           coverage: measurement?.sites.length,
           fileName,
           args: runArgs,
@@ -508,6 +544,7 @@ export function useRunner(
   }
   return {
     panel,
+    profile,
     coverage,
     visualization,
     stepIndex,
@@ -534,6 +571,7 @@ export function useRunner(
     clear: () => setLog([]),
     clearProblems: () => {
       revision.current++;
+      setProfile(undefined);
       setCoverage(undefined);
       setProblems([]);
     },

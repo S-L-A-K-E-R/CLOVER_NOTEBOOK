@@ -1,3 +1,4 @@
+import { Profiler } from "./Profiler";
 import { Coverage } from "./Coverage";
 import { Visualizer } from "./Visualizer";
 import {
@@ -272,6 +273,7 @@ export function Terminal({
     } catch {}
   }, []);
   const panels: Panel[] = ["Terminal", "Problems"];
+  if (r.profile) panels.unshift("Profiler");
   if (r.coverage) panels.unshift("Coverage");
   if (r.visualization) panels.unshift("Visualizer");
   if (r.plots.length) panels.push("Plot");
@@ -405,6 +407,9 @@ export function Terminal({
           </>
         )}
       </div>
+      {current === "Profiler" && r.profile && (
+        <Profiler report={r.profile} jump={jumpToAnalysis} />
+      )}
       {current === "Coverage" && r.coverage && (
         <Coverage report={r.coverage} jump={jumpToAnalysis} />
       )}
