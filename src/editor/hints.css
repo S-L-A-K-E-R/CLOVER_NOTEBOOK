@@ -1,0 +1,20 @@
+.cm-editor .cm-tooltip.cm-signature {
+  padding: 8px 11px;
+  max-width: min(620px, calc(100vw - 28px));
+  border-radius: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font: 12.5px/1.65 var(--mono);
+  color: var(--soft);
+  pointer-events: none;
+}
+.cm-signature b {
+  color: var(--fn);
+  font-weight: 500;
+}
+.cm-signature strong {
+  color: var(--accent);
+  background: var(--shade);
+  border-radius: 3px;
+  font-weight: 700;
+}
