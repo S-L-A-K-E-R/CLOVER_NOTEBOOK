@@ -27,6 +27,7 @@ After Run or Build, Clang errors and warnings appear at the end of the relevant 
 
 | Control | What it does |
 | --- | --- |
+| Hold Alt | Show parameter names while hovering or with the caret in a call. Uses named parameters from the file, Declarations cells, workspace headers and common library signatures. |
 | Ctrl+K | Search files and commands |
 | Ctrl+Shift+F | Find text across the workspace |
 | Ctrl+F / Ctrl+G | Find and replace in an editor / go to line |

@@ -62,3 +62,32 @@ test("inline warnings can be hidden without losing compiler diagnostics", async 
   await expect(page.locator(".cm-inline-message")).toHaveCount(0);
   await expect(page.locator(".cm-lintRange-warning")).toHaveCount(1);
 });
+
+test("parameter names require Alt and a caret or pointer inside a call", async ({
+  page,
+}) => {
+  await load(
+    page,
+    "hint.c",
+    "int sum(int left, int right){return left+right;}\nint main(void){return sum(12, 34);}",
+  );
+  const editor = page.locator(".cm-content"),
+    hints = page.locator(".cm-parameter-hint");
+  await editor.click();
+  await page.keyboard.press("Control+End");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+  await page.mouse.move(5, 5);
+  await expect(hints).toHaveCount(0);
+  await page.keyboard.down("Alt");
+  await expect(hints).toHaveText(["left:", "right:"]);
+  await page.keyboard.up("Alt");
+  await expect(hints).toHaveCount(0);
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.down("Alt");
+  await expect(hints).toHaveCount(0);
+  await editor.getByText("12", { exact: true }).hover();
+  await expect(hints).toHaveCount(2);
+  await page.keyboard.up("Alt");
+  await expect(hints).toHaveCount(0);
+  await expect(editor).toContainText("sum(12, 34)");
+});

@@ -1367,3 +1367,13 @@ main {
 .cm-inline-message.error {
   color: var(--bad);
 }
+
+.cm-parameter-hint {
+  color: var(--soft);
+  background: var(--pick);
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin-right: 0.35em;
+  font: 500 0.82em Inter, sans-serif;
+  user-select: none;
+}

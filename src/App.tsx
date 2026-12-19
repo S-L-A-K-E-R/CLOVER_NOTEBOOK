@@ -1,3 +1,4 @@
+import { listenForHints } from "./editor/hints";
 import {
   useEffect,
   useLayoutEffect,
@@ -138,6 +139,7 @@ const helpKeys = [
   ["Toggle comment", "Ctrl + /"],
   ["Format C", "Alt + Shift + F"],
   ["Complete", "Ctrl + Space"],
+  ["Parameter hints · hover or place caret inside a call", "Hold Alt"],
   ["Settings", "Ctrl + ,"],
 ];
 function insertFile(w: Workspace, f: Doc): Workspace {
@@ -169,6 +171,9 @@ export default function App({
     [s, settings] = useState(initial.settings),
     [versions, history] = useState(initial.versions);
   const file = w.files.find((f) => f.id === w.active);
+  const liveWorkspace = useRef(w);
+  liveWorkspace.current = w;
+  useEffect(() => listenForHints(() => liveWorkspace.current), []);
   const [extensions, setExtensions] = useState<Extension[]>([]);
   const [side, sidebar] = useState<Side | null>(narrow ? null : "Explorer");
   useEffect(() => {
