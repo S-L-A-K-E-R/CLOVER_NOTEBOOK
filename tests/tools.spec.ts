@@ -137,3 +137,24 @@ test("F12 navigates across notebook cells and Ctrl-click opens a workspace defin
   await expect(page.locator(".tab.current")).toContainText("mathlib.c");
   await expect(editors).toBeFocused();
 });
+
+test("TODO Explorer filters by tag and text and jumps to a notebook comment", async ({
+  page,
+}) => {
+  await load(page, "tasks.ccnb", [
+    'puts("// FIXME"); // TODO: first',
+    "int i=0;\n// BUG: second",
+  ]);
+  await page
+    .getByRole("button", { name: "TODO Explorer", exact: true })
+    .click();
+  const panel = page.getByRole("region", { name: "Workspace tasks" });
+  await expect(panel.locator(".task-item")).toHaveCount(2);
+  await panel.getByRole("button", { name: "BUG 1", exact: true }).click();
+  await expect(panel.locator(".task-item")).toHaveCount(1);
+  await panel.getByRole("searchbox").fill("second");
+  await panel.locator(".task-item").click();
+  await expect(page.locator(".cm-content").nth(1)).toBeFocused();
+  await page.keyboard.insertText("DONE");
+  await expect(panel.locator(".task-item")).toHaveCount(0);
+});
