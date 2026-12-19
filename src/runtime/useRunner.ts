@@ -1,3 +1,4 @@
+import { coverSource, coverageLines, type Coverage } from "./coverage";
 import { explainFormats } from "../editor/format";
 import { instrument } from "./instrument";
 import { playback, type Playback } from "./recording";
@@ -32,7 +33,13 @@ import {
 } from "./protocol";
 
 export type Panel =
-  "Terminal" | "Problems" | "Plot" | "Graphics" | "Files" | "Visualizer";
+  | "Terminal"
+  | "Problems"
+  | "Plot"
+  | "Graphics"
+  | "Files"
+  | "Visualizer"
+  | "Coverage";
 export type Entry = {
   kind: "cmd" | "info" | "error" | "out" | "ok" | "in";
   text: string;
@@ -58,6 +65,7 @@ export function useRunner(
   const [frame, setFrame] = useState<Frame | null>(null),
     [artifacts, setFiles] = useState<{ name: string; data: Uint8Array }[]>([]);
   const [stepIndex, setStepIndex] = useState(0);
+  const [coverage, setCoverage] = useState<Coverage>();
   const [visualization, setVisualization] = useState<Playback>();
   const [ready, setReady] = useState(false);
   // Sessions outlive editor tab switches, but never enter autosave or exports.
@@ -175,7 +183,7 @@ export function useRunner(
   function run(
     file: Doc,
     selected?: number,
-    action: "run" | "check" | "wasm" | "visualize" = "run",
+    action: "run" | "check" | "wasm" | "visualize" | "coverage" = "run",
   ) {
     if (running.current) return;
     const builtRevision = revision.current;
@@ -185,8 +193,9 @@ export function useRunner(
     const ordered = file.executionMode === "top-to-bottom";
     const session = sessions.get(file.id);
     const visualize = action === "visualize";
+    const analyze = visualize || action === "coverage";
     const fileName = notebook ? "notebook.c" : file.name;
-    let args, planned, instrumented;
+    let args, planned, instrumented, measured;
     try {
       args = argv(s.args);
       if (notebook)
@@ -195,6 +204,12 @@ export function useRunner(
           selected,
           session?.steps,
           file.executionMode,
+        );
+      if (action === "coverage")
+        measured = coverSource(
+          planned?.source ?? file.source,
+          fileName,
+          !!notebook,
         );
       if (visualize)
         instrumented = instrument(
@@ -206,7 +221,8 @@ export function useRunner(
       notify(err(e));
       return;
     }
-    const trace = instrumented,
+    const measurement = measured,
+      trace = instrumented,
       runArgs = args,
       plan = planned,
       previous = plan?.replay ? session!.traces : [];
@@ -219,9 +235,10 @@ export function useRunner(
     setProblems([]);
     setPercent(0);
     if (s.clear) setLog([]);
-    if (action === "run" || visualize) {
+    if (action === "run" || analyze) {
+      setCoverage(undefined);
       setVisualization(undefined);
-      if (ordered && !visualize) forget(file.id);
+      if (ordered && !analyze) forget(file.id);
       setPlots([]);
       setFrame(null);
       setFiles([]);
@@ -232,7 +249,7 @@ export function useRunner(
         ? ""
         : (ordered ? " · through cell " : " · cell ") + (selected + 1));
     append(
-      `${visualize ? "Visualize" : action === "run" ? "Run" : action === "check" ? "Build" : "Export"} ${runningName}`,
+      `${action === "coverage" ? "Coverage" : visualize ? "Visualize" : action === "run" ? "Run" : action === "check" ? "Build" : "Export"} ${runningName}`,
       "cmd",
     );
     if ((!notebook && s.reveal === "On run") || action !== "run")
@@ -250,7 +267,7 @@ export function useRunner(
     const build: Build = {
       base: new URL("./toolchain/", document.baseURI).href,
       settings: s,
-      code: trace?.code ?? plan?.source ?? file.source,
+      code: measurement?.code ?? trace?.code ?? plan?.source ?? file.source,
       notebook: !!plan,
       fileName,
       files,
@@ -258,7 +275,7 @@ export function useRunner(
     setPhase(ready ? "Compiling" : "Loading");
     arm(120);
     const update = (outputs: Map<number, Output>) => {
-      if (visualize || !notebook || !outputs.size) return;
+      if (analyze || !notebook || !outputs.size) return;
       // Route results by cell identity, even after a reorder or Shift+Enter.
       // An edit in flight must not receive results for an older revision.
       const result = new Map(
@@ -317,6 +334,15 @@ export function useRunner(
         if (worker !== executor.current) return;
         const out = outputs.get(index);
         switch (e.type) {
+          case "coverage":
+            if (measurement && builtRevision === revision.current) {
+              setCoverage({
+                file,
+                lines: coverageLines(measurement.sites, e.hits),
+              });
+              show("Coverage");
+            }
+            break;
           case "recording":
             if (trace) {
               const view = playback(file, trace, e.data);
@@ -351,7 +377,7 @@ export function useRunner(
             ticket.current = e.ticket;
             setPhase("Waiting for input");
             update(outputs);
-            if (visualize || s.reveal !== "Manual") show("Terminal");
+            if (analyze || s.reveal !== "Manual") show("Terminal");
             break;
           case "frame":
             setFrame(e);
@@ -371,13 +397,13 @@ export function useRunner(
             if (e.code !== 0) {
               if (s.reveal !== "Manual") show("Terminal");
               notify(`Exited with code ${e.code}`);
-            } else if (!visualize && plan && e.traces) {
+            } else if (!analyze && plan && e.traces) {
               const next = {
                 steps: plan.steps,
                 traces: [...previous, ...e.traces],
               };
               setSessions((prev) => new Map(prev).set(file.id, next));
-            } else if (!visualize && plan) {
+            } else if (!analyze && plan) {
               notify(
                 ordered
                   ? "Notebook exited before the last cell finished."
@@ -405,12 +431,13 @@ export function useRunner(
         {
           bytes,
           visualize,
+          coverage: measurement?.sites.length,
           fileName,
           args: runArgs,
           notebook: plan && {
             count: plan.steps.length,
             previous,
-            ordered: ordered || visualize,
+            ordered: ordered || analyze,
           },
           files: siblings.map((f) => ({ path: f.name, content: f.source })),
           bridge,
@@ -462,7 +489,7 @@ export function useRunner(
           show(current && e.problems.length ? "Problems" : "Terminal");
         notify(issue?.message || "Build failed. See terminal.");
         finish();
-      } else if (action !== "run" && !visualize) {
+      } else if (action !== "run" && !analyze) {
         if (action === "wasm")
           download(file.name.replace(/\.[^.]+$/, ".wasm"), e.bytes);
         append("Build succeeded", "ok");
@@ -481,6 +508,7 @@ export function useRunner(
   }
   return {
     panel,
+    coverage,
     visualization,
     stepIndex,
     setStepIndex,
@@ -506,6 +534,7 @@ export function useRunner(
     clear: () => setLog([]),
     clearProblems: () => {
       revision.current++;
+      setCoverage(undefined);
       setProblems([]);
     },
     ready,

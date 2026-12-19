@@ -1,3 +1,5 @@
+import { coverageMarks, displayCoverage } from "../editor/coverage";
+import type { CoverageLine } from "../runtime/coverage";
 import { parameterHints } from "../editor/hints";
 import { inlineMessages } from "../editor/inline";
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -195,6 +197,7 @@ export type EditorProps = {
   text: string;
   name: string;
   mini?: boolean;
+  coverage?: CoverageLine[];
   playbackLine?: number;
   md?: boolean;
   settings: Settings;
@@ -216,6 +219,7 @@ export function Editor(p: EditorProps) {
   useLayoutEffect(() => {
     const extensions = [
       lineNumbers(),
+      coverageMarks,
       highlightSpecialChars(),
       history(),
       drawSelection(),
@@ -361,6 +365,9 @@ export function Editor(p: EditorProps) {
       effects: conf.current.reconfigure(configure(p.settings)),
     });
   }, [p.settings]);
+  useEffect(() => {
+    view.current!.dispatch({ effects: displayCoverage.of(p.coverage ?? []) });
+  }, [p.coverage, p.identity, p.name]);
   useEffect(() => {
     const v = view.current!;
     const line = p.playbackLine;
