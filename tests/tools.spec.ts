@@ -34,7 +34,11 @@ test("inline errors follow the compiled cell, clear on edit and never enter the 
   await expect(messages).toHaveCount(1);
   await expect(
     page.locator(".cell").nth(1).locator(".cm-inline-message"),
-  ).toContainText("missing");
+  ).toHaveAttribute("data-message", /missing/);
+  await expect(page.locator(".cm-content").nth(1)).toHaveText("n += missing;");
+  expect(
+    await messages.evaluate((node) => getComputedStyle(node, "::after").content),
+  ).toContain("missing");
   await page.locator(".cm-content").nth(1).click();
   await page.keyboard.press("Control+a");
   await page.keyboard.insertText("n++;");
@@ -53,8 +57,9 @@ test("inline warnings can be hidden without losing compiler diagnostics", async 
     "int main(void) { int unused = 42; return 0; }",
   );
   await page.locator(".run button").first().click();
-  await expect(page.locator(".cm-inline-message.warning")).toContainText(
-    "unused",
+  await expect(page.locator(".cm-inline-message.warning")).toHaveAttribute(
+    "data-message",
+    /unused/,
   );
   await page.keyboard.press("Control+,");
   await page.getByRole("checkbox", { name: /Inline errors/ }).uncheck();

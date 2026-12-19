@@ -22,7 +22,8 @@ class Message extends WidgetType {
     node.className = "cm-inline-message " + this.severity;
     node.title = this.details;
     node.setAttribute("aria-label", this.details);
-    node.textContent = this.label;
+    // Keep the editable DOM text identical to the user's source.
+    node.dataset.message = this.label;
     return node;
   }
 }
