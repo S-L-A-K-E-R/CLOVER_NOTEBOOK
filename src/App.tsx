@@ -10,6 +10,7 @@ import {
   Search,
   Boxes,
   History,
+  Blocks,
   Settings as Gear,
   Keyboard,
   Sun,
@@ -75,6 +76,8 @@ import { download, FileIcon, IconButton, Modal } from "./ui/common";
 import { Editor, jump, type EditorProps } from "./ui/Editor";
 import { Notebook, ExecutionModeDialog } from "./ui/Notebook";
 import { Terminal } from "./ui/Terminal";
+import { Extensions } from "./ui/Extensions";
+import type { Extension } from "./extensions/host";
 import { Preferences } from "./ui/Preferences";
 import {
   Sidebar,
@@ -103,8 +106,14 @@ type Dialog =
   | "about"
   | "clear"
   | "execution";
-const sides: Side[] = ["Explorer", "Search", "Libraries", "History"];
-const sideIcons = [Files, Search, Boxes, History];
+const sides: Side[] = [
+  "Explorer",
+  "Search",
+  "Libraries",
+  "History",
+  "Extensions",
+];
+const sideIcons = [Files, Search, Boxes, History, Blocks];
 const emptyProblems: Problem[] = [];
 const helpKeys = [
   ["Run file or all cells", "F5"],
@@ -158,6 +167,7 @@ export default function App({
     [s, settings] = useState(initial.settings),
     [versions, history] = useState(initial.versions);
   const file = w.files.find((f) => f.id === w.active);
+  const [extensions, setExtensions] = useState<Extension[]>([]);
   const [side, sidebar] = useState<Side | null>(narrow ? null : "Explorer");
   useEffect(() => {
     if (narrow) sidebar(null);
@@ -838,6 +848,7 @@ export default function App({
       },
       { label: "Libraries", do: () => sidebar("Libraries") },
       { label: "History", do: () => sidebar("History") },
+      { label: "Extensions", do: () => sidebar("Extensions") },
       {
         label: "Toggle theme",
         do: () => change({ theme: s.theme === "dark" ? "light" : "dark" }),
@@ -1122,7 +1133,21 @@ export default function App({
             restore={(v) => duplicate([v.file])}
             saveVersion={() => file && snapshot([file])}
             clear={() => modal("clear")}
-          />
+          >
+            {side === "Extensions" && (
+              <Extensions
+                key={currentId()}
+                extensions={extensions}
+                change={setExtensions}
+                file={file}
+                active={currentId()}
+                editor={currentEditor}
+                onApply={() => {
+                  if (narrow) sidebar(null);
+                }}
+              />
+            )}
+          </Sidebar>
         )}
         <main>
           <div className="tabline">

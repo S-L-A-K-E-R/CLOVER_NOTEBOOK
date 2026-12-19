@@ -1,0 +1,43 @@
+<!doctype html>
+<meta
+  http-equiv="Content-Security-Policy"
+  content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; connect-src 'none'"
+/>
+<script>
+  // Only this bridge runs in the opaque-origin frame. Module code stays in
+  // a disposable worker, so a busy loop cannot block the editor or its timer.
+  function workerMain() {
+    self.onmessage = async ({ data: { source, context } }) => {
+      try {
+        const url = URL.createObjectURL(
+          new Blob([source], { type: "text/javascript" }),
+        );
+        const mod = await import(url);
+        if (typeof mod.run !== "function")
+          throw Error("Export a run(context) function.");
+        const { message, insert } = await mod.run(context);
+        self.postMessage({ message, insert });
+      } catch (error) {
+        self.postMessage({ error: String(error) });
+      }
+    };
+  }
+
+  window.onmessage = ({ source, ports, data }) => {
+    if (source !== parent || !ports[0]) return;
+    window.onmessage = null;
+    const port = ports[0];
+    const script = new Blob(["(", workerMain.toString(), ")()"], {
+      type: "text/javascript",
+    });
+    const worker = new Worker(URL.createObjectURL(script));
+    window.onpagehide = () => worker.terminate();
+    worker.onerror = (e) =>
+      port.postMessage({ error: "Could not run the extension. " + e.message });
+    worker.onmessage = (event) => {
+      worker.terminate();
+      port.postMessage(event.data);
+    };
+    worker.postMessage(data);
+  };
+</script>

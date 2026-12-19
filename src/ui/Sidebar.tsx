@@ -22,7 +22,8 @@ import type { Doc, Workspace } from "../model";
 import type { Snapshot } from "../storage";
 import { libraries } from "../libraries";
 import { FileIcon, IconButton } from "./common";
-export type Side = "Explorer" | "Search" | "Libraries" | "History";
+export type Side =
+  "Explorer" | "Search" | "Libraries" | "History" | "Extensions";
 export type Location = {
   doc: Doc;
   cell?: string;
@@ -32,6 +33,7 @@ export type Location = {
 };
 type Props = {
   side: Side;
+  children?: React.ReactNode;
   workspace: Workspace;
   file?: Doc;
   versions: Snapshot[];
@@ -428,6 +430,7 @@ export function Sidebar(p: Props) {
           )}
         </div>
       )}
+      {p.children}
       <div
         className="side-size"
         onPointerDown={(e) => {
