@@ -276,3 +276,109 @@ int main(void){ printf("answer=%d",factorial(6)); return 0; }`,
     .click();
   await expect(page.locator(".console")).toContainText("answer=720");
 });
+
+test("live watches track out-of-order cell runs, compare snapshots and reset per notebook", async ({
+  page,
+}) => {
+  await load(page, "watched.ccnb", ["int x=3; int a[]={4,7};", "x++;", "x=8;"]);
+  await page.getByRole("button", { name: "Variables", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Variable watches" });
+  const field = panel.getByRole("textbox");
+  await field.fill("x++");
+  await field.press("Enter");
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await field.fill("a[1]+x");
+  await field.press("Enter");
+  const watch = panel.locator(".watch-row").first();
+  const cells = page.locator(".play-cell");
+  await cells.first().click();
+  await expect(watch.locator(".current")).toHaveText("10");
+  await expect(panel.getByText("[4, 7]", { exact: true })).toBeVisible();
+  await cells.nth(2).click();
+  await expect(watch.locator(".current")).toHaveText("15");
+  await expect(watch.locator(".before")).toContainText("10");
+  await cells.nth(1).click();
+  await expect(watch.locator(".current")).toHaveText("16");
+  await page
+    .getByRole("button", { name: "Restart session", exact: true })
+    .click();
+  await expect(watch.locator(".current")).toHaveText("—");
+  await panel.getByRole("button", { name: "Remove watch a[1]+x" }).click();
+  await expect(panel.locator(".watch-row")).toHaveCount(0);
+});
+
+test("Variables captures numeric C locals on Run, handles zero division and isolates files", async ({
+  page,
+}) => {
+  await load(
+    page,
+    "values.c",
+    "int main(){ int n=0; double x=2.5; unsigned long long big=18446744073709551615ULL; return 0; }",
+  );
+  await page.getByRole("button", { name: "Variables", exact: true }).click();
+  const panel = page.locator(".watches");
+  await panel.getByRole("checkbox").check();
+  await page.locator(".run button").first().click();
+  await expect(panel).toContainText("18446744073709551615");
+  await expect(panel).toContainText("2.5");
+  await panel.getByRole("textbox").fill("x/n");
+  await panel.getByRole("textbox").press("Enter");
+  await expect(panel).toContainText("Division by zero");
+  await page
+    .locator(".tab")
+    .filter({ hasText: "main.c" })
+    .locator("button")
+    .first()
+    .click();
+  await expect(panel.getByRole("checkbox")).not.toBeChecked();
+  await expect(panel.locator(".watch-row")).toHaveCount(0);
+});
+
+test("watch capture falls back for unsupported sources without running twice", async ({
+  page,
+}) => {
+  await load(
+    page,
+    "plain.c",
+    '#include <stdio.h>\n#define N 5\nint main(void){printf("once=%d",N);return 0;}',
+  );
+  await page.getByRole("button", { name: "Variables", exact: true }).click();
+  await page.locator(".watches").getByRole("checkbox").check();
+  await page.locator(".run button").first().click();
+  await expect(page.locator(".watches")).toContainText("Capture skipped");
+  await expect(page.locator(".console")).toContainText(
+    "Process exited with code 0",
+  );
+  expect(
+    (await page.locator(".console").innerText()).match(/once=5/g),
+  ).toHaveLength(1);
+});
+
+test("ordered watches only capture through the selected cell and preserve results on build failure", async ({
+  page,
+}) => {
+  await load(
+    page,
+    "ordered-watch.ccnb",
+    JSON.stringify({
+      format: "clover-c-notebook",
+      version: 1,
+      executionMode: "top-to-bottom",
+      cells: ["int n=3;", "n+=5;", "n=100;", "invalid @;"].map((source) => ({
+        kind: "code",
+        source,
+      })),
+    }),
+  );
+  await page.getByRole("button", { name: "Variables", exact: true }).click();
+  const panel = page.locator(".watches");
+  await panel.getByRole("checkbox").check();
+  await page.locator(".play-cell").nth(1).click();
+  await expect(panel.locator(".current")).toHaveText("8");
+  await page.locator(".play-cell").last().click();
+  await expect(page.locator(".problems")).toContainText("cell-4.c");
+  await expect(panel.locator(".current")).toHaveText("8");
+  await page.locator(".play-cell").first().click();
+  await expect(panel.locator(".current")).toHaveText("3");
+  await expect(panel.locator(".before")).toContainText("8");
+});

@@ -1,0 +1,166 @@
+import { useState } from "react";
+import { Plus, X, Pin } from "lucide-react";
+import { IconButton } from "./common";
+import type { Doc } from "../model";
+import type { Runner } from "../runtime/useRunner";
+import type { Values } from "../runtime/watch";
+import { displayValue, expression } from "../editor/expression";
+import "./variables.css";
+
+function evaluate(name: string, values: Values | undefined) {
+  if (!values) return {};
+  try {
+    return { value: displayValue(expression(name)(values)) };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+export function Variables({
+  file,
+  watches,
+  busy,
+}: {
+  file?: Doc;
+  watches: Runner["watches"];
+  busy: boolean;
+}) {
+  const [draft, edit] = useState("");
+  const [error, warn] = useState("");
+  if (!file)
+    return (
+      <div className="side-body">
+        <p>Open a C file or notebook to inspect variables.</p>
+      </div>
+    );
+  const { active, configure } = watches;
+  const { enabled, expressions, current, previous, sequence, notice } = active;
+  function pin(text: string) {
+    const name = text.trim();
+    try {
+      expression(name);
+      if (expressions.includes(name))
+        throw Error("Already watching this expression.");
+      if (expressions.length >= 32)
+        throw Error("Remove a watch before adding more.");
+      configure({ enabled: true, expressions: [...expressions, name] });
+      edit("");
+      warn("");
+    } catch (e) {
+      warn((e as Error).message);
+    }
+  }
+  function row(name: string, pinned: boolean) {
+    const now = evaluate(name, current),
+      before = evaluate(name, previous);
+    const changed =
+      now.value !== undefined &&
+      before.value !== undefined &&
+      before.value !== now.value;
+    return (
+      <div key={name} className="watch-row">
+        <div>
+          <code>{name}</code>
+          {pinned ? (
+            <IconButton
+              label={"Remove watch " + name}
+              onClick={() =>
+                configure({
+                  enabled,
+                  expressions: expressions.filter((x) => x !== name),
+                })
+              }
+            >
+              <X />
+            </IconButton>
+          ) : (
+            <IconButton
+              label={"Watch " + name}
+              disabled={expressions.includes(name) || busy}
+              onClick={() => pin(name)}
+            >
+              <Pin />
+            </IconButton>
+          )}
+        </div>
+        <output
+          key={sequence}
+          className={changed ? "watch-changed" : now.error ? "unavailable" : ""}
+        >
+          {changed && (
+            <span className="before" title="Previous capture">
+              {before.value} →{" "}
+            </span>
+          )}
+          <span className="current">{now.value ?? now.error ?? "—"}</span>
+        </output>
+      </div>
+    );
+  }
+  return (
+    <section className="side-body watches" aria-label="Variable watches">
+      <strong title={file.name}>{file.name}</strong>
+      <label>
+        <input
+          type="checkbox"
+          checked={enabled}
+          disabled={busy}
+          onChange={() => configure({ enabled: !enabled, expressions })}
+        />{" "}
+        Capture on Run
+      </label>
+      <p role="status">
+        {!enabled
+          ? "Enable capture or add a watch, then run your code."
+          : (notice ??
+            (current
+              ? "Last successful capture · " + sequence
+              : "Run a program or cell to inspect its variables."))}
+      </p>
+      <h3>Watches</h3>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          pin(draft);
+        }}
+      >
+        <input
+          aria-label="Watch expression"
+          placeholder="sum / n, a[i]…"
+          maxLength={120}
+          value={draft}
+          onChange={(e) => {
+            edit(e.target.value);
+            warn("");
+          }}
+        />
+        <IconButton
+          type="submit"
+          label="Add watch"
+          disabled={busy || !draft.trim()}
+        >
+          <Plus />
+        </IconButton>
+      </form>
+      {error && <p role="alert">{error}</p>}
+      {expressions.map((name) => row(name, true))}
+      <h3>Variables · {current?.size ?? 0}</h3>
+      {current && [...current.keys()].map((name) => row(name, false))}
+      {current?.size === 0 && (
+        <p>No supported initialized variables in scope.</p>
+      )}
+      <p>
+        Numeric values and the first 32 elements of initialized arrays. Watch
+        expressions are read-only and stay in this tab.
+      </p>
+      {current && (
+        <button
+          className="link"
+          onClick={() => watches.clear(file.id)}
+          disabled={busy}
+        >
+          Clear values
+        </button>
+      )}
+    </section>
+  );
+}
