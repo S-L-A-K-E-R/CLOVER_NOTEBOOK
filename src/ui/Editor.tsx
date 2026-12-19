@@ -2,6 +2,7 @@ import { inlineMessages } from "../editor/inline";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   Compartment,
+  Facet,
   type Range,
   EditorSelection,
   EditorState,
@@ -54,6 +55,7 @@ import {
 import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { cpp, cppLanguage } from "@codemirror/lang-cpp";
 import { markdown } from "@codemirror/lang-markdown";
+import { clangOptions, type Suggest } from "../editor/completion";
 import type { Problem } from "../notebook";
 import type { Settings } from "../model";
 
@@ -142,7 +144,37 @@ const cWords = [
     type: "snippet",
   }),
 ];
-function completions(context: CompletionContext) {
+const semanticSource = Facet.define<Suggest>();
+async function completions(context: CompletionContext) {
+  const [suggest] = context.state.facet(semanticSource);
+  const member = context.matchBefore(/(?:\.|->)\s*[a-zA-Z_0-9]*$/);
+  const node = syntaxTree(context.state).resolveInner(context.pos, -1);
+  if (
+    [
+      "LineComment",
+      "BlockComment",
+      "String",
+      "Char",
+      "SystemLibString",
+      "Number",
+    ].includes(node.name)
+  )
+    return null;
+  if (member || context.explicit) {
+    const from = context.matchBefore(/\w*$/)?.from ?? context.pos;
+    const output = await suggest(context.state.doc.toString(), from);
+    if (context.aborted) return null;
+    const options = clangOptions(output, !!member);
+    if (options.length)
+      return {
+        from,
+        options: member
+          ? options
+          : [...options, ...cWords.filter((c) => c.type !== "function")],
+        validFor: /^\w*$/,
+      };
+    if (member) return null;
+  }
   const before = context.matchBefore(/\w*/);
   if (!before || (!context.explicit && before.text.length < 2)) return null;
   const ids = new Set(
@@ -190,6 +222,7 @@ const recent = new Map<
   { state: ReturnType<EditorState["toJSON"]>; top: number; left: number }
 >();
 export type EditorProps = {
+  complete: Suggest;
   identity: string;
   text: string;
   name: string;
@@ -213,6 +246,7 @@ export function Editor(p: EditorProps) {
   props.current = p;
   useLayoutEffect(() => {
     const extensions = [
+      semanticSource.of((text, offset) => props.current.complete(text, offset)),
       lineNumbers(),
       highlightSpecialChars(),
       history(),

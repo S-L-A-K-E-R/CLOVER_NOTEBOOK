@@ -1264,7 +1264,17 @@ main {
     13px Inter,
     sans-serif;
 }
-.editor .cm-tooltip-autocomplete > ul > li {
+.cm-editor .cm-tooltip-autocomplete.clover-suggest {
+  border-radius: 6px;
+  max-width: min(460px, 85vw);
+}
+.cm-editor .clover-suggest .cm-completionDetail {
+  margin-left: 1.4em;
+  color: var(--muted);
+  font-size: 0.92em;
+  font-style: normal;
+}
+.editor .cm-tooltip-autocomplete.clover-suggest > ul > li {
   padding: 3px 10px;
   font: 13px var(--mono);
 }
@@ -1357,7 +1367,9 @@ main {
   cursor: help;
   margin-inline-start: 2ch;
   padding-inline: 0.65em;
-  font: 500 0.88em Inter, sans-serif;
+  font:
+    500 0.88em Inter,
+    sans-serif;
   line-height: inherit;
   color: var(--warn);
   border-left: 2px solid currentColor;
