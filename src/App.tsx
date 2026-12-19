@@ -909,6 +909,20 @@ export default function App({
     <div
       className="app"
       style={{ "--font": s.font + "px" } as React.CSSProperties}
+      onClickCapture={(e) => {
+        if (!selection.selecting || dialog) return;
+        const target = e.target as Element;
+        // Leave selection gestures and the Explorer menu in charge of their own state.
+        if (target.closest(".file-check, .selection-menu, .file-row .icon"))
+          return;
+        if (menu?.id === "explorer" && target.closest('[role="menu"]')) return;
+        if (
+          (e.shiftKey || e.ctrlKey || e.metaKey) &&
+          target.closest(".file-name")
+        )
+          return;
+        selection.selectAll(false);
+      }}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes("Files")) {
           e.preventDefault();
@@ -1271,7 +1285,11 @@ export default function App({
         <>
           <div
             className="curtain"
-            onPointerDown={() => pop(null)}
+            onPointerDown={() => {
+              // This overlay disappears before the click event fires.
+              if (selection.selecting) selection.selectAll(false);
+              pop(null);
+            }}
             onContextMenu={(e) => {
               e.preventDefault();
               pop(null);

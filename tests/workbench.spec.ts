@@ -995,11 +995,53 @@ test("Explorer checks ranges in both directions without opening files or hijacki
   await page.keyboard.press("Escape");
   await expect(checked).toHaveCount(0);
   await boxes.last().press("Space");
+  await page.getByLabel("Clear selection").click();
+  await expect(checked).toHaveCount(0);
+  await boxes.last().press("Space");
+  await expect(checked).toHaveCount(1);
   await names.nth(1).click();
   await expect(page.locator(".tab.current")).toContainText("main.c");
   await page.keyboard.press("Control+a");
+  await expect(checked).toHaveCount(0);
+});
+
+test("Explorer clears on the first click back in the workspace without stealing it", async ({
+  page,
+}) => {
+  const rows = page.locator(".file-row");
+  const boxes = rows.getByRole("checkbox");
+  const checked = rows.locator("input:checked");
+  const editor = page.locator(".cm-content").first();
+  await boxes.first().check();
+  await boxes.last().check();
+  await editor.click();
+  await expect(editor).toBeFocused();
+  await expect(checked).toHaveCount(0);
+  await expect(page.locator(".selection-menu")).toHaveCount(0);
+  await expect(rows.first().locator(".file-check")).toHaveCSS("opacity", "0");
+  await page.keyboard.insertText("/* editing */");
+  await expect(editor).toContainText("/* editing */");
+
+  // A new Shift-click must not reuse the previous range anchor.
+  await rows
+    .first()
+    .locator(".file-name")
+    .click({ modifiers: ["Shift"] });
   await expect(checked).toHaveCount(1);
-  await page.getByLabel("Clear selection").click();
+  await main(page);
+  await expect(page.locator(".tab.current")).toContainText("main.c");
+  await expect(checked).toHaveCount(0);
+  await boxes.first().check();
+  await page.locator(".files-scroll").click({ position: { x: 30, y: 145 } });
+  await expect(checked).toHaveCount(0);
+  await boxes.first().check();
+  await page.locator(".selection-menu").click();
+  await page.locator(".curtain").click({ position: { x: 900, y: 350 } });
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(checked).toHaveCount(0);
+  await boxes.first().check();
+  await page.getByLabel("Search", { exact: true }).click();
+  await page.getByLabel("Explorer", { exact: true }).click();
   await expect(checked).toHaveCount(0);
 });
 
@@ -1169,6 +1211,10 @@ test.describe("touch Explorer", () => {
     await expect(rows.first().locator(".file-check")).toHaveCSS("opacity", "0");
     await page.getByRole("button", { name: "Select files", exact: true }).tap();
     await expect(rows.last().locator(".file-check")).toHaveCSS("opacity", "1");
+    await page.locator(".side-shade").tap({ position: { x: 330, y: 320 } });
+    await page.getByLabel("Explorer", { exact: true }).tap();
+    await expect(page.locator(".selection-menu")).toHaveCount(0);
+    await page.getByRole("button", { name: "Select files", exact: true }).tap();
     await rows.first().getByRole("checkbox").tap();
     await rows.last().getByRole("checkbox").tap();
     await page.getByLabel("Options for utils.h").tap();
