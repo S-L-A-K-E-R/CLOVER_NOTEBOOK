@@ -199,6 +199,8 @@ function configure(s: Settings) {
     autocompletion({
       activateOnTyping: s.autoComplete,
       activateOnTypingDelay: 170,
+      // Once suggestions appear, an immediate Tab should accept, never indent.
+      interactionDelay: 0,
       icons: true,
       defaultKeymap: false,
       tooltipClass: () => "clover-suggest",
