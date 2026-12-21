@@ -24,8 +24,8 @@ test("preview skipped paths and conflicts, then isolate both datasets across rel
     mimeType: "application/zip",
     buffer: Buffer.from(
       zipSync({
-        "input.txt": strToU8("3 4"),
         "day2.c": strToU8(source),
+        "input.txt": strToU8("3 4"),
         "nested/helper.c": strToU8(""),
       }),
     ),
@@ -41,6 +41,7 @@ test("preview skipped paths and conflicts, then isolate both datasets across rel
   await picker.setInputFiles(archive);
   await page.getByRole("button", { name: "Open new workspace" }).click();
   await expect(page.locator(".file-row")).toHaveCount(2);
+  await expect(page.locator(".tab.current")).toContainText("day2.c");
   await page.keyboard.press("F5");
   await expect(page.locator(".console")).toContainText("total=7");
   await expect(page.locator(".saved")).toContainText("Saved locally");
@@ -50,4 +51,33 @@ test("preview skipped paths and conflicts, then isolate both datasets across rel
   await expect(page.locator(".tab.current")).toContainText("solve.c");
   await page.keyboard.press("F5");
   await expect(page.locator(".console")).toContainText("total=42");
+});
+
+test("an unsupported archive makes no changes and replacing a file keeps one tab and a backup", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const picker = page.locator('input[type="file"]');
+  await picker.setInputFiles({
+    name: "nested.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from(zipSync({ "folder/one.c": strToU8("int x;") })),
+  });
+  const modal = page.getByRole("dialog");
+  await expect(modal).toContainText("folder/one.c");
+  await expect(modal).toContainText("No supported files");
+  await page.keyboard.press("Escape");
+  await picker.setInputFiles({
+    name: "main.c",
+    mimeType: "text/plain",
+    buffer: Buffer.from("int main(void){return 11;}"),
+  });
+  await page.getByLabel("Destination").selectOption("replace");
+  await modal.getByRole("button", { name: "Replace and import" }).click();
+  await expect(page.locator(".tab").filter({ hasText: "main.c" })).toHaveCount(
+    1,
+  );
+  await expect(page.locator(".cm-content")).toContainText("return 11");
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  await expect(page.locator(".sidebar")).toContainText("main.c");
 });
