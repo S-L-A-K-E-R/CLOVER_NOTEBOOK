@@ -131,6 +131,7 @@ export type Problem = {
   col: number;
   severity: "warning" | "error" | "note";
   message: string;
+  hint?: string;
 };
 export function diagnostics(raw: string) {
   const text = raw

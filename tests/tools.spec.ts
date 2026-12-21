@@ -158,3 +158,32 @@ test("TODO Explorer filters by tag and text and jumps to a notebook comment", as
   await page.keyboard.insertText("DONE");
   await expect(panel.locator(".task-item")).toHaveCount(0);
 });
+
+test("format assistance explains actual Clang warnings without inserting code", async ({
+  page,
+}) => {
+  const code =
+    '#include <stdio.h>\nint main(void){\n float t=1; int n=0;\n printf("%d",t);\n scanf("%d",n);\n scanf("%lf",&t);\n return 0;\n}';
+  await load(page, "format.c", code);
+  await page.getByRole("button", { name: "Run", exact: true }).first().click();
+  await page.getByRole("menuitem", { name: "Build only" }).click();
+  await expect(page.locator(".cm-inline-message").first()).toHaveAttribute(
+    "data-message",
+    /%f/,
+  );
+  await page
+    .locator(".term-tabs")
+    .getByRole("button", { name: /Problems/ })
+    .click();
+  const panel = page.locator(".problems");
+  await expect(panel).toContainText("&value");
+  await expect(panel).toContainText("%lf for double *");
+  await expect(panel).toContainText("format specifies type");
+  await page.locator(".cm-content").click();
+  const downloading = page.waitForEvent("download");
+  await page.keyboard.press("Control+Shift+s");
+  const stream = await (await downloading).createReadStream();
+  let exported = "";
+  for await (const chunk of stream) exported += chunk;
+  expect(exported).toBe(code);
+});

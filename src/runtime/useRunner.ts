@@ -1,3 +1,4 @@
+import { explainFormats } from "../editor/format";
 import { instrument } from "./instrument";
 import { playback, type Playback } from "./recording";
 import {
@@ -444,7 +445,8 @@ export function useRunner(
         return;
       }
       const current = revision.current === builtRevision;
-      if (current) setProblems(e.problems);
+      if (current)
+        setProblems(explainFormats(e.problems, file, workspace.files));
       if (e.text) append(e.text, e.bytes ? "info" : "error");
       if (!e.bytes) {
         const issue = e.problems.find((p) => p.severity === "error");
