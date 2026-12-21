@@ -32,10 +32,10 @@ static inline double clamp(double x, double min, double max) {
   };
 }
 export type Snapshot = { when: number; file: Doc; id: string };
-export type Saved = {
-  workspace: Workspace;
+export type Project = { workspace: Workspace; versions: Snapshot[] };
+export type Saved = Project & {
   settings: Settings;
-  versions: Snapshot[];
+  others?: Project[];
 };
 export const historyLimit = 20;
 export function backup(versions: Snapshot[], file: Doc) {

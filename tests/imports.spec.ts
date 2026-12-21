@@ -1,0 +1,53 @@
+import { test, expect } from "@playwright/test";
+import { zipSync, strToU8 } from "fflate";
+
+test("preview skipped paths and conflicts, then isolate both datasets across reload", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const source =
+    '#include <stdio.h>\nint main(void){int a,b; FILE *f=fopen("input.txt","r"); if(!f||fscanf(f,"%d%d",&a,&b)!=2)return 1; printf("total=%d\\n",a+b);return 0;}';
+  const picker = page.locator('input[type="file"]');
+  await picker.setInputFiles(
+    [
+      ["input.txt", "19 23"],
+      ["solve.c", source],
+    ].map(([name, value]) => ({
+      name,
+      mimeType: "text/plain",
+      buffer: Buffer.from(value),
+    })),
+  );
+  await expect(page.locator(".tab.current")).toContainText("solve.c");
+  const archive = {
+    name: "day2.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from(
+      zipSync({
+        "input.txt": strToU8("3 4"),
+        "day2.c": strToU8(source),
+        "nested/helper.c": strToU8(""),
+      }),
+    ),
+  };
+  await picker.setInputFiles(archive);
+  const modal = page.getByRole("dialog");
+  await expect(modal).toContainText("Conflicts with input.txt");
+  await expect(modal).toContainText("nested/helper.c");
+  await page.getByLabel("Destination").selectOption("both");
+  await expect(modal).toContainText("input-2.txt");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".file-row")).toHaveCount(5);
+  await picker.setInputFiles(archive);
+  await page.getByRole("button", { name: "Open new workspace" }).click();
+  await expect(page.locator(".file-row")).toHaveCount(2);
+  await page.keyboard.press("F5");
+  await expect(page.locator(".console")).toContainText("total=7");
+  await expect(page.locator(".saved")).toContainText("Saved locally");
+  await page.reload();
+  await page.getByRole("button", { name: "Switch workspace" }).click();
+  await page.getByRole("button", { name: /My workspace ·/ }).click();
+  await expect(page.locator(".tab.current")).toContainText("solve.c");
+  await page.keyboard.press("F5");
+  await expect(page.locator(".console")).toContainText("total=42");
+});

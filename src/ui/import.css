@@ -1,0 +1,27 @@
+.import-list {
+  list-style: none;
+  padding: 0;
+  max-height: 31dvh;
+  overflow: auto;
+  border-block: 1px solid var(--line);
+}
+.import-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 6px 0;
+  gap: 4px 10px;
+  overflow-wrap: anywhere;
+}
+.import-list span,
+.import-warning {
+  color: var(--warn);
+}
+.workspace-switch {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

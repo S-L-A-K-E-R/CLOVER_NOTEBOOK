@@ -1,3 +1,10 @@
+import { ImportPreview } from "./ui/ImportPreview";
+import {
+  readImport,
+  importPlan,
+  type ImportBatch,
+  type Destination,
+} from "./imports";
 import { Variables } from "./ui/Variables";
 import { definition } from "./editor/definition";
 import { prepareRename } from "./editor/symbols";
@@ -59,7 +66,6 @@ import { openSearchPanel, gotoLine } from "@codemirror/search";
 import type { EditorView } from "@codemirror/view";
 import {
   cell,
-  MAX_FILE,
   availableStandard,
   comingSoon,
   standards,
@@ -79,6 +85,7 @@ import {
   historyLimit,
   persist,
   StorageConflict,
+  type Project,
   type Saved,
 } from "./storage";
 import { useRunner } from "./runtime/useRunner";
@@ -112,6 +119,8 @@ type Menu = { id: string; items: Action[]; left: number; top: number };
 type Dialog =
   | "rename-symbol"
   | "name"
+  | "import"
+  | "workspaces"
   | "delete"
   | "palette"
   | "keys"
@@ -182,6 +191,31 @@ export default function App({
   initial: Saved;
   writable: boolean;
 }) {
+  // Remount the runner, editors and extension host as one boundary. No
+  // worker messages, undo stacks or captured values cross workspaces.
+  const [current, activate] = useState({ data: initial, epoch: 0 });
+  return (
+    <Workbench
+      key={current.epoch}
+      initial={current.data}
+      writable={writable}
+      switched={current.epoch > 0}
+      activate={(data) => activate({ data, epoch: current.epoch + 1 })}
+    />
+  );
+}
+function Workbench({
+  initial,
+  writable,
+  switched,
+  activate,
+}: {
+  initial: Saved;
+  writable: boolean;
+  switched: boolean;
+  activate: (next: Saved) => void;
+}) {
+  const others = initial.others ?? [];
   const narrow = useNarrow();
   const [w, set] = useState(initial.workspace),
     [s, settings] = useState(initial.settings),
@@ -243,9 +277,11 @@ export default function App({
   const primary = file?.cells ? "Run All" : "Run";
   const ordered = file?.executionMode === "top-to-bottom";
   const canRun = !!(file?.cells || file?.name.endsWith(".c"));
-  const [stored, setStored] = useState(initial);
+  const [batch, preview] = useState<ImportBatch>();
+  const importing = useRef(false);
+  const [stored, setStored] = useState(switched ? undefined : initial);
   const dirty =
-    stored.workspace !== w ||
+    stored?.workspace !== w ||
     stored.settings !== s ||
     stored.versions !== versions;
   const change = (patch: Partial<Settings>) => {
@@ -255,6 +291,7 @@ export default function App({
   };
   const close = () => {
     if (dialog === "rename-symbol") planRename(undefined);
+    if (dialog === "import") preview(undefined);
     if (dialog === "delete") setDeleting([]);
     modal(null);
     pop(null);
@@ -458,6 +495,12 @@ export default function App({
     if (purpose === "Rename workspace") {
       if (!trimmed || trimmed.length > 48)
         return invalid("Choose a name up to 48 characters.");
+      if (
+        others.some(
+          (p) => p.workspace.name.toLowerCase() === trimmed.toLowerCase(),
+        )
+      )
+        return invalid("This workspace name is already in use.");
       set({ ...w, name: trimmed });
     } else {
       if (!validName(trimmed))
@@ -610,51 +653,61 @@ export default function App({
       notify(err(e));
     }
   }
+  function switchTo(project: Project) {
+    if (r.busy) return notify("Finish or stop the current run first.");
+    activate({
+      ...project,
+      settings: s,
+      others: [
+        { workspace: w, versions },
+        ...others.filter((p) => p !== project),
+      ],
+    });
+  }
+  function applyImport(batch: ImportBatch, destination: Destination) {
+    if (r.busy) return;
+    const { next, conflicts } = importPlan(w, batch, destination);
+    if (destination === "separate")
+      return switchTo({ workspace: next, versions: [] });
+    if (destination === "replace") history((v) => conflicts.reduce(backup, v));
+    set(next);
+    r.clearProblems();
+    close();
+    notify(`Opened ${batch.files.length} file(s)`);
+    if (narrow) sidebar(null);
+  }
   async function importFiles(input: File[]) {
-    if (!input.length) return;
+    if (!input.length || dialog || importing.current) return;
+    importing.current = true;
     try {
-      const added: Doc[] = [];
-      let total = 0;
-      const parse = (name: string, bytes: Uint8Array) => {
-        if (
-          bytes.length > MAX_FILE ||
-          (total += bytes.length) > 32 * MAX_FILE ||
-          added.length >= 150
-        )
-          throw Error("Import limit: 150 files, 4 MiB each, 128 MiB total.");
-        const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-        added.push(newDoc(unique(name, [...w.files, ...added]), text));
-      };
-      for (const f of input) {
-        if (f.size > (f.name.endsWith(".zip") ? MAX_FILE * 8 : MAX_FILE))
-          throw Error("File too large: " + f.name);
-        const data = new Uint8Array(await f.arrayBuffer());
-        if (f.name.endsWith(".zip")) {
-          const { unzipSync } = await import("fflate");
-          let size = 0,
-            count = 0;
-          const files = unzipSync(data, {
-            filter(entry) {
-              if (!validName(entry.name)) return false;
-              if (
-                ++count > 150 ||
-                entry.originalSize > MAX_FILE ||
-                (size += entry.originalSize) > 32 * MAX_FILE
-              )
-                throw Error("Archive exceeds import limits.");
-              return true;
-            },
-          });
-          for (const [name, bytes] of Object.entries(files)) parse(name, bytes);
-        } else parse(f.name, data);
+      const batch = await readImport(input);
+      const current = liveWorkspace.current;
+      const { conflicts, repeated } = importPlan(current, batch, "both");
+      if (
+        batch.archive ||
+        batch.skipped.length ||
+        conflicts.length ||
+        repeated
+      ) {
+        const used = new Set(
+          [current, ...others.map((p) => p.workspace)].map((w) =>
+            w.name.toLowerCase(),
+          ),
+        );
+        let name = batch.name;
+        for (let i = 2; used.has(name.toLowerCase()); i++)
+          name = batch.name.slice(0, 42) + " (" + i + ")";
+        preview({ ...batch, name });
+        modal("import");
+        return;
       }
-      if (!added.length)
-        throw Error("No supported files at the root of this archive.");
-      set((old) => added.reduce(insertFile, old));
-      notify(`Opened ${added.length} file(s)`);
+      set((old) => batch.files.reduce(insertFile, old));
+      notify(`Opened ${batch.files.length} file(s)`);
       if (narrow) sidebar(null);
     } catch (e) {
       notify("Import failed · " + err(e));
+    } finally {
+      importing.current = false;
     }
   }
   const pick = () => filePicker.current?.click();
@@ -790,7 +843,12 @@ export default function App({
       if (flushed) return;
       flushed = true;
       clearTimeout(id);
-      persist({ workspace: w, settings: s, versions }).then(
+      persist({
+        workspace: w,
+        settings: s,
+        versions,
+        others: initial.others,
+      }).then(
         () => {
           if (active) {
             save("Saved locally");
@@ -821,7 +879,7 @@ export default function App({
       window.removeEventListener("pagehide", write);
       document.removeEventListener("visibilitychange", onHidden);
     };
-  }, [w, s, versions, writable, dirty]);
+  }, [w, s, versions, writable, dirty, initial.others]);
   useEffect(() => {
     const handle = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -970,6 +1028,15 @@ export default function App({
         do: () => create("New notebook"),
         icon: <BookOpen />,
       },
+      ...(others.length
+        ? [
+            {
+              label: "Switch workspace",
+              do: () => modal("workspaces"),
+              disabled: r.busy,
+            },
+          ]
+        : []),
       { label: "Open files…", do: pick, key: "Ctrl O", icon: <FolderOpen /> },
       {
         label: "Download file",
@@ -1355,6 +1422,9 @@ export default function App({
             selectionMenu={(e, files) =>
               menuAt("explorer", fileActions(files, true), e)
             }
+            switchWorkspace={
+              others.length ? () => modal("workspaces") : undefined
+            }
             renameWorkspace={() => create("Rename workspace")}
             insert={include}
             example={(name, text) => {
@@ -1636,6 +1706,34 @@ export default function App({
             close();
           }}
         />
+      )}
+      {dialog === "import" && batch && (
+        <ImportPreview
+          batch={batch}
+          workspace={w}
+          busy={r.busy}
+          close={close}
+          apply={(destination) => applyImport(batch, destination)}
+        />
+      )}
+      {dialog === "workspaces" && (
+        <Modal title="Switch workspace" close={close}>
+          <p>
+            Current workspace · {w.name}. Switching resets live sessions. Files
+            and saved outputs stay in each workspace.
+          </p>
+          {r.busy && <p>Finish or stop the current run first.</p>}
+          {others.map((project, i) => (
+            <button
+              className="workspace-switch"
+              key={i}
+              disabled={r.busy}
+              onClick={() => switchTo(project)}
+            >
+              {project.workspace.name} · {project.workspace.files.length} files
+            </button>
+          ))}
+        </Modal>
       )}
       {dialog === "name" && (
         <Modal title={purpose} close={close}>

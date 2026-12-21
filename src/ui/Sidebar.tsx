@@ -7,6 +7,7 @@ import {
   ListChecks,
   ClipboardPaste,
   FolderOpen,
+  Folders,
   MoreHorizontal,
   Plus,
   Clock3,
@@ -55,6 +56,7 @@ type Props = {
   sidebarRef: React.RefObject<HTMLElement | null>;
   menuOpen: boolean;
   selectionMenu: (e: React.MouseEvent, files: Doc[]) => void;
+  switchWorkspace?: () => void;
   renameWorkspace: () => void;
   insert: (name: string) => void;
   example: (name: string, text: string) => void;
@@ -295,6 +297,11 @@ export function Sidebar(p: Props) {
             {p.paste && (
               <IconButton label="Paste files" onClick={p.paste}>
                 <ClipboardPaste />
+              </IconButton>
+            )}
+            {p.switchWorkspace && (
+              <IconButton label="Switch workspace" onClick={p.switchWorkspace}>
+                <Folders />
               </IconButton>
             )}
             <IconButton label="Rename workspace" onClick={p.renameWorkspace}>
