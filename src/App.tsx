@@ -358,7 +358,8 @@ export default function App({
       ...old,
       files: old.files.map((doc) => (doc.id === f.id ? f : doc)),
     }));
-    if (r.busy || r.coverage || r.problems.length) r.clearProblems();
+    if (r.busy || r.profile || r.coverage || r.problems.length)
+      r.clearProblems();
   }
   function cells(next: Cell[]) {
     if (file) update({ ...file, cells: editedCells(file, next) });
@@ -1028,6 +1029,11 @@ export default function App({
         disabled: r.busy || !canRun,
       },
       {
+        label: "Profile execution",
+        do: () => file && r.run(file, undefined, "profile"),
+        disabled: r.busy || !canRun,
+      },
+      {
         label: "Build only",
         do: () => file && r.run(file, undefined, "check"),
         disabled: r.busy || !canRun,
@@ -1401,7 +1407,7 @@ export default function App({
                 s={s}
                 onProblem={onProblem}
                 jumpToAnalysis={(cell, line) => {
-                  const source = r.coverage?.file;
+                  const source = r.coverage?.file ?? r.profile?.file;
                   const doc = w.files.find((f) => f.id === source?.id);
                   if (doc) open({ doc, cell: doc.cells?.[cell]?.id, line });
                 }}
