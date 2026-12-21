@@ -34,6 +34,8 @@ export function Variables({
     );
   const { active, configure } = watches;
   const { enabled, expressions, current, previous, sequence, notice } = active;
+  const stale = !!current && active.stale;
+
   function pin(text: string) {
     const name = text.trim();
     try {
@@ -50,9 +52,11 @@ export function Variables({
     }
   }
   function row(name: string, pinned: boolean) {
+    const computed = pinned && !/^[a-zA-Z_]\w*$/.test(name);
     const now = evaluate(name, current),
       before = evaluate(name, previous);
     const changed =
+      !stale &&
       now.value !== undefined &&
       before.value !== undefined &&
       before.value !== now.value;
@@ -82,6 +86,10 @@ export function Variables({
             </IconButton>
           )}
         </div>
+        <small>
+          {stale && "Previous · "}
+          {computed ? "Simplified arithmetic" : "C variable"}
+        </small>
         <output
           key={sequence}
           className={changed ? "watch-changed" : now.error ? "unavailable" : ""}
@@ -108,7 +116,8 @@ export function Variables({
         />{" "}
         Capture on Run
       </label>
-      <p role="status">
+      <p role="status" className={stale ? "capture-stale" : ""}>
+        {stale && <b>Previous capture · {sequence}. </b>}
         {!enabled
           ? "Enable capture or add a watch, then run your code."
           : (notice ??
@@ -142,8 +151,14 @@ export function Variables({
         </IconButton>
       </form>
       {error && <p role="alert">{error}</p>}
+      {expressions.length > 0 && (
+        <p>
+          Watch calculations use simplified arithmetic. They skip C type
+          conversions and unsigned wraparound. Check captured C values below.
+        </p>
+      )}
       {expressions.map((name) => row(name, true))}
-      <h3>Variables · {current?.size ?? 0}</h3>
+      <h3>Captured C values · {current?.size ?? 0}</h3>
       {current && [...current.keys()].map((name) => row(name, false))}
       {current?.size === 0 && (
         <p>No supported initialized variables in scope.</p>

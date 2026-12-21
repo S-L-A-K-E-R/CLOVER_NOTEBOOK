@@ -382,3 +382,39 @@ test("ordered watches only capture through the selected cell and preserve result
   await expect(panel.locator(".current")).toHaveText("3");
   await expect(panel.locator(".before")).toContainText("8");
 });
+
+test("watch arithmetic is distinct from unsigned C and skipped captures stay visibly old", async ({
+  page,
+}) => {
+  const code =
+    "int main(void){unsigned int u=0; unsigned int value=u-1; return 0;}";
+  await load(page, "unsigned.c", code);
+  await page.getByRole("button", { name: "Variables", exact: true }).click();
+  const panel = page.locator(".watches");
+  const input = panel.getByRole("textbox");
+  await input.fill("u - 1");
+  await input.press("Enter");
+  await page.keyboard.press("F5");
+  const watch = panel.locator(".watch-row").filter({ hasText: "u - 1" });
+  const variable = panel.locator(".watch-row").filter({ hasText: "value" });
+  await expect(variable.locator(".current")).toHaveText("4294967295");
+  await expect(variable).toContainText("C variable");
+  await expect(watch).toContainText("Simplified arithmetic");
+  await expect(watch.locator(".current")).toHaveText("-1");
+  await expect(panel).toContainText("unsigned wraparound");
+  const editor = page.locator(".cm-content");
+  await editor.click();
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.insertText("#define N 1\n");
+  await page.keyboard.press("F5");
+  await expect(panel.locator("p[role=status]")).toContainText(
+    "Capture skipped",
+  );
+  await expect(page.locator(".console")).toContainText("exited with code 0");
+  await expect(variable).toContainText("Previous");
+  await expect(watch).toContainText("Previous");
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("F5");
+  await expect(panel).toContainText("Last successful capture · 2");
+  await expect(variable).not.toContainText("Previous");
+});

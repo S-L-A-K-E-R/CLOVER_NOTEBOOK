@@ -83,3 +83,12 @@
     background: transparent;
   }
 }
+
+.watch-row small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.watches .capture-stale,
+.watches:has(.capture-stale) .watch-row small {
+  color: var(--warn);
+}

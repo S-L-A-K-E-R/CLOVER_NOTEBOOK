@@ -293,6 +293,8 @@ export function useRunner(
       previous = plan?.replay ? session!.traces : [];
     const original = plan?.source ?? file.source;
     let watched: ReturnType<typeof watchSource> | undefined;
+    if (analyze)
+      watches.skip(file.id, "Analysis runs do not capture variables.");
     if (action === "run" && watches.enabled(file.id)) {
       watches.message(file.id, "Values refresh after a successful run.");
       try {
