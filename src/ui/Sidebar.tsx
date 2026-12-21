@@ -93,6 +93,7 @@ function Search({ w, open }: { w: Workspace; open: Props["open"] }) {
     <div className="side-body">
       <input
         autoFocus
+        id="workspace-search"
         aria-label="Search all files"
         placeholder="Search all files"
         value={q}
