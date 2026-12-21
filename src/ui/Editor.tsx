@@ -23,7 +23,6 @@ import {
   highlightSpecialChars,
   rectangularSelection,
   crosshairCursor,
-  highlightTrailingWhitespace,
 } from "@codemirror/view";
 import {
   indentUnit,
@@ -225,7 +224,6 @@ export function Editor(p: EditorProps) {
       drawSelection(),
       rectangularSelection(),
       crosshairCursor(),
-      highlightTrailingWhitespace(),
       p.mini
         ? []
         : [foldGutter(), highlightActiveLineGutter(), highlightActiveLine()],
