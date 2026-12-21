@@ -78,5 +78,5 @@ export function probeSource(source: string, file: string, notebook: boolean) {
       return { body, fn: text(id), id };
     });
   if (!functions.length) throw Error("No C functions to analyze.");
-  return { functions, text, insert, locate, build };
+  return { functions, text, insert, locate, build, tree };
 }

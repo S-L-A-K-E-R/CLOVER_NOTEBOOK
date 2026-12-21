@@ -60,13 +60,22 @@ A program uses the active `.c` and workspace headers. Turn on **Link all C files
 
 **Virtual files** are isolated to one program run or notebook session. Sibling text files are readable via `fopen`. New or modified top-level files up to 4 MiB each appear in the terminal's Files panel for download, up to 50 files. They do not overwrite workspace files.
 
+## Variables and expression watches
+
+Open **View → Variables** or click the eye in the left rail. Enable **Capture on Run**, then run a file or a cell. Pin a variable or enter an expression such as `sum / n`, `a[i] + 1` or `count >= 5`. Adding a watch enables capture for this document. Changed values show the previous and current result.
+
+- A successful normal run refreshes the panel from the scope at the end of the last requested notebook step or immediately before returning from `main`. Free mode follows actual execution order. Restarting clears values. Expressions and captures are local to the current tab and close with it.
+- Up to 64 visible initialized numeric variables and 32 elements per initialized one-dimensional array are displayed. Pointers, structures and volatile data are skipped. Initialize variables explicitly before using `scanf` to make them eligible.
+- Expressions read captured values only. Decimal numbers, parentheses, arithmetic, comparisons and array subscripts are supported. Integer operations use arbitrary precision with division toward zero. Mixed arithmetic uses floating point. The evaluator does not model C casts or fixed-width overflow. Calls and assignments are rejected.
+- Capture uses a private instrumented build with the same source-size limit as coverage. For unsupported sources, including local macro definitions and `goto`, Clover skips capture and runs the original source. Disabling capture leaves ordinary runs unchanged.
+
 ## Code coverage
 
 Choose **Run → Run with coverage** for a C file or notebook. The report measures the active source only. It counts function entries, declarations and executable statements, and true/false outcomes for `if`, `while`, `do` and conditional `for` loops. Switch arms count through their statements. Short-circuit operands and ternaries have no separate outcome counters.
 
 Green means reached, red means missed and amber indicates a missing outcome or statement. The line count is the largest hit count on that line. A loop condition usually runs once more than its body. Click a row to jump, filter for gaps, or switch panels to hide the overlay.
 
-Analysis runs a private build in document order without replacing notebook outputs or Free mode history. Ordinary Run stays uninstrumented. Analysis supports up to 128 KiB of parseable C without conditional compilation. The counter totals are independent of playback limits.
+Analysis runs a private build in document order without replacing notebook outputs or Free mode history. Ordinary Run stays uninstrumented unless variable capture is enabled. Analysis supports up to 128 KiB of parseable C without conditional compilation. The counter totals are independent of playback limits.
 
 ## Execution profiler
 

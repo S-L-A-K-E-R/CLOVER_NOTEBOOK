@@ -29,7 +29,8 @@ export type Side =
   | "Libraries"
   | "History"
   | "Extensions"
-  | "TODO Explorer";
+  | "TODO Explorer"
+  | "Variables";
 export type Location = {
   doc: Doc;
   cell?: string;

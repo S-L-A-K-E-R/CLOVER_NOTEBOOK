@@ -1,3 +1,4 @@
+import { Variables } from "./ui/Variables";
 import { definition } from "./editor/definition";
 import { prepareRename } from "./editor/symbols";
 import { RenameSymbol } from "./ui/RenameSymbol";
@@ -12,6 +13,7 @@ import {
 import {
   Files,
   ListTodo,
+  Eye,
   Search,
   Boxes,
   History,
@@ -120,8 +122,9 @@ const sides: Side[] = [
   "History",
   "Extensions",
   "TODO Explorer",
+  "Variables",
 ];
-const sideIcons = [Files, Search, Boxes, History, Blocks, ListTodo];
+const sideIcons = [Files, Search, Boxes, History, Blocks, ListTodo, Eye];
 const emptyProblems: Problem[] = [];
 const helpKeys = [
   ["Run file or all cells", "F5"],
@@ -354,6 +357,8 @@ export default function App({
       };
     });
   function update(f: Doc) {
+    if (r.watches.enabled(f.id))
+      r.watches.message(f.id, "Source changed. Run to refresh values.");
     set((old) => ({
       ...old,
       files: old.files.map((doc) => (doc.id === f.id ? f : doc)),
@@ -976,6 +981,7 @@ export default function App({
         key: "Ctrl Shift F",
         do: () => sidebar("Search"),
       },
+      { label: "Variables", do: () => sidebar("Variables") },
       { label: "TODO Explorer", do: () => sidebar("TODO Explorer") },
       { label: "Libraries", do: () => sidebar("Libraries") },
       { label: "History", do: () => sidebar("History") },
@@ -1281,6 +1287,14 @@ export default function App({
             saveVersion={() => file && snapshot([file])}
             clear={() => modal("clear")}
           >
+            {side === "Variables" && (
+              <Variables
+                key={file?.id}
+                file={canRun ? file : undefined}
+                watches={r.watches}
+                busy={r.busy}
+              />
+            )}
             {side === "Extensions" && (
               <Extensions
                 key={currentId()}

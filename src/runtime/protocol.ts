@@ -1,3 +1,4 @@
+import type { Captures } from "./watch.ts";
 import type { Timing } from "./profiler.ts";
 import type { Recording } from "./recording.ts";
 import type { Settings, Series } from "../model.ts";
@@ -30,6 +31,7 @@ export type Execute = {
   visualize?: boolean;
   coverage?: number;
   profile?: number;
+  watches?: number;
   notebook?: { count: number; previous: Trace[]; ordered?: boolean };
 };
 // Host values needed to reproduce a completed step in a new Wasm instance.
@@ -69,6 +71,7 @@ export type Event =
       code: number;
       files: { name: string; data: Uint8Array }[];
       traces?: Trace[];
+      captures?: Captures;
     }
   | { type: "failed"; message: string };
 export type Answer = { input?: string | null; controls?: Controls };

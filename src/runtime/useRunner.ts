@@ -1,3 +1,5 @@
+import { useWatches } from "./useWatches";
+import { unpack, watchSource } from "./watch";
 import { profileSource, type Profile } from "./profiler";
 import { coverSource, coverageLines, type Coverage } from "./coverage";
 import { explainFormats } from "../editor/format";
@@ -55,6 +57,7 @@ export function useRunner(
   s: Settings,
   notify: (message: string) => void,
 ) {
+  const watches = useWatches(workspace.active, workspace.files);
   const [phase, setPhase] = useState<Phase>("Idle"),
     [percent, setPercent] = useState(0);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -164,6 +167,7 @@ export function useRunner(
   function restart(file: Doc, mode?: ExecutionMode) {
     if (!file.cells || running.current) return;
     forget(file.id);
+    watches.clear(file.id);
     setWorkspace((w) => ({
       ...w,
       files: w.files.map((f) =>
@@ -237,6 +241,16 @@ export function useRunner(
       runArgs = args,
       plan = planned,
       previous = plan?.replay ? session!.traces : [];
+    const original = plan?.source ?? file.source;
+    let watched: ReturnType<typeof watchSource> | undefined;
+    if (action === "run" && watches.enabled(file.id)) {
+      watches.message(file.id, "Values refresh after a successful run.");
+      try {
+        watched = watchSource(original, fileName, !!notebook);
+      } catch (error) {
+        watches.message(file.id, "Capture skipped. " + err(error));
+      }
+    }
     running.current = true;
     pendingLimit.current = s.limit;
     setOwner(file.id);
@@ -285,6 +299,7 @@ export function useRunner(
       base: new URL("./toolchain/", document.baseURI).href,
       settings: s,
       code:
+        watched?.code ??
         timing?.code ??
         measurement?.code ??
         trace?.code ??
@@ -423,6 +438,17 @@ export function useRunner(
             answer({ controls: controls.current }, e.ticket);
             break;
           case "exit":
+            if (
+              watched &&
+              e.code === 0 &&
+              (!plan || e.traces) &&
+              builtRevision === revision.current
+            ) {
+              watches.record(
+                file.id,
+                unpack(watched.variables, e.captures ?? new Map()),
+              );
+            }
             update(outputs);
             setFiles(e.files);
             append(
@@ -466,6 +492,7 @@ export function useRunner(
         {
           bytes,
           visualize,
+          watches: watched?.variables.length,
           profile: timing?.sites.length,
           coverage: measurement?.sites.length,
           fileName,
@@ -507,6 +534,17 @@ export function useRunner(
         fail(e.message);
         return;
       }
+      if (!e.bytes && watched && build.code !== original) {
+        // A probe that cannot compile must never block the original build.
+        // No program has executed yet, so retrying cannot duplicate I/O.
+        watched = undefined;
+        watches.message(
+          file.id,
+          "Capture failed to compile. Running the original source.",
+        );
+        c.postMessage({ ...build, code: original });
+        return;
+      }
       const current = revision.current === builtRevision;
       if (current)
         setProblems(explainFormats(e.problems, file, workspace.files));
@@ -544,6 +582,7 @@ export function useRunner(
   }
   return {
     panel,
+    watches,
     profile,
     coverage,
     visualization,

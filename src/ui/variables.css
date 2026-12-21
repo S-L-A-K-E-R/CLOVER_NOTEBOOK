@@ -1,0 +1,85 @@
+.watches {
+  padding: 6px 12px 20px;
+  font-size: 12px;
+}
+.watches strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 12px;
+  color: var(--fg);
+}
+.watches label,
+.watches form,
+.watch-row > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.watches form input {
+  min-width: 0;
+  width: 100%;
+  font: 12px var(--mono);
+}
+.watches form .icon {
+  background: var(--shade);
+  color: var(--accent);
+  flex: none;
+}
+.watches h3 {
+  margin: 18px 0 7px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.watches p[role="alert"] {
+  color: var(--bad);
+}
+.watch-row {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+.watch-row > div {
+  justify-content: space-between;
+}
+.watch-row code {
+  color: var(--blue);
+  font: 500 12px var(--mono);
+}
+.watch-row .icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.watch-row svg {
+  width: 14px;
+  height: 14px;
+}
+.watch-row output {
+  display: block;
+  color: var(--fg);
+  font: 12px/1.6 var(--mono);
+}
+.watch-row .before,
+.watch-row .unavailable {
+  color: var(--muted);
+}
+.watch-changed .current {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .watch-changed {
+    animation: watch-change 900ms ease-out;
+  }
+}
+@keyframes watch-change {
+  from {
+    background: var(--shade);
+  }
+  to {
+    background: transparent;
+  }
+}
