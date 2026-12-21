@@ -26,6 +26,8 @@ import type { Runner, Panel } from "../runtime/useRunner";
 import type { Settings, Dock } from "../model";
 import type { Problem } from "../notebook";
 import { Plot } from "./Plot";
+import { previewPaste, type Paste } from "../runtime/paste";
+import { PastePreview } from "./PastePreview";
 import { IconButton, download } from "./common";
 
 export const docks: Dock[] = ["Bottom", "Right", "Floating", "Full screen"];
@@ -145,12 +147,23 @@ function Console({ r, rerun }: { r: Runner; rerun: () => void }) {
   const ref = useRef<HTMLInputElement>(null),
     scroll = useRef<HTMLDivElement>(null);
   const waiting = r.phase === "Waiting for input";
-  useEffect(() => {
-    if (waiting) ref.current?.focus();
-  }, [waiting]);
+  const [preview, review] = useState<Paste>();
+  const range = useRef<[number, number] | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!waiting) {
+      review(undefined);
+      return;
+    }
+    if (!preview) {
+      edit(r.draft.current);
+      ref.current?.focus();
+      if (range.current) ref.current?.setSelectionRange(...range.current);
+      range.current = undefined;
+    }
+  }, [waiting, preview, r.draft]);
   useLayoutEffect(() => {
     if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
-  }, [r.log, waiting]);
+  }, [r.log, waiting, preview]);
   return (
     <div
       className="console"
@@ -170,7 +183,19 @@ function Console({ r, rerun }: { r: Runner; rerun: () => void }) {
           {e.text}
         </span>
       ))}
-      {waiting && (
+      {waiting && preview && (
+        <PastePreview
+          paste={preview}
+          cancel={() => review(undefined)}
+          send={() => {
+            range.current = undefined;
+            edit(preview.draft);
+            r.paste(preview);
+            review(undefined);
+          }}
+        />
+      )}
+      {waiting && !preview && (
         <form
           className="stdin"
           onSubmit={(e) => {
@@ -187,7 +212,25 @@ function Console({ r, rerun }: { r: Runner; rerun: () => void }) {
             autoCorrect="off"
             spellCheck={false}
             value={line}
-            onChange={(e) => edit(e.target.value)}
+            onChange={(e) => {
+              r.draft.current = e.target.value;
+              edit(e.target.value);
+            }}
+            onPaste={(e) => {
+              const field = e.currentTarget;
+              const start = field.selectionStart ?? field.value.length,
+                end = field.selectionEnd ?? start;
+              const paste = previewPaste(
+                e.clipboardData.getData("text/plain"),
+                field.value,
+                start,
+                end,
+              );
+              if (!paste) return;
+              e.preventDefault();
+              range.current = [start, end];
+              review(paste);
+            }}
             placeholder="Enter input"
             onKeyDown={(e) => {
               if (e.key === "d" && e.ctrlKey) {

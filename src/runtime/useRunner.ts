@@ -25,6 +25,7 @@ import {
 } from "../model";
 import { planNotebook, prefixEnd, type Problem, type Step } from "../notebook";
 import { download } from "../ui/common";
+import type { Paste } from "./paste";
 import {
   err,
   type Build,
@@ -88,6 +89,12 @@ export function useRunner(
   const controls = useRef<Controls>({ x: 0, y: 0, keys: [], buttons: 0 });
   const compiler = useRef<Worker | null>(null),
     executor = useRef<Worker | null>(null);
+  // Queue only confirmed, complete lines for this worker. Each WASI read
+  // request still receives a single answer and its own notebook observation.
+  const queued = useRef<{ lines: string[]; next: number } | undefined>(
+    undefined,
+  );
+  const draft = useRef("");
   const timeout = useRef(0),
     running = useRef(false),
     ticket = useRef<string | undefined>(undefined);
@@ -154,6 +161,8 @@ export function useRunner(
     });
   }
   function finish() {
+    queued.current = undefined;
+    draft.current = "";
     clearTimeout(timeout.current);
     executor.current?.terminate();
     executor.current = null;
@@ -197,13 +206,24 @@ export function useRunner(
       });
     else executor.current?.postMessage(value);
   }
+  function sendLine(line: string | null, id?: string) {
+    append(line === null ? "^D\n" : line + "\n", "in");
+    answer({ input: line }, id);
+  }
   function input(line: string | null) {
     if (phase !== "Waiting for input") return;
-    append(line === null ? "^D\n" : line + "\n", "in");
-    answer({ input: line }, ticket.current);
+    draft.current = "";
+    sendLine(line, ticket.current);
     ticket.current = undefined;
     setPhase("Running");
     arm(pendingLimit.current);
+  }
+  function paste(batch: Paste) {
+    if (phase !== "Waiting for input" || !batch.lines.length) return;
+    if (batch.lines.length > 1)
+      queued.current = { lines: batch.lines, next: 1 };
+    input(batch.lines[0]);
+    draft.current = batch.draft;
   }
   function forget(id: string) {
     setSessions((prev) => {
@@ -472,6 +492,12 @@ export function useRunner(
             }
             break;
           case "input":
+            if (queued.current) {
+              const batch = queued.current;
+              sendLine(batch.lines[batch.next++], e.ticket);
+              if (batch.next === batch.lines.length) queued.current = undefined;
+              break;
+            }
             clearTimeout(timeout.current);
             ticket.current = e.ticket;
             setPhase("Waiting for input");
@@ -647,6 +673,8 @@ export function useRunner(
     frame,
     artifacts,
     controls,
+    draft,
+    paste,
     input,
     run,
     rerun,
