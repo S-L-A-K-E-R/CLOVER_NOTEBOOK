@@ -8,6 +8,7 @@ export type WatchState = {
   current?: Values;
   previous?: Values;
   notice?: string;
+  stale?: boolean;
   sequence: number;
 };
 const empty: WatchState = { enabled: false, expressions: [], sequence: 0 };
@@ -31,14 +32,24 @@ export function useWatches(active: string, files: Doc[]) {
     active: byId.get(active) ?? empty,
     enabled: (id: string) => !!byId.get(id)?.enabled,
     configure: (patch: Pick<WatchState, "enabled" | "expressions">) =>
-      update(active, () => patch),
-    message: (id: string, notice: string) => update(id, () => ({ notice })),
+      update(active, (old) => ({
+        ...patch,
+        ...(!patch.enabled && old.current
+          ? { stale: true, notice: "Capture was turned off. Run to refresh." }
+          : {}),
+      })),
+    message: (id: string, notice: string) =>
+      update(id, () => ({ notice, stale: true })),
+    skip(id: string, notice: string) {
+      if (byId.get(id)?.current) update(id, () => ({ stale: true, notice }));
+    },
     clear(id: string) {
       if (byId.has(id))
         update(id, () => ({
           current: undefined,
           previous: undefined,
           notice: undefined,
+          stale: false,
           sequence: 0,
         }));
     },
@@ -48,6 +59,7 @@ export function useWatches(active: string, files: Doc[]) {
         previous: old.current,
         sequence: old.sequence + 1,
         notice: undefined,
+        stale: false,
       })),
   };
 }
