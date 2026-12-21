@@ -1,4 +1,6 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useLayoutEffect, useEffect, useRef, useState } from "react";
+import { chapters } from "../chapters";
+import "./chapters.css";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import {
@@ -260,6 +262,7 @@ type Props = {
   editor: (i: number) => EditorProps;
   runner: Runner;
   addRef: React.MutableRefObject<(kind: Kind) => void>;
+  revealRef: React.MutableRefObject<(id: string) => void>;
   focusCell: (id: string) => void;
   notify: (m: string) => void;
 };
@@ -272,6 +275,7 @@ export function Notebook({
   editor,
   runner: r,
   addRef,
+  revealRef,
   focusCell,
   notify,
 }: Props) {
@@ -283,6 +287,31 @@ export function Notebook({
     [menu, setMenu] = useState(""),
     [hidden, hide] = useState<string[]>([]);
   const [removed, remember] = useState<{ index: number; cell: Cell }>();
+  const [closed, fold] = useState(new Set<string>());
+  const [inputs, foldInputs] = useState(new Set<string>());
+  const { ends, parents } = chapters(cells, closed);
+  function toggle(id: string, input = false) {
+    const next = new Set(input ? inputs : closed);
+    if (!next.delete(id)) next.add(id);
+    (input ? foldInputs : fold)(next);
+    select(id);
+    setMenu("");
+  }
+  // Navigation from Search, Problems or Shift+Enter should expose the target
+  // without opening unrelated chapters or discarding nested fold choices.
+  function reveal(id: string) {
+    const ancestors = parents.get(id);
+    if (!ancestors && !inputs.has(id)) return;
+    if (ancestors)
+      fold(new Set([...closed].filter((k) => !ancestors.includes(k))));
+    if (inputs.has(id))
+      foldInputs(new Set([...inputs].filter((k) => k !== id)));
+    focusCell(id);
+  }
+  revealRef.current = reveal;
+  useLayoutEffect(() => {
+    if (parents.has(active)) reveal(active);
+  }, [active, cells, closed]);
   const index = cells.findIndex((c) => c.id === active);
   const count = cells.filter((c) => c.kind !== "markdown").length;
   function add(
@@ -316,6 +345,8 @@ export function Notebook({
   }
   function convert(i: number, kind: Kind) {
     const c = cells[i];
+    if (closed.has(c.id)) toggle(c.id);
+    if (inputs.has(c.id)) toggle(c.id, true);
     change(cells.with(i, { ...c, kind, output: undefined }));
     setMenu("");
     if (kind === "markdown") edit(c.id);
@@ -423,13 +454,27 @@ export function Notebook({
             const properties = editor(i);
             const folded = hidden.includes(c.id);
             const canShow = out && (out.text || out.series.length > 0);
+            const childCount = (ends.get(i) ?? i + 1) - i - 1;
+            const collapsed = childCount > 0 && closed.has(c.id);
+            const covered = parents.has(c.id);
+            const inputFolded = !md && inputs.has(c.id);
             const section = (
               <section
-                className={`cell ${md ? "md" : ""} ${selected ? "active" : ""} ${running ? "running" : ""}`}
+                className={`cell ${covered ? "in-fold" : ""} ${inputFolded ? "input-fold" : ""} ${md ? "md" : ""} ${selected ? "active" : ""} ${running ? "running" : ""}`}
                 data-cell={c.id}
                 onPointerDown={() => select(c.id)}
               >
                 <div className="cell-gutter">
+                  {rendered && childCount > 0 && (
+                    <IconButton
+                      className="chapter-toggle"
+                      label={`${collapsed ? "Expand" : "Collapse"} chapter at cell ${i + 1}`}
+                      aria-expanded={!collapsed}
+                      onClick={() => toggle(c.id)}
+                    >
+                      {collapsed ? <ChevronRight /> : <ChevronDown />}
+                    </IconButton>
+                  )}
                   {!md && (
                     <>
                       <IconButton
@@ -464,6 +509,14 @@ export function Notebook({
                 </div>
                 <div className={"block " + (rendered ? "rendered" : "")}>
                   <div className="cell-tools">
+                    {!md && !inputFolded && c.source.includes("\n") && (
+                      <IconButton
+                        label="Fold code cell"
+                        onClick={() => toggle(c.id, true)}
+                      >
+                        <ChevronDown />
+                      </IconButton>
+                    )}
                     {md && (
                       <IconButton
                         label={rendered ? "Edit Markdown" : "Render Markdown"}
@@ -539,6 +592,13 @@ export function Notebook({
                           ),
                         )}
                         <hr />
+                        {!md && (
+                          <button onClick={() => toggle(c.id, true)}>
+                            {inputFolded
+                              ? "Expand code cell"
+                              : "Fold code cell"}
+                          </button>
+                        )}
                         <button onClick={() => add("code", i)}>
                           Insert code above
                         </button>
@@ -599,6 +659,15 @@ export function Notebook({
                           Declarations · file scope
                         </span>
                       )}
+                      {inputFolded && (
+                        <button
+                          className="input-summary"
+                          onClick={() => toggle(c.id, true)}
+                        >
+                          <ChevronRight /> {names[c.kind]} ·{" "}
+                          {c.source.split("\n").length} lines
+                        </button>
+                      )}
                       <Editor
                         {...properties}
                         mini
@@ -614,6 +683,14 @@ export function Notebook({
                         }}
                       />
                     </>
+                  )}
+                  {rendered && collapsed && (
+                    <button
+                      className="chapter-summary"
+                      onClick={() => toggle(c.id)}
+                    >
+                      {childCount} hidden cell{childCount === 1 ? "" : "s"}
+                    </button>
                   )}
                   {canShow && (
                     <div className={"output " + (out.stale ? "stale" : "")}>
@@ -668,7 +745,7 @@ export function Notebook({
             );
             return (
               <Fragment key={c.id}>
-                {i > 0 && <AddCells at={i} add={add} between />}
+                {i > 0 && !covered && <AddCells at={i} add={add} between />}
                 {section}
               </Fragment>
             );
