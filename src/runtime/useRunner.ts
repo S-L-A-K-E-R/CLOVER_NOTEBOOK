@@ -9,12 +9,14 @@ import { useWatches } from "./useWatches";
 import { unpack, watchSource } from "./watch";
 import { profileSource, type Profile } from "./profiler";
 import { coverSource, coverageLines, type Coverage } from "./coverage";
+import { explainLinks, type LinkReport } from "../editor/linker";
 import { explainFormats } from "../editor/format";
 import { completionSource } from "../editor/completion";
 import { instrument } from "./instrument";
 import { playback, type Playback } from "./recording";
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type Dispatch,
@@ -85,6 +87,20 @@ export function useRunner(
   const [coverage, setCoverage] = useState<Coverage>();
   const [visualization, setVisualization] = useState<Playback>();
   const [ready, setReady] = useState(false);
+  const [linkReport, setLinkReport] = useState<LinkReport>();
+  const [selection, selectSources] = useState<{
+    target: string;
+    extra: string[];
+  }>();
+  const sources = useMemo(
+    () => workspace.files.filter((f) => f.name.endsWith(".c")),
+    [workspace.files],
+  );
+  useEffect(() => selectSources(undefined), [s.project]);
+  useEffect(() => {
+    if (selection && !sources.some((f) => f.id === selection.target))
+      selectSources(undefined);
+  }, [selection, sources]);
   // Sessions outlive editor tab switches, but never enter autosave or exports.
   const [sessions, setSessions] = useState(new Map<string, Session>());
   useEffect(() => {
@@ -252,6 +268,16 @@ export function useRunner(
     if (!notebook && !file.name.endsWith(".c"))
       return notify("Open a .c file or a notebook to run.");
     const ordered = file.executionMode === "top-to-bottom";
+    const chosen = selection?.target === file.id ? selection : undefined;
+    if (
+      chosen &&
+      chosen.extra.some((id) => !sources.some((f) => f.id === id))
+    ) {
+      show("Problems");
+      return notify(
+        "A selected source was removed. Reset the file selection in Problems.",
+      );
+    }
     const session = sessions.get(file.id);
     const visualize = action === "visualize";
     const analyze = visualize || action === "coverage" || action === "profile";
@@ -312,6 +338,7 @@ export function useRunner(
     remember({ fileId: file.id, action, cellId: target, through: ordered });
     setFocus(ordered ? plan!.steps[0].id : (target ?? ""));
     setProblems([]);
+    setLinkReport(undefined);
     setPercent(0);
     if (s.clear) setLog([]);
     if (action === "run" || analyze) {
@@ -334,13 +361,22 @@ export function useRunner(
     const siblings = workspace.files.filter(
       (f) => f.id !== file.id && !f.cells,
     );
-    const files = siblings
-      .filter(
-        (f) =>
-          f.name.endsWith(".h") ||
-          (!notebook && s.project && f.name.endsWith(".c")),
-      )
-      .map((f) => ({ path: f.name, content: f.source }));
+    const linked = notebook
+      ? []
+      : sources.filter(
+          (f) =>
+            f.id !== file.id &&
+            (chosen ? chosen.extra.includes(f.id) : s.project),
+        );
+    if (chosen)
+      append(
+        "Selected sources · " + [file, ...linked].map((f) => f.name).join(", "),
+        "info",
+      );
+    const files = [
+      ...siblings.filter((f) => f.name.endsWith(".h")),
+      ...linked,
+    ].map((f) => ({ path: f.name, content: f.source }));
     const build: Build = {
       base: new URL("./toolchain/", document.baseURI).href,
       settings: s,
@@ -591,11 +627,17 @@ export function useRunner(
         return;
       }
       const current = revision.current === builtRevision;
-      if (current)
-        setProblems(explainFormats(e.problems, file, workspace.files));
+      const explained =
+        current && !notebook && !e.bytes
+          ? explainLinks(e.problems, e.text, [file, ...linked], sources)
+          : { problems: e.problems };
+      if (current) {
+        setLinkReport(explained.report);
+        setProblems(explainFormats(explained.problems, file, workspace.files));
+      }
       if (e.text) append(e.text, e.bytes ? "info" : "error");
       if (!e.bytes) {
-        const issue = e.problems.find((p) => p.severity === "error");
+        const issue = explained.problems.find((p) => p.severity === "error");
         if (notebook && issue) {
           const origin = Number(issue.file.match(/^cell-(\d+)\.c$/)?.[1]) - 1;
           const i = ordered && notebook[origin] ? origin : (selected ?? origin);
@@ -651,6 +693,19 @@ export function useRunner(
     plots,
     frame,
     artifacts,
+    sources,
+    selection,
+    linkReport,
+    chooseSources(next?: typeof selection) {
+      selectSources(next);
+      setLinkReport(undefined);
+      setProblems([]);
+      notify(
+        next
+          ? "Build files selected. Use Run or Build only to try again."
+          : "Using compiler settings for source files.",
+      );
+    },
     controls,
     input,
     run,
@@ -665,6 +720,7 @@ export function useRunner(
     clear: () => setLog([]),
     clearProblems: () => {
       revision.current++;
+      setLinkReport(undefined);
       setProfile(undefined);
       setCoverage(undefined);
       setProblems([]);

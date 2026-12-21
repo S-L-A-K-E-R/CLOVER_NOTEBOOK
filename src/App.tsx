@@ -1581,6 +1581,7 @@ function Workbench({
                 r={r}
                 s={s}
                 onProblem={onProblem}
+                openSource={(doc) => open({ doc })}
                 jumpToAnalysis={(cell, line) => {
                   const source = r.coverage?.file ?? r.profile?.file;
                   const doc = w.files.find((f) => f.id === source?.id);

@@ -1,0 +1,39 @@
+.linker,
+.link-selection {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  padding: 0 10px;
+}
+.linker summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.linker pre {
+  white-space: pre-wrap;
+  user-select: text;
+}
+.linker fieldset {
+  margin: 10px 0;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.linker legend {
+  font-weight: 600;
+}
+.linker label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 0;
+}
+.linker label select {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.problems .linker button,
+.problems .link-selection button {
+  width: auto;
+  display: inline-flex;
+}

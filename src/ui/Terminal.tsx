@@ -1,4 +1,5 @@
 import { Profiler } from "./Profiler";
+import { LinkerHelp } from "./LinkerHelp";
 import { Coverage } from "./Coverage";
 import { Visualizer } from "./Visualizer";
 import {
@@ -23,7 +24,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import type { Runner, Panel } from "../runtime/useRunner";
-import type { Settings, Dock } from "../model";
+import type { Settings, Dock, Doc } from "../model";
 import type { Problem } from "../notebook";
 import { Plot } from "./Plot";
 import { IconButton, download } from "./common";
@@ -134,6 +135,7 @@ function Graphics({ r }: { r: Runner }) {
 type Props = {
   r: Runner;
   s: Settings;
+  openSource: (file: Doc) => void;
   dock: (d: Dock) => void;
   jumpToAnalysis: (cell: number, line: number) => void;
   onProblem: (p: Problem) => void;
@@ -289,6 +291,7 @@ function resizeStart(
 export function Terminal({
   r,
   s,
+  openSource,
   dock,
   onProblem,
   notify,
@@ -460,6 +463,24 @@ export function Terminal({
       {current === "Terminal" && <Console r={r} />}
       {current === "Problems" && (
         <div className="problems">
+          {r.selection && (
+            <div className="link-selection">
+              Selected sources ·{" "}
+              {[r.selection.target, ...r.selection.extra]
+                .map(
+                  (id) =>
+                    r.sources.find((f) => f.id === id)?.name ?? "(removed)",
+                )
+                .join(", ")}
+              <button
+                className="link"
+                disabled={r.busy}
+                onClick={() => r.chooseSources()}
+              >
+                Reset file selection
+              </button>
+            </div>
+          )}
           {r.problems.length === 0
             ? "No problems reported."
             : r.problems.map((p, i) => (
@@ -470,6 +491,9 @@ export function Terminal({
                   {p.hint && <span className="format-hint">{p.hint}</span>}
                 </button>
               ))}
+          {r.linkReport && (
+            <LinkerHelp runner={r} report={r.linkReport} open={openSource} />
+          )}
         </div>
       )}
       {current === "Plot" && (
