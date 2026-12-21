@@ -15,11 +15,14 @@ type Source = { source: string };
 type Index = { includes: string[]; functions: Map<string, Signature> };
 const cached = new WeakMap<Source, Index>();
 
-function declaredName(n: SyntaxNode): SyntaxNode | null {
-  if (n.name === "Identifier") return n;
+export function declaredName(
+  n: SyntaxNode,
+  kind: "Identifier" | "TypeIdentifier" = "Identifier",
+): SyntaxNode | null {
+  if (n.name === kind) return n;
   for (let child = n.firstChild; child; child = child.nextSibling) {
-    if (child.name === "Identifier" || child.name.endsWith("Declarator")) {
-      const name = declaredName(child);
+    if (child.name === kind || child.name.endsWith("Declarator")) {
+      const name = declaredName(child, kind);
       if (name) return name;
     }
   }

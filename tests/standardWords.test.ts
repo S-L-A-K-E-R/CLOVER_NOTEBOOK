@@ -45,3 +45,21 @@ test("gate later keywords and macros in ISO and GNU modes, including the public 
   );
   assert.ok(local.some((w) => w.label === "nullptr"));
 });
+
+test("fallback keeps typedefs, enum constants and function pointers, never their operands", () => {
+  for (const source of [
+    "typedef int nullptr;",
+    "typedef int (*nullptr)(int);",
+    "enum Numbers { nullptr = 7 };",
+    "int (*nullptr)(int);",
+    "void example(int *nullptr);",
+  ])
+    assert.equal(words("c17", source).get("nullptr")?.type, "variable", source);
+  for (const source of [
+    "enum Numbers { item = nullptr };",
+    "typedef nullptr Alias;",
+    "int *p = nullptr;",
+    "int items[nullptr];",
+  ])
+    assert.ok(!words("c17", source).has("nullptr"), source);
+});
