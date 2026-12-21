@@ -155,6 +155,7 @@ const helpKeys = [
   ["Format C", "Alt + Shift + F"],
   ["Complete", "Ctrl + Space"],
   ["Parameter hints · hover or place caret inside a call", "Hold Alt"],
+  ["Show function parameters", "Ctrl + Shift + Space"],
   ["Settings", "Ctrl + ,"],
 ];
 function insertFile(w: Workspace, f: Doc): Workspace {
@@ -188,7 +189,10 @@ export default function App({
   const file = w.files.find((f) => f.id === w.active);
   const liveWorkspace = useRef(w);
   liveWorkspace.current = w;
-  useEffect(() => listenForHints(() => liveWorkspace.current), []);
+  useEffect(
+    () => listenForHints(() => liveWorkspace.current, s.parameterHelp),
+    [s.parameterHelp],
+  );
   const [extensions, setExtensions] = useState<Extension[]>([]);
   const [side, sidebar] = useState<Side | null>(narrow ? null : "Explorer");
   useEffect(() => {

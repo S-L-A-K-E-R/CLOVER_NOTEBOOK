@@ -1,3 +1,4 @@
+import "./parameters.mjs";
 import {
   copyFileSync,
   rmSync,

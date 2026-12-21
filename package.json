@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "build:c23": "node scripts/prepare.mjs --c23 && tsc --noEmit && vite build --mode c23-preview",
     "e2e:c23": "playwright test --config playwright.c23.config.ts",
+    "pretest": "node scripts/parameters.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "e2e": "playwright test",
     "preview": "vite preview",

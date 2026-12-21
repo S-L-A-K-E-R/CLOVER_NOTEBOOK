@@ -1,80 +1,108 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
 import type { SyntaxNode, Tree } from "@lezer/common";
 import type { Doc } from "../model.ts";
+import builtins from "./parameters.generated.json" with { type: "json" };
 
 export function declaratorId(node: SyntaxNode | null): SyntaxNode | null {
   while (node?.name.endsWith("Declarator")) node = node.firstChild;
   return node?.name === "Identifier" ? node : null;
 }
 
-// A small offline fallback for functions provided by the toolchain.
-const standard = new Map(
-  Object.entries({
-    printf: ["format"],
-    scanf: ["format"],
-    fprintf: ["stream", "format"],
-    fscanf: ["stream", "format"],
-    sscanf: ["input", "format"],
-    snprintf: ["buffer", "size", "format"],
-    fopen: ["path", "mode"],
-    fgets: ["buffer", "size", "stream"],
-    fseek: ["stream", "offset", "origin"],
-    fread: ["buffer", "size", "count", "stream"],
-    fwrite: ["buffer", "size", "count", "stream"],
-    memcpy: ["dest", "src", "bytes"],
-    memset: ["dest", "value", "bytes"],
-    strcpy: ["dest", "src"],
-    strncpy: ["dest", "src", "count"],
-    strcmp: ["left", "right"],
-    malloc: ["bytes"],
-    calloc: ["count", "size"],
-    realloc: ["ptr", "bytes"],
-    pow: ["base", "exponent"],
-    atan2: ["y", "x"],
-    plot: ["series", "x", "y"],
-    InitWindow: ["width", "height", "title"],
-    DrawRectangle: ["x", "y", "width", "height", "color"],
-    DrawCircle: ["x", "y", "radius", "color"],
-    DrawText: ["text", "x", "y", "fontSize", "color"],
-    DrawLine: ["x1", "y1", "x2", "y2", "color"],
-  }),
-);
+type Slot = [display: string, label: string];
+export type Signature = [result: string, parameters: Slot[]];
+const standard = new Map(Object.entries(builtins) as [string, Signature][]);
+type Source = { source: string };
+type Index = { includes: string[]; functions: Map<string, Signature> };
+const cached = new WeakMap<Source, Index>();
 
-export function signatures(file: Doc, files: Doc[]) {
-  const sources = [
-    ...files.filter((f) => f.name.endsWith(".h") && f !== file),
-    ...(file.cells?.filter((c) => c.kind === "declarations") ?? [file]),
-  ];
-  const result = new Map(standard);
-  let budget = 512 * 1024;
-  for (const { source } of sources) {
-    if (source.length > budget) continue;
-    budget -= source.length;
-    const root = cppLanguage.parser.parse(source).topNode;
-    for (let n = root.firstChild; n; n = n.nextSibling) {
-      if (n.name !== "Declaration" && n.name !== "FunctionDefinition") continue;
-      const decl = n.getChild("FunctionDeclarator");
-      const id = decl?.getChild("Identifier");
-      const params = decl?.getChild("ParameterList");
-      if (!id || !params) continue;
-      const names = params.getChildren("ParameterDeclaration").map((p) => {
-        for (let child = p.firstChild; child; child = child.nextSibling) {
-          const name = declaratorId(child);
-          if (name) return source.slice(name.from, name.to);
-        }
-        return "";
-      });
-      if (names.some(Boolean)) result.set(source.slice(id.from, id.to), names);
+function declaredName(n: SyntaxNode): SyntaxNode | null {
+  if (n.name === "Identifier") return n;
+  for (let child = n.firstChild; child; child = child.nextSibling) {
+    if (child.name === "Identifier" || child.name.endsWith("Declarator")) {
+      const name = declaredName(child);
+      if (name) return name;
     }
   }
+  return null;
+}
+
+function index(part: Source, liveTree?: Tree) {
+  const found = cached.get(part);
+  if (found) return found;
+  const { source } = part;
+  const functions = new Map<string, Signature>();
+  const includes: string[] = [];
+  const tree =
+    liveTree?.length === source.length
+      ? liveTree
+      : cppLanguage.parser.parse(source);
+  const text = (node: SyntaxNode) =>
+    source.slice(node.from, node.to).replace(/\s+/g, " ").trim();
+  for (let n = tree.topNode.firstChild; n; n = n.nextSibling) {
+    if (n.name === "PreprocDirective") {
+      const header = /^#\s*include\s*[<"]([^">]+)[">]/.exec(text(n));
+      if (header) includes.push(header[1]);
+      continue;
+    }
+    if (n.name !== "Declaration" && n.name !== "FunctionDefinition") continue;
+    for (let child = n.firstChild; child; child = child.nextSibling) {
+      let decl: SyntaxNode | null = child;
+      while (decl?.name === "PointerDeclarator") decl = decl.firstChild;
+      if (decl?.name !== "FunctionDeclarator") continue;
+      const id = declaredName(decl),
+        params = decl.getChild("ParameterList");
+      if (!id || !params) continue;
+      const slots: Slot[] = params
+        .getChildren("ParameterDeclaration")
+        .map((p) => {
+          const name = declaredName(p);
+          return [text(p), name ? text(name) : ""];
+        });
+      if (slots.length === 1 && slots[0][0] === "void") slots.pop();
+      if (/\.\.\.\s*\)$/.test(text(params))) slots.push(["...", ""]);
+      const result = source
+        .slice(n.from, decl.from)
+        .replace(/\b(static|inline|extern)\s+/g, "")
+        .trim();
+      functions.set(text(id), [result, slots]);
+    }
+  }
+  const value = { functions, includes };
+  cached.set(part, value);
+  return value;
+}
+
+export function signatures(
+  file: Doc,
+  files: Doc[],
+  live?: { part: Source; tree: Tree },
+) {
+  const result = new Map(standard);
+  const visited = new Set<Source>();
+  const headers = new Map(
+    files.filter((f) => f.name.endsWith(".h")).map((f) => [f.name, f]),
+  );
+  function visit(part: Source) {
+    if (visited.has(part)) return;
+    visited.add(part);
+    const entry = index(part, part === live?.part ? live.tree : undefined);
+    for (const name of entry.includes) {
+      const header = headers.get(name);
+      if (header) visit(header);
+    }
+    for (const [name, signature] of entry.functions)
+      result.set(name, signature);
+  }
+  for (const part of file.cells?.filter((c) => c.kind !== "markdown") ?? [file])
+    visit(part);
   return result;
 }
 
-export function labelsAt(
+export function callAt(
   tree: Tree,
   read: (from: number, to: number) => string,
   pos: number,
-  names: Map<string, string[]>,
+  names: Map<string, Signature>,
 ) {
   let n: SyntaxNode | null = tree.resolveInner(pos, -1);
   while (n) {
@@ -84,15 +112,19 @@ export function labelsAt(
       (pos < n.to || !n.getChild(")"))
     ) {
       const id = n.parent?.firstChild;
-      if (id?.name !== "Identifier") return [];
-      const params = names.get(read(id.from, id.to));
-      if (!params) return [];
+      if (id?.name !== "Identifier") return;
+      const name = read(id.from, id.to),
+        signature = names.get(name);
+      if (!signature) return;
+      const [result, parameters] = signature;
       const labels: { at: number; label: string }[] = [];
       let i = 0,
+        active = 0,
         start = true;
       for (let child = n.firstChild; child; child = child.nextSibling) {
         if (child.name === ",") {
           i++;
+          if (child.to <= pos) active = i;
           start = true;
           continue;
         }
@@ -101,13 +133,15 @@ export function labelsAt(
           child.type.isError
         )
           continue;
-        if (start && params[i])
-          labels.push({ at: child.from, label: params[i] });
+        if (start && parameters[i]?.[1])
+          labels.push({ at: child.from, label: parameters[i][1] });
         start = false;
       }
-      return labels;
+      if (parameters.at(-1)?.[0] === "...")
+        active = Math.min(active, parameters.length - 1);
+      return { pos, name, result, parameters, active, labels };
     }
     n = n.parent;
   }
-  return [];
 }
+export type Call = NonNullable<ReturnType<typeof callAt>>;

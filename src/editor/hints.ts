@@ -1,8 +1,15 @@
 import { StateEffect, StateField } from "@codemirror/state";
-import { Decoration, EditorView, WidgetType } from "@codemirror/view";
+import {
+  Decoration,
+  EditorView,
+  WidgetType,
+  showTooltip,
+  type Tooltip,
+} from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
-import { labelsAt, signatures } from "./signatures";
-import type { Workspace } from "../model";
+import { callAt, signatures, type Call } from "./signatures";
+import type { Settings, Workspace } from "../model";
+import "./hints.css";
 
 class Hint extends WidgetType {
   constructor(readonly label: string) {
@@ -18,39 +25,89 @@ class Hint extends WidgetType {
     return node;
   }
 }
-const show = StateEffect.define<ReturnType<typeof labelsAt>>();
-export const parameterHints = StateField.define({
-  create: () => Decoration.none,
-  update(value, tr) {
-    for (const e of tr.effects)
-      if (e.is(show))
-        return Decoration.set(
-          e.value.map(({ label, at }) =>
-            Decoration.widget({ widget: new Hint(label), side: -1 }).range(at),
-          ),
+
+function tooltip(call: Call): Tooltip {
+  return {
+    pos: call.pos,
+    above: true,
+    create() {
+      const dom = document.createElement("div");
+      dom.className = "cm-signature";
+      dom.setAttribute("role", "tooltip");
+      if (call.result) dom.append(call.result + " ");
+      const name = document.createElement("b");
+      name.textContent = call.name;
+      dom.append(name, "(");
+      if (!call.parameters.length && call.result) dom.append("void");
+      call.parameters.forEach(([display], i) => {
+        if (i) dom.append(", ");
+        const span = document.createElement(
+          i === call.active ? "strong" : "span",
         );
-    return tr.docChanged ? Decoration.none : value;
+        span.textContent = display;
+        dom.append(span);
+      });
+      dom.append(")");
+      return { dom };
+    },
+  };
+}
+const show = StateEffect.define<Call | null>();
+const empty = { marks: Decoration.none, tip: null as Tooltip | null };
+export const parameterHints = StateField.define<typeof empty>({
+  create: () => empty,
+  update(value, tr) {
+    for (const effect of tr.effects)
+      if (effect.is(show)) {
+        const call = effect.value;
+        if (!call) return empty;
+        return {
+          marks: Decoration.set(
+            call.labels.map(({ label, at }) =>
+              Decoration.widget({ widget: new Hint(label), side: -1 }).range(
+                at,
+              ),
+            ),
+          ),
+          tip: tooltip(call),
+        };
+      }
+    return tr.docChanged ? empty : value;
   },
-  provide: (field) => EditorView.decorations.from(field),
+  provide: (field) => [
+    EditorView.decorations.from(field, (v) => v.marks),
+    showTooltip.from(field, (v) => v.tip),
+  ],
 });
 
-// One listener set for the whole notebook. Parse signatures lazily, once per
-// hold. Hover takes priority over a caret in a different call.
-export function listenForHints(workspace: () => Workspace) {
+// One listener set for the whole notebook. Automatic mode follows the caret.
+// Holding Alt also reveals inline labels and lets the pointer take priority.
+export function listenForHints(
+  workspace: () => Workspace,
+  mode: Settings["parameterHelp"],
+) {
+  if (mode === "Off") return;
   let pointer: { x: number; y: number } | undefined,
     held = false,
+    manual = false,
     frame = 0;
   let active: EditorView | undefined,
     previous = "",
-    names: ReturnType<typeof signatures> | undefined;
-  function paint(view?: EditorView, labels: ReturnType<typeof labelsAt> = []) {
-    const key = JSON.stringify(labels);
-    if (active === view && previous === key) return;
+    lastFile: Workspace["files"][number] | undefined;
+  let names: ReturnType<typeof signatures> | undefined;
+  function paint(view?: EditorView, call?: Call) {
+    const key = JSON.stringify(call);
+    if (
+      active === view &&
+      previous === key &&
+      view?.state.field(parameterHints).tip
+    )
+      return;
     if (active && active !== view && active.dom.isConnected)
-      active.dispatch({ effects: show.of([]) });
+      active.dispatch({ effects: show.of(null) });
     active = view;
     previous = key;
-    view?.dispatch({ effects: show.of(labels) });
+    view?.dispatch({ effects: show.of(call ?? null) });
   }
   function inspect(element: Element | null, hover: boolean) {
     const v = element instanceof HTMLElement && EditorView.findFromDOM(element);
@@ -66,71 +123,107 @@ export function listenForHints(workspace: () => Workspace) {
     const w = workspace(),
       file = w.files.find((f) => f.id === w.active);
     if (!file) return false;
-    names ??= signatures(file, w.files);
-    const labels = labelsAt(
-      syntaxTree(v.state),
-      (a, b) => v.state.sliceDoc(a, b),
-      pos,
-      names,
-    );
-    if (!labels.length) return false;
-    paint(v, labels);
+    const tree = syntaxTree(v.state);
+    if (lastFile !== file || !names) {
+      const cell = v.dom.closest<HTMLElement>("[data-cell]")?.dataset.cell;
+      const part = file.cells?.find((c) => c.id === cell) ?? file;
+      names = signatures(file, w.files, { part, tree });
+      lastFile = file;
+    }
+    const call = callAt(tree, (a, b) => v.state.sliceDoc(a, b), pos, names);
+    if (!call) return false;
+    if (!held) call.labels = [];
+    paint(v, call);
     return true;
   }
   function refresh() {
-    if (!held || frame) return;
+    if (frame || (!held && !manual && mode !== "Automatic")) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
+      if (document.querySelector("dialog[open]")) return reset();
       if (
-        !held ||
-        (pointer &&
-          inspect(document.elementFromPoint(pointer.x, pointer.y), true))
+        held &&
+        pointer &&
+        inspect(document.elementFromPoint(pointer.x, pointer.y), true)
       )
         return;
-      if (!inspect(document.activeElement, false)) paint();
+      if (!inspect(document.activeElement, false)) {
+        manual = false;
+        paint();
+      }
     });
   }
   function reset() {
-    held = false;
-    names = undefined;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    held = manual = false;
     paint();
   }
   function down(e: KeyboardEvent) {
-    if (
-      e.key === "Alt" &&
-      !e.ctrlKey &&
-      !e.metaKey &&
-      !e.shiftKey &&
-      !document.querySelector("dialog[open]")
-    ) {
+    if (e.isComposing || document.querySelector("dialog[open]")) return;
+    if (e.key === "Escape" && active) {
+      e.preventDefault();
+      reset();
+    } else if (e.key === "Alt" && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
       held = true;
+      refresh();
+    } else if (
+      (e.ctrlKey || e.metaKey) &&
+      e.shiftKey &&
+      e.code === "Space" &&
+      !e.altKey &&
+      (e.target as HTMLElement)?.closest(".cm-editor")
+    ) {
+      e.preventDefault();
+      manual = true;
       refresh();
     } else if (held && e.key !== "Alt") reset();
   }
   function up(e: KeyboardEvent) {
     if (e.key === "Alt") reset();
-  }
-  function move(e: PointerEvent) {
-    pointer = { x: e.clientX, y: e.clientY };
-    refresh();
-  }
-  function leave() {
-    pointer = undefined;
-    refresh();
+    if (e.key !== "Escape") refresh();
   }
   const events = new AbortController();
   const options = { signal: events.signal };
   window.addEventListener("keydown", down, options);
   window.addEventListener("keyup", up, options);
   window.addEventListener("blur", reset, options);
-  window.addEventListener("pointermove", move, options);
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      pointer = { x: e.clientX, y: e.clientY };
+      if (held) refresh();
+    },
+    options,
+  );
   window.addEventListener("pointerdown", reset, options);
-  document.addEventListener("pointerleave", leave, options);
+  document.addEventListener(
+    "pointerleave",
+    () => {
+      pointer = undefined;
+      refresh();
+    },
+    options,
+  );
   document.addEventListener("visibilitychange", reset, options);
-  document.addEventListener("scroll", refresh, { ...options, capture: true });
+  document.addEventListener(
+    "scroll",
+    () => {
+      if (held) refresh();
+    },
+    { ...options, capture: true },
+  );
+  for (const name of [
+    "input",
+    "focusin",
+    "focusout",
+    "selectionchange",
+    "pointerup",
+  ])
+    document.addEventListener(name, refresh, options);
+  refresh();
   return () => {
     events.abort();
-    cancelAnimationFrame(frame);
     reset();
   };
 }

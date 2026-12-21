@@ -9,3 +9,4 @@ test-results/
 .DS_Store
 preview-public/
 dist-c23/
+src/editor/parameters.generated.json
