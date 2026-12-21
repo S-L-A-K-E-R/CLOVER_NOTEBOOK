@@ -1370,3 +1370,26 @@ main {
 .cm-inline-message.error {
   color: var(--bad);
 }
+
+.cm-parameter-hint {
+  color: var(--soft);
+  background: var(--pick);
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin-right: 0.35em;
+  font: 500 0.82em Inter, sans-serif;
+  user-select: none;
+}
+
+.rename-sites {
+  list-style: none;
+  padding: 8px;
+  max-height: 28vh;
+  overflow: auto;
+  background: var(--field);
+  border-radius: 6px;
+  line-height: 1.8;
+  white-space: pre;
+}
+.rename-sites span { color: var(--muted); }
+.rename-sites b { color: var(--accent); background: var(--shade); }
