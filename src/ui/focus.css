@@ -1,0 +1,25 @@
+/* Only change layout. Keep editor instances, undo, panels and scroll state alive. */
+.focus-view :is(.top, .rail, .sidebar, .side-shade, .tabline, footer, .terminal, .nb-bar, .add-between, .add-end, .cell-tools, .cell-gutter, .output, .scope-label, .cell.md) {
+  display: none;
+}
+.focus-view .sheet {
+  max-width: none;
+  padding: 18px clamp(8px, 1.6vw, 26px) 25vh;
+}
+.focus-view .cell {
+  margin-bottom: 12px;
+}
+.focus-view .exit-focus {
+  position: fixed;
+  top: 8px;
+  right: 18px;
+  z-index: 4;
+  background: var(--pop);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  opacity: .5;
+}
+.focus-view .exit-focus:is(:hover, :focus-visible) {
+  opacity: 1;
+  color: var(--accent);
+}
