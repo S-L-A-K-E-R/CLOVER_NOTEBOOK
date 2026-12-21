@@ -763,6 +763,8 @@ test("switching tabs preserves undo, and workspace ZIP reopens without overwriti
   await page
     .locator('input[type="file"]')
     .setInputFiles({ name: "backup.zip", mimeType: "application/zip", buffer });
+  await page.getByLabel("Destination").selectOption("both");
+  await page.getByRole("button", { name: "Import files" }).click();
   await expect(page.locator(".file-row")).toHaveCount(6);
   await page
     .locator(".file-row")

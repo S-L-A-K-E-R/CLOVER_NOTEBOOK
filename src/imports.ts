@@ -1,0 +1,119 @@
+import {
+  MAX_FILE,
+  newDoc,
+  unique,
+  validName,
+  type Doc,
+  type Workspace,
+} from "./model.ts";
+
+export type ImportBatch = {
+  files: Doc[];
+  skipped: { path: string; reason: string }[];
+  name: string;
+  archive: boolean;
+};
+export type Destination = "separate" | "replace" | "both";
+const key = (name: string) => name.toLowerCase();
+
+// Stage the whole selection before touching the workspace. In particular,
+// fflate returns an object keyed by path, which would hide repeated entries.
+export async function readImport(input: File[]): Promise<ImportBatch> {
+  const files: Doc[] = [];
+  const skipped: ImportBatch["skipped"] = [];
+  let total = 0,
+    count = 0,
+    archive = false;
+  function reserve(bytes: number) {
+    if (++count > 150 || bytes > MAX_FILE || (total += bytes) > 32 * MAX_FILE)
+      throw Error("Import limit: 150 files, 4 MiB each, 128 MiB total.");
+  }
+  function supported(path: string) {
+    if (validName(path)) return true;
+    if (!path.endsWith("/"))
+      skipped.push({
+        path,
+        reason: /[/\\]/.test(path)
+          ? "Only root files are supported"
+          : "Unsupported filename",
+      });
+    return false;
+  }
+  function parse(name: string, bytes: Uint8Array) {
+    const source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    files.push(newDoc(name, source));
+  }
+  for (const file of input) {
+    if (/\.zip$/i.test(file.name)) {
+      archive = true;
+      if (file.size > MAX_FILE * 8) throw Error("File too large: " + file.name);
+      const { unzipSync } = await import("fflate");
+      const seen = new Set<string>();
+      const entries = unzipSync(new Uint8Array(await file.arrayBuffer()), {
+        filter({ name, originalSize }) {
+          if (!supported(name)) return false;
+          if (seen.has(name))
+            throw Error(
+              "Duplicate ZIP path: " + name + ". Import the files separately.",
+            );
+          seen.add(name);
+          reserve(originalSize);
+          return true;
+        },
+      });
+      for (const [name, bytes] of Object.entries(entries)) parse(name, bytes);
+    } else if (supported(file.name)) {
+      reserve(file.size);
+      parse(file.name, new Uint8Array(await file.arrayBuffer()));
+    }
+  }
+  return {
+    files,
+    skipped,
+    archive,
+    name:
+      input[0].name
+        .replace(/\.[^.]+$/, "")
+        .trim()
+        .slice(0, 48) || "Imported workspace",
+  };
+}
+
+export function importPlan(
+  workspace: Workspace,
+  batch: ImportBatch,
+  destination: Destination,
+) {
+  const existing = new Map(workspace.files.map((f) => [key(f.name), f]));
+  const conflicts = batch.files.flatMap((f) => existing.get(key(f.name)) ?? []);
+  const repeated =
+    new Set(batch.files.map((f) => key(f.name))).size !== batch.files.length;
+  // Reserve incoming names too, so input.txt never steals input-2.txt.
+  const taken = destination === "both" ? [...workspace.files] : [];
+  const files = batch.files.map((f) => {
+    const name = taken.some((doc) => key(doc.name) === key(f.name))
+      ? unique(f.name, [...taken, ...batch.files])
+      : f.name;
+    const next = name === f.name ? f : { ...f, name };
+    taken.push(next);
+    return next;
+  });
+  const removed = new Set(
+    destination === "replace" ? conflicts.map((f) => f.id) : [],
+  );
+  const original =
+    destination === "separate"
+      ? []
+      : workspace.files.filter((f) => !removed.has(f.id));
+  const tabs =
+    destination === "separate"
+      ? []
+      : workspace.tabs.filter((id) => !removed.has(id));
+  const next: Workspace = {
+    name: destination === "separate" ? batch.name : workspace.name,
+    files: [...original, ...files],
+    tabs: [...tabs, ...files.map((f) => f.id)],
+    active: files.at(-1)?.id ?? "",
+  };
+  return { next, files, conflicts, repeated };
+}
