@@ -85,6 +85,7 @@ import { useRunner } from "./runtime/useRunner";
 import { err } from "./runtime/protocol";
 import { download, FileIcon, IconButton, Modal } from "./ui/common";
 import { Editor, jump, type EditorProps } from "./ui/Editor";
+import { useSearchShortcuts } from "./ui/useSearchShortcuts";
 import { Notebook, ExecutionModeDialog } from "./ui/Notebook";
 import { Terminal } from "./ui/Terminal";
 import { Extensions } from "./ui/Extensions";
@@ -293,6 +294,12 @@ export default function App({
     "";
   const [renamePlan, planRename] = useState<ReturnType<typeof prepareRename>>();
   const currentEditor = () => editors.current.get(currentId());
+  const searchWorkspace = useSearchShortcuts(
+    side,
+    sidebar,
+    currentEditor,
+    !!dialog,
+  );
   function goToDefinition(
     id = currentId(),
     pos = editors.current.get(id)?.state.selection.main.head,
@@ -858,7 +865,6 @@ export default function App({
       else if (mod && e.altKey && k === "n") create();
       else if (mod && k === ",") prefs();
       else if (mod && (e.code === "Backquote" || k === "`")) panelToggle();
-      else if (mod && e.shiftKey && k === "f") sidebar("Search");
       else if (e.altKey && e.shiftKey && k === "f") void format();
       else if (
         mod &&
@@ -1049,7 +1055,7 @@ export default function App({
       {
         label: "Search workspace",
         key: "Ctrl Shift F",
-        do: () => sidebar("Search"),
+        do: searchWorkspace,
       },
       { label: "Variables", do: () => sidebar("Variables") },
       { label: "TODO Explorer", do: () => sidebar("TODO Explorer") },
@@ -1311,7 +1317,11 @@ export default function App({
                 key={item}
                 label={item}
                 className={side === item ? "on" : ""}
-                onClick={() => sideToggle(item)}
+                onClick={() =>
+                  item === "Search" && side !== "Search"
+                    ? searchWorkspace()
+                    : sideToggle(item)
+                }
               >
                 <Icon />
               </IconButton>
