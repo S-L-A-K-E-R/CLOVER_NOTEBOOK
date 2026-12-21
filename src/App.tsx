@@ -62,7 +62,7 @@ import {
 } from "lucide-react";
 import "./ui/focus.css";
 import { redo, undo, toggleComment } from "@codemirror/commands";
-import { openSearchPanel, gotoLine } from "@codemirror/search";
+import { gotoLine } from "@codemirror/search";
 import type { EditorView } from "@codemirror/view";
 import {
   cell,
@@ -158,6 +158,7 @@ const helpKeys = [
   ["Toggle terminal", "Ctrl + `"],
   ["Toggle sidebar", "Ctrl + B"],
   ["Find and replace", "Ctrl + F"],
+  ["Search workspace", "Ctrl + Shift + F"],
   ["Go to definition", "F12 / Ctrl + click"],
   ["Rename symbol", "F2"],
   ["Go to line", "Ctrl + G"],
@@ -331,7 +332,7 @@ function Workbench({
     "";
   const [renamePlan, planRename] = useState<ReturnType<typeof prepareRename>>();
   const currentEditor = () => editors.current.get(currentId());
-  const searchWorkspace = useSearchShortcuts(
+  const { searchWorkspace, searchEditor } = useSearchShortcuts(
     side,
     sidebar,
     currentEditor,
@@ -1085,7 +1086,7 @@ function Workbench({
       { label: "Redo", do: editAction(redo), key: "Ctrl Y" },
       {
         label: "Find and replace",
-        do: editAction(openSearchPanel),
+        do: editAction(searchEditor),
         key: "Ctrl F",
       },
       {
