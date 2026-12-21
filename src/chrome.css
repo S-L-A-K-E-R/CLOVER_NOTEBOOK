@@ -166,8 +166,22 @@
     sans-serif;
   border: 1px solid var(--line);
 }
-.rerun {
+.repeat-action {
   margin-top: 13px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted);
+}
+.repeat-action select {
+  width: auto;
+  max-width: 100%;
+}
+.rerun {
+  max-width: 100%;
+  white-space: normal;
+  color: var(--accent);
 }
 .problems {
   font-size: 13px;

@@ -1,3 +1,10 @@
+import {
+  actions,
+  resolveAction,
+  alternativeTargets,
+  type Action,
+  type LastAction,
+} from "./repeat";
 import { useWatches } from "./useWatches";
 import { unpack, watchSource } from "./watch";
 import { profileSource, type Profile } from "./profiler";
@@ -65,9 +72,8 @@ export function useRunner(
   const [panel, setPanel] = useState<Panel | null>(null);
   const [log, setLog] = useState<Entry[]>([]),
     [problems, setProblems] = useState<Problem[]>([]);
-  const [owner, setOwner] = useState(""),
+  const [last, remember] = useState<LastAction>(),
     [focus, setFocus] = useState(""),
-    [lastCell, setLastCell] = useState<string>(),
     [plots, setPlots] = useState<Output["series"]>([]);
   const [frame, setFrame] = useState<Frame | null>(null),
     [artifacts, setFiles] = useState<{ name: string; data: Uint8Array }[]>([]);
@@ -236,12 +242,7 @@ export function useRunner(
         : "Notebook session restarted",
     );
   }
-  function run(
-    file: Doc,
-    selected?: number,
-    action:
-      "run" | "check" | "wasm" | "visualize" | "coverage" | "profile" = "run",
-  ) {
+  function run(file: Doc, selected?: number, action: Action = "run") {
     if (running.current) return;
     const builtRevision = revision.current;
     const notebook = file.cells;
@@ -302,9 +303,8 @@ export function useRunner(
     }
     running.current = true;
     pendingLimit.current = s.limit;
-    setOwner(file.id);
     const target = selected === undefined ? undefined : notebook?.[selected].id;
-    setLastCell(target);
+    remember({ fileId: file.id, action, cellId: target, through: ordered });
     setFocus(ordered ? plan!.steps[0].id : (target ?? ""));
     setProblems([]);
     setPercent(0);
@@ -323,15 +323,7 @@ export function useRunner(
       (selected == null
         ? ""
         : (ordered ? " · through cell " : " · cell ") + (selected + 1));
-    const labels = {
-      run: "Run",
-      check: "Build",
-      wasm: "Export",
-      visualize: "Visualize",
-      coverage: "Coverage",
-      profile: "Profile",
-    };
-    append(labels[action] + " " + runningName, "cmd");
+    append(actions[action] + " " + runningName, "cmd");
     if ((!notebook && s.reveal === "On run") || action !== "run")
       show("Terminal");
     const siblings = workspace.files.filter(
@@ -619,14 +611,20 @@ export function useRunner(
     c.postMessage(build);
   }
   const status = phase === "Loading" ? `Loading Clang · ${percent}%` : phase;
-  function rerun(file: Doc) {
-    if (owner !== file.id || !lastCell || !file.cells) return run(file);
-    const i = file.cells.findIndex((c) => c.id === lastCell);
-    if (i < 0)
-      return notify("That cell was deleted. Select another cell to run.");
-    run(file, i);
+  const owner = last?.fileId ?? "";
+  const repeat = last && resolveAction(last, workspace.files);
+  const alternatives =
+    last && !repeat ? alternativeTargets(last, workspace.files) : [];
+  function rerun(choice?: string) {
+    if (!last) return;
+    const target =
+      repeat ?? alternatives.find((option) => option.id === choice);
+    if (target) run(target.file, target.index, last.action);
   }
   return {
+    repeatLabel: repeat?.label,
+    missingAction: last && !repeat ? actions[last.action] : undefined,
+    alternatives,
     panel,
     watches,
     profile,

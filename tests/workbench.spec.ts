@@ -579,7 +579,9 @@ test("ordered runs stop at the selection, prompt again and report errors at the 
   await expect(executionMode(page)).toBeDisabled();
   await input.press("Enter");
   await expect(printed).toHaveText("20");
-  await page.getByText("Run again", { exact: true }).click();
+  await page
+    .getByText("Rerun ordered.ccnb · through cell 4", { exact: true })
+    .click();
   await input.fill("21");
   await input.press("Enter");
   await expect(printed).toHaveText("42");
@@ -703,7 +705,7 @@ test("sessions follow cell identity across moves, survive tab switches and stay 
   await cellAt(page, 2).getByLabel("Move cell up").click();
   await expect(page.locator(".execution")).toHaveText(["[2]", "[1]"]);
   await page.keyboard.press("Control+Backquote");
-  await page.getByText("Run again", { exact: true }).click();
+  await page.getByText("Rerun one.ccnb · cell 1", { exact: true }).click();
   await expect(cellAt(page, 1).locator(".output pre")).toHaveText("9");
   await page.getByLabel("Close panel").click();
 
