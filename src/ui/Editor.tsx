@@ -53,13 +53,17 @@ import {
   completeFromList,
   acceptCompletion,
   type CompletionContext,
+  type Completion,
+  closeCompletion,
+  pickedCompletion,
 } from "@codemirror/autocomplete";
 import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { cpp, cppLanguage } from "@codemirror/lang-cpp";
 import { markdown } from "@codemirror/lang-markdown";
 import { clangOptions, type Suggest } from "../editor/completion";
 import type { Problem } from "../notebook";
-import type { Settings } from "../model";
+import type { Doc, Settings } from "../model";
+import { standardWords, edition } from "../editor/standardWords";
 
 const colors = HighlightStyle.define([
   {
@@ -123,13 +127,7 @@ const highlightDocComments = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations },
 );
 
-const cWords = [
-  ..."auto bool break case char const continue default do double else enum extern false float for goto if inline int long nullptr register restrict return short signed sizeof static struct switch true typedef union unsigned void volatile while constexpr alignas alignof"
-    .split(" ")
-    .map((label) => ({ label, type: "keyword" })),
-  ..."printf fprintf scanf fscanf snprintf sscanf puts fputs fgets getchar putchar fopen fclose fflush fread fwrite fseek ftell rewind feof perror malloc realloc calloc free exit rand srand abs atoi strtol strtod qsort bsearch memcpy memset memcmp memmove strlen strcmp strcpy strncpy strstr strcat strchr sqrt pow exp log sin cos tan atan2 floor ceil round fabs fmax fmin time clock plot InitWindow BeginDrawing ClearBackground EndDrawing WindowShouldClose CloseWindow DrawCircle DrawText DrawLine DrawRectangle SetTargetFPS"
-    .split(" ")
-    .map((label) => ({ label, type: "function" })),
+const snippets = [
   snippetCompletion("for (int ${i} = 0; ${i} < ${n}; ${i}++) {\n\t${}\n}", {
     label: "for",
     detail: "loop",
@@ -146,9 +144,40 @@ const cWords = [
     type: "snippet",
   }),
 ];
-const semanticSource = Facet.define<Suggest>();
+const semanticSource = Facet.define<() => EditorProps>();
+function withHeader(word: {
+  label: string;
+  type: string;
+  include?: string;
+}): Completion {
+  const { include, label, type } = word;
+  if (!include) return { label, type };
+  return {
+    label,
+    type,
+    detail: "+ " + include,
+    apply(view, option, from, to) {
+      const header = include + "\n";
+      view.dispatch({
+        changes: [
+          { from: 0, insert: header },
+          { from, to, insert: label },
+        ],
+        selection: { anchor: from + label.length + header.length },
+        annotations: pickedCompletion.of(option),
+        userEvent: "input.complete",
+      });
+    },
+  };
+}
 async function completions(context: CompletionContext) {
-  const [suggest] = context.state.facet(semanticSource);
+  const [getProps] = context.state.facet(semanticSource);
+  const {
+    complete,
+    settings,
+    identity,
+    completionScope: { file, files },
+  } = getProps();
   const member = context.matchBefore(/(?:\.|->)\s*[a-zA-Z_0-9]*$/);
   const node = syntaxTree(context.state).resolveInner(context.pos, -1);
   if (
@@ -162,34 +191,34 @@ async function completions(context: CompletionContext) {
     ].includes(node.name)
   )
     return null;
+  const before = context.matchBefore(/\w*$/);
+  if (!before || (!member && !context.explicit && before.text.length < 2))
+    return null;
+  const { from } = before;
+  const source = context.state.doc.toString();
+  const options: Completion[] = [];
   if (member || context.explicit) {
-    const from = context.matchBefore(/\w*$/)?.from ?? context.pos;
-    const output = await suggest(context.state.doc.toString(), from);
-    if (context.aborted) return null;
-    const options = clangOptions(output, !!member);
-    if (options.length)
-      return {
-        from,
-        options: member
-          ? options
-          : [...options, ...cWords.filter((c) => c.type !== "function")],
-        validFor: /^\w*$/,
-      };
-    if (member) return null;
+    const output = await complete(source, from);
+    if (context.aborted || getProps().settings.standard !== settings.standard)
+      return null;
+    options.push(...clangOptions(output, !!member));
+    if (member)
+      return options.length ? { from, options, validFor: /^\w*$/ } : null;
   }
-  const before = context.matchBefore(/\w*/);
-  if (!before || (!context.explicit && before.text.length < 2)) return null;
-  const ids = new Set(
-    context.state
-      .sliceDoc(0, Math.min(context.state.doc.length, 120000))
-      .match(/\b[a-zA-Z_]\w{2,}\b/g) ?? [],
-  );
-  cWords.forEach((c) => ids.delete(c.label));
-  ids.delete(before.text);
-  return completeFromList([
-    ...cWords,
-    ...[...ids].slice(0, 500).map((label) => ({ label, type: "variable" })),
-  ])(context);
+  const semantic = new Set(options.map((o) => o.label));
+  const words = standardWords(settings.standard, file, files, identity, source);
+  for (const word of words)
+    if (!semantic.has(word.label)) options.push(withHeader(word));
+  for (const snippet of snippets) {
+    if (snippet.label === "for" && edition(settings.standard) < 1999) continue;
+    if (
+      snippet.label === "printf" &&
+      words.some((w) => w.label === "printf" && w.include)
+    )
+      continue;
+    options.push(snippet);
+  }
+  return completeFromList(options)(context);
 }
 function configure(s: Settings) {
   return [
@@ -227,6 +256,7 @@ const recent = new Map<
 >();
 export type EditorProps = {
   complete: Suggest;
+  completionScope: { file: Doc; files: Doc[] };
   identity: string;
   text: string;
   name: string;
@@ -252,7 +282,7 @@ export function Editor(p: EditorProps) {
   props.current = p;
   useLayoutEffect(() => {
     const extensions = [
-      semanticSource.of((text, offset) => props.current.complete(text, offset)),
+      semanticSource.of(() => props.current),
       lineNumbers(),
       coverageMarks,
       highlightSpecialChars(),
@@ -394,6 +424,9 @@ export function Editor(p: EditorProps) {
         changes: { from: 0, to: v.state.doc.length, insert: p.text },
       });
   }, [p.text]);
+  useEffect(() => {
+    closeCompletion(view.current!);
+  }, [p.settings.standard]);
   useEffect(() => {
     view.current!.dispatch({
       effects: conf.current.reconfigure(configure(p.settings)),
