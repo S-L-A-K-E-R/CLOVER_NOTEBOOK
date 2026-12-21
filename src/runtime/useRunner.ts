@@ -53,15 +53,15 @@ export type Entry = {
 type Phase = "Idle" | "Loading" | "Compiling" | "Running" | "Waiting for input";
 type Update = Dispatch<SetStateAction<Workspace>>;
 type Session = { steps: Step[]; traces: Trace[] };
-// Stale copies use object spread, which preserves symbol keys. Neither
-// IndexedDB structured clones nor JSON exports carry this local marker.
-const delivered = Symbol("output from this page");
 export function useRunner(
   workspace: Workspace,
   setWorkspace: Update,
   s: Settings,
   notify: (message: string) => void,
 ) {
+  // Object spread preserves this runner's marker across stale edits.
+  // Structured clones, exports and a fresh runner all start a new session.
+  const [delivered] = useState(() => Symbol("output from this runner"));
   const watches = useWatches(workspace.active, workspace.files);
   const [phase, setPhase] = useState<Phase>("Idle"),
     [percent, setPercent] = useState(0);
