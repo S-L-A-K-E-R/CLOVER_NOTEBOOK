@@ -36,9 +36,26 @@ export function useSearchShortcuts(
   const local = useRef<Origin | undefined>(undefined);
   const field = () =>
     document.getElementById("workspace-search") as HTMLInputElement | null;
-  function openWorkspace() {
+  // Notebook cells are independent editors and may stay mounted after
+  // focus moves. Close the previous cell's panel before opening another.
+  function closeOtherEditor(view?: EditorView) {
+    const previous = local.current?.view;
+    if (previous && previous !== view) {
+      if (previous.dom.isConnected) closeSearchPanel(previous);
+      local.current = undefined;
+    }
+  }
+  function searchEditor(view: EditorView) {
+    closeOtherEditor(view);
+    if (side === "Search") sidebar(prior.current);
+    if (!searchPanelOpen(view.state) || local.current?.view !== view)
+      local.current = remember(view);
+    return openSearchPanel(view);
+  }
+  function searchWorkspace() {
     if (side !== "Search") prior.current = side;
     const view = current();
+    closeOtherEditor(view);
     if (view && !field()?.contains(document.activeElement)) {
       workspace.current =
         local.current?.view === view && searchPanelOpen(view.state)
@@ -68,12 +85,9 @@ export function useSearchShortcuts(
       const inSearch = side === "Search" && !!e.target.closest(".sidebar");
       const find = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f";
       if (find && e.shiftKey) {
-        openWorkspace();
+        searchWorkspace();
       } else if (find && view && (inEditor || inSearch)) {
-        if (side === "Search") sidebar(prior.current);
-        if (!searchPanelOpen(view.state) || local.current?.view !== view)
-          local.current = remember(view);
-        openSearchPanel(view);
+        searchEditor(view);
       } else if (e.key === "Escape" && inSearch) {
         sidebar(prior.current);
         restore(workspace.current ?? (view && remember(view)));
@@ -96,5 +110,5 @@ export function useSearchShortcuts(
     window.addEventListener("keydown", handle, true);
     return () => window.removeEventListener("keydown", handle, true);
   });
-  return openWorkspace;
+  return { searchWorkspace, searchEditor };
 }

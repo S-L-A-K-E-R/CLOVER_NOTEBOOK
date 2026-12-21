@@ -39,3 +39,24 @@ for (const name of ["main.c", "signals.ccnb"])
     await expect(workspace).toHaveCount(0);
     await expect(find).toBeFocused();
   });
+
+test("moving to another cell never leaves two search panels open", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const editors = page.locator(".cm-content");
+  const find = page.locator(".cm-search input[name=search]");
+  await editors.nth(0).click();
+  await page.keyboard.press("Control+f");
+  await expect(find).toBeFocused();
+  await editors.nth(1).click();
+  await page.keyboard.press("Control+f");
+  await expect(find).toHaveCount(1);
+  await expect(find).toBeFocused();
+  await editors.nth(0).click();
+  await page.keyboard.press("Control+Shift+f");
+  await expect(page.getByLabel("Search all files")).toBeFocused();
+  await expect(find).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(editors.nth(0)).toBeFocused();
+});
