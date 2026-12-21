@@ -17,6 +17,7 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Work with a selection** — Right-click a checked row, open its **…** menu or click the selected count to open, copy, duplicate, download, snapshot or delete the group. An unchecked row’s menu acts on that file alone. Paste creates independent copies in the same workspace and selects them. The file clipboard lasts until you reload or close the tab.
 - **Documentation comments** — Use `///` for one line or `/** … */` for a block. Clover shows these comments in bold teal in C files, headers and notebook code cells.
 - **Libraries** — The boxes icon opens the library picker. Insert a header or open a standalone example. The example runs when you press Run.
+- **TODO Explorer** — Open the checklist in the left rail or View → TODO Explorer. Browse TODO, FIXME and BUG comments grouped by file, filter by tag or text, and click a task to jump to the marker. Only C comments in files, headers and notebook code are indexed.
 - **Extensions** — Open the blocks icon on the left. Choose **Download example**, then **Load extension** and pick the downloaded file. Select a few lines and click **Run extension** to preview a change. [Write a local extension](docs/extensions.md)
 
 CLOVER autosaves to IndexedDB in the current browser profile. If another tab saves newer work, export your pending changes before reloading. Save a snapshot before a major edit. History keeps the last 20 snapshots and deletions. Restore opens a separate copy. Clearing site data removes local work. For a shared computer, download your work and clear the site data when finished.
@@ -29,6 +30,7 @@ After Run or Build, Clang errors and warnings appear at the end of the relevant 
 | --- | --- |
 | Hold Alt | Show parameter names while hovering or with the caret in a call. Uses named parameters from the file, Declarations cells, workspace headers and common library signatures. |
 | F2 | Preview a scope-aware rename in this file or notebook, with a History snapshot on apply. Uses static document order. Run All afterwards. |
+| F12 / Ctrl or Cmd + click | Go to the C definition, including other cells and workspace globals. Uses a unique declaration if no implementation is available. |
 | Ctrl+K | Search files and commands |
 | Ctrl+Shift+F | Find text across the workspace |
 | Ctrl+F / Ctrl+G | Find and replace in an editor / go to line |

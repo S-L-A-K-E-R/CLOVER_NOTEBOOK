@@ -199,6 +199,7 @@ export type EditorProps = {
   md?: boolean;
   settings: Settings;
   problems: Problem[];
+  onDefinition: (offset: number) => void;
   onChange: (s: string) => void;
   onRun: (advance: boolean) => void;
   onReady: (v: EditorView | null) => void;
@@ -230,6 +231,39 @@ export function Editor(p: EditorProps) {
           ? [
               cpp(),
               parameterHints,
+              EditorView.domEventHandlers({
+                mousedown(event, view) {
+                  if (
+                    event.button !== 0 ||
+                    !(event.ctrlKey || event.metaKey) ||
+                    event.altKey ||
+                    event.shiftKey
+                  )
+                    return false;
+                  const offset = view.posAtCoords({
+                    x: event.clientX,
+                    y: event.clientY,
+                  });
+                  if (offset === null || !view.state.wordAt(offset))
+                    return false;
+                  event.preventDefault();
+                  props.current.onDefinition(offset);
+                  return true;
+                },
+              }),
+              Prec.highest(
+                keymap.of([
+                  {
+                    key: "F12",
+                    run: (view) => {
+                      props.current.onDefinition(
+                        view.state.selection.main.head,
+                      );
+                      return true;
+                    },
+                  },
+                ]),
+              ),
               cppLanguage.data.of({ autocomplete: completions }),
               Prec.highest(highlightDocComments),
             ]

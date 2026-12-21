@@ -1,3 +1,4 @@
+import { definition } from "./editor/definition";
 import { prepareRename } from "./editor/symbols";
 import { RenameSymbol } from "./ui/RenameSymbol";
 import { listenForHints } from "./editor/hints";
@@ -10,6 +11,7 @@ import {
 } from "react";
 import {
   Files,
+  ListTodo,
   Search,
   Boxes,
   History,
@@ -117,8 +119,9 @@ const sides: Side[] = [
   "Libraries",
   "History",
   "Extensions",
+  "TODO Explorer",
 ];
-const sideIcons = [Files, Search, Boxes, History, Blocks];
+const sideIcons = [Files, Search, Boxes, History, Blocks, ListTodo];
 const emptyProblems: Problem[] = [];
 const helpKeys = [
   ["Run file or all cells", "F5"],
@@ -138,6 +141,7 @@ const helpKeys = [
   ["Toggle terminal", "Ctrl + `"],
   ["Toggle sidebar", "Ctrl + B"],
   ["Find and replace", "Ctrl + F"],
+  ["Go to definition", "F12 / Ctrl + click"],
   ["Rename symbol", "F2"],
   ["Go to line", "Ctrl + G"],
   ["Toggle comment", "Ctrl + /"],
@@ -245,6 +249,25 @@ export default function App({
     "";
   const [renamePlan, planRename] = useState<ReturnType<typeof prepareRename>>();
   const currentEditor = () => editors.current.get(currentId());
+  function goToDefinition(
+    id = currentId(),
+    pos = editors.current.get(id)?.state.selection.main.head,
+  ) {
+    if (
+      !file ||
+      pos === undefined ||
+      file.cells?.find((c) => c.id === id)?.kind === "markdown" ||
+      (!file.cells && !/\.[ch]$/.test(file.name))
+    )
+      return notify("Select a C symbol first.");
+    try {
+      const match = definition(file, id, pos, w.files);
+      if (!match) return notify("No workspace definition found here.");
+      open(match);
+    } catch (error) {
+      notify(err(error));
+    }
+  }
   function renameSymbol() {
     const view = currentEditor();
     if (
@@ -647,6 +670,7 @@ export default function App({
       id = c?.id ?? f.id;
     return {
       identity: id,
+      onDefinition: (offset) => goToDefinition(id, offset),
       playbackLine: highlighted?.cell === i ? highlighted.line : undefined,
       text: c?.source ?? f.source,
       name: c ? `cell-${i + 1}.c` : f.name,
@@ -923,6 +947,12 @@ export default function App({
         key: "F2",
         disabled: !file || r.busy,
       },
+      {
+        label: "Go to definition",
+        key: "F12",
+        do: () => goToDefinition(),
+        disabled: !file,
+      },
       { label: "Go to line", do: editAction(gotoLine), key: "Ctrl G" },
       { label: "Toggle comment", do: editAction(toggleComment), key: "Ctrl /" },
       { label: "Format C", do: format, key: "Alt Shift F", disabled: !file },
@@ -941,6 +971,7 @@ export default function App({
         key: "Ctrl Shift F",
         do: () => sidebar("Search"),
       },
+      { label: "TODO Explorer", do: () => sidebar("TODO Explorer") },
       { label: "Libraries", do: () => sidebar("Libraries") },
       { label: "History", do: () => sidebar("History") },
       { label: "Extensions", do: () => sidebar("Extensions") },
