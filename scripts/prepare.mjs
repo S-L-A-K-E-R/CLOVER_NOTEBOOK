@@ -90,6 +90,8 @@ for (const file of ["cJSON.h", "raymath.h"])
     file,
     readFileSync("src/vendor/" + file, "utf8").split("*/")[0] + "*/",
   );
+const stb = readFileSync("src/vendor/stb_ds.h", "utf8");
+records.push("stb_ds.h 0.98", stb.slice(stb.lastIndexOf("ALTERNATIVE A")));
 if (preview)
   records.push(
     "WASI libc vfprintf (wasi-sdk-33), modified for C23 binary output",

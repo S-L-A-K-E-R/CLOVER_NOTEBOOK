@@ -11,7 +11,6 @@ import {
   Plus,
   Clock3,
   Folder,
-  Box,
   FileCode2,
   Text,
   Braces,
@@ -21,7 +20,7 @@ import {
 } from "lucide-react";
 import type { Doc, Workspace } from "../model";
 import type { Snapshot } from "../storage";
-import { libraries } from "../libraries";
+import { Libraries } from "./Libraries";
 import { FileIcon, IconButton } from "./common";
 export type Side =
   | "Explorer"
@@ -162,8 +161,7 @@ export function useFileSelection(w: Workspace) {
 }
 export function Sidebar(p: Props) {
   const [tree, setTree] = useState(true),
-    [outline, setOutline] = useState(true),
-    [library, setLibrary] = useState(-1);
+    [outline, setOutline] = useState(true);
   const el = p.sidebarRef;
   const { workspace: w, file, side } = p;
   const {
@@ -380,38 +378,7 @@ export function Sidebar(p: Props) {
       )}
       {side === "Search" && <Search w={w} open={p.open} />}
       {side === "Libraries" && (
-        <div className="side-body">
-          <p>Insert a header or open a standalone C example.</p>
-          {libraries.map((lib, i) => (
-            <div className="library" key={lib.name}>
-              <button onClick={() => setLibrary(library === i ? -1 : i)}>
-                <Box />
-                {lib.name}
-                <span className="fill" />
-                {library === i ? <ChevronDown /> : <ChevronRight />}
-              </button>
-              {library === i && (
-                <div>
-                  <code>{lib.header}</code>
-                  <p>{lib.description}</p>
-                  <button
-                    className="border"
-                    onClick={() => p.insert(lib.header)}
-                  >
-                    <Plus />
-                    Add include
-                  </button>
-                  <button
-                    className="link"
-                    onClick={() => p.example(lib.file, lib.example)}
-                  >
-                    Open example
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+        <Libraries file={file} insert={p.insert} example={p.example} />
       )}
       {side === "History" && (
         <div className="side-body">

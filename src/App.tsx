@@ -96,6 +96,7 @@ import {
   type Location,
   type Side,
 } from "./ui/Sidebar";
+import { included, includeLine } from "./catalog";
 import { editedCells, type Problem } from "./notebook";
 
 type Action = {
@@ -688,13 +689,16 @@ export default function App({
   function include(header: string) {
     if (!file || (!file.cells && !/\.[ch]$/.test(file.name)))
       return notify("Select a C file or notebook first.");
-    const inc =
-      header === "math.h" ? "#include <math.h>" : `#include "${header}"`;
-    const sources = file.cells?.map((c) => c.source) ?? [file.source];
-    if (sources.some((t) => t.includes(inc)))
-      return notify("Header already included.");
+    const inc = includeLine(header);
+    if (included(file).has(header)) return notify("Header already included.");
     if (file.cells) {
-      const i = file.cells.findIndex((c) => c.kind !== "markdown");
+      const current = file.cells.findIndex(
+        (c) => c.id === selected && c.kind !== "markdown",
+      );
+      const i =
+        current >= 0 && file.executionMode !== "top-to-bottom"
+          ? current
+          : file.cells.findIndex((c) => c.kind !== "markdown");
       if (i < 0) cells([...file.cells, cell("code", inc + "\n")]);
       else
         cells(
