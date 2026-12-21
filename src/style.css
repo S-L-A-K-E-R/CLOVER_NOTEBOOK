@@ -1053,6 +1053,23 @@ main {
   margin: 6px 12px;
   color: var(--muted);
 }
+.saved-output {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  padding: 8px 18px 0;
+  color: var(--soft);
+  font-size: 12px;
+}
+.saved-output button {
+  white-space: normal;
+  text-align: left;
+}
+.saved-output svg.lucide {
+  width: 13px;
+  height: 13px;
+}
 .stale-label {
   display: block;
   color: var(--warn);

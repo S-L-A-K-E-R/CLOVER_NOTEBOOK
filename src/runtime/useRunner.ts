@@ -53,6 +53,9 @@ export type Entry = {
 type Phase = "Idle" | "Loading" | "Compiling" | "Running" | "Waiting for input";
 type Update = Dispatch<SetStateAction<Workspace>>;
 type Session = { steps: Step[]; traces: Trace[] };
+// Stale copies use object spread, which preserves symbol keys. Neither
+// IndexedDB structured clones nor JSON exports carry this local marker.
+const delivered = Symbol("output from this page");
 export function useRunner(
   workspace: Workspace,
   setWorkspace: Update,
@@ -365,13 +368,10 @@ export function useRunner(
       // Route results by cell identity, even after a reorder or Shift+Enter.
       // An edit in flight must not receive results for an older revision.
       const result = new Map(
-        [...outputs].map(
-          ([i, out]) =>
-            [
-              notebook[i].id,
-              { cell: notebook[i], output: { ...out } },
-            ] as const,
-        ),
+        [...outputs].map(([i, out]) => {
+          const output = { ...out, [delivered]: true };
+          return [notebook[i].id, { cell: notebook[i], output }] as const;
+        }),
       );
       setWorkspace((w) => ({
         ...w,
@@ -549,7 +549,12 @@ export function useRunner(
           notebook: plan && {
             count: plan.steps.length,
             previous,
-            ordered: ordered || analyze,
+            // Run-through is a one-off prefix plan. In Free mode record its
+            // input and clock observations so the next cell can replay it.
+            ordered:
+              analyze ||
+              workspace.files.find((f) => f.id === file.id)?.executionMode ===
+                "top-to-bottom",
           },
           files: siblings.map((f) => ({ path: f.name, content: f.source })),
           bridge,
@@ -652,6 +657,9 @@ export function useRunner(
     rerun,
     restart,
     history: sessions.get(workspace.active)?.steps,
+    isSavedOutput: (output: Output) => !(delivered in output),
+    runThrough: (doc: Doc, index: number) =>
+      run({ ...doc, executionMode: "top-to-bottom" }, index),
     stop,
     complete,
     clear: () => setLog([]),

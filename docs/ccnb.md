@@ -53,7 +53,7 @@ A new declaration such as `int x = 8;` in a Code cell also works. Each step open
 
 - In **Top to bottom**, changing code or its order marks affected outputs from the first change onward for refresh. Rerun a cell to refresh results through that point.
 - In **Free**, each notebook has a separate session. Editing, moving or deleting a cell leaves its past effects in the session. Run a Declarations cell before using its functions.
-- **Clear outputs** keeps variables. In Free mode, **Restart session** forgets variables, input and execution numbers, leaving earlier outputs marked for refresh. Reloading the page starts new sessions. Saved outputs may still be visible.
+- **Clear outputs** keeps variables. In Free mode, **Restart session** forgets variables, input and execution numbers, leaving earlier outputs marked for refresh. Reloading the page starts new sessions. Saved text and plots remain visible with **Saved output · session empty**. **Run through this cell** starts fresh at the top and stops at that cell without changing modes. In Free mode the new state, including answers to input prompts, is available to subsequent cells. A saved result stays labeled until it is replaced or cleared.
 - In Free mode, compiler errors, Stop, timeouts, an early `return` or `exit`, and runtime failures leave the previous session intact.
 
 ### How the browser reconstructs state in Free mode
