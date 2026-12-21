@@ -1,0 +1,33 @@
+.paste-preview {
+  margin: 8px 0;
+  padding: 10px 12px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font:
+    12px/1.5 Inter,
+    sans-serif;
+  white-space: normal;
+}
+.paste-preview ol {
+  margin: 6px 0;
+  padding-left: 32px;
+  overflow: auto;
+  max-height: min(150px, 24vh);
+}
+.paste-preview code {
+  font: 12px var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.paste-preview span,
+.paste-preview em {
+  color: var(--accent);
+}
+.paste-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
