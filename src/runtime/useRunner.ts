@@ -3,6 +3,7 @@ import { unpack, watchSource } from "./watch";
 import { profileSource, type Profile } from "./profiler";
 import { coverSource, coverageLines, type Coverage } from "./coverage";
 import { explainFormats } from "../editor/format";
+import { completionSource } from "../editor/completion";
 import { instrument } from "./instrument";
 import { playback, type Playback } from "./recording";
 import {
@@ -28,6 +29,7 @@ import {
   err,
   type Build,
   type Compiled,
+  type CompletionQuery,
   type Event,
   type Answer,
   type Controls,
@@ -91,6 +93,53 @@ export function useRunner(
     ticket = useRef<string | undefined>(undefined);
   const show = (p: Panel) => setPanel(p);
   const busy = phase !== "Idle";
+  function getCompiler() {
+    return (compiler.current ??= new Worker(
+      new URL("./compiler.worker.ts", import.meta.url),
+      { type: "module" },
+    ));
+  }
+  async function complete(
+    file: Doc,
+    index: number,
+    source: string,
+    offset: number,
+  ): Promise<string> {
+    if (running.current) return "";
+    try {
+      const { code, line, column } = completionSource(
+        file,
+        index,
+        source,
+        offset,
+        sessions.get(file.id)?.steps,
+      );
+      const worker = getCompiler();
+      const { port1, port2 } = new MessageChannel();
+      const query: CompletionQuery = {
+        base: new URL("./toolchain/", document.baseURI).href,
+        settings: s,
+        code,
+        fileName: file.cells ? "notebook.c" : file.name,
+        files: workspace.files
+          .filter((f) => f.id !== file.id && f.name.endsWith(".h"))
+          .map((f) => ({ path: f.name, content: f.source })),
+        completion: { line, column, reply: port2 },
+      };
+      return await new Promise<string>((resolve) => {
+        const timer = window.setTimeout(() => finish(""), 15000);
+        function finish(text: string) {
+          clearTimeout(timer);
+          port1.close();
+          resolve(text);
+        }
+        port1.onmessage = (e) => finish(e.data);
+        worker.postMessage(query, [port2]);
+      });
+    } catch {
+      return "";
+    }
+  }
   function append(text: string, kind: Entry["kind"] = "out") {
     setLog((prev) => {
       const last = prev.at(-1);
@@ -508,10 +557,7 @@ export function useRunner(
         [bytes.buffer],
       );
     };
-    const c = (compiler.current ??= new Worker(
-      new URL("./compiler.worker.ts", import.meta.url),
-      { type: "module" },
-    ));
+    const c = getCompiler();
     c.onerror = (e) => {
       c.terminate();
       compiler.current = null;
@@ -607,6 +653,7 @@ export function useRunner(
     restart,
     history: sessions.get(workspace.active)?.steps,
     stop,
+    complete,
     clear: () => setLog([]),
     clearProblems: () => {
       revision.current++;

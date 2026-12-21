@@ -735,6 +735,7 @@ export default function App({
           ? r.coverage.lines.filter((l) => l.cell === i)
           : undefined,
       playbackLine: highlighted?.cell === i ? highlighted.line : undefined,
+      complete: (text, pos) => r.complete(f, i, text, pos),
       text: c?.source ?? f.source,
       name: c ? `cell-${i + 1}.c` : f.name,
       settings: s,

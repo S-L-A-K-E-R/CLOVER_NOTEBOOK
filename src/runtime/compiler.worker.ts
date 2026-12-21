@@ -9,13 +9,40 @@ import raylib from "../headers/raylib.h?raw";
 import plot from "../headers/plot.h?raw";
 import { availableStandard, c23Preview, isC23 } from "../model.ts";
 import { diagnostics, MAX_STEPS } from "../notebook.ts";
-import { err, type Build, type Compiled } from "./protocol.ts";
+import {
+  err,
+  type Build,
+  type CompletionQuery,
+  type Compiled,
+} from "./protocol.ts";
 
 // Link before libc.a so all narrow printf functions use the same formatter,
 // including calls from other translation units and exported Wasm programs.
 const formatter = "bin/vfprintf.o.bin";
 class CloverRuntime extends BrowserClangRuntime {
   c23 = false;
+
+  // Reuse the host's workspace snapshot, target and include paths. The
+  // public artifact API only exposes object builds. For a completion query
+  // change the cc1 action and stop the pipeline before it tries to link.
+  override async run(
+    module: WebAssembly.Module,
+    out: boolean,
+    ...args: string[]
+  ) {
+    if (
+      args[0] === "clang" &&
+      args.some((arg) => arg.startsWith("-code-completion-at="))
+    ) {
+      await super.run(
+        module,
+        out,
+        ...args.map((arg) => (arg === "-emit-obj" ? "-fsyntax-only" : arg)),
+      );
+      throw completionDone;
+    }
+    return super.run(module, out, ...args);
+  }
 
   override link(
     ...[objects, ...options]: Parameters<BrowserClangRuntime["link"]>
@@ -26,6 +53,7 @@ class CloverRuntime extends BrowserClangRuntime {
   }
 }
 
+const completionDone = new Error("Syntax-only completion finished");
 const send = (m: Compiled) => self.postMessage(m);
 let compiler: CloverRuntime | undefined,
   logs = "";
@@ -157,7 +185,58 @@ async function load(base: string) {
   return runtime;
 }
 
-self.onmessage = async ({ data: job }: MessageEvent<Build>) => {
+// Single-thread Clang cannot accept concurrent jobs. Only keep the newest
+// queued editor query and always give a Run request priority.
+let pending: CompletionQuery | undefined;
+let queue = Promise.resolve();
+self.onmessage = ({ data: job }: MessageEvent<Build | CompletionQuery>) => {
+  pending?.completion.reply.postMessage("");
+  pending?.completion.reply.close();
+  pending = "completion" in job ? job : undefined;
+  queue = queue.then(async () => {
+    if ("completion" in job) {
+      if (pending !== job) return;
+      pending = undefined;
+      const { reply, line, column } = job.completion;
+      logs = "";
+      try {
+        compiler ??= await load(job.base);
+        logs = "";
+        await compiler.compileArtifact(job.code, {
+          language: "C",
+          fileName: job.fileName,
+          workspaceFiles: [
+            ...Object.entries(headers).map(([path, content]) => ({
+              path,
+              content,
+            })),
+            ...job.files,
+          ],
+          compileArgs: [
+            "-fgnuc-version=4.2.1",
+            "-std=" + job.settings.standard,
+            "-I.",
+            "-DRAYMATH_STATIC_INLINE",
+            "-w",
+            "-fbracket-depth",
+            String(MAX_STEPS + 256),
+            `-code-completion-at=${job.fileName}:${line}:${column}`,
+          ],
+        });
+      } catch (error) {
+        // A partially typed expression can still yield useful results.
+        if (error !== completionDone && !logs.includes("COMPLETION:"))
+          logs = "";
+      } finally {
+        reply.postMessage(logs);
+        reply.close();
+        logs = "";
+      }
+    } else await build(job);
+  });
+};
+
+async function build(job: Build) {
   try {
     if (!availableStandard(job.settings.standard)) {
       send({
@@ -221,4 +300,4 @@ __attribute__((constructor)) static void __clover_stdio(void) {
     compiler = undefined;
     send({ type: "failed", message: err(e) });
   }
-};
+}
