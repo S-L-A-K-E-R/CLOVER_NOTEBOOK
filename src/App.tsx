@@ -1505,7 +1505,6 @@ export default function App({
                   const doc = w.files.find((f) => f.id === source?.id);
                   if (doc) open({ doc, cell: doc.cells?.[cell]?.id, line });
                 }}
-                rerun={() => file && r.rerun(file)}
                 dock={(dock) => change({ dock })}
                 notify={notify}
               />

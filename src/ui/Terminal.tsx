@@ -138,9 +138,8 @@ type Props = {
   jumpToAnalysis: (cell: number, line: number) => void;
   onProblem: (p: Problem) => void;
   notify: (m: string) => void;
-  rerun: () => void;
 };
-function Console({ r, rerun }: { r: Runner; rerun: () => void }) {
+function Console({ r }: { r: Runner }) {
   const [line, edit] = useState("");
   const ref = useRef<HTMLInputElement>(null),
     scroll = useRef<HTMLDivElement>(null);
@@ -209,10 +208,49 @@ function Console({ r, rerun }: { r: Runner; rerun: () => void }) {
           </button>
         </form>
       )}
-      {!r.busy && r.log.length > 0 && (
-        <button className="rerun" onClick={rerun}>
-          Run again
-        </button>
+      {!r.busy && r.log.length > 0 && r.repeatLabel && (
+        <div className="repeat-action">
+          <button className="rerun" onClick={() => r.rerun()}>
+            {r.repeatLabel}
+          </button>
+          <small>Uses the latest edits and settings</small>
+        </div>
+      )}
+      {!r.busy && r.log.length > 0 && r.missingAction && (
+        <div>
+          <p role="status">
+            Previous target unavailable. Choose a new target for{" "}
+            {r.missingAction}.
+          </p>
+          {r.alternatives.length ? (
+            <form
+              className="repeat-action"
+              onSubmit={(e) => {
+                e.preventDefault();
+                r.rerun(String(new FormData(e.currentTarget).get("target")));
+              }}
+            >
+              <select
+                name="target"
+                aria-label="New target"
+                required
+                defaultValue=""
+              >
+                <option value="" disabled>
+                  Choose a target…
+                </option>
+                {r.alternatives.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+              <button type="submit">{r.missingAction}</button>
+            </form>
+          ) : (
+            <p>Open a runnable file or cell first.</p>
+          )}
+        </div>
       )}
     </div>
   );
@@ -254,7 +292,6 @@ export function Terminal({
   dock,
   onProblem,
   notify,
-  rerun,
   jumpToAnalysis,
 }: Props) {
   const [menu, toggle] = useState(false),
@@ -420,7 +457,7 @@ export function Terminal({
           setIndex={r.setStepIndex}
         />
       )}
-      {current === "Terminal" && <Console r={r} rerun={rerun} />}
+      {current === "Terminal" && <Console r={r} />}
       {current === "Problems" && (
         <div className="problems">
           {r.problems.length === 0
