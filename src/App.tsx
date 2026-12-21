@@ -805,6 +805,7 @@ function Workbench({
           : undefined,
       playbackLine: highlighted?.cell === i ? highlighted.line : undefined,
       complete: (text, pos) => r.complete(f, i, text, pos),
+      completionScope: { file: f, files: w.files },
       text: c?.source ?? f.source,
       name: c ? `cell-${i + 1}.c` : f.name,
       settings: s,
