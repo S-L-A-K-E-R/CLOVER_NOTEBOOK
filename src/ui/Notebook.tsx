@@ -707,6 +707,25 @@ export function Notebook({
                       >
                         {folded ? <ChevronRight /> : <ChevronDown />}
                       </IconButton>
+                      {!md && r.isSavedOutput(out) && (
+                        <div className="saved-output">
+                          <span>
+                            {!r.history?.length
+                              ? "Saved output · session empty"
+                              : "Saved output · not run in this session"}
+                          </span>
+                          <button
+                            className="link"
+                            aria-label={`Run from the top through cell ${i + 1}`}
+                            title="Start fresh and run all code through this cell. Earlier input prompts will appear again."
+                            disabled={r.busy}
+                            onClick={() => r.runThrough(file, i)}
+                          >
+                            <Play />
+                            Run through this cell
+                          </button>
+                        </div>
+                      )}
                       {out.stale && (
                         <span className="stale-label">
                           Previous output · run to refresh
