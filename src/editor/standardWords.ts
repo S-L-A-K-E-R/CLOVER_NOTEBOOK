@@ -1,7 +1,7 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
 import { restoreStandard, type Doc, type Standard } from "../model.ts";
 import { includeLine } from "../catalog.ts";
-import { declaratorId } from "./signatures.ts";
+import { declaredName } from "./signatures.ts";
 
 type Word = { label: string; type: string; include?: string };
 const baseline =
@@ -80,6 +80,11 @@ function facts(part: { source: string }): Facts {
         if (macro) declared.add(macro[1]);
         return false;
       }
+      if (n.name === "Enumerator") {
+        const name = n.node.getChild("Identifier");
+        if (name) declared.add(source.slice(name.from, name.to));
+        return false;
+      }
       if (
         ![
           "Declaration",
@@ -89,8 +94,19 @@ function facts(part: { source: string }): Facts {
         ].includes(n.name)
       )
         return;
+      const type = n.name === "TypeDefinition";
+      const kind = type ? "TypeIdentifier" : "Identifier";
       for (let child = n.node.firstChild; child; child = child.nextSibling) {
-        const id = declaratorId(child);
+        // In 'typedef Old New', Old is a reference. Only visit declarators,
+        // never initializers, argument values or array bounds.
+        if (
+          type &&
+          child.prevSibling?.name === "typedef" &&
+          child.name === kind
+        )
+          continue;
+        if (child.name !== kind && !child.name.endsWith("Declarator")) continue;
+        const id = declaredName(child, kind);
         if (id) declared.add(source.slice(id.from, id.to));
       }
     },
