@@ -1,3 +1,8 @@
+import { Variables } from "./ui/Variables";
+import { definition } from "./editor/definition";
+import { prepareRename } from "./editor/symbols";
+import { RenameSymbol } from "./ui/RenameSymbol";
+import { listenForHints } from "./editor/hints";
 import {
   useEffect,
   useLayoutEffect,
@@ -7,6 +12,8 @@ import {
 } from "react";
 import {
   Files,
+  ListTodo,
+  Eye,
   Search,
   Boxes,
   History,
@@ -40,10 +47,13 @@ import {
   BookOpen,
   FolderOpen,
   PanelBottom,
+  Maximize,
+  Minimize,
   MoreHorizontal,
   SlidersHorizontal,
   Hash,
 } from "lucide-react";
+import "./ui/focus.css";
 import { redo, undo, toggleComment } from "@codemirror/commands";
 import { openSearchPanel, gotoLine } from "@codemirror/search";
 import type { EditorView } from "@codemirror/view";
@@ -99,6 +109,7 @@ type Action = {
 };
 type Menu = { id: string; items: Action[]; left: number; top: number };
 type Dialog =
+  | "rename-symbol"
   | "name"
   | "delete"
   | "palette"
@@ -113,8 +124,10 @@ const sides: Side[] = [
   "Libraries",
   "History",
   "Extensions",
+  "TODO Explorer",
+  "Variables",
 ];
-const sideIcons = [Files, Search, Boxes, History, Blocks];
+const sideIcons = [Files, Search, Boxes, History, Blocks, ListTodo, Eye];
 const emptyProblems: Problem[] = [];
 const helpKeys = [
   ["Run file or all cells", "F5"],
@@ -134,10 +147,13 @@ const helpKeys = [
   ["Toggle terminal", "Ctrl + `"],
   ["Toggle sidebar", "Ctrl + B"],
   ["Find and replace", "Ctrl + F"],
+  ["Go to definition", "F12 / Ctrl + click"],
+  ["Rename symbol", "F2"],
   ["Go to line", "Ctrl + G"],
   ["Toggle comment", "Ctrl + /"],
   ["Format C", "Alt + Shift + F"],
   ["Complete", "Ctrl + Space"],
+  ["Parameter hints · hover or place caret inside a call", "Hold Alt"],
   ["Settings", "Ctrl + ,"],
 ];
 function insertFile(w: Workspace, f: Doc): Workspace {
@@ -169,6 +185,9 @@ export default function App({
     [s, settings] = useState(initial.settings),
     [versions, history] = useState(initial.versions);
   const file = w.files.find((f) => f.id === w.active);
+  const liveWorkspace = useRef(w);
+  liveWorkspace.current = w;
+  useEffect(() => listenForHints(() => liveWorkspace.current), []);
   const [extensions, setExtensions] = useState<Extension[]>([]);
   const [side, sidebar] = useState<Side | null>(narrow ? null : "Explorer");
   useEffect(() => {
@@ -178,6 +197,18 @@ export default function App({
     writable ? "Saved locally" : "Storage unavailable",
   );
   const saveStatus = useRef<HTMLSpanElement>(null);
+  const recentSaves = useRef<number[]>([]);
+  const remindAfter = useRef(0);
+  const [saveTip, showSaveTip] = useState(false);
+  useEffect(() => {
+    if (!saveTip) return;
+    if (saved !== "Saved locally") {
+      showSaveTip(false);
+      return;
+    }
+    const timer = window.setTimeout(() => showSaveTip(false), 3500);
+    return () => clearTimeout(timer);
+  }, [saveTip, saved]);
   const [selected, select] = useState(""),
     [pos, position] = useState([1, 1]);
   const [menu, pop] = useState<Menu | null>(null),
@@ -196,6 +227,7 @@ export default function App({
   const editors = useRef(new Map<string, EditorView>()),
     filePicker = useRef<HTMLInputElement>(null),
     timer = useRef(0);
+  const revealCell = useRef<(id: string) => void>(() => {});
   const add = useRef<(kind: Kind) => void>(() => {});
   const notify = (text: string) => {
     clearTimeout(timer.current);
@@ -217,6 +249,7 @@ export default function App({
     settings((prev) => ({ ...prev, ...patch }));
   };
   const close = () => {
+    if (dialog === "rename-symbol") planRename(undefined);
     if (dialog === "delete") setDeleting([]);
     modal(null);
     pop(null);
@@ -228,14 +261,79 @@ export default function App({
   };
   const sideToggle = (item: Side) => sidebar(side === item ? null : item);
   const panelToggle = () => r.setPanel(r.panel ? null : "Terminal");
+  const [focused, setFocused] = useState(false);
+  const hasCode = file?.cells
+    ? file.cells.some((c) => c.kind !== "markdown")
+    : !!file;
+  // Reveal run results, interactive input, and any newly opened file.
+  useLayoutEffect(() => {
+    setFocused(false);
+  }, [w.active, r.busy, side, r.panel]);
+  function toggleFocus() {
+    setFocused(!focused);
+    requestAnimationFrame(() => {
+      const current = currentEditor();
+      const view = current?.dom.getClientRects().length
+        ? current
+        : [...editors.current.values()].find(
+            (v) => v.dom.getClientRects().length,
+          );
+      view?.focus();
+    });
+  }
   const currentId = () =>
     file?.cells?.find((c) => c.id === selected)?.id ??
     file?.cells?.find((c) => c.kind !== "markdown")?.id ??
     file?.id ??
     "";
+  const [renamePlan, planRename] = useState<ReturnType<typeof prepareRename>>();
   const currentEditor = () => editors.current.get(currentId());
+  function goToDefinition(
+    id = currentId(),
+    pos = editors.current.get(id)?.state.selection.main.head,
+  ) {
+    if (
+      !file ||
+      pos === undefined ||
+      file.cells?.find((c) => c.id === id)?.kind === "markdown" ||
+      (!file.cells && !/\.[ch]$/.test(file.name))
+    )
+      return notify("Select a C symbol first.");
+    try {
+      const match = definition(file, id, pos, w.files);
+      if (!match) return notify("No workspace definition found here.");
+      open(match);
+    } catch (error) {
+      notify(err(error));
+    }
+  }
+  function renameSymbol() {
+    const view = currentEditor();
+    if (
+      !view ||
+      !file ||
+      file.cells?.find((c) => c.id === currentId())?.kind === "markdown" ||
+      (!file.cells && !/\.[ch]$/.test(file.name))
+    )
+      return notify("Select a C symbol first.");
+    if (r.busy) return notify("Wait for the current run to finish.");
+    try {
+      planRename(
+        prepareRename(
+          file,
+          currentId(),
+          view.state.selection.main.head,
+          w.files,
+        ),
+      );
+      modal("rename-symbol");
+    } catch (error) {
+      notify(err(error));
+    }
+  }
   const focusCell = (id: string) =>
     requestAnimationFrame(() => {
+      revealCell.current(id);
       select(id);
       const v = editors.current.get(id);
       v?.focus();
@@ -254,6 +352,7 @@ export default function App({
     const { doc, cell: cellId, line, col, len } = target;
     const view = editors.current.get(cellId ?? doc.id);
     if (cellId) {
+      revealCell.current(cellId);
       select(cellId);
       document
         .querySelector(`[data-cell="${cellId}"]`)
@@ -296,11 +395,14 @@ export default function App({
       };
     });
   function update(f: Doc) {
+    if (r.watches.enabled(f.id))
+      r.watches.message(f.id, "Source changed. Run to refresh values.");
     set((old) => ({
       ...old,
       files: old.files.map((doc) => (doc.id === f.id ? f : doc)),
     }));
-    if (r.busy || r.problems.length) r.clearProblems();
+    if (r.busy || r.profile || r.coverage || r.problems.length)
+      r.clearProblems();
   }
   function cells(next: Cell[]) {
     if (file) update({ ...file, cells: editedCells(file, next) });
@@ -429,6 +531,21 @@ export default function App({
     modal("delete");
   }
   function highlightSaveStatus() {
+    // Count distinct shortcuts only. Never cover a warning or claim a pending save succeeded.
+    const now = Date.now();
+    if (
+      writable &&
+      saved === "Saved locally" &&
+      !dialog &&
+      now >= remindAfter.current
+    ) {
+      recentSaves.current = recentSaves.current.filter((t) => now - t < 60_000);
+      if (recentSaves.current.push(now) >= 5 && !notice) {
+        recentSaves.current = [];
+        remindAfter.current = now + 15 * 60_000;
+        showSaveTip(true);
+      }
+    }
     const badge = saveStatus.current;
     if (!badge) return;
     for (const animation of badge.getAnimations()) animation.cancel();
@@ -612,6 +729,11 @@ export default function App({
       id = c?.id ?? f.id;
     return {
       identity: id,
+      onDefinition: (offset) => goToDefinition(id, offset),
+      coverage:
+        r.panel === "Coverage" && r.coverage?.file.id === f.id
+          ? r.coverage.lines.filter((l) => l.cell === i)
+          : undefined,
       playbackLine: highlighted?.cell === i ? highlighted.line : undefined,
       complete: (text, pos) => r.complete(f, i, text, pos),
       text: c?.source ?? f.source,
@@ -696,6 +818,8 @@ export default function App({
     const handle = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (menu) pop(null);
+        else if (focused && !dialog && !e.defaultPrevented && !e.isComposing)
+          toggleFocus();
         else if (narrow && !dialog) sidebar(null);
         return;
       }
@@ -715,7 +839,9 @@ export default function App({
         return;
       }
       if (dialog) return;
-      if (e.key === "F5") {
+      if (e.key === "F2" && (e.target as HTMLElement)?.closest(".cm-editor"))
+        renameSymbol();
+      else if (e.key === "F5") {
         if (e.shiftKey) r.stop();
         else run();
       } else if (mod && k === "k") modal("palette");
@@ -881,12 +1007,30 @@ export default function App({
         do: editAction(openSearchPanel),
         key: "Ctrl F",
       },
+      {
+        label: "Rename symbol",
+        do: renameSymbol,
+        key: "F2",
+        disabled: !file || r.busy,
+      },
+      {
+        label: "Go to definition",
+        key: "F12",
+        do: () => goToDefinition(),
+        disabled: !file,
+      },
       { label: "Go to line", do: editAction(gotoLine), key: "Ctrl G" },
       { label: "Toggle comment", do: editAction(toggleComment), key: "Ctrl /" },
       { label: "Format C", do: format, key: "Alt Shift F", disabled: !file },
       { label: "Settings", do: () => prefs(), key: "Ctrl ," },
     ],
     View: [
+      {
+        label: focused ? "Exit focus view" : "Focus view",
+        icon: focused ? <Minimize /> : <Maximize />,
+        do: toggleFocus,
+        disabled: !hasCode || r.busy,
+      },
       { label: "Command palette", key: "Ctrl K", do: () => modal("palette") },
       {
         label: "Toggle sidebar",
@@ -899,6 +1043,8 @@ export default function App({
         key: "Ctrl Shift F",
         do: () => sidebar("Search"),
       },
+      { label: "Variables", do: () => sidebar("Variables") },
+      { label: "TODO Explorer", do: () => sidebar("TODO Explorer") },
       { label: "Libraries", do: () => sidebar("Libraries") },
       { label: "History", do: () => sidebar("History") },
       { label: "Extensions", do: () => sidebar("Extensions") },
@@ -946,6 +1092,16 @@ export default function App({
         disabled: r.busy || !canRun,
       },
       {
+        label: "Run with coverage",
+        do: () => file && r.run(file, undefined, "coverage"),
+        disabled: r.busy || !canRun,
+      },
+      {
+        label: "Profile execution",
+        do: () => file && r.run(file, undefined, "profile"),
+        disabled: r.busy || !canRun,
+      },
+      {
         label: "Build only",
         do: () => file && r.run(file, undefined, "check"),
         disabled: r.busy || !canRun,
@@ -977,7 +1133,7 @@ export default function App({
     saved === "Saved locally" ? (dirty ? "Saving…" : saved) : saved;
   return (
     <div
-      className="app"
+      className={focused ? "app focus-view" : "app"}
       style={{ "--font": s.font + "px" } as React.CSSProperties}
       onClickCapture={(e) => {
         if (!selection.selecting || dialog) return;
@@ -1019,6 +1175,15 @@ export default function App({
           e.target.value = "";
         }}
       />
+      {focused && (
+        <IconButton
+          className="exit-focus"
+          label="Exit focus view (Esc)"
+          onClick={toggleFocus}
+        >
+          <Minimize />
+        </IconButton>
+      )}
       <header className="top">
         <div className="brand">
           <img src="./clover.svg" alt="" />
@@ -1193,6 +1358,14 @@ export default function App({
             saveVersion={() => file && snapshot([file])}
             clear={() => modal("clear")}
           >
+            {side === "Variables" && (
+              <Variables
+                key={file?.id}
+                file={canRun ? file : undefined}
+                watches={r.watches}
+                busy={r.busy}
+              />
+            )}
             {side === "Extensions" && (
               <Extensions
                 key={currentId()}
@@ -1288,6 +1461,7 @@ export default function App({
                   change={cells}
                   editor={editor}
                   runner={r}
+                  revealRef={revealCell}
                   addRef={add}
                   focusCell={focusCell}
                   notify={notify}
@@ -1318,6 +1492,11 @@ export default function App({
                 r={r}
                 s={s}
                 onProblem={onProblem}
+                jumpToAnalysis={(cell, line) => {
+                  const source = r.coverage?.file ?? r.profile?.file;
+                  const doc = w.files.find((f) => f.id === source?.id);
+                  if (doc) open({ doc, cell: doc.cells?.[cell]?.id, line });
+                }}
                 rerun={() => file && r.rerun(file)}
                 dock={(dock) => change({ dock })}
                 notify={notify}
@@ -1434,6 +1613,21 @@ export default function App({
             )}
           </div>
         </>
+      )}
+      {dialog === "rename-symbol" && renamePlan && (
+        <RenameSymbol
+          plan={renamePlan}
+          close={close}
+          commit={(next) => {
+            if (file !== renamePlan.doc || r.busy)
+              throw Error(
+                "The document changed. Close this preview and try again.",
+              );
+            snapshot([file]);
+            update(next);
+            close();
+          }}
+        />
       )}
       {dialog === "name" && (
         <Modal title={purpose} close={close}>
@@ -1605,6 +1799,12 @@ export default function App({
           <LoaderCircle className="spin" />
           {r.status}
         </button>
+      )}
+      {saveTip && !dirty && !notice && !dialog && saved === "Saved locally" && (
+        <div className="toast save-tip" role="status">
+          <CloudCheck /> Clover saves automatically in this browser. You can
+          keep typing.
+        </div>
       )}
       {notice && (
         <div role="status" className="toast" onClick={() => toast("")}>

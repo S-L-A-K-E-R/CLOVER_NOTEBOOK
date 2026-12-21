@@ -529,6 +529,16 @@ dialog h2 {
   max-width: min(410px, 90vw);
   overflow-wrap: anywhere;
 }
+.toast.save-tip {
+  pointer-events: none;
+  color: var(--soft);
+  font-size: 12px;
+  padding: 9px 13px;
+  max-width: min(320px, 90vw);
+}
+.toast.save-tip svg {
+  flex: none;
+}
 .toast svg,
 .progress svg {
   color: var(--accent);
@@ -916,4 +926,11 @@ dialog h2 {
 .saved.error {
   color: var(--bad);
   --save-highlight: var(--bad);
+}
+
+.problems .format-hint {
+  flex-basis: 100%;
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1.5;
 }

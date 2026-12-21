@@ -17,6 +17,7 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Work with a selection** — Right-click a checked row, open its **…** menu or click the selected count to open, copy, duplicate, download, snapshot or delete the group. An unchecked row’s menu acts on that file alone. Paste creates independent copies in the same workspace and selects them. The file clipboard lasts until you reload or close the tab.
 - **Documentation comments** — Use `///` for one line or `/** … */` for a block. Clover shows these comments in bold teal in C files, headers and notebook code cells.
 - **Libraries** — The boxes icon opens the library picker. Insert a header or open a standalone example. The example runs when you press Run.
+- **TODO Explorer** — Open the checklist in the left rail or View → TODO Explorer. Browse TODO, FIXME and BUG comments grouped by file, filter by tag or text, and click a task to jump to the marker. Only C comments in files, headers and notebook code are indexed.
 - **Extensions** — Open the blocks icon on the left. Choose **Download example**, then **Load extension** and pick the downloaded file. Select a few lines and click **Run extension** to preview a change. [Write a local extension](docs/extensions.md)
 
 CLOVER autosaves to IndexedDB in the current browser profile. If another tab saves newer work, export your pending changes before reloading. Save a snapshot before a major edit. History keeps the last 20 snapshots and deletions. Restore opens a separate copy. Clearing site data removes local work. For a shared computer, download your work and clear the site data when finished.
@@ -25,8 +26,13 @@ CLOVER autosaves to IndexedDB in the current browser profile. If another tab sav
 
 After Run or Build, Clang errors and warnings appear at the end of the relevant line. Hover for all messages there. Toggle inline messages under Settings → Editor. Editing clears old messages.
 
+For common printf and scanf format warnings, Clover explains the type or argument mismatch inline. Open Problems for the explanation alongside the original Clang warning. Run → Build only checks the program without executing it. No edits are applied.
+
 | Control | What it does |
 | --- | --- |
+| Hold Alt | Show parameter names while hovering or with the caret in a call. Uses named parameters from the file, Declarations cells, workspace headers and common library signatures. |
+| F2 | Preview a scope-aware rename in this file or notebook, with a History snapshot on apply. Uses static document order. Run All afterwards. |
+| F12 / Ctrl or Cmd + click | Go to the C definition, including other cells and workspace globals. Uses a unique declaration if no implementation is available. |
 | Ctrl+K | Search files and commands |
 | Ctrl+Shift+F | Find text across the workspace |
 | Ctrl+F / Ctrl+G | Find and replace in an editor / go to line |
@@ -42,6 +48,8 @@ After Run or Build, Clang errors and warnings appear at the end of the relevant 
 | Ctrl+B / Ctrl+backtick | Toggle the sidebar / terminal |
 | Ctrl+, | Open settings |
 
+Rename handles ordinary C functions, variables and parameters. Check the preview before applying. It skips comments, strings and struct members, and can decline ambiguous syntax, macros, name collisions or cross-file changes.
+
 **Compiler settings** offer C90, C99, C11, C17 and their GNU variants. New workspaces use C17. The C menu shows the ISO publication year beside each standard. In Compiler settings, select an optimization level to see how it affects build time, speed or file size. You can also set extra warnings, arguments and a run timeout. Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
 
 C23 and GNU23 are marked **Coming soon** until the full library is ready. Workspaces previously set to C23 open in C17, and GNU23 workspaces open in GNU17. Files are unchanged. In C17, include `<stdbool.h>` for `bool`, `true` and `false`, and use `printf("%d", hey)` for a boolean’s numeric value.
@@ -51,6 +59,29 @@ A program uses the active `.c` and workspace headers. Turn on **Link all C files
 **Terminal settings** control when the panel opens and whether it sits below the editor, docks on the right, floats, or fills the workbench. Drag a dock divider to resize. In manual mode use the status bar to answer an input request. On narrow screens the right panel stacks below the editor.
 
 **Virtual files** are isolated to one program run or notebook session. Sibling text files are readable via `fopen`. New or modified top-level files up to 4 MiB each appear in the terminal's Files panel for download, up to 50 files. They do not overwrite workspace files.
+
+## Variables and expression watches
+
+Open **View → Variables** or click the eye in the left rail. Enable **Capture on Run**, then run a file or a cell. Pin a variable or enter an expression such as `sum / n`, `a[i] + 1` or `count >= 5`. Adding a watch enables capture for this document. Changed values show the previous and current result.
+
+- A successful normal run refreshes the panel from the scope at the end of the last requested notebook step or immediately before returning from `main`. Free mode follows actual execution order. Restarting clears values. Expressions and captures are local to the current tab and close with it.
+- Up to 64 visible initialized numeric variables and 32 elements per initialized one-dimensional array are displayed. Pointers, structures and volatile data are skipped. Initialize variables explicitly before using `scanf` to make them eligible.
+- Expressions read captured values only. Decimal numbers, parentheses, arithmetic, comparisons and array subscripts are supported. Integer operations use arbitrary precision with division toward zero. Mixed arithmetic uses floating point. The evaluator does not model C casts or fixed-width overflow. Calls and assignments are rejected.
+- Capture uses a private instrumented build with the same source-size limit as coverage. For unsupported sources, including local macro definitions and `goto`, Clover skips capture and runs the original source. Disabling capture leaves ordinary runs unchanged.
+
+## Code coverage
+
+Choose **Run → Run with coverage** for a C file or notebook. The report measures the active source only. It counts function entries, declarations and executable statements, and true/false outcomes for `if`, `while`, `do` and conditional `for` loops. Switch arms count through their statements. Short-circuit operands and ternaries have no separate outcome counters.
+
+Green means reached, red means missed and amber indicates a missing outcome or statement. The line count is the largest hit count on that line. A loop condition usually runs once more than its body. Click a row to jump, filter for gaps, or switch panels to hide the overlay.
+
+Analysis runs a private build in document order without replacing notebook outputs or Free mode history. Ordinary Run stays uninstrumented unless variable capture is enabled. Analysis supports up to 128 KiB of parseable C without conditional compilation. The counter totals are independent of playback limits.
+
+## Execution profiler
+
+Choose **Run → Profile execution**. Click a function to visit its source. Sort by calls, self time (excluding measured callees) or inclusive time (including them). Recursive intervals can overlap in the inclusive column. The share bar uses self time only. The notebook wrapper appears as **Notebook**.
+
+These are instrumented wall-clock measurements in the browser. Input and frame waits are excluded. The code coverage source and session limits apply. Time in library functions and other translation units is attributed to the measured caller. Browser clock resolution and probe overhead can dominate very small functions. A value below one observable clock tick is shown as **< tick**.
 
 ## Execution visualizer
 

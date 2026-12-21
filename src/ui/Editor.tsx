@@ -1,3 +1,6 @@
+import { coverageMarks, displayCoverage } from "../editor/coverage";
+import type { CoverageLine } from "../runtime/coverage";
+import { parameterHints } from "../editor/hints";
 import { inlineMessages } from "../editor/inline";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
@@ -21,7 +24,6 @@ import {
   highlightSpecialChars,
   rectangularSelection,
   crosshairCursor,
-  highlightTrailingWhitespace,
 } from "@codemirror/view";
 import {
   indentUnit,
@@ -229,10 +231,12 @@ export type EditorProps = {
   text: string;
   name: string;
   mini?: boolean;
+  coverage?: CoverageLine[];
   playbackLine?: number;
   md?: boolean;
   settings: Settings;
   problems: Problem[];
+  onDefinition: (offset: number) => void;
   onChange: (s: string) => void;
   onRun: (advance: boolean) => void;
   onReady: (v: EditorView | null) => void;
@@ -250,12 +254,12 @@ export function Editor(p: EditorProps) {
     const extensions = [
       semanticSource.of((text, offset) => props.current.complete(text, offset)),
       lineNumbers(),
+      coverageMarks,
       highlightSpecialChars(),
       history(),
       drawSelection(),
       rectangularSelection(),
       crosshairCursor(),
-      highlightTrailingWhitespace(),
       p.mini
         ? []
         : [foldGutter(), highlightActiveLineGutter(), highlightActiveLine()],
@@ -264,6 +268,40 @@ export function Editor(p: EditorProps) {
         : /\.[ch]$/.test(p.name)
           ? [
               cpp(),
+              parameterHints,
+              EditorView.domEventHandlers({
+                mousedown(event, view) {
+                  if (
+                    event.button !== 0 ||
+                    !(event.ctrlKey || event.metaKey) ||
+                    event.altKey ||
+                    event.shiftKey
+                  )
+                    return false;
+                  const offset = view.posAtCoords({
+                    x: event.clientX,
+                    y: event.clientY,
+                  });
+                  if (offset === null || !view.state.wordAt(offset))
+                    return false;
+                  event.preventDefault();
+                  props.current.onDefinition(offset);
+                  return true;
+                },
+              }),
+              Prec.highest(
+                keymap.of([
+                  {
+                    key: "F12",
+                    run: (view) => {
+                      props.current.onDefinition(
+                        view.state.selection.main.head,
+                      );
+                      return true;
+                    },
+                  },
+                ]),
+              ),
               cppLanguage.data.of({ autocomplete: completions }),
               Prec.highest(highlightDocComments),
             ]
@@ -362,6 +400,9 @@ export function Editor(p: EditorProps) {
     });
   }, [p.settings]);
   useEffect(() => {
+    view.current!.dispatch({ effects: displayCoverage.of(p.coverage ?? []) });
+  }, [p.coverage, p.identity, p.name]);
+  useEffect(() => {
     const v = view.current!;
     const line = p.playbackLine;
     if (!line || line > v.state.doc.lines) return;
@@ -400,7 +441,7 @@ export function Editor(p: EditorProps) {
             from + ((v.state.wordAt(from)?.to ?? from) - from || 1),
           ),
           severity: d.severity === "note" ? "info" : d.severity,
-          message: d.message,
+          message: d.hint ? d.hint + "\n" + d.message : d.message,
         };
       });
     v.dispatch(setDiagnostics(v.state, marks));

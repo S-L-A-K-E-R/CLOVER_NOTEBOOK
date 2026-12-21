@@ -1,0 +1,88 @@
+import type { Doc } from "../model.ts";
+import { probeSource } from "./probes.ts";
+
+const prelude = `
+__attribute__((import_module("clover"),import_name("profile_enter"))) void __cp_enter(int);
+__attribute__((import_module("clover"),import_name("profile_leave"))) void __cp_leave(int);
+static void __cp_close(int *id){ __cp_leave(*id); }
+`;
+
+export function profileSource(source: string, file: string, notebook: boolean) {
+  const { functions, insert, locate, build } = probeSource(
+    source,
+    file,
+    notebook,
+  );
+  const sites = functions.map(({ body, id, fn }, i) => {
+    // Cleanup runs after the return expression, including recursive calls.
+    insert(
+      body.from + 1,
+      `int __cp_frame __attribute__((cleanup(__cp_close)))=${i};__cp_enter(${i});`,
+    );
+    return {
+      fn,
+      ...(notebook && fn === "main" ? { cell: -1, line: 0 } : locate(id.from)),
+    };
+  });
+  return { code: build(prelude), sites };
+}
+
+export type Timing = { calls: number; self: number; total: number };
+export type Profile = {
+  file: Doc;
+  rows: (Timing & { fn: string; cell: number; line: number })[];
+  incomplete: boolean;
+};
+
+export function profiler(count: number, clock = () => performance.now()) {
+  const timings: Timing[] = Array.from({ length: count }, () => ({
+    calls: 0,
+    self: 0,
+    total: 0,
+  }));
+  const stack: { id: number; start: number; children: number }[] = [];
+  let excluded = 0,
+    paused: number | undefined,
+    incomplete = false;
+  const time = () => (paused ?? clock()) - excluded;
+  function close(end: number) {
+    const frame = stack.pop()!;
+    const span = Math.max(0, end - frame.start);
+    const row = timings[frame.id];
+    row.self += Math.max(0, span - frame.children);
+    row.total += span;
+    const parent = stack.at(-1);
+    if (parent) parent.children += span;
+  }
+  return {
+    imports: {
+      profile_enter(id: number) {
+        if (!timings[id] || stack.length >= 32768)
+          throw Error("Invalid profiler frame or depth limit reached.");
+        timings[id].calls++;
+        stack.push({ id, start: time(), children: 0 });
+      },
+      profile_leave(id: number) {
+        if (stack.at(-1)?.id !== id) {
+          incomplete = true;
+          return;
+        }
+        close(time());
+      },
+    },
+    pause() {
+      paused ??= clock();
+    },
+    resume() {
+      if (paused !== undefined) excluded += clock() - paused;
+      paused = undefined;
+    },
+    finish() {
+      // exit() can terminate the program without unwinding C scopes.
+      if (stack.length) incomplete = true;
+      const end = time();
+      while (stack.length) close(end);
+      return { timings, incomplete };
+    },
+  };
+}

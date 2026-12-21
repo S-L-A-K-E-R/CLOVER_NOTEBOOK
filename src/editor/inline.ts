@@ -11,7 +11,8 @@ class Message extends WidgetType {
     const first = items.find((d) => d.severity === "error") ?? items[0];
     this.severity = first.severity;
     this.label =
-      first.message + (items.length > 1 ? "  +" + (items.length - 1) : "");
+      first.message.split("\n", 1)[0] +
+      (items.length > 1 ? "  +" + (items.length - 1) : "");
     this.details = items.map((d) => d.severity + " · " + d.message).join("\n");
   }
   eq(other: Message) {

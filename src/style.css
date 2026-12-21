@@ -1052,10 +1052,16 @@ main {
   font: var(--font)/1.65 var(--mono);
   padding: 13px 22px;
   margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 320px;
+  white-space: pre;
+  max-height: min(360px, 42dvh);
   overflow: auto;
+  scrollbar-width: auto;
+  scrollbar-color: var(--muted) var(--chart);
+  user-select: text;
+}
+.output pre:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -2px;
 }
 .collapse-output {
   position: absolute;
@@ -1382,3 +1388,26 @@ main {
 .cm-inline-message.error {
   color: var(--bad);
 }
+
+.cm-parameter-hint {
+  color: var(--soft);
+  background: var(--pick);
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin-right: 0.35em;
+  font: 500 0.82em Inter, sans-serif;
+  user-select: none;
+}
+
+.rename-sites {
+  list-style: none;
+  padding: 8px;
+  max-height: 28vh;
+  overflow: auto;
+  background: var(--field);
+  border-radius: 6px;
+  line-height: 1.8;
+  white-space: pre;
+}
+.rename-sites span { color: var(--muted); }
+.rename-sites b { color: var(--accent); background: var(--shade); }

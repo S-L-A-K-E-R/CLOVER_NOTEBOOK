@@ -1,3 +1,5 @@
+import { Profiler } from "./Profiler";
+import { Coverage } from "./Coverage";
 import { Visualizer } from "./Visualizer";
 import {
   useEffect,
@@ -133,6 +135,7 @@ type Props = {
   r: Runner;
   s: Settings;
   dock: (d: Dock) => void;
+  jumpToAnalysis: (cell: number, line: number) => void;
   onProblem: (p: Problem) => void;
   notify: (m: string) => void;
   rerun: () => void;
@@ -245,7 +248,15 @@ function resizeStart(
     { once: true },
   );
 }
-export function Terminal({ r, s, dock, onProblem, notify, rerun }: Props) {
+export function Terminal({
+  r,
+  s,
+  dock,
+  onProblem,
+  notify,
+  rerun,
+  jumpToAnalysis,
+}: Props) {
   const [menu, toggle] = useState(false),
     ref = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState([0, 0]);
@@ -262,6 +273,8 @@ export function Terminal({ r, s, dock, onProblem, notify, rerun }: Props) {
     } catch {}
   }, []);
   const panels: Panel[] = ["Terminal", "Problems"];
+  if (r.profile) panels.unshift("Profiler");
+  if (r.coverage) panels.unshift("Coverage");
   if (r.visualization) panels.unshift("Visualizer");
   if (r.plots.length) panels.push("Plot");
   if (r.frame) panels.push("Graphics");
@@ -394,6 +407,12 @@ export function Terminal({ r, s, dock, onProblem, notify, rerun }: Props) {
           </>
         )}
       </div>
+      {current === "Profiler" && r.profile && (
+        <Profiler report={r.profile} jump={jumpToAnalysis} />
+      )}
+      {current === "Coverage" && r.coverage && (
+        <Coverage report={r.coverage} jump={jumpToAnalysis} />
+      )}
       {current === "Visualizer" && r.visualization && (
         <Visualizer
           view={r.visualization}
@@ -411,6 +430,7 @@ export function Terminal({ r, s, dock, onProblem, notify, rerun }: Props) {
                   <span className={p.severity}>{p.severity}</span>
                   <b>{p.file && `${p.file}:${p.line}:${p.col}`}</b>
                   {p.message}
+                  {p.hint && <span className="format-hint">{p.hint}</span>}
                 </button>
               ))}
         </div>
