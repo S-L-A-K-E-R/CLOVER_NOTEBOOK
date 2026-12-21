@@ -48,20 +48,26 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
       archive = true;
       if (file.size > MAX_FILE * 8) throw Error("File too large: " + file.name);
       const { unzipSync } = await import("fflate");
-      const seen = new Set<string>();
+      const sizes = new Map<string, number>();
       const entries = unzipSync(new Uint8Array(await file.arrayBuffer()), {
-        filter({ name, originalSize }) {
+        filter({ name, originalSize, compression, size }) {
           if (!supported(name)) return false;
-          if (seen.has(name))
+          if (sizes.has(name))
             throw Error(
               "Duplicate ZIP path: " + name + ". Import the files separately.",
             );
-          seen.add(name);
+          if (compression === 0 && size !== originalSize)
+            throw Error("Invalid ZIP size for " + name);
+          sizes.set(name, originalSize);
           reserve(originalSize);
           return true;
         },
       });
-      for (const [name, bytes] of Object.entries(entries)) parse(name, bytes);
+      for (const [name, bytes] of Object.entries(entries)) {
+        if (bytes.length !== sizes.get(name))
+          throw Error("Incomplete ZIP entry: " + name);
+        parse(name, bytes);
+      }
     } else if (supported(file.name)) {
       reserve(file.size);
       parse(file.name, new Uint8Array(await file.arrayBuffer()));
@@ -109,11 +115,15 @@ export function importPlan(
     destination === "separate"
       ? []
       : workspace.tabs.filter((id) => !removed.has(id));
+  // ZIP order is incidental. Open the program when data comes last.
+  const program =
+    files.find((f) => f.name === "main.c") ??
+    files.findLast((f) => f.cells || f.name.endsWith(".c"));
   const next: Workspace = {
     name: destination === "separate" ? batch.name : workspace.name,
     files: [...original, ...files],
     tabs: [...tabs, ...files.map((f) => f.id)],
-    active: files.at(-1)?.id ?? "",
+    active: program?.id ?? files.at(-1)?.id ?? "",
   };
   return { next, files, conflicts, repeated };
 }

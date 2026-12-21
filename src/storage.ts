@@ -44,6 +44,9 @@ export function backup(versions: Snapshot[], file: Doc) {
 }
 let db: IDBDatabase;
 let revision: string | undefined;
+// Inactive projects change only on a switch. Keep them out of the hot
+// autosave record, but commit both records under one revision check.
+let inactive: Project[] | undefined;
 export class StorageConflict extends Error {}
 export async function restore(): Promise<Saved> {
   db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -58,15 +61,20 @@ export async function restore(): Promise<Saved> {
     version.onsuccess = () => {
       revision = version.result;
     };
+    const projects = store.get("inactive");
+    projects.onerror = () => reject(projects.error);
     const req = store.get("current");
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      inactive = projects.result;
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error);
   });
   if (!result)
     return { workspace: starter(), settings: defaults, versions: [] };
   const settings = { ...defaults, ...result.settings };
   settings.standard = restoreStandard(settings.standard);
-  return { ...result, settings };
+  return { ...result, settings, others: inactive ?? result.others };
 }
 export function persist(data: Saved) {
   return new Promise<void>((resolve, reject) => {
@@ -82,10 +90,13 @@ export function persist(data: Saved) {
         tx.abort();
         return;
       }
-      store.put(data, "current");
+      const { others, ...active } = data;
+      if (others !== inactive) store.put(others ?? [], "inactive");
+      store.put(active, "current");
       store.put(next, "revision");
     };
     tx.oncomplete = () => {
+      inactive = data.others;
       revision = next;
       resolve();
     };
