@@ -60,6 +60,14 @@ A program uses the active `.c` and workspace headers. Turn on **Link all C files
 
 **Virtual files** are isolated to one program run or notebook session. Sibling text files are readable via `fopen`. New or modified top-level files up to 4 MiB each appear in the terminal's Files panel for download, up to 50 files. They do not overwrite workspace files.
 
+## Code coverage
+
+Choose **Run → Run with coverage** for a C file or notebook. The report measures the active source only. It counts function entries, declarations and executable statements, and true/false outcomes for `if`, `while`, `do` and conditional `for` loops. Switch arms count through their statements. Short-circuit operands and ternaries have no separate outcome counters.
+
+Green means reached, red means missed and amber indicates a missing outcome or statement. The line count is the largest hit count on that line. A loop condition usually runs once more than its body. Click a row to jump, filter for gaps, or switch panels to hide the overlay.
+
+Analysis runs a private build in document order without replacing notebook outputs or Free mode history. Ordinary Run stays uninstrumented. Analysis supports up to 128 KiB of parseable C without conditional compilation. The counter totals are independent of playback limits.
+
 ## Execution visualizer
 
 Paste this into a C file and choose **Run → Visualize execution**. Step through the loop, then click different calls to `factorial` in the call stack. Each one has its own `n`. Watch the return values as the stack shrinks and the array changes to `{2, 6, 24}`.

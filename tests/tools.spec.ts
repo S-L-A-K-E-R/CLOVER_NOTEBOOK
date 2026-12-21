@@ -187,3 +187,64 @@ test("format assistance explains actual Clang warnings without inserting code", 
   for await (const chunk of stream) exported += chunk;
   expect(exported).toBe(code);
 });
+
+async function runTool(page: Page, name: string) {
+  await page.getByRole("button", { name: "Run", exact: true }).first().click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+}
+test("coverage counts real branches beyond the playback limit and hides after edits", async ({
+  page,
+}) => {
+  await load(
+    page,
+    "branches.c",
+    `#include <stdio.h>
+int main(void){
+ int n=0;
+ for(int i=0;i<2000;i++)
+   n++;
+ if(n++==2000)
+   puts("yes");
+ else
+   puts("no");
+ printf("%d",n);
+ return 0;
+}`,
+  );
+  await runTool(page, "Run with coverage");
+  const panel = page.getByRole("region", { name: "Code coverage" });
+  await expect(panel).toContainText("3/4 branch outcomes");
+  await expect(panel).toContainText("True 2000 · False 1");
+  await expect(page.locator(".cm-coverage.missed")).toContainText('puts("no")');
+  await expect(
+    page.locator(".cm-coverage").filter({ hasText: "n++;" }),
+  ).toHaveAttribute("data-hits", "×2000");
+  await panel.getByRole("checkbox").check();
+  await expect(panel.locator(".coverage-row")).toHaveCount(2);
+  await panel.locator(".missed").click();
+  await expect(page.locator(".location")).toContainText("Ln 9");
+  await page
+    .locator(".term-tabs")
+    .getByRole("button", { name: "Terminal" })
+    .click();
+  await expect(page.locator(".console")).toContainText("2001");
+  await expect(page.locator(".cm-coverage")).toHaveCount(0);
+  await page.locator(".cm-content").click();
+  await page.keyboard.insertText(" ");
+  await expect(page.locator(".term-tabs")).not.toContainText("Coverage");
+});
+test("coverage maps cells and leaves the Free session intact", async ({
+  page,
+}) => {
+  await load(page, "count.ccnb", ["int n=1;", "n++;", 'printf("%d",n);']);
+  await page.locator(".play-cell").first().click();
+  await expect(page.locator(".run")).not.toHaveClass(/stop/);
+  await runTool(page, "Run with coverage");
+  await expect(page.locator(".coverage-report")).toContainText("3/3 lines");
+  await page.locator(".coverage-row").nth(1).click();
+  await expect(page.locator(".cm-content").nth(1)).toBeFocused();
+  await page.locator(".play-cell").last().click();
+  await expect(page.locator(".cell").last().locator(".output")).toContainText(
+    "1",
+  );
+});
