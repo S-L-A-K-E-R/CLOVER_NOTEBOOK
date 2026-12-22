@@ -55,10 +55,12 @@ import {
 } from "./workbench/menus";
 import { Palette } from "./workbench/Palette";
 import { StatusBar } from "./workbench/StatusBar";
+import { SyncDialog } from "./workbench/SyncDialog";
 import { TabBar } from "./workbench/TabBar";
 import { TopBar } from "./workbench/TopBar";
 import type { Action, Commands, Dialog } from "./workbench/types";
 import { useAutosave } from "./workbench/useAutosave";
+import { useConnection, type ConnectionState } from "./workbench/useConnection";
 import { useEditorNavigation } from "./workbench/useEditorNavigation";
 import { useFileCommands } from "./workbench/useFileCommands";
 import { useImports } from "./workbench/useImports";
@@ -66,6 +68,7 @@ import { useNaming } from "./workbench/useNaming";
 import { useNarrow } from "./workbench/useNarrow";
 import { useNotice } from "./workbench/useNotice";
 import { useShortcuts } from "./workbench/useShortcuts";
+import { useSync } from "./workbench/useSync";
 import { useSymbolCommands } from "./workbench/useSymbolCommands";
 import {
   closeTabs,
@@ -80,6 +83,7 @@ import {
 } from "./workspace";
 
 const emptyProblems: Problem[] = [];
+const noProjects: Project[] = [];
 
 export default function App({
   initial,
@@ -91,11 +95,13 @@ export default function App({
   // Remount the runner, editors and extension host as one boundary. No
   // worker messages, undo stacks or captured values cross workspaces.
   const [current, activate] = useState({ data: initial, epoch: 0 });
+  const connection = useConnection();
   return (
     <Workbench
       key={current.epoch}
       initial={current.data}
       writable={writable}
+      connection={connection}
       switched={current.epoch > 0}
       activate={(data) => activate({ data, epoch: current.epoch + 1 })}
     />
@@ -107,15 +113,19 @@ export default function App({
 function Workbench({
   initial,
   writable,
+  connection,
   switched,
   activate,
 }: {
   initial: Saved;
   writable: boolean;
+  connection: ConnectionState;
   switched: boolean;
   activate: (next: Saved) => void;
 }) {
-  const others = initial.others ?? [];
+  // Stays undefined until it changes, so that opening Clover saves nothing.
+  const [savedOthers, setOthers] = useState(initial.others);
+  const others = savedOthers ?? noProjects;
   const narrow = useNarrow();
   const [w, setWorkspace] = useState(initial.workspace),
     [s, setSettings] = useState(initial.settings),
@@ -147,12 +157,21 @@ function Workbench({
   const selection = useFileSelection(w, tree.rows);
   const r = useRunner(w, setWorkspace, s, notify);
   const save = useAutosave({
-    data: { workspace: w, settings: s, versions, others: initial.others },
+    data: { workspace: w, settings: s, versions, others: savedOthers },
     initial: switched ? undefined : initial,
     writable,
     notify,
     dialogOpen: !!dialog,
     noticeOpen: !!notice,
+  });
+  const sync = useSync({
+    connection,
+    workspace: w,
+    others,
+    setWorkspace,
+    setOthers: (change) => setOthers((old) => change(old ?? noProjects)),
+    onReceive: r.clearProblems,
+    notify,
   });
   const textOnly = s.density === "text";
   const changeSettings = (patch: Partial<Settings>) => {
@@ -715,6 +734,7 @@ function Workbench({
         settings={s}
         runner={r}
         position={navigation.position}
+        sync={sync.status}
         commands={commands}
       />
       {menu && (
@@ -845,6 +865,7 @@ function Workbench({
           close={close}
         />
       )}
+      {dialog?.type === "sync" && <SyncDialog sync={sync} close={close} />}
       {dialog?.type === "keys" && <ShortcutsDialog close={close} />}
       {dialog?.type === "about" && <AboutDialog close={close} />}
       {dragging && <div className="drop">Drop files to open</div>}

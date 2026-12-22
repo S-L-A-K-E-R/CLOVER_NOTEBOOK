@@ -170,6 +170,24 @@ function withHeader(word: {
     },
   };
 }
+// Replace only what differs, so the caret stays where the user is working when
+// new text arrives from outside the editor.
+function changedRange(old: string, text: string) {
+  const shorter = Math.min(old.length, text.length);
+  let from = 0,
+    end = 0;
+  while (from < shorter && old[from] === text[from]) from++;
+  while (
+    end < shorter - from &&
+    old[old.length - 1 - end] === text[text.length - 1 - end]
+  )
+    end++;
+  return {
+    from,
+    to: old.length - end,
+    insert: text.slice(from, text.length - end),
+  };
+}
 async function completions(context: CompletionContext) {
   const [getProps] = context.state.facet(semanticSource);
   const {
@@ -458,10 +476,8 @@ export function Editor(p: EditorProps) {
   }, [p.identity, p.mini, p.md, p.name]);
   useEffect(() => {
     const v = view.current!;
-    if (v.state.doc.toString() !== p.text)
-      v.dispatch({
-        changes: { from: 0, to: v.state.doc.length, insert: p.text },
-      });
+    const old = v.state.doc.toString();
+    if (old !== p.text) v.dispatch({ changes: changedRange(old, p.text) });
   }, [p.text]);
   useEffect(() => {
     closeCompletion(view.current!);

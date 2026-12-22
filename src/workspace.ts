@@ -209,6 +209,14 @@ export function folderProblem(path: string, w: Workspace, from?: string) {
     return "The path of a file in this folder would be too long.";
 }
 
+// Suggest a workspace name that no existing workspace uses.
+export function freeWorkspaceName(name: string, taken: string[]) {
+  let next = name;
+  for (let i = 2; taken.some((other) => sameName(other, next)); i++)
+    next = name.slice(0, maxWorkspaceName - 6) + " (" + i + ")";
+  return next;
+}
+
 export function workspaceNameProblem(name: string, others: Workspace[]) {
   if (!name || name.length > maxWorkspaceName)
     return `Choose a name up to ${maxWorkspaceName} characters.`;
@@ -235,6 +243,13 @@ export const isCEditor = (file: Doc, id: string) =>
 
 export const isRunnable = (file?: Doc) =>
   !!(file?.cells || file?.name.endsWith(".c"));
+
+// The file to show when a whole project opens: its program, if it has one.
+export const startFile = (files: Doc[]) =>
+  files.find((f) => f.name === "main.c") ??
+  files.find((f) => basename(f.name) === "main.c") ??
+  files.findLast(isRunnable) ??
+  files.at(-1);
 
 // The path a program is compiled as. A notebook builds next to itself, so its
 // includes are relative to its own folder like those of a .c file.

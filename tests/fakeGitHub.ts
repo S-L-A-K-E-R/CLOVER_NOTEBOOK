@@ -1,0 +1,131 @@
+import { blobSha } from "../src/sync/blob.ts";
+
+// The part of GitHub's REST API that sync uses, for one private repository. It is
+// as strict as the real one where that matters: Git calls fail while the
+// repository is empty, and a branch only moves forward.
+export class FakeGitHub {
+  token = "github_pat_test";
+  isPrivate = true;
+  online = true;
+  requests: string[] = [];
+  // Runs before a branch moves, to let another device save first.
+  beforeUpdate?: () => Promise<void>;
+  // Answer with this older commit, like a GitHub server that lags behind.
+  stale?: string;
+  head?: string;
+  commits = new Map<string, { tree: string; parents: string[] }>();
+  trees = new Map<string, Map<string, string>>();
+  blobs = new Map<string, Uint8Array>();
+  #count = 0;
+
+  #id = () => (++this.#count).toString(16).padStart(40, "0");
+  async #blob(content: string | Uint8Array) {
+    const bytes =
+      typeof content === "string" ? new TextEncoder().encode(content) : content;
+    const sha = await blobSha(bytes);
+    this.blobs.set(sha, bytes);
+    return sha;
+  }
+  #tree(files: Map<string, string>) {
+    const sha = this.#id();
+    this.trees.set(sha, files);
+    return sha;
+  }
+  #commit(tree: string, parents: string[]) {
+    const sha = this.#id();
+    this.commits.set(sha, { tree, parents });
+    return sha;
+  }
+  #files = () => this.trees.get(this.commits.get(this.head!)!.tree)!;
+
+  // Change files as if the user did it on github.com. null deletes.
+  async edit(changes: Record<string, string | Uint8Array | null>) {
+    const files = new Map(this.head ? this.#files() : []);
+    for (const [path, content] of Object.entries(changes))
+      if (content === null) files.delete(path);
+      else files.set(path, await this.#blob(content));
+    this.head = this.#commit(this.#tree(files), this.head ? [this.head] : []);
+  }
+  list() {
+    const decoder = new TextDecoder();
+    return Object.fromEntries(
+      [...(this.head ? this.#files() : [])]
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([path, sha]) => [path, decoder.decode(this.blobs.get(sha)!)]),
+    );
+  }
+
+  fetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
+    if (!this.online) throw new TypeError("Failed to fetch");
+    const method = init.method ?? "GET";
+    const path = decodeURIComponent(
+      new URL(url).href.replace("https://api.github.com", ""),
+    );
+    this.requests.push(method + " " + path);
+    const headers = new Headers(init.headers);
+    const body = init.body ? JSON.parse(String(init.body)) : undefined;
+    const fail = (status: number, message: string) =>
+      Response.json({ message }, { status });
+    if (headers.get("authorization") !== "Bearer " + this.token)
+      return fail(401, "Bad credentials");
+    if (path === "/user") return Response.json({ login: "ada" });
+    const root = "/repos/ada/clover-workspaces";
+    if (path === root)
+      return Response.json({
+        id: 7,
+        full_name: "ada/clover-workspaces",
+        private: this.isPrivate,
+        default_branch: "main",
+      });
+    if (!path.startsWith(root + "/")) return fail(404, "Not Found");
+    const route = path.slice(root.length + 1);
+    if (method === "PUT" && route === "contents/README.md") {
+      await this.edit({ "README.md": atob(body.content) });
+      return Response.json({ commit: { sha: this.head } }, { status: 201 });
+    }
+    if (!this.head) return fail(409, "Git Repository is empty.");
+    if (route === "git/ref/heads/main")
+      return Response.json({ object: { sha: this.stale ?? this.head } });
+    const [, kind, sha] =
+      route.match(/^git\/(commits|trees|blobs)\/(\w+)/) ?? [];
+    if (method === "GET" && kind === "commits")
+      return Response.json({ tree: { sha: this.commits.get(sha)!.tree } });
+    if (method === "GET" && kind === "trees")
+      return Response.json({
+        truncated: false,
+        tree: [...this.trees.get(sha)!].map(([path, blob]) => ({
+          path,
+          mode: "100644",
+          type: "blob",
+          sha: blob,
+          size: this.blobs.get(blob)!.length,
+        })),
+      });
+    if (method === "GET" && kind === "blobs")
+      return new Response(Uint8Array.from(this.blobs.get(sha)!));
+    if (method === "POST" && route === "git/trees") {
+      const files = new Map(this.trees.get(body.base_tree));
+      for (const entry of body.tree)
+        if (entry.sha === null) {
+          if (!files.delete(entry.path))
+            return fail(422, "GitRPC::BadObjectState");
+        } else files.set(entry.path, await this.#blob(entry.content));
+      return Response.json({ sha: this.#tree(files) }, { status: 201 });
+    }
+    if (method === "POST" && route === "git/commits")
+      return Response.json(
+        { sha: this.#commit(body.tree, body.parents) },
+        { status: 201 },
+      );
+    if (method === "PATCH" && route === "git/refs/heads/main") {
+      const other = this.beforeUpdate;
+      this.beforeUpdate = undefined;
+      await other?.();
+      if (!this.commits.get(body.sha)!.parents.includes(this.head))
+        return fail(422, "Update is not a fast forward");
+      this.head = body.sha;
+      return Response.json({ object: { sha: body.sha } });
+    }
+    return fail(404, "Not Found");
+  };
+}

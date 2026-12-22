@@ -13,17 +13,8 @@ import {
 import type { Workspace } from "../model";
 import { err } from "../runtime/protocol";
 import { backup, type Project, type Snapshot } from "../storage";
-import { insertFile } from "../workspace";
+import { freeWorkspaceName, insertFile } from "../workspace";
 import type { Dialog } from "./types";
-
-// Suggest a workspace name that no existing workspace uses.
-function freeName(name: string, taken: Workspace[]) {
-  const used = new Set(taken.map((w) => w.name.toLowerCase()));
-  let next = name;
-  for (let i = 2; used.has(next.toLowerCase()); i++)
-    next = name.slice(0, 42) + " (" + i + ")";
-  return next;
-}
 
 export function useImports({
   workspace,
@@ -70,9 +61,9 @@ export function useImports({
         conflicts.length ||
         repeated
       ) {
-        const name = freeName(batch.name, [
-          current,
-          ...others.map((p) => p.workspace),
+        const name = freeWorkspaceName(batch.name, [
+          current.name,
+          ...others.map((p) => p.workspace.name),
         ]);
         showDialog({ type: "import", batch: { ...batch, name } });
         return;

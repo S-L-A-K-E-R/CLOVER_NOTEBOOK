@@ -29,14 +29,13 @@ export function useAutosave({
   const [message, setMessage] = useState(
     writable ? savedLocally : "Storage unavailable",
   );
-  const [stored, setStored] = useState<Omit<Saved, "others"> | undefined>(
-    initial,
-  );
+  const [stored, setStored] = useState<Saved | undefined>(initial);
   const healthy = message === savedLocally;
   const dirty =
     stored?.workspace !== workspace ||
     stored.settings !== settings ||
-    stored.versions !== versions;
+    stored.versions !== versions ||
+    stored.others !== others;
 
   const badgeRef = useRef<HTMLSpanElement>(null);
   const recentSaves = useRef<number[]>([]);
@@ -64,7 +63,7 @@ export function useAutosave({
         () => {
           if (active) {
             setMessage(savedLocally);
-            setStored({ workspace, settings, versions });
+            setStored({ workspace, settings, versions, others });
           }
         },
         (e) => {

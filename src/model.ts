@@ -26,6 +26,21 @@ export type Workspace = {
   // Folders to keep even when empty. Those that hold files may be missing here:
   // use allFolders to list every folder.
   folders?: string[];
+  // Present once the workspace has been synced with GitHub.
+  sync?: SyncState;
+};
+// What this device and GitHub had in common after the last sync. It is saved with
+// the workspace it describes: a newer or older copy would make a sync mistake old
+// code for an edit.
+export type SyncState = {
+  // The same on every device, whatever the workspace is called.
+  id: string;
+  // GitHub's number for the repository, which survives renaming it.
+  repository: number;
+  name: string;
+  folders: string[];
+  // Git blob hash of each file, by path.
+  files: Record<string, string>;
 };
 export const standards = [
   "c23",

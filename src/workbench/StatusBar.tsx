@@ -3,6 +3,9 @@ import { gotoLine } from "@codemirror/search";
 import {
   BookOpen,
   CircleX,
+  Cloud,
+  CloudCheck,
+  CloudOff,
   Hash,
   LoaderCircle,
   PanelBottom,
@@ -13,18 +16,37 @@ import type { Doc, Settings } from "../model";
 import type { Runner } from "../runtime/useRunner";
 import { IconButton, TextOnly } from "../ui/common";
 import type { Commands } from "./types";
+import type { SyncStatus } from "./useSync";
+
+const syncLabels: Record<SyncStatus["state"], string> = {
+  off: "GitHub",
+  syncing: "Syncing…",
+  synced: "Synced",
+  offline: "Offline",
+  failed: "Sync failed",
+  elsewhere: "Sync paused",
+  reload: "Sync paused",
+};
+function syncIcon({ state }: SyncStatus) {
+  if (state === "syncing") return <LoaderCircle className="spin" />;
+  if (state === "synced") return <CloudCheck />;
+  if (state === "failed") return <TriangleAlert />;
+  return state === "off" ? <Cloud /> : <CloudOff />;
+}
 
 export function StatusBar({
   file,
   settings: s,
   runner: r,
   position,
+  sync,
   commands: c,
 }: {
   file?: Doc;
   settings: Settings;
   runner: Runner;
   position: number[];
+  sync: SyncStatus;
   commands: Commands;
 }) {
   const textOnly = useContext(TextOnly);
@@ -50,6 +72,16 @@ export function StatusBar({
         {r.busy ? <LoaderCircle className="spin" /> : <i className="dot" />}
         {r.busy ? r.status : "Clang 22"}
         <span className="platform">{!r.busy && "· WebAssembly"}</span>
+      </button>
+      <button
+        className={
+          sync.state === "failed" ? "sync-status error" : "sync-status"
+        }
+        title="Sync with GitHub"
+        onClick={() => c.showDialog({ type: "sync" })}
+      >
+        {syncIcon(sync)}
+        {syncLabels[sync.state]}
       </button>
       <span className="fill" />
       <button className="location" onClick={c.editAction(gotoLine)}>
