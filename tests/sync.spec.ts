@@ -184,3 +184,26 @@ test("explains a wrong key, a lost connection and disconnecting", async ({
   await page.reload();
   await expect(status(page)).toHaveText("GitHub");
 });
+
+test("files that are not text arrive, even in place of an open text file", async ({
+  context,
+}) => {
+  const github = new FakeGitHub();
+  const page = await open(context, github);
+  await write(page, "main.c", main);
+  await connect(page, github);
+  await file(page, "utils.h").locator(".file-name").click();
+  const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 1, 2]);
+  await github.edit({
+    "My workspace/logo.png": bytes,
+    "My workspace/utils.h": bytes,
+  });
+  await syncNow(page);
+  await expect(page.getByRole("region", { name: "utils.h" })).toBeVisible();
+  await file(page, "logo.png").locator(".file-name").click();
+  await expect(page.getByRole("region", { name: "logo.png" })).toBeVisible();
+  // Looking at them sends nothing back.
+  const { head } = github;
+  await syncNow(page);
+  expect(github.head).toBe(head);
+});

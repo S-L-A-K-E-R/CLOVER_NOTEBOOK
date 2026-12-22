@@ -7,9 +7,11 @@ import {
   Database,
   FileCode2,
   Gamepad2,
+  ListChecks,
   Plus,
   Search,
   Sigma,
+  TriangleAlert,
 } from "lucide-react";
 import { catalog, groups, included, includeLine } from "../catalog";
 import type { Doc } from "../model";
@@ -27,10 +29,12 @@ export function Libraries({
   file,
   insert,
   example,
+  check,
 }: {
   file?: Doc;
   insert: (header: string) => void;
   example: (name: string, source: string) => void;
+  check: (header?: string) => void;
 }) {
   const textOnly = useContext(TextOnly);
   const [query, search] = useState("");
@@ -78,6 +82,10 @@ export function Libraries({
           }}
         />
       </label>
+      <button className="border catalog-check" onClick={() => check()}>
+        <ListChecks />
+        Check libraries
+      </button>
       <div className="catalog-list">
         {groups.map((group) => {
           const entries = matches.filter((e) => e.group === group);
@@ -136,7 +144,9 @@ export function Libraries({
                             <Check aria-label="Included" className="mint" />
                           )
                         ) : e.blocked ? (
-                          <small>Unavailable</small>
+                          <small className="warning">Unavailable</small>
+                        ) : e.limits?.length ? (
+                          <small className="warning">Partial</small>
                         ) : e.note ? (
                           <small>Subset</small>
                         ) : e.edition ? (
@@ -150,9 +160,15 @@ export function Libraries({
                           {e.edition && (
                             <p className="catalog-symbols">{e.keywords}</p>
                           )}
-                          {e.blocked ? (
-                            <p className="warning">{e.blocked}</p>
-                          ) : (
+                          {e.blocked && <p className="warning">{e.blocked}</p>}
+                          {e.limits?.map((limit) => (
+                            <p className="warning" key={limit.reason}>
+                              <TriangleAlert />
+                              <code>{limit.names!.join(", ")}</code>{" "}
+                              {limit.reason}
+                            </p>
+                          ))}
+                          {!e.blocked && (
                             <div className="catalog-actions">
                               <button
                                 className="border"
@@ -177,6 +193,12 @@ export function Libraries({
                                   Open example
                                 </button>
                               )}
+                              <button
+                                className="link"
+                                onClick={() => check(e.header)}
+                              >
+                                Check
+                              </button>
                             </div>
                           )}
                         </div>

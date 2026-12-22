@@ -52,11 +52,14 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | Path                                 | Responsibility                                                                            |
 | ------------------------------------ | ----------------------------------------------------------------------------------------- |
 | `src/model.ts`                       | Core types, settings and their defaults, file name rules, reading and writing `.ccnb`     |
+| `src/contents.ts`                    | Turns real file bytes into workspace files and back, unchanged                            |
+| `src/textFormat.ts`                  | Line endings, byte order mark and encoding of text files                                  |
 | `src/notebook.ts`                    | Turns notebook cells into one C program, parses Clang diagnostics                         |
 | `src/theme.ts`                       | Theme colors, custom colors and contrast checks                                           |
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
 | `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |
 | `src/libraries.ts`, `src/catalog.ts` | Library examples and the library picker's data                                            |
+| `src/checks/`, `src/webLimits.ts`    | Checks for every library feature, and what the web build cannot offer                     |
 | `src/workspace.ts`                   | Workspace rules without React: tabs, files, folders, name checks, inserting includes      |
 | `src/paths.ts`, `src/explorer.ts`    | Paths and include lookup, the Explorer's visible rows                                     |
 | `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
@@ -90,12 +93,14 @@ Breaking one of these can pass a quick check and still harm users.
 - **`.ccnb` version 1 files must keep opening.** New fields must be optional. Update `docs/ccnb.md` with any format change.
 - **Keep the revision check in `persist()`.** It stops an old tab from overwriting newer work.
 - **Dialogs and background work must not write back an old copy.** A file can change while a dialog is open or a program runs. Look it up again by `id` and change only the fields you mean to change.
+- **Opening and saving must not change a file.** Read real files with `docFromBytes` and write them with `fileBytes`, both in `contents.ts`. A file's `source` always uses `\n` and has no byte order mark. A file that is not text has `bytes` and an empty `source`, so never save its `source`.
 - **Treat imported files, notebooks and extensions as untrusted.** Validate them, sanitize rendered HTML and keep extensions in their sandbox.
 
 ### Sync
 
 - **`Workspace.sync` describes the workspace it is stored in.** Always save both together. If one is newer than the other, sync mistakes old code for an edit. Copy it with `...workspace` when you build a changed workspace, and leave it out of a new one.
 - **Only save to a private repository.** Check it before every save: its owner can publish it at any time.
+- **Read and write contents through `src/contents.ts`.** `syncedBytes` in `src/sync/content.ts` only leaves out notebook outputs.
 - **Never drop a version.** When both sides changed a file, keep both. An edit wins over a deletion. Anything missing or unreadable on GitHub must not delete local work.
 - **Send the key only to `api.github.com`.** It has its own record in storage and must never enter a workspace, an export or a log.
 - **Keep `src/sync/` free of React.** `tests/fakeGitHub.ts` stands in for GitHub in both kinds of test.
@@ -156,13 +161,20 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 - Never weaken, skip or delete a valid test to get a pass. If a test is wrong, explain why in the pull request.
 - Tests tagged `@c23-preview` need `npm run build:c23` and `npm run e2e:c23`. CI does not run them, so run them when you touch C23 code or the compiler package.
 
+### Add support for a file type
+
+- To show a file differently from text, such as an image preview, add a component to `views` in `src/ui/fileViews.tsx`. The first match wins, so put it above the fallback.
+- For its icon, extend `FileIcon` in `src/ui/common.tsx`. For syntax colors, add the CodeMirror language in `src/ui/Editor.tsx`.
+- A file type without any support opens as text, or as a binary file with a download button.
+
 ### Add a C library
 
 1. Put the header in `src/headers/` if it is written for Clover, or `src/vendor/` if it is third-party.
 2. Register it in `headers` in `src/runtime/compiler.worker.ts`. If it has a `.c` implementation, link it there as cJSON does.
 3. Add an example to `src/libraries.ts`, then its entry to `extras` in `src/catalog.ts`.
 4. For third-party code, add its license notice in `scripts/prepare.mjs`.
-5. Add tests and update the library table in the README.
+5. Add a check for each feature in `src/checks/c/`, then run `npm run build` and `npm run check:libraries`. List what cannot work in `src/webLimits.ts`.
+6. Add tests and update the library table in the README.
 
 ## Work with the other contributors
 

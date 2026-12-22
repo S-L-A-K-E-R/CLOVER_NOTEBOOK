@@ -331,7 +331,16 @@ export class Repository {
   }
 }
 
+// Deletions go first and on their own. A file can take the name of a folder that
+// is removed in the same commit, or the other way round, and GitHub does not say
+// in which order it applies one list.
 function batches(changes: FileChange[]) {
+  const deleted = changes.filter((change) => !change.content);
+  const written = changes.filter((change) => change.content);
+  return [...(deleted.length ? [deleted] : []), ...bySize(written)];
+}
+
+function bySize(changes: FileChange[]) {
   const result: FileChange[][] = [];
   let size = Infinity;
   for (const change of changes) {

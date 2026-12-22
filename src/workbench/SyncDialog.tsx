@@ -156,7 +156,7 @@ function Connected({ sync }: { sync: Sync }) {
       )}
       {!!report?.skipped.length && (
         <>
-          <p>Clover can’t open these, so they stay on GitHub as they are.</p>
+          <p>Clover can’t sync these, so they stay where they are.</p>
           <ul className="sync-files">
             {report.skipped.map((path) => (
               <li key={path}>{path}</li>

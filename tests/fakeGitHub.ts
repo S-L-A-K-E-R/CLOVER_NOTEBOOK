@@ -1,3 +1,4 @@
+import { parents } from "../src/paths.ts";
 import { blobSha, type HashKind } from "../src/sync/blob.ts";
 
 // The part of GitHub's REST API that sync uses, for one private repository. It is
@@ -120,6 +121,15 @@ export class FakeGitHub {
             return fail(422, "GitRPC::BadObjectState");
         } else
           files.set(entry.path, entry.sha ?? (await this.#blob(entry.content)));
+      const names = [
+        ...files.keys(),
+        ...body.tree.map((entry: { path: string }) => entry.path),
+      ];
+      // A name can't be a file and a folder. Clover must not rely on the order
+      // of one list to get there either.
+      const folders = new Set(names.flatMap(parents));
+      if (names.some((name) => folders.has(name)))
+        return fail(422, "GitRPC::BadObjectState");
       return Response.json({ sha: this.#tree(files) }, { status: 201 });
     }
     if (method === "POST" && route === "git/commits")

@@ -132,7 +132,11 @@ export function useSync({
           ...next,
           conflicts: [...(old?.conflicts ?? []), ...next.conflicts],
         }));
-        if (next.received.length || next.conflicts.length)
+        if (
+          next.received.length ||
+          next.conflicts.length ||
+          next.renamedFiles.length
+        )
           live.current.onReceive();
         const message = summary(next);
         if (message) live.current.notify(message);
@@ -209,7 +213,8 @@ export function useSync({
 }
 export type Sync = ReturnType<typeof useSync>;
 
-function summary({ conflicts, added, received, renamed }: SyncReport) {
+function summary(report: SyncReport) {
+  const { conflicts, added, received, renamed, renamedFiles } = report;
   if (conflicts.length === 1)
     return `Changed on two devices: ${conflicts[0].path}. GitHub's version is in ${conflicts[0].copy}.`;
   if (conflicts.length)
@@ -218,6 +223,8 @@ function summary({ conflicts, added, received, renamed }: SyncReport) {
     return `Received ${added.length === 1 ? added[0] : added.length + " workspaces"}. Open File → Switch workspace.`;
   if (renamed.length)
     return `Renamed this workspace to ${renamed[0].to}. GitHub already had ${renamed[0].from}.`;
+  if (renamedFiles.length)
+    return `Renamed ${renamedFiles[0].from} to ${renamedFiles[0].to}. The name was already in use.`;
   if (received.length)
     return `Received ${received.length === 1 ? received[0] : received.length + " files"} from GitHub`;
 }

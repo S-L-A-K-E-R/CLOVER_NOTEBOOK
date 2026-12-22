@@ -27,11 +27,13 @@ export function useConnection() {
     turn,
     // Resolves to false if the browser could not remember the change.
     async change(next?: Connection) {
-      setConnection(next);
-      return saveConnection(next).then(
+      const remembered = await saveConnection(next).then(
         () => true,
         () => false,
       );
+      // Only now, so that "disconnected" on screen means the key is gone.
+      setConnection(next);
+      return remembered;
     },
   };
 }

@@ -6,7 +6,7 @@ import {
   validPath,
   type Workspace,
 } from "../model.ts";
-import { dirname, isInside } from "../paths.ts";
+import { dirname, isInside, parents } from "../paths.ts";
 import { GitHubError, type Repository, type TreeEntry } from "./github.ts";
 
 // How workspaces look in the repository. Each one is a folder of ordinary files
@@ -29,7 +29,8 @@ export type RemoteWorkspace = {
   descriptionSha?: string;
   // Git blob hash of each file, by path inside the workspace.
   files: Map<string, string>;
-  // Paths Clover can't open. It must not mistake them for deleted files.
+  // Paths Clover can't open. It must not mistake them for deleted files, or
+  // replace them.
   blocked: Set<string>;
 };
 
@@ -103,13 +104,20 @@ export async function readWorkspaces(
     }
     const files = new Map<string, string>();
     const blocked = new Set<string>();
-    const taken = new Set<string>();
-    for (const item of entries) {
-      if (item.type === "tree" || !isInside(item.path, folder)) continue;
-      const path = item.path.slice(folder.length + 1);
-      if (!validPath(path)) continue;
-      // Clover treats Main.c and main.c as the same name.
-      if (!isFile(item) || taken.has(path.toLowerCase())) blocked.add(path);
+    const inside = entries
+      .filter((item) => item.type !== "tree" && isInside(item.path, folder))
+      .map((item) => ({ item, path: item.path.slice(folder.length + 1) }));
+    // Clover treats Main.c and main.c as the same name. A file can't share its
+    // name with a folder either.
+    const taken = new Set(
+      inside.flatMap(({ path }) =>
+        parents(path).map((parent) => parent.toLowerCase()),
+      ),
+    );
+    for (const { item, path } of inside) {
+      if (path === description) continue;
+      if (!validPath(path) || !isFile(item) || taken.has(path.toLowerCase()))
+        blocked.add(path);
       else files.set(path, item.sha);
       taken.add(path.toLowerCase());
     }

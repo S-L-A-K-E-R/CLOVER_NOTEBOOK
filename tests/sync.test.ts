@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { allFolders, newDoc, serialize, type Workspace } from "../src/model.ts";
+import { docFromBytes, fileBytes } from "../src/contents.ts";
+import {
+  allFolders,
+  MAX_FILE,
+  newDoc,
+  serialize,
+  type Workspace,
+} from "../src/model.ts";
 import { blobSha } from "../src/sync/blob.ts";
 import { connect, GitHubError, Repository } from "../src/sync/github.ts";
 import { sync } from "../src/sync/sync.ts";
@@ -356,31 +363,129 @@ test("a sync stopped after sending causes no conflict later", async () => {
   assert.equal(laptop.files()["a.c"], "phone");
 });
 
-test("files Clover can't open stay on GitHub untouched", async () => {
-  const { github, phone } = await pair({
+test("every kind of file reaches the other device byte for byte", async () => {
+  const { github, phone, laptop } = await pair();
+  const files = {
+    "logo.png": Uint8Array.from({ length: 256 }, (_, i) => i),
+    "windows.txt": new TextEncoder().encode("\uFEFFone\r\ntwo\r\n"),
+    "mixed.txt": new TextEncoder().encode("one\r\ntwo\nthree\r"),
+    "latin.c": new Uint8Array([0x2f, 0x2f, 0x20, 0xe9, 0x0a]),
+    "broken.ccnb": new TextEncoder().encode("{"),
+    Makefile: new TextEncoder().encode("all:\n\tcc main.c\n"),
+  };
+  phone.change((w) =>
+    Object.entries(files)
+      .map(([name, bytes]) => docFromBytes(name, bytes))
+      .reduce(insertFile, w),
+  );
+  await phone.sync();
+  const { received, skipped } = await laptop.sync();
+  assert.deepEqual([received.length, skipped], [6, []]);
+  for (const [name, bytes] of Object.entries(files)) {
+    const sha = await blobSha(bytes, "SHA-1");
+    assert.deepEqual(github.blobs.get(sha), bytes, name);
+    const doc = laptop.workspaces[0].files.find((f) => f.name === name)!;
+    assert.deepEqual(fileBytes(doc), bytes, name);
+  }
+  // Opening them changed nothing, so there is nothing to send back.
+  assert.equal((await laptop.sync()).sent, 0);
+
+  // A file that both sides replaced keeps both versions too.
+  const replace = (device: Device, bytes: Uint8Array) =>
+    device.change((w) => ({
+      ...w,
+      files: w.files.map((f) => (f.name === "logo.png" ? { ...f, bytes } : f)),
+    }));
+  replace(phone, new Uint8Array([0, 1]));
+  replace(laptop, new Uint8Array([0, 2]));
+  await phone.sync();
+  const { conflicts } = await laptop.sync();
+  assert.deepEqual(conflicts, [{ path: "logo.png", copy: "logo-github.png" }]);
+  const copy = laptop.workspaces[0].files.find(
+    (f) => f.name === "logo-github.png",
+  )!;
+  assert.deepEqual(copy.bytes, new Uint8Array([0, 1]));
+});
+
+test("a file and a folder with the same name are both kept", async () => {
+  const { github, phone, laptop } = await pair();
+  phone.write("data", "phone");
+  laptop.write("data/list.c", "laptop");
+  await phone.sync();
+  const { renamedFiles } = await laptop.sync();
+  assert.deepEqual(renamedFiles, [{ from: "data", to: "data-2" }]);
+  await phone.sync();
+  const expected = {
     "a.c": "1",
-    "data.txt": "1",
-  });
-  const binary = new Uint8Array([0xff, 0xfe, 0x00]);
+    "b.c": "1",
+    "data-2": "phone",
+    "data/list.c": "laptop",
+  };
+  assert.deepEqual(laptop.files(), expected);
+  assert.deepEqual(phone.files(), expected);
+  assert.equal(github.list()["Game/data-2"], "phone");
+  assert.equal((await laptop.sync()).sent, 0);
+
+  // The other way round: the folder arrives where this device has a new file.
+  laptop.write("notes/a.txt", "laptop");
+  phone.write("notes", "phone");
+  await laptop.sync();
+  await phone.sync();
+  assert.equal(phone.files()["notes-2"], "phone");
+  assert.equal(phone.files()["notes/a.txt"], "laptop");
+});
+
+test("a folder can take the name of a deleted file, and back", async () => {
+  const { phone, laptop } = await pair({ "a.c": "1", data: "text" });
+  phone.change((w) =>
+    deleteFiles(
+      w,
+      w.files.filter((f) => f.name === "data"),
+    ),
+  );
+  phone.write("data/list.c", "2");
+  await phone.sync();
+  await laptop.sync();
+  assert.deepEqual(laptop.files(), { "a.c": "1", "data/list.c": "2" });
+  laptop.change((w) => deleteFolder(w, "data"));
+  laptop.write("data", "again");
+  await laptop.sync();
+  await phone.sync();
+  assert.equal(Object.values(phone.files()).includes("again"), true);
+  assert.equal(phone.files()["data/list.c"], undefined);
+});
+
+test("a very long name can still be copied", async () => {
+  const long = "a." + "b".repeat(92);
+  const { phone, laptop } = await pair({ [long]: "1" });
+  phone.write(long, "phone");
+  laptop.write(long, "laptop");
+  await phone.sync();
+  const { conflicts } = await laptop.sync();
+  assert.equal(laptop.files()[conflicts[0].copy], "phone");
+});
+
+test("files Clover can't open stay on GitHub untouched", async () => {
+  const { github, phone } = await pair();
+  const large = "x".repeat(MAX_FILE + 1);
   await github.edit({
-    "Game/logo.png": binary,
-    "Game/data.txt": binary,
-    "Game/broken.ccnb": "{",
+    "Game/a.c": large,
+    "Game/what?.txt": "name",
+    "Game/B.c": "same name as b.c",
+    "Game/raw": large,
     "other/readme.md": "mine",
   });
+  const before = github.list();
   const { skipped } = await phone.sync();
-  assert.deepEqual(skipped.sort(), ["broken.ccnb", "data.txt"]);
-  assert.deepEqual(phone.files(), { "a.c": "1", "data.txt": "1" });
-  phone.write("data.txt", "local edit");
-  phone.write("a.c", "2");
-  await phone.sync();
-  assert.equal(github.list()["Game/a.c"], "2");
-  assert.deepEqual(github.blobs.get(await blobSha(binary, "SHA-1")), binary);
-  assert.equal(
-    github.list()["Game/data.txt"],
-    new TextDecoder().decode(binary),
-  );
-  assert.equal(github.list()["other/readme.md"], "mine");
+  assert.deepEqual(skipped.sort(), ["B.c", "a.c", "raw", "what?.txt"]);
+  phone.write("a.c", "local edit");
+  phone.write("b.c", "2");
+  // On GitHub this folder would replace the file.
+  phone.write("raw/list.c", "3");
+  assert.equal((await phone.sync()).skipped.includes("raw/list.c"), true);
+  assert.deepEqual(github.list(), { ...before, "Game/b.c": "2" });
+  assert.equal(phone.files()["a.c"], "local edit");
+  assert.equal(phone.files()["raw/list.c"], "3");
 });
 
 test("removing a workspace's folder on GitHub never empties the device", async () => {

@@ -1,7 +1,8 @@
+import { docFromBytes } from "./contents.ts";
 import { basename, dirname } from "./paths.ts";
 import {
+  allFolders,
   MAX_FILE,
-  newDoc,
   unique,
   validFolder,
   validName,
@@ -9,7 +10,7 @@ import {
   type Doc,
   type Workspace,
 } from "./model.ts";
-import { startFile } from "./workspace.ts";
+import { fileAt, startFile } from "./workspace.ts";
 
 export type ImportBatch = {
   files: Doc[];
@@ -20,6 +21,10 @@ export type ImportBatch = {
 };
 export type Destination = "separate" | "replace" | "both";
 const key = (name: string) => name.toLowerCase();
+const maxFiles = 1000;
+// Data that tools leave in project archives. Report each place once instead of
+// listing everything in it.
+const toolData = /^(.*?\/)?(\.git|__MACOSX|\.DS_Store)(?=\/|$)/i;
 
 // Stage the whole selection before touching the workspace. In particular,
 // fflate returns an object keyed by path, which would hide repeated entries.
@@ -31,11 +36,21 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
     count = 0,
     archive = false;
   function reserve(bytes: number) {
-    if (++count > 150 || bytes > MAX_FILE || (total += bytes) > 32 * MAX_FILE)
-      throw Error("Import limit: 150 files, 4 MiB each, 128 MiB total.");
+    if (++count > maxFiles || (total += bytes) > 32 * MAX_FILE)
+      throw Error(`Import limit: ${maxFiles} files, 128 MiB total.`);
   }
-  function supported(path: string) {
-    if (validPath(path)) return true;
+  function supported(path: string, bytes: number) {
+    const tool = path.match(toolData)?.[0];
+    if (tool) {
+      if (!skipped.some((s) => s.path === tool))
+        skipped.push({ path: tool, reason: "Not part of the project" });
+      return false;
+    }
+    if (validPath(path)) {
+      if (bytes <= MAX_FILE) return true;
+      skipped.push({ path, reason: "Larger than 4 MiB" });
+      return false;
+    }
     if (path.endsWith("/")) {
       // Archives can list folders on their own, which keeps empty ones.
       const folder = path.slice(0, -1);
@@ -50,10 +65,6 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
       });
     return false;
   }
-  function parse(name: string, bytes: Uint8Array) {
-    const source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    files.push(newDoc(name, source));
-  }
   for (const file of input) {
     if (/\.zip$/i.test(file.name)) {
       archive = true;
@@ -62,7 +73,7 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
       const sizes = new Map<string, number>();
       const entries = unzipSync(new Uint8Array(await file.arrayBuffer()), {
         filter({ name, originalSize, compression, size }) {
-          if (!supported(name)) return false;
+          if (!supported(name, originalSize)) return false;
           if (sizes.has(name))
             throw Error(
               "Duplicate ZIP path: " + name + ". Import the files separately.",
@@ -77,11 +88,13 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
       for (const [name, bytes] of Object.entries(entries)) {
         if (bytes.length !== sizes.get(name))
           throw Error("Incomplete ZIP entry: " + name);
-        parse(name, bytes);
+        files.push(docFromBytes(name, bytes));
       }
-    } else if (supported(file.name)) {
+    } else if (supported(file.name, file.size)) {
       reserve(file.size);
-      parse(file.name, new Uint8Array(await file.arrayBuffer()));
+      files.push(
+        docFromBytes(file.name, new Uint8Array(await file.arrayBuffer())),
+      );
     }
   }
   return {
@@ -108,10 +121,20 @@ export function importPlan(
     new Set(batch.files.map((f) => key(f.name))).size !== batch.files.length;
   // Reserve incoming names too, so input.txt never steals input-2.txt.
   const taken = destination === "both" ? [...workspace.files] : [];
+  // A folder can have the same name as an incoming file without extension.
+  const folders = [
+    ...allFolders(batch),
+    ...(destination === "separate" ? [] : allFolders(workspace)),
+  ];
+  const folderKeys = new Set(folders.map(key));
+  // The opposite has no safe automatic answer: a file where a folder must go.
+  const blocking = fileAt(allFolders(batch), workspace.files);
   const files = batch.files.map((f) => {
-    const name = taken.some((doc) => key(doc.name) === key(f.name))
-      ? unique(f.name, [...taken, ...batch.files])
-      : f.name;
+    const name =
+      folderKeys.has(key(f.name)) ||
+      taken.some((doc) => key(doc.name) === key(f.name))
+        ? unique(f.name, [...taken, ...batch.files], folders)
+        : f.name;
     const next = name === f.name ? f : { ...f, name };
     taken.push(next);
     return next;
@@ -130,9 +153,10 @@ export function importPlan(
   // ZIP order is incidental. Open the program when data comes last.
   const active = startFile(files)?.id ?? "";
   // A project with folders can hold many files. Open its program, not all tabs.
-  const opened = files.some((f) => dirname(f.name))
-    ? [active]
-    : files.map((f) => f.id);
+  const opened =
+    files.length > 20 || files.some((f) => dirname(f.name))
+      ? [active]
+      : files.map((f) => f.id);
   const next: Workspace = {
     ...(destination === "separate" ? undefined : workspace),
     name: destination === "separate" ? batch.name : workspace.name,
@@ -144,5 +168,5 @@ export function importPlan(
     tabs: [...tabs, ...opened],
     active,
   };
-  return { next, files, conflicts, repeated };
+  return { next, files, conflicts, repeated, blocking };
 }

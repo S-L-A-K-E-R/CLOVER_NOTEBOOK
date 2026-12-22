@@ -1,0 +1,118 @@
+// Reads a check file from ./c and turns it into a C program. A check looks like
+//
+//   CHECK("strlen") {
+//       return strlen(str("clover")) == 6;
+//   }
+//
+// The title names the features it covers. Comments at the top of the body can
+// describe what happens outside the C program, such as `// prints: text`.
+import type { Series } from "../model.ts";
+import type { Controls } from "../runtime/protocol.ts";
+
+export type Shape = [
+  number,
+  number,
+  number,
+  number,
+  number,
+  // The color as RRGGBBAA
+  string,
+  string,
+];
+export type Expected = {
+  // Lines typed when the check asks for input
+  input?: string;
+  // Mouse and keys reported when the check presents a frame
+  controls?: Controls;
+  // Exact terminal output, apart from a final line break
+  prints?: string;
+  // Text that the error output must contain
+  errors?: string;
+  // The exit code, or a deliberate crash, that ends the program
+  exits?: number;
+  traps?: boolean;
+  draws?: Shape[];
+  plots?: Series[];
+};
+export type Check = {
+  title: string;
+  names: string[];
+  expected: Expected;
+  // Its lines in the file, from the first up to but excluding the last
+  from: number;
+  to: number;
+};
+export type CheckFile = { lines: string[]; checks: Check[] };
+
+const keys = {
+  input: "text",
+  prints: "text",
+  errors: "text",
+  controls: "json",
+  exits: "json",
+  traps: "json",
+  draws: "json",
+  plots: "json",
+} as const;
+
+function expectation(line: string): Expected {
+  const match = /^\s*\/\/ (\w+): ?(.*)$/.exec(line);
+  if (!match || !(match[1] in keys)) return {};
+  const [, key, value] = match;
+  return {
+    [key]: JSON.parse(
+      keys[key as keyof typeof keys] === "json" ? value : `"${value}"`,
+    ),
+  };
+}
+
+export function parseChecks(source: string): CheckFile {
+  const lines = source.split("\n");
+  const checks: Check[] = [];
+  for (let from = 0; from < lines.length; from++) {
+    const title = /^CHECK\("(.+?)"\) \{/.exec(lines[from])?.[1];
+    if (!title) continue;
+    let to = from + 1;
+    if (!lines[from].endsWith("}")) {
+      while (to < lines.length && lines[to] !== "}") to++;
+      if (to === lines.length) throw Error(`Close the check for ${title}.`);
+      to++;
+    }
+    const expected = Object.assign(
+      {},
+      ...lines.slice(from + 1, to).map(expectation),
+    ) as Expected;
+    // "printf: flags" looks at one part of printf and counts on its own.
+    checks.push({
+      title,
+      names: title.includes(": ") ? [title] : title.split(", "),
+      expected,
+      from,
+      to,
+    });
+    from = to - 1;
+  }
+  return { lines, checks };
+}
+
+// Keep only the selected checks. Removed ones leave blank lines behind, so
+// compiler messages still point at the right line of the check file.
+export function checkProgram({ lines, checks }: CheckFile, selected: Check[]) {
+  const output = [...lines];
+  for (const check of checks) {
+    const index = selected.indexOf(check);
+    if (index < 0) output.fill("", check.from, check.to);
+    else
+      output[check.from] = output[check.from].replace(
+        /^CHECK\(".+?"\)/,
+        `static int clover_check_${index}(void)`,
+      );
+  }
+  const list = selected.map((_, i) => `clover_check_${i}`).join(", ");
+  return `#include "check.h"
+#line 1
+${output.join("\n")}
+int (*const clover_checks[])(void) = {${list || "0"}};
+const int clover_check_count = ${selected.length};
+`;
+}

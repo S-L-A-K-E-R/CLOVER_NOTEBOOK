@@ -189,6 +189,29 @@ test("TODO Explorer filters by tag and text and jumps to a notebook comment", as
   await expect(panel.locator(".task-item")).toHaveCount(0);
 });
 
+test("an empty TODO Explorer shows one colored example for each tag", async ({
+  page,
+}) => {
+  await load(page, "empty.c", "int main(void) { return 0; }");
+  await page
+    .getByRole("button", { name: "TODO Explorer", exact: true })
+    .click();
+  const panel = page.getByRole("region", { name: "Workspace tasks" });
+  await expect(panel.getByRole("listitem")).toHaveText([
+    "// TODO: check input",
+    "// FIXME: wrong total",
+    "// BUG: crash on empty file",
+  ]);
+  for (const tag of ["TODO", "FIXME", "BUG"]) {
+    const color = await panel
+      .getByRole("button", { name: `${tag} 0`, exact: true })
+      .evaluate((button) => getComputedStyle(button).color);
+    await expect(
+      panel.getByRole("listitem").getByText(tag, { exact: true }),
+    ).toHaveCSS("color", color);
+  }
+});
+
 test("format assistance explains actual Clang warnings without inserting code", async ({
   page,
 }) => {
@@ -424,7 +447,7 @@ test("watch arithmetic is distinct from unsigned C and skipped captures stay vis
   const input = panel.getByRole("textbox");
   await input.fill("u - 1");
   await input.press("Enter");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   const watch = panel.locator(".watch-row").filter({ hasText: "u - 1" });
   const variable = panel.locator(".watch-row").filter({ hasText: "value" });
   await expect(variable.locator(".current")).toHaveText("4294967295");
@@ -436,7 +459,7 @@ test("watch arithmetic is distinct from unsigned C and skipped captures stay vis
   await editor.click();
   await page.keyboard.press("Control+Home");
   await page.keyboard.insertText("#define N 1\n");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(panel.locator("p[role=status]")).toContainText(
     "Capture skipped",
   );
@@ -444,7 +467,7 @@ test("watch arithmetic is distinct from unsigned C and skipped captures stay vis
   await expect(variable).toContainText("Previous");
   await expect(watch).toContainText("Previous");
   await page.keyboard.press("Control+z");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(panel).toContainText("Last successful capture · 2");
   await expect(variable).not.toContainText("Previous");
 });

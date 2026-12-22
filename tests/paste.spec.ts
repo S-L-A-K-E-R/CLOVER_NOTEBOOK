@@ -18,7 +18,7 @@ int main(void){
     buffer: Buffer.from(program),
   });
   await expect(page.locator(".tab.current")).toContainText("paste.c");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   const input = page.getByLabel("Program input");
   const terminal = page.locator(".console");
   const paste = async (text: string) => {
@@ -67,14 +67,14 @@ test("an early exit discards queued lines and the unfinished draft before the ne
   await expect(page.locator(".tab.current")).toContainText("single.c");
   const input = page.getByLabel("Program input");
   const terminal = page.locator(".console");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(input).toBeVisible();
   await page.evaluate(() => navigator.clipboard.writeText("7\n19\npartial"));
   await input.press("Control+v");
   await page.getByRole("button", { name: "Send 2 lines" }).click();
   await expect(terminal).toContainText("read=7");
   await expect(terminal).toContainText("exited with code 0");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(input).toHaveValue("");
   await input.fill("42");
   await input.press("Enter");

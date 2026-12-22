@@ -187,7 +187,7 @@ export function applicationMenus(
     Run: [
       {
         label: file?.cells ? "Run all cells" : "Run program",
-        key: "F5",
+        key: "F8",
         do: c.run,
         disabled: r.busy || !canRun,
       },
@@ -241,7 +241,7 @@ export function applicationMenus(
         do: () => file && r.run(file, undefined, "wasm"),
         disabled: r.busy || !canRun,
       },
-      { label: "Stop", key: "Shift F5", do: c.stop, disabled: !r.busy },
+      { label: "Stop", key: "Shift F8", do: c.stop, disabled: !r.busy },
       {
         label: "Compiler settings",
         do: () => c.showSettings(1),

@@ -13,6 +13,14 @@ export const join = (folder: string, name: string) =>
 export const isInside = (path: string, folder: string) =>
   !folder || path.startsWith(folder + "/");
 
+// "list.c" gives ["list", ".c"]. Names such as "Makefile" and ".gitignore" have
+// no extension, and a very long one is just part of the name.
+export function splitExtension(name: string) {
+  const dot = name.lastIndexOf(".");
+  const end = dot > 0 && name.length - dot <= 20 ? dot : name.length;
+  return [name.slice(0, end), name.slice(end)];
+}
+
 // Every folder above a path, outermost first: "a/b/c.h" gives "a", "a/b".
 export function parents(path: string) {
   const result: string[] = [];

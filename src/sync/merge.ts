@@ -1,14 +1,16 @@
+import { docFromBytes } from "../contents.ts";
 import {
   allFolders,
+  maxName,
   unique,
   type Cell,
   type Doc,
   type SyncState,
   type Workspace,
 } from "../model.ts";
-import { basename, dirname, join } from "../paths.ts";
+import { basename, dirname, join, parents, splitExtension } from "../paths.ts";
 import { deleteFiles, startFile, withCells } from "../workspace.ts";
-import { sameBytes, toBytes, toDoc, type Content } from "./content.ts";
+import { sameBytes, syncedBytes, type Content } from "./content.ts";
 import type { RemoteWorkspace } from "./remote.ts";
 
 // Three-way merge by file. `base` is what both sides had after the last sync, so
@@ -71,7 +73,7 @@ function receiveCells(old: Cell[], next: Cell[]) {
 }
 
 function receiveDoc(doc: Doc, bytes: Uint8Array): Doc {
-  const next = toDoc(doc.name, bytes);
+  const next = docFromBytes(doc.name, bytes);
   if (!doc.cells || !next.cells) return { ...next, id: doc.id };
   return {
     ...withCells(doc, receiveCells(doc.cells, next.cells)),
@@ -81,9 +83,10 @@ function receiveDoc(doc: Doc, bytes: Uint8Array): Doc {
 
 // "src/list.c" becomes "src/list-github.c", within the length limit for names.
 export function githubCopyName(path: string, files: Doc[]) {
-  const name = basename(path);
-  const dot = name.lastIndexOf(".") > 0 ? name.lastIndexOf(".") : name.length;
-  const copy = name.slice(0, Math.min(dot, 75)) + "-github" + name.slice(dot);
+  const [stem, extension] = splitExtension(basename(path));
+  const mark = "-github";
+  const copy =
+    stem.slice(0, maxName - mark.length - extension.length) + mark + extension;
   return unique(join(dirname(path), copy), files);
 }
 
@@ -92,6 +95,8 @@ export type Merged = {
   received: string[];
   // Files both sides had changed, with the name given to GitHub's version.
   conflicts: { path: string; copy: string }[];
+  // Files that got another name because theirs was taken.
+  renamed: { from: string; to: string }[];
 };
 
 // Apply a plan to the workspace as it is now. The user may have typed since the
@@ -116,6 +121,7 @@ export function applyMerge(
   const files = { ...base?.files };
   const received: string[] = [];
   const conflicts: Merged["conflicts"] = [];
+  const renamed: Merged["renamed"] = [];
   const settle = (path: string, sha?: string) => {
     if (sha === undefined) delete files[path];
     else files[path] = sha;
@@ -125,7 +131,8 @@ export function applyMerge(
   };
   const add = (path: string, bytes: Uint8Array) => {
     const name = unique(path, w.files);
-    w = { ...w, files: [...w.files, toDoc(name, bytes)] };
+    w = { ...w, files: [...w.files, docFromBytes(name, bytes)] };
+    if (name !== path) renamed.push({ from: path, to: name });
     return name;
   };
   // A file that left one path and appeared at another was renamed or moved. Keep
@@ -139,10 +146,13 @@ export function applyMerge(
         step.action === "receive" &&
         step.expected === undefined &&
         step.sha === base?.files[gone.path] &&
+        // Only a notebook can use the .ccnb extension, so this one is reopened.
+        step.path.endsWith(".ccnb") === gone.path.endsWith(".ccnb") &&
         !moved.has(step) &&
         !w.files.some((f) => f.name.toLowerCase() === step.path.toLowerCase()),
     );
-    if (!doc || !target || !sameBytes(toBytes(doc), gone.expected)) continue;
+    if (!doc || !target || !sameBytes(syncedBytes(doc), gone.expected))
+      continue;
     replace(doc, { ...doc, name: target.path });
     settle(gone.path);
     settle(target.path, target.sha);
@@ -158,14 +168,12 @@ export function applyMerge(
     }
     const doc = w.files.find((f) => f.name === path);
     const next = sha === undefined ? undefined : incoming.get(sha);
-    // GitHub's version can't be opened here, so leave both sides as they are.
-    if (sha !== undefined && !next) continue;
     if (action === "keep-both") {
       if (!doc) continue;
       const copy = add(githubCopyName(path, w.files), next!);
       conflicts.push({ path, copy });
     } else {
-      if (!sameBytes(doc && toBytes(doc), expected)) continue;
+      if (!sameBytes(doc && syncedBytes(doc), expected)) continue;
       if (!next) w = deleteFiles(w, [doc!]);
       else if (doc) replace(doc, receiveDoc(doc, next));
       else add(path, next);
@@ -190,6 +198,16 @@ export function applyMerge(
   });
   if (folders.join("\n") !== (w.folders ?? []).join("\n"))
     w = { ...w, folders };
+  // One side can have a file where the other has a folder. The folder keeps the
+  // name, because it can hold many files.
+  const reserved = [...folders, ...[...remote.blocked].flatMap(parents)];
+  const reservedNames = new Set(reserved.map((path) => path.toLowerCase()));
+  for (const doc of w.files) {
+    if (!reservedNames.has(doc.name.toLowerCase())) continue;
+    const to = unique(doc.name, w.files, reserved);
+    renamed.push({ from: doc.name, to });
+    replace(doc, { ...doc, name: to });
+  }
   const name = base && w.name === base.name ? remote.name : w.name;
   if (name !== w.name) w = { ...w, name };
   if (received.length && !w.files.some((f) => f.id === w.active)) {
@@ -204,7 +222,7 @@ export function applyMerge(
     files,
   };
   if (!sameState(w.sync, sync)) w = { ...w, sync };
-  return { workspace: w, received, conflicts };
+  return { workspace: w, received, conflicts, renamed };
 }
 
 // Returning the same object when nothing changed avoids a pointless save.

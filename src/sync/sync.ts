@@ -1,8 +1,8 @@
 import { uid, type SyncState, type Workspace } from "../model.ts";
-import { basename } from "../paths.ts";
+import { basename, parents } from "../paths.ts";
 import { freeWorkspaceName, startFile } from "../workspace.ts";
 import { blobSha, hashKind, type HashKind } from "./blob.ts";
-import { readContents, toDoc } from "./content.ts";
+import { readContents } from "./content.ts";
 import {
   GitHubError,
   type FileChange,
@@ -38,7 +38,8 @@ export type SyncReport = {
   conflicts: Merged["conflicts"];
   added: string[];
   renamed: { from: string; to: string }[];
-  // Files or folders on GitHub that Clover could not open.
+  renamedFiles: Merged["renamed"];
+  // Files or folders that Clover could not open, or not send.
   skipped: string[];
 };
 const attempts = 4;
@@ -55,6 +56,7 @@ export async function sync(
     conflicts: [],
     added: [],
     renamed: [],
+    renamedFiles: [],
     skipped: [],
   };
   let current = workspaces;
@@ -126,17 +128,13 @@ async function syncOnce(
       steps: planMerge(local, link.base?.files ?? {}, link.remote),
     });
   }
-  const wanted = new Map<string, string>();
-  // The same content can have two names. Check it as a notebook if one is.
-  const want = (path: string, sha: string) => {
-    if (!wanted.has(sha) || path.endsWith(".ccnb")) wanted.set(sha, path);
-  };
+  const wanted = new Set<string>();
   for (const { steps } of plans)
     for (const step of steps)
       if (step.action !== "settle" && step.sha !== undefined)
-        want(step.path, step.sha);
+        wanted.add(step.sha);
   for (const remote of unclaimed)
-    for (const [path, sha] of remote.files) want(path, sha);
+    for (const sha of remote.files.values()) wanted.add(sha);
   const incoming = await download(repository, wanted);
 
   const changes: FileChange[] = [];
@@ -149,31 +147,27 @@ async function syncOnce(
     report.received.push(...merged.received);
     report.conflicts.push(...merged.conflicts);
 
-    const unopened = new Set(
-      steps
-        .filter(
-          (step) =>
-            step.action !== "settle" &&
-            step.sha !== undefined &&
-            !incoming.has(step.sha),
-        )
-        .map((step) => step.path),
-    );
-    report.skipped.push(...unopened, ...remote.blocked);
+    report.renamedFiles.push(...merged.renamed);
+    report.skipped.push(...remote.blocked);
     const mine = await readContents(merged.workspace, kind);
     const files: Record<string, string> = {};
     const paths: string[] = [];
     const put = (path: string, content?: Uint8Array) =>
       changes.push({ path: remote.folder + "/" + path, content });
     for (const [path, { sha, bytes }] of mine) {
-      if (unopened.has(path) || remote.blocked.has(path)) continue;
+      if (remote.blocked.has(path)) continue;
+      // Sending this would replace a file on GitHub with a folder.
+      if (parents(path).some((parent) => remote.blocked.has(parent))) {
+        report.skipped.push(path);
+        continue;
+      }
       files[path] = sha;
       if (remote.files.get(path) === sha) continue;
       paths.push(path);
       put(path, bytes);
     }
     for (const path of remote.files.keys())
-      if (!mine.has(path) && !unopened.has(path)) {
+      if (!mine.has(path)) {
         paths.push(path);
         put(path);
       }
@@ -194,9 +188,7 @@ async function syncOnce(
 
   if (unclaimed.length) {
     const added = unclaimed.map((remote) => receive(remote, incoming, id));
-    for (const remote of unclaimed)
-      for (const [path, sha] of remote.files)
-        if (!incoming.has(sha)) report.skipped.push(path);
+    for (const remote of unclaimed) report.skipped.push(...remote.blocked);
     report.added.push(...added.map((w) => w.name));
     host.add(added);
   }
@@ -303,21 +295,12 @@ const equal = (
   mine.size === files.size &&
   [...mine].every(([path, { sha }]) => files.get(path) === sha);
 
-async function download(repository: Repository, wanted: Map<string, string>) {
+async function download(repository: Repository, wanted: Set<string>) {
   const incoming: Incoming = new Map();
   const queue = [...wanted];
   async function work() {
-    for (let next = queue.pop(); next; next = queue.pop()) {
-      const [sha, path] = next;
-      const bytes = await repository.read(sha);
-      try {
-        toDoc(path, bytes);
-      } catch {
-        // Clover can't open it: leave it on GitHub.
-        continue;
-      }
-      incoming.set(sha, bytes);
-    }
+    for (let sha = queue.pop(); sha; sha = queue.pop())
+      incoming.set(sha, await repository.read(sha));
   }
   await Promise.all(Array.from({ length: parallelDownloads }, work));
   return incoming;

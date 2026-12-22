@@ -98,8 +98,7 @@ export function NameDialog({
         )}
         {kind === "File" && (
           <p className="muted">
-            .c &nbsp; .h &nbsp; .ccnb &nbsp; .txt &nbsp; .md &nbsp; .json &nbsp;
-            .csv &nbsp; .dat
+            Any file type works, such as main.c, list.h, lab.ccnb or Makefile.
           </p>
         )}
         {error && <p className="error">{error}</p>}

@@ -39,7 +39,7 @@ int main(void) {
   await page.keyboard.insertText(
     'size = data->size; printf("%zu", local.size); free(data); return 0; }',
   );
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(page.locator(".console")).toContainText("42");
 });
 test("nested arrays, headers and notebook declarations supply fields, including manual completion", async ({

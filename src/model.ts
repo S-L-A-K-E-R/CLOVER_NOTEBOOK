@@ -1,4 +1,5 @@
-import { basename, dirname, join, parents } from "./paths.ts";
+import { basename, dirname, join, parents, splitExtension } from "./paths.ts";
+import { joinFormat, splitFormat, type TextFormat } from "./textFormat.ts";
 import type { ThemeSettings } from "./theme.ts";
 import { defaultZoom } from "./zoom.ts";
 
@@ -16,7 +17,12 @@ export type Doc = {
   id: string;
   // Path from the workspace root, such as "main.c" or "src/list.c".
   name: string;
+  // Text with "\n" line endings. Read real files with docFromBytes and write
+  // them with fileBytes, which keep the original format.
   source: string;
+  format?: TextFormat;
+  // The contents of a file that is not text. Its source is empty.
+  bytes?: Uint8Array;
   cells?: Cell[];
   executionMode?: ExecutionMode;
 };
@@ -135,15 +141,23 @@ int main(void) {
     return 0;
 }
 `;
+// Names that every system can store. A leading "-" would read as a compiler
+// option.
+const portable = (name: string) =>
+  !/[\x00-\x1f\x7f<>:"/\\|?*]|^[ -]|[ .]$/.test(name);
+
+export const maxName = 94;
+// Clang keeps its own files in __wasm_idle_build.
 export function validName(name: string) {
   return (
-    /^[a-zA-Z0-9_][a-zA-Z0-9_. -]{0,88}\.(c|h|ccnb|txt|md|csv|json|dat)$/.test(
-      name,
-    ) && !name.startsWith("__wasm_idle_build.")
+    name.length > 0 &&
+    name.length <= maxName &&
+    portable(name) &&
+    !/^__wasm_idle_build(\.|$)/i.test(name)
   );
 }
-// A folder can never share its name with a file, because it cannot end in a file
-// extension. Clang keeps its own files in __wasm_idle_build.
+// A folder named like a source or data file is most likely a mistake. Git's own
+// data is never part of a workspace.
 export function validFolder(path: string) {
   return (
     path.length <= 180 &&
@@ -151,15 +165,19 @@ export function validFolder(path: string) {
       .split("/")
       .every(
         (part) =>
-          /^[a-zA-Z0-9_]([a-zA-Z0-9_. -]{0,62}[a-zA-Z0-9_-])?$/.test(part) &&
+          part.length > 0 &&
+          part.length <= 64 &&
+          portable(part) &&
           !/\.(c|h|ccnb|txt|md|csv|json|dat)$/i.test(part) &&
-          part.toLowerCase() !== "__wasm_idle_build",
+          !["__wasm_idle_build", ".git"].includes(part.toLowerCase()),
       )
   );
 }
 export function validPath(path: string) {
   const folder = dirname(path);
-  if (path.startsWith("/")) return false;
+  // Sync keeps its own details in a root file with this name.
+  if (path.startsWith("/") || path.toLowerCase() === ".clover.json")
+    return false;
   return (!folder || validFolder(folder)) && validName(basename(path));
 }
 export function allFolders(w: { files: Doc[]; folders?: string[] }) {
@@ -170,11 +188,14 @@ export function allFolders(w: { files: Doc[]; folders?: string[] }) {
     ]),
   ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }
-export function newDoc(name: string, source?: string): Doc {
-  if (!validPath(name))
+export function checkPath(path: string) {
+  if (!validPath(path))
     throw Error(
-      "Use a simple filename ending in .c, .h, .ccnb, .md, .txt, .csv, .dat or .json.",
+      'Choose a shorter filename without < > : " \\ | ? * or a dot or space at the end.',
     );
+}
+export function newDoc(name: string, source?: string): Doc {
+  checkPath(name);
   const id = uid();
   if (name.endsWith(".ccnb"))
     return {
@@ -185,26 +206,35 @@ export function newDoc(name: string, source?: string): Doc {
         ? { cells: [cell()], executionMode: "free" }
         : decodeNotebook(source)),
     };
-  return { id, name, source: source ?? (name.endsWith(".c") ? hello : "") };
+  return {
+    id,
+    name,
+    ...splitFormat(source ?? (name.endsWith(".c") ? hello : "")),
+  };
 }
-export function unique(path: string, files: Doc[]) {
-  const name = basename(path);
-  const ext = name.lastIndexOf(".");
+// A free path for a new file. A folder can hold the wanted name too.
+export function unique(path: string, files: Doc[], folders: string[] = []) {
+  const [stem, extension] = splitExtension(basename(path));
+  const taken = new Set(
+    [...files.map((f) => f.name), ...allFolders({ files, folders })].map((p) =>
+      p.toLowerCase(),
+    ),
+  );
   let next = path,
     i = 1;
-  while (files.some((f) => f.name.toLowerCase() === next.toLowerCase())) {
+  while (taken.has(next.toLowerCase())) {
     const suffix = "-" + ++i;
     next = join(
       dirname(path),
-      name.slice(0, Math.min(ext, 89 - suffix.length)) +
+      stem.slice(0, maxName - suffix.length - extension.length) +
         suffix +
-        name.slice(ext),
+        extension,
     );
   }
   return next;
 }
 export function serialize(file: Doc, includeOutput = true) {
-  if (!file.cells) return file.source;
+  if (!file.cells) return joinFormat(file);
   return (
     JSON.stringify(
       {

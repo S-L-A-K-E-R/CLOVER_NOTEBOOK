@@ -1,3 +1,4 @@
+import { upgradeDoc } from "./contents";
 import sample from "./signals.ccnb?raw";
 import {
   defaults,
@@ -45,6 +46,14 @@ export function backup(versions: Snapshot[], file: Doc) {
   const copy = { id: uid(), when: Date.now(), file };
   return [copy, ...versions].slice(0, historyLimit);
 }
+const upgradeProject = <T extends Project>(project: T): T => ({
+  ...project,
+  workspace: {
+    ...project.workspace,
+    files: project.workspace.files.map(upgradeDoc),
+  },
+  versions: project.versions.map((v) => ({ ...v, file: upgradeDoc(v.file) })),
+});
 let db: IDBDatabase | undefined;
 let revision: string | undefined;
 // Inactive projects change only on a switch or a sync. Keep them out of the hot
@@ -83,7 +92,11 @@ export async function restore(): Promise<Saved> {
   };
   settings.standard = restoreStandard(settings.standard);
   settings.zoom = restoreZoom(settings.zoom);
-  return { ...result, settings, others: inactive ?? result.others };
+  return {
+    ...upgradeProject(result),
+    settings,
+    others: (inactive ?? result.others)?.map(upgradeProject),
+  };
 }
 // The GitHub key has a record of its own, so it never travels with a workspace.
 export async function loadConnection(): Promise<Connection | undefined> {

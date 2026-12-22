@@ -4,17 +4,25 @@ import {
   type RefObject,
   type SetStateAction,
 } from "react";
+import { isDamagedNotebook } from "../contents";
 import {
   importPlan,
   readImport,
   type Destination,
   type ImportBatch,
 } from "../imports";
-import type { Workspace } from "../model";
+import type { Doc, Workspace } from "../model";
 import { err } from "../runtime/protocol";
 import { backup, type Project, type Snapshot } from "../storage";
 import { freeWorkspaceName, insertFile } from "../workspace";
 import type { Dialog } from "./types";
+
+function openedMessage(files: Doc[]) {
+  const damaged = files.find(isDamagedNotebook);
+  return damaged
+    ? `${damaged.name} is not a valid notebook, so it opened as text`
+    : `Opened ${files.length} file(s)`;
+}
 
 export function useImports({
   workspace,
@@ -54,12 +62,18 @@ export function useImports({
     try {
       const batch = await readImport(input);
       const current = liveWorkspace.current;
-      const { conflicts, repeated } = importPlan(current, batch, "both");
+      const { files, conflicts, repeated, blocking } = importPlan(
+        current,
+        batch,
+        "both",
+      );
       if (
         batch.archive ||
         batch.skipped.length ||
         conflicts.length ||
-        repeated
+        repeated ||
+        blocking ||
+        files.some((f, i) => f.name !== batch.files[i].name)
       ) {
         const name = freeWorkspaceName(batch.name, [
           current.name,
@@ -69,7 +83,7 @@ export function useImports({
         return;
       }
       setWorkspace((old) => batch.files.reduce(insertFile, old));
-      notify(`Opened ${batch.files.length} file(s)`);
+      notify(openedMessage(batch.files));
       hideOverlay();
     } catch (e) {
       notify("Import failed · " + err(e));
@@ -79,15 +93,20 @@ export function useImports({
   }
   function applyImport(batch: ImportBatch, destination: Destination) {
     if (busy) return;
-    const { next, conflicts } = importPlan(workspace, batch, destination);
+    const { next, conflicts, blocking } = importPlan(
+      workspace,
+      batch,
+      destination,
+    );
     if (destination === "separate")
       return switchTo({ workspace: next, versions: [] });
+    if (blocking) return;
     if (destination === "replace")
       setVersions((v) => conflicts.reduce(backup, v));
     setWorkspace(next);
     clearProblems();
     closeDialog();
-    notify(`Opened ${batch.files.length} file(s)`);
+    notify(openedMessage(batch.files));
     hideOverlay();
   }
   return { importFiles, applyImport };
