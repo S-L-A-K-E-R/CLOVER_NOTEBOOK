@@ -418,3 +418,105 @@ test("watch arithmetic is distinct from unsigned C and skipped captures stay vis
   await expect(panel).toContainText("Last successful capture · 2");
   await expect(variable).not.toContainText("Previous");
 });
+
+test("code menu targets the clicked cell, lists bound references and previews only the chosen data", async ({
+  page,
+}) => {
+  await load(page, "data.ccnb", [
+    "int data=2, data_format=3;",
+    "data += data_format;",
+    "int data=4; data++;",
+  ]);
+  const editors = page.locator(".cm-content");
+  const use = editors.nth(1).locator(".cm-line");
+  const menu = page.getByRole("menu", { name: "Code actions" });
+  const rightClick = () =>
+    use.click({ button: "right", position: { x: 14, y: 8 } });
+  await editors.last().click();
+  await rightClick();
+  await menu.getByRole("menuitem", { name: /Find references/ }).click();
+  const refs = page.getByRole("dialog", { name: "Find references" });
+  await expect(refs.locator("li")).toHaveCount(2);
+  await refs.getByRole("button", { name: /Cell 1/ }).click();
+  await expect(editors.first()).toBeFocused();
+  await rightClick();
+  await menu.getByRole("menuitem", { name: /Go to definition/ }).click();
+  await expect(editors.first()).toBeFocused();
+  await rightClick();
+  await menu.getByRole("menuitem", { name: /Rename symbol/ }).click();
+  const modal = page.getByRole("dialog", { name: "Rename symbol" });
+  await expect(modal.getByRole("textbox")).toHaveValue("data");
+  await expect(modal).toContainText("2 occurrences");
+  await modal.getByRole("textbox").fill("count");
+  await page.keyboard.press("Enter");
+  await expect(editors).toHaveText([
+    "int count=2, data_format=3;",
+    "count += data_format;",
+    "int data=4; data++;",
+  ]);
+});
+
+test("C file menu supports keyboard navigation, disables rename on numbers and respects loop scope", async ({
+  page,
+}) => {
+  await load(
+    page,
+    "loop.c",
+    "int f(int data){\nfor(int data=0;data<2;data++){\ndata++;\n}\nreturn data;\n}",
+  );
+  const editor = page.locator(".cm-content");
+  const menu = page.getByRole("menu", { name: "Code actions" });
+  const rename = menu.getByRole("menuitem", { name: /Rename symbol/ });
+  await editor.getByText("2", { exact: true }).click({ button: "right" });
+  await expect(rename).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(editor).toBeFocused();
+  await editor
+    .locator(".cm-line")
+    .nth(2)
+    .click({ button: "right", position: { x: 14, y: 8 } });
+  await expect(rename).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Shift+F10");
+  await expect(rename).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(
+    menu.getByRole("menuitem", { name: /Go to definition/ }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Shift+F12");
+  await expect(page.getByRole("dialog").locator("li")).toHaveCount(4);
+  await page.keyboard.press("Escape");
+  await editor
+    .locator(".cm-line")
+    .nth(2)
+    .click({ button: "right", position: { x: 14, y: 8 } });
+  await rename.click();
+  await page.getByRole("dialog").getByRole("textbox").fill("i");
+  await page.keyboard.press("Enter");
+  await expect(editor.locator(".cm-line")).toHaveText([
+    "int f(int data){",
+    "for(int i=0;i<2;i++){",
+    "i++;",
+    "}",
+    "return data;",
+    "}",
+  ]);
+});
+
+test("code menu preserves selections and leaves the native menu available with Shift", async ({
+  page,
+}) => {
+  await load(page, "select.h", "int data;");
+  const editor = page.locator(".cm-content");
+  await editor.click();
+  await page.keyboard.press("Control+a");
+  const line = editor.locator(".cm-line");
+  await line.click({ button: "right" });
+  const menu = page.getByRole("menu", { name: "Code actions" });
+  await expect(menu.getByRole("menuitem", { name: /Cut/ })).toBeEnabled();
+  await menu.getByRole("menuitem", { name: /Toggle comment/ }).click();
+  await expect(editor).toHaveText("// int data;");
+  await line.click({ button: "right", modifiers: ["Shift"] });
+  await expect(menu).toHaveCount(0);
+});

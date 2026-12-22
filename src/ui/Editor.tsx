@@ -267,6 +267,8 @@ export type EditorProps = {
   settings: Settings;
   problems: Problem[];
   onDefinition: (offset: number) => void;
+  onReferences: (offset: number) => void;
+  onCodeMenu: (view: EditorView, offset: number, x: number, y: number) => void;
   onChange: (s: string) => void;
   onRun: (advance: boolean) => void;
   onReady: (v: EditorView | null) => void;
@@ -281,6 +283,13 @@ export function Editor(p: EditorProps) {
   const conf = useRef(new Compartment());
   props.current = p;
   useLayoutEffect(() => {
+    function keyboardMenu(view: EditorView) {
+      const offset = view.state.selection.main.head;
+      const coords =
+        view.coordsAtPos(offset) ?? view.dom.getBoundingClientRect();
+      props.current.onCodeMenu(view, offset, coords.left, coords.bottom);
+      return true;
+    }
     const extensions = [
       semanticSource.of(() => props.current),
       lineNumbers(),
@@ -300,7 +309,26 @@ export function Editor(p: EditorProps) {
               cpp(),
               parameterHints,
               EditorView.domEventHandlers({
+                contextmenu(event, view) {
+                  if (event.shiftKey) return false;
+                  if (!event.clientX && !event.clientY)
+                    return keyboardMenu(view);
+                  const x = event.clientX,
+                    y = event.clientY;
+                  const offset = view.posAtCoords({ x, y }, false);
+                  const selection = view.state.selection.main;
+                  view.focus();
+                  if (
+                    selection.empty ||
+                    offset < selection.from ||
+                    offset > selection.to
+                  )
+                    view.dispatch({ selection: { anchor: offset } });
+                  props.current.onCodeMenu(view, offset, x, y);
+                  return true;
+                },
                 mousedown(event, view) {
+                  if (event.button === 2 && !event.shiftKey) return true;
                   if (
                     event.button !== 0 ||
                     !(event.ctrlKey || event.metaKey) ||
@@ -321,6 +349,17 @@ export function Editor(p: EditorProps) {
               }),
               Prec.highest(
                 keymap.of([
+                  { key: "Shift-F10", run: keyboardMenu },
+                  { key: "ContextMenu", run: keyboardMenu },
+                  {
+                    key: "Shift-F12",
+                    run: (view) => {
+                      props.current.onReferences(
+                        view.state.selection.main.head,
+                      );
+                      return true;
+                    },
+                  },
                   {
                     key: "F12",
                     run: (view) => {

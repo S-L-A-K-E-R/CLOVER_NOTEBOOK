@@ -8,8 +8,9 @@ import {
 import { NavigationRail } from "./ui/NavigationRail";
 import { Variables } from "./ui/Variables";
 import { definition } from "./editor/definition";
-import { prepareRename } from "./editor/symbols";
-import { RenameSymbol } from "./ui/RenameSymbol";
+import { indexSymbols, prepareRename, type Binding } from "./editor/symbols";
+import { codeActions } from "./ui/codeMenu";
+import { RenameSymbol, SymbolSites } from "./ui/RenameSymbol";
 import { listenForHints } from "./editor/hints";
 import {
   useEffect,
@@ -105,12 +106,20 @@ type Action = {
   icon?: ReactNode;
   disabled?: boolean;
   checked?: boolean;
+  divider?: boolean;
   comingSoon?: boolean;
   year?: number;
 };
-type Menu = { id: string; items: Action[]; left: number; top: number };
+type Menu = {
+  id: string;
+  items: Action[];
+  left: number;
+  top: number;
+  view?: EditorView;
+};
 type Dialog =
   | "rename-symbol"
+  | "references"
   | "name"
   | "import"
   | "workspaces"
@@ -143,6 +152,8 @@ const helpKeys = [
   ["Search workspace", "Ctrl + Shift + F"],
   ["Go to definition", "F12 / Ctrl + click"],
   ["Rename symbol", "F2"],
+  ["Find references", "Shift + F12"],
+  ["Code menu", "Shift + F10"],
   ["Go to line", "Ctrl + G"],
   ["Toggle comment", "Ctrl + /"],
   ["Format C", "Alt + Shift + F"],
@@ -275,6 +286,7 @@ function Workbench({
   };
   const close = () => {
     if (dialog === "rename-symbol") planRename(undefined);
+    if (dialog === "references") showReferences(undefined);
     if (dialog === "import") preview(undefined);
     if (dialog === "delete") setDeleting([]);
     modal(null);
@@ -313,6 +325,10 @@ function Workbench({
     file?.id ??
     "";
   const [renamePlan, planRename] = useState<ReturnType<typeof prepareRename>>();
+  const [references, showReferences] = useState<{
+    doc: Doc;
+    target: Binding;
+  }>();
   const currentEditor = () => editors.current.get(currentId());
   const { searchWorkspace, searchEditor } = useSearchShortcuts(
     side,
@@ -339,25 +355,40 @@ function Workbench({
       notify(err(error));
     }
   }
-  function renameSymbol() {
-    const view = currentEditor();
+  function findReferences(
+    id = currentId(),
+    offset = editors.current.get(id)?.state.selection.main.head,
+  ) {
     if (
-      !view ||
       !file ||
-      file.cells?.find((c) => c.id === currentId())?.kind === "markdown" ||
+      offset === undefined ||
+      file.cells?.find((c) => c.id === id)?.kind === "markdown" ||
+      (!file.cells && !/\.[ch]$/.test(file.name))
+    )
+      return notify("Select a C symbol first.");
+    try {
+      const target = indexSymbols(file).at(id, offset);
+      if (!target) return notify("No declaration found in this document.");
+      showReferences({ doc: file, target });
+      modal("references");
+    } catch (error) {
+      notify(err(error));
+    }
+  }
+  function renameSymbol(
+    id = currentId(),
+    offset = editors.current.get(id)?.state.selection.main.head,
+  ) {
+    if (
+      offset === undefined ||
+      !file ||
+      file.cells?.find((c) => c.id === id)?.kind === "markdown" ||
       (!file.cells && !/\.[ch]$/.test(file.name))
     )
       return notify("Select a C symbol first.");
     if (r.busy) return notify("Wait for the current run to finish.");
     try {
-      planRename(
-        prepareRename(
-          file,
-          currentId(),
-          view.state.selection.main.head,
-          w.files,
-        ),
-      );
+      planRename(prepareRename(file, id, offset, w.files));
       modal("rename-symbol");
     } catch (error) {
       notify(err(error));
@@ -701,13 +732,13 @@ function Workbench({
     }
   }
   const pick = () => filePicker.current?.click();
-  async function format() {
-    const v = currentEditor();
+  async function format(id = currentId()) {
+    const v = editors.current.get(id);
     if (
       !v ||
       !file ||
       (!file.cells && !/\.[ch]$/.test(file.name)) ||
-      file.cells?.find((c) => c.id === selected)?.kind === "markdown"
+      file.cells?.find((c) => c.id === id)?.kind === "markdown"
     )
       return notify("Select C code first.");
     const before = v.state.doc;
@@ -781,6 +812,19 @@ function Workbench({
     return {
       identity: id,
       onDefinition: (offset) => goToDefinition(id, offset),
+      onReferences: (offset) => findReferences(id, offset),
+      onCodeMenu: (view, offset, x, y) => {
+        const items = codeActions(view, offset, {
+          rename: () => renameSymbol(id, offset),
+          definition: () => goToDefinition(id, offset),
+          references: () => findReferences(id, offset),
+          find: () => searchEditor(view),
+          format: () => format(id),
+          busy: r.busy,
+          notify,
+        });
+        openMenu("code", items, x, y, view);
+      },
       coverage:
         r.panel === "Coverage" && r.coverage?.file.id === f.id
           ? r.coverage.lines.filter((l) => l.cell === i)
@@ -874,8 +918,10 @@ function Workbench({
   useEffect(() => {
     const handle = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (menu) pop(null);
-        else if (focused && !dialog && !e.defaultPrevented && !e.isComposing)
+        if (menu) {
+          pop(null);
+          menu.view?.focus();
+        } else if (focused && !dialog && !e.defaultPrevented && !e.isComposing)
           toggleFocus();
         else if (narrow && !dialog) sidebar(null);
         return;
@@ -921,10 +967,23 @@ function Workbench({
     window.addEventListener("keydown", handle);
     return () => window.removeEventListener("keydown", handle);
   });
-  function openMenu(id: string, items: Action[], x: number, y: number) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (menu?.view)
+      menuRef.current
+        ?.querySelector<HTMLButtonElement>("button:enabled")
+        ?.focus();
+  }, [menu]);
+  function openMenu(
+    id: string,
+    items: Action[],
+    x: number,
+    y: number,
+    view?: EditorView,
+  ) {
     const left = Math.max(6, Math.min(innerWidth - 258, x)),
       top = Math.max(6, Math.min(innerHeight - 48 - items.length * 35, y));
-    pop({ id, items, left, top });
+    pop({ id, items, left, top, view });
   }
   function menuAt(
     id: string,
@@ -1084,6 +1143,12 @@ function Workbench({
         label: "Go to definition",
         key: "F12",
         do: () => goToDefinition(),
+        disabled: !file,
+      },
+      {
+        label: "Find references",
+        key: "Shift F12",
+        do: () => findReferences(),
         disabled: !file,
       },
       { label: "Go to line", do: editAction(gotoLine), key: "Ctrl G" },
@@ -1654,7 +1719,35 @@ function Workbench({
                 ? "popover app-menu file-menu"
                 : "popover app-menu"
             }
+            ref={menuRef}
             role="menu"
+            aria-label={menu.view ? "Code actions" : undefined}
+            onKeyDown={(e) => {
+              if (!menu.view) return;
+              if (e.key === "Tab") {
+                e.preventDefault();
+                pop(null);
+                menu.view.focus();
+                return;
+              }
+              if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key))
+                return;
+              e.preventDefault();
+              const enabled = Array.from(
+                e.currentTarget.querySelectorAll<HTMLButtonElement>(
+                  "button:enabled",
+                ),
+              );
+              const i = enabled.indexOf(e.target as HTMLButtonElement);
+              const next =
+                e.key === "Home"
+                  ? 0
+                  : e.key === "End"
+                    ? enabled.length - 1
+                    : (i + (e.key === "ArrowDown" ? 1 : -1) + enabled.length) %
+                      enabled.length;
+              enabled[next]?.focus();
+            }}
             style={{ top: menu.top, left: menu.left }}
           >
             {menu.items.map((item) => (
@@ -1664,7 +1757,13 @@ function Workbench({
                 }
                 aria-checked={item.checked}
                 disabled={item.disabled}
-                className={item.comingSoon ? "pending-standard" : undefined}
+                className={
+                  item.comingSoon
+                    ? "pending-standard"
+                    : item.divider
+                      ? "menu-divider"
+                      : undefined
+                }
                 aria-label={item.year ? item.label : undefined}
                 aria-describedby={item.comingSoon ? "standard-hint" : undefined}
                 aria-description={
@@ -1673,6 +1772,7 @@ function Workbench({
                 key={item.label}
                 onClick={() => {
                   if (menu.id === "explorer") sidebarRef.current?.focus();
+                  menu.view?.focus();
                   pop(null);
                   item.do();
                 }}
@@ -1703,6 +1803,23 @@ function Workbench({
             )}
           </div>
         </>
+      )}
+      {dialog === "references" && references && (
+        <Modal title="Find references" close={close}>
+          <p>
+            <code>{references.target.name}</code> · {references.doc.name} ·{" "}
+            {references.target.occurrences.length} matches including the declaration
+          </p>
+          <SymbolSites
+            {...references}
+            jumpTo={(location) => {
+              close();
+              if (file !== references.doc)
+                return notify("The document changed. Find references again.");
+              open(location);
+            }}
+          />
+        </Modal>
       )}
       {dialog === "rename-symbol" && renamePlan && (
         <RenameSymbol

@@ -959,3 +959,13 @@ dialog h2 {
   font-size: 12px;
   line-height: 1.5;
 }
+
+.app-menu .menu-divider {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.rename-sites button {
+  justify-content: flex-start;
+  white-space: pre;
+  min-width: 100%;
+}

@@ -33,6 +33,8 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | --- | --- |
 | Hold Alt | See the signature and inline argument names while hovering over a call or placing the caret inside it. |
 | Ctrl+Shift+Space | Show the current signature and highlight the active argument. Settings → Editor → Function parameters offers Hold Alt (default), Automatic and Off. |
+| Right-click / Shift+F10 | Open code actions in a C file, header or notebook code cell. Shift+right-click keeps the browser menu. |
+| Shift+F12 | Find references to the selected declaration in this document. Choose a result to jump to it. |
 | F2 | Preview a scope-aware rename in this file or notebook, with a History snapshot on apply. Uses static document order. Run All afterwards. |
 | F12 / Ctrl or Cmd + click | Go to the C definition, including other cells and workspace globals. Uses a unique declaration if no implementation is available. |
 | Ctrl+K | Search files and commands |
@@ -50,7 +52,7 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Ctrl+B / Ctrl+backtick | Toggle the sidebar / terminal |
 | Ctrl+, | Open settings |
 
-Rename handles ordinary C functions, variables and parameters. Check the preview before applying. It skips comments, strings and struct members, and can decline ambiguous syntax, macros, name collisions or cross-file changes.
+Right-click a variable, parameter or function and choose **Rename symbol**. For example, renaming a loop variable called `data` leaves `data_format`, a different function’s `data`, comments, strings and struct fields alone. The preview lists each affected line. You can reuse a name in a separate scope. Clover checks for duplicate declarations and changes to what existing references mean before applying the edit. Ambiguous syntax, macros and cross-file changes can prevent a rename.
 
 **Compiler settings** offer C90, C99, C11, C17 and their GNU variants. The default is C17. Workspaces share the same compiler and interface settings. The C menu shows the ISO publication year beside each standard. In Compiler settings, select an optimization level to see how it affects build time, speed or file size. You can also set extra warnings, arguments and a run timeout. Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
 
