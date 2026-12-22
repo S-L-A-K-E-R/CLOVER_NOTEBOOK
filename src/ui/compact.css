@@ -1,0 +1,254 @@
+.app-menu .view-state {
+  color: var(--muted);
+  font-size: 11px;
+}
+.app-menu [aria-checked="true"] .view-state {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Compact the workbench, leaving editor fonts, outputs and plots alone. */
+.app:is([data-density="compact"], [data-density="text"]) {
+  --bar-height: 41px;
+  --footer-height: 25px;
+  --navigation-width: 39px;
+  & .top {
+    height: var(--bar-height);
+    padding-inline: 10px;
+    gap: 4px;
+  }
+  & .brand {
+    font-size: 13px;
+    gap: 4px;
+    margin-right: 7px;
+  }
+  & .brand img {
+    width: 21px;
+    height: 21px;
+  }
+  & .menubar button,
+  & .std,
+  & .run button,
+  & .quick {
+    font-size: 12px;
+    height: 27px;
+    padding: 0 7px;
+    gap: 5px;
+  }
+  & .tabline,
+  & .nb-bar,
+  & .term-head {
+    height: 33px;
+    gap: 2px;
+    padding-inline: 5px;
+  }
+  & .tab {
+    padding-inline: 9px 5px;
+    gap: 6px;
+  }
+  & .tab > button:first-child,
+  & .nb-bar button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  & .nb-bar button,
+  & .term-tabs button {
+    padding: 4px 6px;
+  }
+  & .rail {
+    --compact-width: var(--navigation-width);
+  }
+  & .rail-items {
+    padding-block: 7px;
+    gap: 4px;
+  }
+  & .rail-body:not([data-expanded]) .icon {
+    width: calc(100% - 8px);
+  }
+  & .rail .icon {
+    height: 29px;
+    font-size: 12px;
+    border-radius: 6px;
+  }
+  & .rail-body:not([data-expanded]) .icon.on:before {
+    left: -4px;
+    height: 19px;
+  }
+  & .side-title {
+    height: 34px;
+    padding-inline: 10px 5px;
+  }
+  & .file-check,
+  & .file-row > button,
+  & .tree-root > button {
+    height: 26px;
+  }
+  & .file-name,
+  & .tree-root button:first-child {
+    font-size: 12px;
+    gap: 6px;
+  }
+  & .file-letter {
+    font-size: 12px;
+    width: 13px;
+  }
+  & .catalog-group {
+    padding-block: 7px;
+  }
+  & .catalog-name {
+    padding-block: 5px;
+  }
+  & .outline-title {
+    height: 30px;
+  }
+  & footer {
+    height: var(--footer-height);
+    gap: 2px;
+    padding-inline: 5px;
+  }
+  & .terminal.max {
+    inset-block: var(--bar-height) var(--footer-height);
+  }
+  & .app-menu button {
+    height: 28px;
+    font-size: 12px;
+  }
+  & svg.lucide {
+    max-width: 13px;
+    max-height: 13px;
+  }
+  & .rail svg.lucide {
+    max-width: 16px;
+    max-height: 16px;
+  }
+  @media (max-width: 800px) {
+    & .sidebar,
+    & .side-shade {
+      left: var(--navigation-width);
+    }
+    & .sidebar {
+      max-width: calc(100vw - var(--navigation-width));
+    }
+  }
+  @media (pointer: coarse) {
+    & .rail .icon,
+    & .file-check,
+    & .file-row > button,
+    & .app-menu button {
+      height: 34px;
+    }
+  }
+}
+
+/* IconButton supplies real captions. Remove only redundant decorations. */
+.app[data-density="text"] {
+  --navigation-width: 66px;
+  & .brand img,
+  & .empty img,
+  & footer .dot,
+  & svg.lucide {
+    display: none;
+  }
+  & .icon:not(.rail *) {
+    width: auto;
+    font-size: 11px;
+    letter-spacing: normal;
+    font-weight: 500;
+    padding-inline: 5px;
+    text-transform: none;
+  }
+  & .rail-body:not([data-expanded]) .icon {
+    font-size: 11px;
+  }
+  & .rail-body[data-expanded] .icon {
+    overflow: hidden;
+    justify-content: flex-start;
+  }
+  & .saved {
+    flex-shrink: 0;
+    margin-inline: 3px;
+    max-width: 22%;
+  }
+  & .saved > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .catalog .catalog-search input[type="search"] {
+    padding-left: 9px;
+  }
+  & .catalog-group .group-action {
+    margin-left: 0;
+    color: var(--soft);
+  }
+  & .catalog-name {
+    padding-left: 14px;
+  }
+  & .nb-bar :is(.restart-session, .clear-output) span {
+    display: inline;
+  }
+  & .side-title {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 34px;
+  }
+  & .cell-gutter .icon,
+  & .icon.collapse-output {
+    border-radius: 5px;
+    padding: 0 2px;
+    width: 34px;
+    height: 23px;
+  }
+  & .collapse-output {
+    left: calc(-1 * var(--gutter) / 2 - 17px);
+  }
+  & .cell-tools {
+    max-width: calc(100% - 8px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  & .term-tools {
+    max-width: 70%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  & .dock-button {
+    font-size: 11px;
+  }
+  @media (max-width: 680px) {
+    & .top {
+      gap: 2px;
+      padding-inline: 5px;
+    }
+    & .layout-btns,
+    & .brand span {
+      display: none;
+    }
+    & .run button {
+      padding-inline: 5px;
+    }
+    & .tab {
+      padding-inline: 4px 2px;
+      gap: 1px;
+    }
+    & .tabline .icon {
+      padding-inline: 2px;
+    }
+  }
+  @container notebook (max-width: 420px) {
+    & .nb-bar {
+      padding-inline: 2px;
+      gap: 0;
+    }
+    & .nb-bar button {
+      font-size: 11px;
+      padding-inline: 3px;
+    }
+    & .nb-bar .separator {
+      margin-inline: 2px;
+    }
+    & .cell-tools .icon:not(:last-child) {
+      display: none;
+    }
+  }
+}

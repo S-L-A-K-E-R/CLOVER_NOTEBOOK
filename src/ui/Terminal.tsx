@@ -424,6 +424,7 @@ export function Terminal({
             <>
               <IconButton
                 label="Copy terminal"
+                textLabel="Copy"
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(
@@ -439,7 +440,11 @@ export function Terminal({
               >
                 <Copy />
               </IconButton>
-              <IconButton label="Clear terminal" onClick={r.clear}>
+              <IconButton
+                label="Clear terminal"
+                textLabel="Clear"
+                onClick={r.clear}
+              >
                 <Trash2 />
               </IconButton>
             </>
@@ -450,11 +455,18 @@ export function Terminal({
             title="Terminal position"
             onClick={() => toggle(!menu)}
           >
-            <PanelBottom />
-            <ChevronDown size={11} />
+            {s.density === "text" ? (
+              "Dock"
+            ) : (
+              <>
+                <PanelBottom />
+                <ChevronDown size={11} />
+              </>
+            )}
           </button>
           <IconButton
             label={max ? "Restore terminal" : "Maximize terminal"}
+            textLabel={max ? "Restore" : "Max"}
             onClick={() => {
               if (!max) prev.current = s.dock;
               dock(max ? prev.current : "Full screen");
@@ -462,7 +474,11 @@ export function Terminal({
           >
             {max ? <Minimize2 /> : <Maximize2 />}
           </IconButton>
-          <IconButton label="Close panel" onClick={() => r.setPanel(null)}>
+          <IconButton
+            label="Close panel"
+            textLabel="Close"
+            onClick={() => r.setPanel(null)}
+          >
             <X />
           </IconButton>
         </div>

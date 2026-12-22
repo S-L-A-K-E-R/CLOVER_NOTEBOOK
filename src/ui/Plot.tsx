@@ -192,16 +192,24 @@ export function Plot({
             </button>
           ))}
           {hidden.length > 0 && (
-            <IconButton label="Reset series" onClick={() => hide([])}>
+            <IconButton
+              label="Reset series"
+              textLabel="Reset"
+              onClick={() => hide([])}
+            >
               <RotateCcw />
             </IconButton>
           )}
         </div>
-        <IconButton label="Download plot as PNG" onClick={save}>
+        <IconButton label="Download plot as PNG" textLabel="PNG" onClick={save}>
           <Download />
         </IconButton>
         {!large && (
-          <IconButton label="Expand plot" onClick={() => expand(true)}>
+          <IconButton
+            label="Expand plot"
+            textLabel="Expand"
+            onClick={() => expand(true)}
+          >
             <Expand />
           </IconButton>
         )}

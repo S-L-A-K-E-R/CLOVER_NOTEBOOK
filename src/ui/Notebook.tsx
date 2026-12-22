@@ -1,4 +1,11 @@
-import { Fragment, useLayoutEffect, useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  useContext,
+  useLayoutEffect,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { chapters } from "../chapters";
 import "./chapters.css";
 import { marked } from "marked";
@@ -33,7 +40,7 @@ import {
 } from "../model";
 import { prefixEnd } from "../notebook";
 import { Editor, type EditorProps } from "./Editor";
-import { IconButton, Modal } from "./common";
+import { IconButton, Modal, TextOnly } from "./common";
 import { Plot } from "./Plot";
 import type { Runner } from "../runtime/useRunner";
 
@@ -280,6 +287,7 @@ export function Notebook({
   notify,
 }: Props) {
   const cells = file.cells!;
+  const textOnly = useContext(TextOnly);
   const ordered = file.executionMode === "top-to-bottom";
   const end = ordered ? prefixEnd(cells, r.history ?? []) : cells.length;
   const [above, flip] = useState(false);
@@ -400,7 +408,7 @@ export function Notebook({
             onClick={() => r.restart(file)}
           >
             <RotateCcw />
-            <span>Restart session</span>
+            <span>{textOnly ? "Restart" : "Restart session"}</span>
           </button>
         )}
         <button
@@ -417,7 +425,7 @@ export function Notebook({
           }
         >
           <Eraser />
-          <span>Clear outputs</span>
+          <span>{textOnly ? "Clear" : "Clear outputs"}</span>
         </button>
         <span className="fill" />
         {removed && (
@@ -469,6 +477,7 @@ export function Notebook({
                     <IconButton
                       className="chapter-toggle"
                       label={`${collapsed ? "Expand" : "Collapse"} chapter at cell ${i + 1}`}
+                      textLabel={collapsed ? "Open" : "Fold"}
                       aria-expanded={!collapsed}
                       onClick={() => toggle(c.id)}
                     >
@@ -479,6 +488,7 @@ export function Notebook({
                     <>
                       <IconButton
                         label={`Run ${ordered ? "through " : ""}cell ${i + 1} (Ctrl+Enter)`}
+                        textLabel={running ? "Busy" : "Run"}
                         title={
                           ordered
                             ? "Run from the top through this cell (Ctrl+Enter)"
@@ -512,6 +522,7 @@ export function Notebook({
                     {!md && !inputFolded && c.source.includes("\n") && (
                       <IconButton
                         label="Fold code cell"
+                        textLabel="Fold"
                         onClick={() => toggle(c.id, true)}
                       >
                         <ChevronDown />
@@ -520,6 +531,7 @@ export function Notebook({
                     {md && (
                       <IconButton
                         label={rendered ? "Edit Markdown" : "Render Markdown"}
+                        textLabel={rendered ? "Edit" : "Render"}
                         onClick={() => {
                           edit(rendered ? c.id : "");
                           if (rendered) focusCell(c.id);
@@ -530,6 +542,7 @@ export function Notebook({
                     )}
                     <IconButton
                       label="Move cell up"
+                      textLabel="Up"
                       disabled={!i}
                       onClick={() => move(i, i - 1)}
                     >
@@ -537,6 +550,7 @@ export function Notebook({
                     </IconButton>
                     <IconButton
                       label="Move cell down"
+                      textLabel="Down"
                       disabled={i === cells.length - 1}
                       onClick={() => move(i, i + 1)}
                     >
@@ -544,15 +558,21 @@ export function Notebook({
                     </IconButton>
                     <IconButton
                       label="Duplicate cell"
+                      textLabel="Duplicate"
                       onClick={() => add(c.kind, i + 1, c.source)}
                     >
                       <Copy />
                     </IconButton>
-                    <IconButton label="Delete cell" onClick={() => remove(i)}>
+                    <IconButton
+                      label="Delete cell"
+                      textLabel="Delete"
+                      onClick={() => remove(i)}
+                    >
                       <Trash2 />
                     </IconButton>
                     <IconButton
                       label="Cell options"
+                      textLabel="More"
                       onClick={(e) => {
                         flip(e.clientY > innerHeight - 335 && e.clientY > 390);
                         setMenu(c.id);
@@ -697,6 +717,7 @@ export function Notebook({
                       <IconButton
                         className="collapse-output"
                         label={folded ? "Show output" : "Hide output"}
+                        textLabel={folded ? "Show" : "Hide"}
                         onClick={() =>
                           hide(
                             folded

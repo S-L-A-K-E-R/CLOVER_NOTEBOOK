@@ -165,6 +165,7 @@ export function Extensions({
             <strong>{ext.name}</strong>
             <IconButton
               label={"Remove " + ext.name}
+              textLabel="Remove"
               onClick={() => {
                 if (running === ext.name) controller.current?.abort();
                 if (preview?.name === ext.name) show(undefined);

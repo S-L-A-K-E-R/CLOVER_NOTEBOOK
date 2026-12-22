@@ -67,6 +67,7 @@ export function Variables({
           {pinned ? (
             <IconButton
               label={"Remove watch " + name}
+              textLabel="Remove"
               onClick={() =>
                 configure({
                   enabled,
@@ -79,6 +80,7 @@ export function Variables({
           ) : (
             <IconButton
               label={"Watch " + name}
+              textLabel="Watch"
               disabled={expressions.includes(name) || busy}
               onClick={() => pin(name)}
             >
@@ -145,6 +147,7 @@ export function Variables({
         <IconButton
           type="submit"
           label="Add watch"
+          textLabel="Add"
           disabled={busy || !draft.trim()}
         >
           <Plus />

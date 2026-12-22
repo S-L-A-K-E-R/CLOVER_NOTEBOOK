@@ -81,7 +81,7 @@ import {
 } from "./storage";
 import { useRunner } from "./runtime/useRunner";
 import { err } from "./runtime/protocol";
-import { download, FileIcon, IconButton, Modal } from "./ui/common";
+import { download, FileIcon, IconButton, Modal, TextOnly } from "./ui/common";
 import { Editor, jump, type EditorProps } from "./ui/Editor";
 import { useSearchShortcuts } from "./ui/useSearchShortcuts";
 import { Notebook, ExecutionModeDialog } from "./ui/Notebook";
@@ -104,6 +104,7 @@ type Action = {
   do: () => void;
   icon?: ReactNode;
   disabled?: boolean;
+  checked?: boolean;
   comingSoon?: boolean;
   year?: number;
 };
@@ -1004,6 +1005,8 @@ function Workbench({
       fn(v);
     } else notify("Select an editor first.");
   };
+  const compact = s.density !== "default";
+  const textOnly = s.density === "text";
   const actions: Record<string, Action[]> = {
     File: [
       {
@@ -1089,6 +1092,16 @@ function Workbench({
       { label: "Settings", do: () => prefs(), key: "Ctrl ," },
     ],
     View: [
+      {
+        label: "Compact view",
+        checked: compact,
+        do: () => change({ density: compact ? "default" : "compact" }),
+      },
+      {
+        label: "Hide icons",
+        checked: textOnly,
+        do: () => change({ density: textOnly ? "compact" : "text" }),
+      },
       {
         label: focused ? "Exit focus view" : "Focus view",
         icon: focused ? <Minimize /> : <Maximize />,
@@ -1195,8 +1208,9 @@ function Workbench({
   const all = Object.values(actions).flat();
   const status =
     saved === "Saved locally" ? (dirty ? "Saving…" : saved) : saved;
-  return (
+  const layout = (
     <div
+      data-density={s.density}
       className={focused ? "app focus-view" : "app"}
       style={{ "--font": s.font + "px" } as React.CSSProperties}
       onClickCapture={(e) => {
@@ -1243,6 +1257,7 @@ function Workbench({
         <IconButton
           className="exit-focus"
           label="Exit focus view (Esc)"
+          textLabel="Exit focus"
           onClick={toggleFocus}
         >
           <Minimize />
@@ -1276,6 +1291,7 @@ function Workbench({
         <span className="fill" />
         <IconButton
           label="Command palette"
+          textLabel="Commands"
           className="mini-search"
           onClick={() => modal("palette")}
         >
@@ -1284,12 +1300,14 @@ function Workbench({
         <div className="layout-btns">
           <IconButton
             label="Toggle sidebar"
+            textLabel="Sidebar"
             onClick={() => sidebar(side ? null : "Explorer")}
           >
             <PanelLeft />
           </IconButton>
           <IconButton
             label="Toggle terminal"
+            textLabel="Terminal"
             onClick={panelToggle}
             className={r.panel ? "mint" : ""}
           >
@@ -1347,11 +1365,12 @@ function Workbench({
             aria-label="Run options"
             onClick={(e) => menuAt("Run", actions.Run, e, true)}
           >
-            <ChevronDown />
+            {textOnly ? "More" : <ChevronDown />}
           </button>
         </div>
         <IconButton
           label="All commands"
+          textLabel="Menu"
           className="mobile-menu"
           onClick={() => modal("palette")}
         >
@@ -1455,6 +1474,7 @@ function Workbench({
                     </button>
                     <IconButton
                       label={"Close " + f.name}
+                      textLabel="Close"
                       onClick={() => dismiss([f])}
                     >
                       <X />
@@ -1464,6 +1484,7 @@ function Workbench({
             </div>
             <IconButton
               label="New…"
+              textLabel="New"
               className="add-tab"
               onClick={(e) => menuAt("add", actions.File.slice(0, 3), e)}
             >
@@ -1481,10 +1502,13 @@ function Workbench({
               }
             >
               {saved === "Saved locally" ? <CloudCheck /> : <TriangleAlert />}
-              <span>{status}</span>
+              <span>
+                {textOnly && status === "Saved locally" ? "Saved" : status}
+              </span>
             </span>
             <IconButton
               label="Download file"
+              textLabel="Download"
               title="Download file (Ctrl+Shift+S)"
               disabled={!file}
               onClick={() => exportFile()}
@@ -1493,6 +1517,7 @@ function Workbench({
             </IconButton>
             <IconButton
               label="File actions"
+              textLabel="Actions"
               onClick={(e) =>
                 file
                   ? fileMenu(e, [file])
@@ -1567,9 +1592,9 @@ function Workbench({
           Terminal
         </button>
         <button onClick={() => r.show("Problems")} title="Problems">
-          <CircleX />
+          {textOnly ? <span>Errors</span> : <CircleX />}
           {r.problems.filter((d) => d.severity === "error").length}
-          <TriangleAlert />
+          {textOnly ? <span>Warnings</span> : <TriangleAlert />}
           {r.problems.filter((d) => d.severity === "warning").length}
         </button>
         <button
@@ -1601,7 +1626,11 @@ function Workbench({
             file?.name.split(".").at(-1)?.toUpperCase()
           )}
         </button>
-        <IconButton label="Terminal settings" onClick={() => prefs(2)}>
+        <IconButton
+          label="Terminal settings"
+          textLabel="Settings"
+          onClick={() => prefs(2)}
+        >
           <PanelBottom />
         </IconButton>
       </footer>
@@ -1630,7 +1659,10 @@ function Workbench({
           >
             {menu.items.map((item) => (
               <button
-                role="menuitem"
+                role={
+                  item.checked === undefined ? "menuitem" : "menuitemcheckbox"
+                }
+                aria-checked={item.checked}
                 disabled={item.disabled}
                 className={item.comingSoon ? "pending-standard" : undefined}
                 aria-label={item.year ? item.label : undefined}
@@ -1654,6 +1686,11 @@ function Workbench({
                 {item.year && (
                   <span className="standard-year" title="ISO publication year">
                     {item.year}
+                  </span>
+                )}
+                {item.checked !== undefined && (
+                  <span className="view-state" aria-hidden="true">
+                    {item.checked ? "On" : "Off"}
                   </span>
                 )}
                 {item.key && <kbd>{item.key}</kbd>}
@@ -1895,6 +1932,7 @@ function Workbench({
       )}
     </div>
   );
+  return <TextOnly value={textOnly}>{layout}</TextOnly>;
 }
 function Palette({ items, close }: { items: Action[]; close: () => void }) {
   const [query, search] = useState(""),
@@ -1950,6 +1988,9 @@ function Palette({ items, close }: { items: Action[]; close: () => void }) {
             {a.icon ?? <CommandIcon />}
             {a.label}
             <span className="fill" />
+            {a.checked !== undefined && (
+              <small aria-hidden="true">{a.checked ? "On" : "Off"}</small>
+            )}
             {a.key && <kbd>{a.key}</kbd>}
           </button>
         ))}

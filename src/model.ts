@@ -65,6 +65,7 @@ export type Settings = {
   args: string;
   limit: number;
   theme: "dark" | "light";
+  density: "default" | "compact" | "text";
   font: number;
   indent: number;
   parameterHelp: "Hold Alt" | "Automatic" | "Off";
@@ -83,6 +84,7 @@ export const defaults: Settings = {
   args: "",
   limit: 30,
   theme: "dark",
+  density: "default",
   font: 14,
   indent: 4,
   parameterHelp: "Hold Alt",

@@ -1,16 +1,26 @@
 import {
+  createContext,
+  useContext,
   useLayoutEffect,
   useRef,
   type ReactNode,
   type ButtonHTMLAttributes,
 } from "react";
 import { Notebook, FileText, X, FileJson, FileSpreadsheet } from "lucide-react";
+// Short captions replace icons without changing accessible names or tooltips.
+export const TextOnly = createContext(false);
+
 export function IconButton({
+  textLabel,
   label,
   children,
   className = "",
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  label: string;
+  textLabel?: string;
+}) {
+  const textOnly = useContext(TextOnly);
   return (
     <button
       aria-label={label}
@@ -18,11 +28,12 @@ export function IconButton({
       className={"icon " + className}
       {...rest}
     >
-      {children}
+      {textOnly ? (textLabel ?? label) : children}
     </button>
   );
 }
 export function FileIcon({ name }: { name: string }) {
+  if (useContext(TextOnly)) return null;
   if (name.endsWith(".ccnb")) return <Notebook size={16} className="mint" />;
   if (name.endsWith(".c")) return <span className="file-letter c-logo">C</span>;
   if (name.endsWith(".h")) return <span className="file-letter h-logo">H</span>;

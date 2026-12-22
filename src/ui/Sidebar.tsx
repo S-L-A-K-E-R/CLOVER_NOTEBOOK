@@ -251,6 +251,7 @@ export function Sidebar(p: Props) {
             <span className="fill" />
             <IconButton
               label="Clear selection"
+              textLabel="Clear"
               onClick={() => selectAll(false)}
             >
               <X />
@@ -268,21 +269,26 @@ export function Sidebar(p: Props) {
               <IconButton
                 className="begin-selection"
                 label="Select files"
+                textLabel="Select"
                 onClick={begin}
               >
                 <ListChecks />
               </IconButton>
             )}
-            <IconButton label="New file" onClick={p.create}>
+            <IconButton label="New file" textLabel="New" onClick={p.create}>
               <FilePlus2 />
             </IconButton>
-            <IconButton label="Open files" onClick={p.importFiles}>
+            <IconButton
+              label="Open files"
+              textLabel="Open"
+              onClick={p.importFiles}
+            >
               <FolderOpen />
             </IconButton>
           </>
         )}
         {p.narrow && (
-          <IconButton label="Close sidebar" onClick={p.close}>
+          <IconButton label="Close sidebar" textLabel="Close" onClick={p.close}>
             <PanelLeftClose />
           </IconButton>
         )}
@@ -296,16 +302,28 @@ export function Sidebar(p: Props) {
               {w.name}
             </button>
             {p.paste && (
-              <IconButton label="Paste files" onClick={p.paste}>
+              <IconButton
+                label="Paste files"
+                textLabel="Paste"
+                onClick={p.paste}
+              >
                 <ClipboardPaste />
               </IconButton>
             )}
             {p.switchWorkspace && (
-              <IconButton label="Switch workspace" onClick={p.switchWorkspace}>
+              <IconButton
+                label="Switch workspace"
+                textLabel="Switch"
+                onClick={p.switchWorkspace}
+              >
                 <Folders />
               </IconButton>
             )}
-            <IconButton label="Rename workspace" onClick={p.renameWorkspace}>
+            <IconButton
+              label="Rename workspace"
+              textLabel="Rename"
+              onClick={p.renameWorkspace}
+            >
               <MoreHorizontal />
             </IconButton>
           </div>
@@ -349,6 +367,7 @@ export function Sidebar(p: Props) {
                   </button>
                   <IconButton
                     label={"Options for " + f.name}
+                    textLabel="More"
                     onClick={(e) => rowMenu(e, f)}
                   >
                     <MoreHorizontal />

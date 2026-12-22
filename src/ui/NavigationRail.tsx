@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
   Blocks,
   Boxes,
@@ -13,7 +13,7 @@ import {
   Sun,
   type LucideIcon,
 } from "lucide-react";
-import { IconButton } from "./common";
+import { IconButton, TextOnly } from "./common";
 import type { Side } from "./Sidebar";
 
 const panels: [Side, LucideIcon][] = [
@@ -25,6 +25,16 @@ const panels: [Side, LucideIcon][] = [
   ["TODO Explorer", ListTodo],
   ["Variables", Eye],
 ];
+
+const captions: Record<Side, string> = {
+  Explorer: "Files",
+  Search: "Search",
+  Libraries: "Libs",
+  History: "History",
+  Extensions: "Add-ons",
+  "TODO Explorer": "TODO",
+  Variables: "Vars",
+};
 
 const storageKey = "clover.railWidth";
 const revealAt = 115;
@@ -57,6 +67,7 @@ type Props = {
 };
 
 export function NavigationRail(p: Props) {
+  const textOnly = useContext(TextOnly);
   const [width, setWidth] = useState(() => (p.narrow ? 0 : savedWidth()));
   const [drag, setDrag] = useState<{
     id: number;
@@ -99,6 +110,7 @@ export function NavigationRail(p: Props) {
   function item(
     label: string,
     Icon: LucideIcon,
+    caption: string,
     action: () => void,
     active?: boolean,
   ) {
@@ -106,6 +118,7 @@ export function NavigationRail(p: Props) {
       <IconButton
         key={label}
         label={label}
+        textLabel={labels ? label : caption}
         className={active ? "on" : ""}
         aria-pressed={active}
         onClick={() => {
@@ -128,12 +141,18 @@ export function NavigationRail(p: Props) {
       >
         <div className="rail-items" id="rail-items">
           {panels.map(([name, Icon]) =>
-            item(name, Icon, () => p.select(name), p.side === name),
+            item(
+              name,
+              Icon,
+              captions[name],
+              () => p.select(name),
+              p.side === name,
+            ),
           )}
           <span className="fill" />
-          {item("Keyboard shortcuts", Keyboard, p.shortcuts)}
-          {item("Toggle theme", p.dark ? Sun : Moon, p.toggleTheme)}
-          {item("Settings", Settings, p.settings)}
+          {item("Keyboard shortcuts", Keyboard, "Keys", p.shortcuts)}
+          {item("Toggle theme", p.dark ? Sun : Moon, "Theme", p.toggleTheme)}
+          {item("Settings", Settings, "Settings", p.settings)}
         </div>
         <div
           className="rail-size"
@@ -146,7 +165,11 @@ export function NavigationRail(p: Props) {
           aria-valuemax={maxWidth}
           aria-valuenow={size}
           aria-valuetext={
-            labels ? `Icons and labels, ${size} pixels` : "Icons only"
+            labels
+              ? `${textOnly ? "Labels" : "Icons and labels"}, ${size} pixels`
+              : textOnly
+                ? "Short labels"
+                : "Icons only"
           }
           title="Drag to resize navigation · Double-click to toggle labels"
           onDoubleClick={() => commit(width ? 0 : minExpanded)}

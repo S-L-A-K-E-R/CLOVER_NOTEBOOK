@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import {
   ArrowRight,
   ChevronRight,
@@ -10,7 +10,7 @@ import {
   StepForward,
 } from "lucide-react";
 import type { Playback, Snapshot } from "../runtime/recording";
-import { IconButton } from "./common";
+import { IconButton, TextOnly } from "./common";
 import "./visualizer.css";
 
 export function Visualizer({
@@ -22,6 +22,7 @@ export function Visualizer({
   index: number;
   setIndex: (i: number) => void;
 }) {
+  const textOnly = useContext(TextOnly);
   const [playing, play] = useState(false);
   const [depth, inspect] = useState(0);
   const [delay, speed] = useState(850);
@@ -138,7 +139,11 @@ export function Visualizer({
                   return (
                     <span key={d}>
                       {i ? (
-                        <ChevronRight />
+                        textOnly ? (
+                          "calls"
+                        ) : (
+                          <ChevronRight />
+                        )
                       ) : stack.length > shown.length ? (
                         "… "
                       ) : null}
@@ -184,7 +189,7 @@ export function Visualizer({
                           {changed && old?.[j] != null && (
                             <>
                               <s>{old[j]}</s>
-                              <ArrowRight />
+                              {textOnly ? "to" : <ArrowRight />}
                             </>
                           )}
                           {item}

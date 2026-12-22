@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import {
   ChartNoAxesCombined,
   Check,
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { catalog, groups, included, includeLine } from "../catalog";
 import type { Doc } from "../model";
+import { TextOnly } from "./common";
 import "./libraries.css";
 
 const icons = {
@@ -31,6 +32,7 @@ export function Libraries({
   insert: (header: string) => void;
   example: (name: string, source: string) => void;
 }) {
+  const textOnly = useContext(TextOnly);
   const [query, search] = useState("");
   const [active, expand] = useState("");
   const [expanded, setExpanded] = useState<readonly string[]>([]);
@@ -98,7 +100,15 @@ export function Libraries({
                 <Icon />
                 {group}
                 <small>{entries.length}</small>
-                {open ? <ChevronDown /> : <ChevronRight />}
+                {textOnly ? (
+                  <small className="group-action">
+                    {open ? "Hide" : "Show"}
+                  </small>
+                ) : open ? (
+                  <ChevronDown />
+                ) : (
+                  <ChevronRight />
+                )}
               </button>
               {open &&
                 entries.map((e) => {
@@ -120,7 +130,11 @@ export function Libraries({
                       >
                         <span>{e.name}</span>
                         {added ? (
-                          <Check aria-label="Included" className="mint" />
+                          textOnly ? (
+                            <small className="mint">Included</small>
+                          ) : (
+                            <Check aria-label="Included" className="mint" />
+                          )
                         ) : e.blocked ? (
                           <small>Unavailable</small>
                         ) : e.note ? (
