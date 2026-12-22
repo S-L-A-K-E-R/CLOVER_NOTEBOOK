@@ -91,7 +91,7 @@ function explain(response: Response, detail: string) {
   if (status === 401)
     return new GitHubError(
       "key",
-      "GitHub no longer accepts this key. It may have expired. Create a new one.",
+      "GitHub does not accept this key. It may have expired. Create a new one.",
     );
   if (
     status === 429 ||
