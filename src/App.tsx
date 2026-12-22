@@ -30,7 +30,7 @@ import { rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
 import { Editor, type EditorProps } from "./ui/Editor";
 import { Extensions } from "./ui/Extensions";
-import { viewFor } from "./ui/fileViews";
+import { FileContents, useFileViews } from "./ui/fileViews";
 import { NavigationRail } from "./ui/NavigationRail";
 import { ExecutionModeDialog, Notebook } from "./ui/Notebook";
 import { Preferences } from "./ui/Preferences";
@@ -176,11 +176,13 @@ function Workbench({
     closeMenu();
   };
 
+  const fileViews = useFileViews(file);
   const navigation = useEditorNavigation({
     workspace: w,
     setWorkspace,
     file,
-    onOpen: () => {
+    onOpen: (location) => {
+      if (location.line) fileViews.showText(location.doc);
       if (s.dock === "Full screen") r.setPanel(null);
       hideOverlay();
     },
@@ -386,7 +388,7 @@ function Workbench({
     hasOthers: others.length > 0,
     hasCode: file?.cells
       ? file.cells.some((c) => c.kind !== "markdown")
-      : !!file && !file.bytes,
+      : !!file && !fileViews.View,
     focused,
   });
   const folders = allFolders(w);
@@ -498,7 +500,6 @@ function Workbench({
       .querySelector(".tab.current")
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [file?.name, w.active]);
-  const FileView = file && viewFor(file);
   const layout = (
     <div
       data-density={s.density}
@@ -702,14 +703,20 @@ function Workbench({
                   focusCell={navigation.focusCell}
                   notify={notify}
                 />
-              ) : FileView ? (
-                <FileView
+              ) : (
+                <FileContents
                   key={file.id}
                   file={file}
+                  files={w.files}
+                  views={fileViews}
+                  open={open}
+                  showText={(line, col) => {
+                    fileViews.showText(file);
+                    open({ doc: file, line, col });
+                  }}
                   download={() => commands.exportFile()}
+                  editor={() => <Editor {...editor()} />}
                 />
-              ) : (
-                <Editor key={file.id} {...editor()} />
               )
             ) : (
               <StartPage workspace={w} commands={commands} />
@@ -734,6 +741,7 @@ function Workbench({
       </div>
       <StatusBar
         file={file}
+        editing={!fileViews.View}
         settings={s}
         runner={r}
         position={navigation.position}

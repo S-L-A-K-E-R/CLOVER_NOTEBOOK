@@ -1,12 +1,108 @@
-import type { ComponentType } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { Download, File } from "lucide-react";
 import { MAX_FILE, type Doc } from "../model";
 import { basename } from "../paths";
+import type { Location } from "./Sidebar";
 import "./fileViews.css";
 
-export type FileViewProps = { file: Doc; download: () => void };
+export type FileViewProps = {
+  file: Doc;
+  // Every file of the workspace, for links from one file to another.
+  files: Doc[];
+  open: (location: Location) => void;
+  download: () => void;
+  // Switches to the text editor, at a line when one is given.
+  showText: (line?: number, col?: number) => void;
+  // Where a view puts its own buttons, with createPortal. Null until the bar
+  // is on the page.
+  tools: HTMLElement | null;
+};
+export type FileViewType = {
+  // Names the view in the switch above the file, such as "Table".
+  label: string;
+  opens: (file: Doc) => boolean;
+  View: ComponentType<FileViewProps>;
+  // Offer this view after the others instead of opening files with it.
+  last?: boolean;
+};
 
-function size(bytes: number) {
+// Each module in views/ exports one FileViewType as its default. Finding them
+// by folder lets a new type of file be added without editing a shared list.
+const views = Object.values(
+  import.meta.glob<FileViewType>("./views/*.tsx", {
+    eager: true,
+    import: "default",
+  }),
+).sort((a, b) => Number(!!a.last) - Number(!!b.last));
+
+const textLabel = "Text";
+
+// Which view each file is shown with. A file opens with its first view, or as
+// text when it has none, and keeps the choice made for it until a reload.
+export function useFileViews(file?: Doc) {
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const matching =
+    file && !file.cells ? views.filter((view) => view.opens(file)) : [];
+  const labels = matching.map((view) => view.label);
+  if (matching.length && !file?.bytes) labels.push(textLabel);
+  const choose = (doc: Doc, label: string) =>
+    setChosen((old) => ({ ...old, [doc.id]: label }));
+  // There is nothing to view in an empty file. Remember that, so that the
+  // editor stays while the first characters are typed.
+  const blank = !!file && !file.bytes && !file.source.trim();
+  if (file && matching.length && blank && !chosen[file.id])
+    choose(file, textLabel);
+  const wanted = file && chosen[file.id];
+  const label = labels.find((name) => name === wanted) ?? labels[0];
+  return {
+    labels,
+    label,
+    // Undefined means the text editor.
+    View:
+      matching.find((view) => view.label === label)?.View ??
+      (file?.bytes ? BinaryFile : undefined),
+    choose,
+    showText: (doc: Doc) => choose(doc, textLabel),
+  };
+}
+export type FileViews = ReturnType<typeof useFileViews>;
+
+// One file in the way chosen for it, below a bar to choose another way.
+export function FileContents({
+  views: { labels, label, View, choose },
+  editor,
+  ...props
+}: Omit<FileViewProps, "tools"> & {
+  views: FileViews;
+  editor: () => ReactNode;
+}) {
+  const [tools, setTools] = useState<HTMLElement | null>(null);
+  return (
+    <div className="file-contents">
+      {labels.length > 0 && (
+        <div className="file-bar">
+          {labels.length > 1 && (
+            <div role="group" aria-label="View as" className="view-switch">
+              {labels.map((name) => (
+                <button
+                  key={name}
+                  aria-pressed={name === label}
+                  onClick={() => choose(props.file, name)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="view-tools" ref={setTools} />
+        </div>
+      )}
+      {View ? <View {...props} tools={tools} /> : editor()}
+    </div>
+  );
+}
+
+export function fileSize(bytes: number) {
   if (bytes < 1024) return `${bytes} bytes`;
   return bytes < MAX_FILE / 4
     ? `${(bytes / 1024).toFixed(1)} KiB`
@@ -20,8 +116,8 @@ function BinaryFile({ file, download }: FileViewProps) {
       <h2>{basename(file.name)}</h2>
       <p>
         This file isn’t text, so there is nothing to edit here (
-        {size(file.bytes?.length ?? 0)}). Clover keeps it unchanged, and your
-        programs can read it.
+        {fileSize(file.bytes?.length ?? 0)}). Clover keeps it unchanged, and
+        your programs can read it.
       </p>
       <button className="primary" onClick={download}>
         <Download />
@@ -30,13 +126,3 @@ function BinaryFile({ file, download }: FileViewProps) {
     </section>
   );
 }
-
-// What to show instead of the text editor. The first match wins. To support a
-// type of file, such as images, add its component above the fallback.
-const views: {
-  opens: (file: Doc) => boolean;
-  View: ComponentType<FileViewProps>;
-}[] = [{ opens: (file) => !!file.bytes, View: BinaryFile }];
-
-export const viewFor = (file: Doc) =>
-  views.find((view) => view.opens(file))?.View;

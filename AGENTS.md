@@ -67,6 +67,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
 | `src/workbench/`                     | The window around the editor: bars, menus, dialogs, shortcuts, autosave, file commands    |
 | `src/ui/`                            | React components, each with its own CSS file where needed                                 |
+| `src/ui/views/`                      | One module for each type of file that is not shown as text                                |
 | `src/editor/`                        | Code intelligence and CodeMirror extensions: symbols, completion, signatures, diagnostics |
 | `src/runtime/`                       | Compiling, running, sessions, coverage, profiler, variables, visualizer                   |
 | `src/extensions/`                    | Sandbox for user extensions                                                               |
@@ -161,7 +162,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 
 ### Add support for a file type
 
-- To show a file differently from text, such as an image preview, add a component to `views` in `src/ui/fileViews.tsx`. The first match wins, so put it above the fallback.
+- To show a file differently from text, such as an image preview, add a module to `src/ui/views/` whose default export is a `FileViewType` from `src/ui/fileViews.tsx`. Clover finds it by itself. A file opens with its first matching view, and a bar above it switches to the others and to the text editor. Put a view's own buttons in that bar with `createPortal(…, tools)`.
 - For its icon, extend `FileIcon` in `src/ui/common.tsx`. For syntax colors, add the CodeMirror language in `src/ui/Editor.tsx`.
 - A file type without any support opens as text, or as a binary file with a download button.
 
