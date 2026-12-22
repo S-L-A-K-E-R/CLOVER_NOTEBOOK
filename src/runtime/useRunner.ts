@@ -33,8 +33,9 @@ import {
   type Workspace,
   allFolders,
 } from "../model";
+import { fileBytes } from "../contents";
 import { basename } from "../paths";
-import { programPath } from "../workspace";
+import { isRunnable, programPath } from "../workspace";
 import { planNotebook, prefixEnd, type Problem, type Step } from "../notebook";
 import { download } from "../ui/common";
 import type { Paste } from "./paste";
@@ -97,7 +98,7 @@ export function useRunner(
     extra: string[];
   }>();
   const sources = useMemo(
-    () => workspace.files.filter((f) => f.name.endsWith(".c")),
+    () => workspace.files.filter((f) => !f.cells && isRunnable(f)),
     [workspace.files],
   );
   useEffect(() => selectSources(undefined), [s.project]);
@@ -288,7 +289,7 @@ export function useRunner(
     if (running.current) return;
     const builtRevision = revision.current;
     const notebook = file.cells;
-    if (!notebook && !file.name.endsWith(".c"))
+    if (!isRunnable(file))
       return notify("Open a .c file or a notebook to run.");
     const ordered = file.executionMode === "top-to-bottom";
     const chosen = selection?.target === file.id ? selection : undefined;
@@ -615,7 +616,7 @@ export function useRunner(
               workspace.files.find((f) => f.id === file.id)?.executionMode ===
                 "top-to-bottom",
           },
-          files: siblings.map((f) => ({ path: f.name, content: f.source })),
+          files: siblings.map((f) => ({ path: f.name, data: fileBytes(f) })),
           folders: allFolders(workspace),
           bridge,
         },

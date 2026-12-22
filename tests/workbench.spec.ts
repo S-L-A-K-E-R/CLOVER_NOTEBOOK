@@ -799,7 +799,7 @@ test("switching tabs preserves undo, and workspace ZIP reopens without overwriti
     .click();
   await expect(page.locator(".cm-content")).toContainText("return 9;");
 });
-test("reject bad imports and render Markdown safely in a new mobile workspace", async ({
+test("open a damaged notebook as text and render Markdown safely in a new mobile workspace", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
@@ -807,7 +807,10 @@ test("reject bad imports and render Markdown safely in a new mobile workspace", 
   await expect(page.locator(".sidebar")).toHaveCount(0);
   await expect(page.locator(".run")).toBeInViewport();
   await setFiles(page, { "broken.ccnb": "{}" });
-  await expect(page.getByRole("status")).toContainText("Import failed");
+  await expect(page.getByRole("status")).toContainText(
+    "not a valid notebook, so it opened as text",
+  );
+  await expect(page.locator(".cm-content")).toHaveText("{}");
   await setFiles(page, {
     "notes.ccnb": JSON.stringify({
       format: "clover-c-notebook",

@@ -30,6 +30,7 @@ import { rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
 import { Editor, type EditorProps } from "./ui/Editor";
 import { Extensions } from "./ui/Extensions";
+import { viewFor } from "./ui/fileViews";
 import {
   fade,
   motionAllowed,
@@ -400,7 +401,7 @@ function Workbench({
     hasOthers: others.length > 0,
     hasCode: file?.cells
       ? file.cells.some((c) => c.kind !== "markdown")
-      : !!file,
+      : !!file && !file.bytes,
     focused,
   });
   const folders = allFolders(w);
@@ -514,6 +515,7 @@ function Workbench({
       behavior: motionAllowed() ? "smooth" : "instant",
     });
   }, [file?.name, w.active]);
+  const FileView = file && viewFor(file);
   const layout = (
     <div
       ref={root}
@@ -558,7 +560,6 @@ function Workbench({
         multiple
         hidden
         ref={filePicker}
-        accept=".ccnb,.c,.h,.txt,.csv,.json,.md,.dat,.zip"
         onChange={(e) => {
           void importFiles([...(e.target.files ?? [])]);
           e.target.value = "";
@@ -664,7 +665,7 @@ function Workbench({
             }
             example={(name, text) => {
               setWorkspace((old) =>
-                insertFile(old, newDoc(unique(name, w.files), text)),
+                insertFile(old, newDoc(unique(name, w.files, w.folders), text)),
               );
               hideOverlay();
             }}
@@ -722,6 +723,12 @@ function Workbench({
                   addRef={addCell}
                   focusCell={navigation.focusCell}
                   notify={notify}
+                />
+              ) : FileView ? (
+                <FileView
+                  key={file.id}
+                  file={file}
+                  download={() => commands.exportFile()}
                 />
               ) : (
                 <Editor key={file.id} {...editor()} />
