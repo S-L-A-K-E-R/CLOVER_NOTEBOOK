@@ -54,6 +54,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/model.ts`                       | Core types, settings and their defaults, file name rules, reading and writing `.ccnb`     |
 | `src/contents.ts`                    | Turns real file bytes into workspace files and back, unchanged                            |
 | `src/textFormat.ts`                  | Line endings, byte order mark and encoding of text files                                  |
+| `src/json.ts`                        | Reads JSON with exact values and error positions, and lists the rows of its tree          |
 | `src/notebook.ts`                    | Turns notebook cells into one C program, parses Clang diagnostics                         |
 | `src/theme.ts`                       | Theme colors, custom colors and contrast checks                                           |
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
