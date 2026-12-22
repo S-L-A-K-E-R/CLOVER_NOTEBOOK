@@ -49,6 +49,7 @@ export type Dialog =
   | { type: "move"; entry: Entry }
   | { type: "delete"; files: Doc[]; folder?: string }
   | { type: "import"; batch: ImportBatch }
+  | { type: "library-check"; header?: string }
   | { type: "references"; doc: Doc; target: Target }
   | { type: "rename-symbol"; plan: ReturnType<typeof prepareRename> };
 

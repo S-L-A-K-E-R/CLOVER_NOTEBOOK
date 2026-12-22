@@ -34,6 +34,7 @@ import { Extensions } from "./ui/Extensions";
 import { NavigationRail } from "./ui/NavigationRail";
 import { ExecutionModeDialog, Notebook } from "./ui/Notebook";
 import { Preferences } from "./ui/Preferences";
+import { LibraryCheck } from "./ui/LibraryCheck";
 import { RenameSymbol } from "./ui/RenameSymbol";
 import { Sidebar, type Side } from "./ui/Sidebar";
 import { Terminal } from "./ui/Terminal";
@@ -636,6 +637,9 @@ function Workbench({
             }
             renameWorkspace={() => naming.create("Rename workspace")}
             insert={include}
+            checkLibraries={(header) =>
+              showDialog({ type: "library-check", header })
+            }
             example={(name, text) => {
               setWorkspace((old) =>
                 insertFile(old, newDoc(unique(name, w.files), text)),
@@ -862,6 +866,9 @@ function Workbench({
           ]}
           close={close}
         />
+      )}
+      {dialog?.type === "library-check" && (
+        <LibraryCheck header={dialog.header} close={close} />
       )}
       {dialog?.type === "keys" && <ShortcutsDialog close={close} />}
       {dialog?.type === "about" && <AboutDialog close={close} />}
