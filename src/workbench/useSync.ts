@@ -7,9 +7,8 @@ import {
 } from "react";
 import type { Workspace } from "../model";
 import { starter, type Project } from "../storage";
-import { syncedText } from "../sync/content";
-import { Gists } from "../sync/gists";
-import { connect, GitHub, GitHubError } from "../sync/github";
+import { connect, GitHubError, Repository } from "../sync/github";
+import { syncedText } from "../sync/merge";
 import { sync, type SyncReport } from "../sync/sync";
 import type { ConnectionState } from "./useConnection";
 
@@ -75,11 +74,9 @@ export function useSync({
       });
       return;
     }
+    const repository = new Repository(connection);
     const abort = new AbortController();
-    const gists = new Gists(
-      new GitHub(connection.token, abort.signal),
-      connection.login,
-    );
+    repository.withSignal(abort.signal);
     let running = false,
       again = false,
       stopped = false,
@@ -97,7 +94,7 @@ export function useSync({
       const { workspace, others } = live.current;
       try {
         const next = await sync(
-          gists,
+          repository,
           [workspace, ...others.map((project) => project.workspace)],
           {
             isUntouched,
@@ -118,11 +115,11 @@ export function useSync({
             add(workspaces) {
               if (abort.signal.aborted) return;
               setOthers((old) => {
-                const known = new Set(old.map((p) => p.workspace.sync?.gist));
+                const known = new Set(old.map((p) => p.workspace.sync?.id));
                 return [
                   ...old,
                   ...workspaces
-                    .filter((w) => !known.has(w.sync?.gist))
+                    .filter((w) => !known.has(w.sync?.id))
                     .map((workspace) => ({ workspace, versions: [] })),
                 ];
               });
@@ -145,7 +142,7 @@ export function useSync({
         if (abort.signal.aborted) return;
         const failure = error instanceof GitHubError ? error.failure : "other";
         // Trying again can't fix these. The user has to act first.
-        stopped = ["key", "permission"].includes(failure);
+        stopped = ["key", "permission", "missing", "public"].includes(failure);
         if (failure === "limit") notBefore = Date.now() + limitPause;
         const message = error instanceof Error ? error.message : String(error);
         setStatus({
@@ -200,8 +197,8 @@ export function useSync({
     report,
     connection,
     syncNow: () => start.current(),
-    async connect(token: string) {
-      const remembered = await change(await connect(token));
+    async connect(token: string, repository: string) {
+      const remembered = await change(await connect(token, repository));
       if (!remembered)
         notify("This browser can't remember the key. Connect again next time.");
     },
