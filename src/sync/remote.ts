@@ -86,7 +86,7 @@ export async function readWorkspaces(
   );
   for (const entry of found) {
     const folder = dirname(entry.path);
-    const source = await repository.read(entry.sha);
+    const source = new TextDecoder().decode(await repository.read(entry.sha));
     let described;
     try {
       described = parseDescription(source);

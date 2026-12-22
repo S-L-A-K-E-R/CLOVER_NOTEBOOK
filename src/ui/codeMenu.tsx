@@ -21,6 +21,8 @@ type Commands = {
   format: () => void;
   notify: (message: string) => void;
   busy: boolean;
+  // The caret is on a #define name, which the language parser cannot tell.
+  macro: boolean;
 };
 
 export function codeActions(
@@ -30,14 +32,16 @@ export function codeActions(
 ) {
   const { state } = view;
   const tree = syntaxTree(state);
-  const identifier = ([-1, 1] as const)
-    .map((side) => tree.resolveInner(offset, side))
-    .find(
-      (node) =>
-        node.name === "Identifier" ||
-        (node.name === "TypeIdentifier" &&
-          node.parent?.parent?.name === "SizeofExpression"),
-    );
+  const symbol =
+    commands.macro ||
+    ([-1, 1] as const)
+      .map((side) => tree.resolveInner(offset, side))
+      .some(
+        (node) =>
+          node.name === "Identifier" ||
+          (node.name === "TypeIdentifier" &&
+            node.parent?.parent?.name === "SizeofExpression"),
+      );
   const selection = state.selection.main;
   const word = state.wordAt(offset);
   const range = selection.empty ? word : selection;
@@ -78,21 +82,21 @@ export function codeActions(
       key: "F2",
       icon: <Pencil />,
       do: commands.rename,
-      disabled: !identifier || commands.busy,
+      disabled: !symbol || commands.busy,
     },
     {
       label: "Go to definition",
       key: "F12",
       icon: <ArrowRightToLine />,
       do: commands.definition,
-      disabled: !identifier,
+      disabled: !symbol,
     },
     {
       label: "Find references",
       key: "Shift F12",
       icon: <ListTree />,
       do: commands.references,
-      disabled: !identifier,
+      disabled: !symbol,
     },
     {
       label: "Cut",

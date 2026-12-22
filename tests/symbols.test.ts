@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cell, newDoc } from "../src/model.ts";
+import { cell, newDoc, type Doc } from "../src/model.ts";
 import { prepareRename } from "../src/editor/symbols.ts";
 
 test("rename only a bound parameter, preserving fields, strings and loop shadows", () => {
@@ -30,18 +30,13 @@ test("rename through notebook scopes stops at a redeclaration", () => {
     ["int value=3;", "x", "value++;", "int x=4;", "x--;"],
   );
 });
-test("rename functions across prototypes, recursion and calls, reject macros", () => {
+test("rename functions across prototypes, recursion and calls", () => {
   const src =
     "int f(int); int f(int n){return n ? f(n-1) : 0;} int main(){return f(3);}";
   const doc = newDoc("x.c", src);
   assert.equal(
     prepareRename(doc, doc.id, 4).apply("count").source,
     src.replaceAll("f(", "count("),
-  );
-  const macro = newDoc("macro.c", "#define DO x++\nint x=0;");
-  assert.throws(
-    () => prepareRename(macro, macro.id, macro.source.indexOf("x=")),
-    /preprocessor/,
   );
 });
 
@@ -161,4 +156,182 @@ test("notebook refactor follows declarations, shadows, and capture across cells"
       "data",
     ],
   );
+});
+
+// A notebook shaped like real use: every cell ends without a newline.
+function notebook() {
+  const doc = newDoc("aoc.ccnb");
+  doc.cells = [
+    cell("declarations", '#include <stdio.h>\n#define INPUT "INPUT.txt"'),
+    cell(
+      "declarations",
+      "typedef struct list { int *values; size_t size; } list;\nint total = 0;",
+    ),
+    cell(
+      "declarations",
+      "list load(const char *path){ total++; return (list){0}; }",
+    ),
+    cell("code", "#include <stdlib.h>"),
+    cell("code", 'list data = load(INPUT); // INPUT\nputs("INPUT");'),
+    cell("markdown", "INPUT total"),
+    cell("code", 'printf("%d %zu", total, data.size);'),
+  ];
+  return doc;
+}
+function rename(
+  doc: Doc,
+  from: string,
+  to: string,
+  cellIndex = -1,
+  files: Doc[] = [],
+) {
+  const part = cellIndex < 0 ? doc : doc.cells![cellIndex];
+  const next = prepareRename(
+    doc,
+    part.id,
+    part.source.indexOf(from),
+    files,
+  ).apply(to);
+  return next.cells?.map((c) => c.source) ?? next.source;
+}
+
+test("notebook cells may end with a directive", () => {
+  const before = notebook().cells!.map((c) => c.source);
+  const globals = rename(notebook(), "total", "sum", 6) as string[];
+  assert.equal(globals[1], before[1].replace("total", "sum"));
+  assert.equal(globals[2], before[2].replace("total", "sum"));
+  assert.equal(globals[6], before[6].replace("total", "sum"));
+  assert.equal(globals[5], before[5]);
+  const local = rename(notebook(), "data", "numbers", 4) as string[];
+  assert.equal(local[6], 'printf("%d %zu", total, numbers.size);');
+});
+
+test("rename a #define from its definition or a use, in every cell", () => {
+  const before = notebook().cells!.map((c) => c.source);
+  for (const [name, index] of [
+    ["INPUT", 0],
+    ["INPUT", 4],
+  ] as const) {
+    const after = rename(notebook(), name, "SOURCE", index) as string[];
+    assert.equal(after[0], '#include <stdio.h>\n#define SOURCE "INPUT.txt"');
+    assert.equal(
+      after[4],
+      'list data = load(SOURCE); // INPUT\nputs("INPUT");',
+    );
+    assert.deepEqual(
+      after.filter((_, i) => i !== 0 && i !== 4),
+      before.filter((_, i) => i !== 0 && i !== 4),
+    );
+  }
+  assert.throws(() => rename(notebook(), "INPUT", "total", 0), /already used/);
+});
+
+test("a syntax error only blocks names that appear in its cell", () => {
+  const doc = notebook();
+  doc.cells!.push(cell("code", "int broken = ;; ) total"));
+  assert.throws(() => rename(doc, "total", "sum", 1), /syntax/);
+  assert.throws(() => rename(doc, "data", "broken", 4), /syntax error/);
+  assert.equal((rename(doc, "data", "numbers", 4) as string[]).length, 8);
+});
+
+test("rename macros through conditions, other macros and types", () => {
+  const src = [
+    "#ifndef SIZE",
+    "#define SIZE 3 /* SIZE */",
+    "#endif",
+    "#define AREA(SIZE_X) \\",
+    "  ((SIZE_X) * SIZE)",
+    "#define REAL double",
+    "#if defined(SIZE) && SIZE > 2",
+    "REAL grid[SIZE];",
+    "#endif",
+    "int main(void){ return AREA(SIZE) + sizeof(REAL); }",
+  ].join("\n");
+  const doc = newDoc("m.c", src);
+  assert.equal(
+    rename(doc, "SIZE", "N"),
+    src.replace(/\bSIZE\b(?! \*\/)/g, "N"),
+  );
+  assert.equal(rename(doc, "AREA", "area"), src.replaceAll("AREA", "area"));
+  assert.equal(rename(doc, "REAL", "real"), src.replaceAll("REAL", "real"));
+  assert.throws(() => rename(doc, "SIZE", "SIZE_X"), /already used/);
+  assert.throws(() => rename(doc, "SIZE_X", "n"), /Place the caret/);
+});
+
+test("macro parameters keep their own name when another macro shares it", () => {
+  const doc = newDoc(
+    "m.c",
+    "#define X 1\n#define TWICE(X) (X+X)\nint a=TWICE(X);",
+  );
+  assert.equal(
+    rename(doc, "X", "ONE"),
+    "#define ONE 1\n#define TWICE(X) (X+X)\nint a=TWICE(ONE);",
+  );
+});
+
+test("refuse macros whose spelling matters elsewhere", () => {
+  assert.throws(
+    () => rename(newDoc("m.c", "#define NDEBUG"), "NDEBUG", "x"),
+    /library/,
+  );
+  const pasted = newDoc("m.c", "#define A 1\n#define J(x) x##A\nint b=A;");
+  assert.throws(() => rename(pasted, "A", "B"), /##/);
+  const main = newDoc("main.c", '#define MODE 1\n#include "m.h"\nint a=MODE;');
+  const header = newDoc("m.h", "#ifdef MODE\nint b;\n#endif");
+  const other = newDoc("other.c", "#define MODE 2");
+  assert.throws(
+    () => rename(main, "MODE", "KIND", -1, [main, header]),
+    /Cross-file/,
+  );
+  assert.match(
+    rename(main, "MODE", "KIND", -1, [main, other]) as string,
+    /KIND 1/,
+  );
+  const book = notebook();
+  const shared = newDoc("shared.h", "#define INPUT 1");
+  assert.throws(() => rename(shared, "INPUT", "IN", -1, [book]), /Cross-file/);
+});
+
+test("rename a variable that a macro uses only when the name has one meaning", () => {
+  const single = newDoc(
+    "m.c",
+    "#define DO x++\nint x=0;\nint main(){DO; return x;}",
+  );
+  assert.equal(
+    rename(single, "x=", "count"),
+    single.source.replace(/\bx\b/g, "count"),
+  );
+  const shadowed = newDoc(
+    "m.c",
+    "#define DO x++\nint x=0;\nint f(int x){return DO;}",
+  );
+  assert.throws(() => rename(shadowed, "x=", "count"), /preprocessor/);
+  // DO would change the local instead of the global.
+  const capture = newDoc(
+    "m.c",
+    "#define DO x++\nint x=0;\nint f(int y){DO; return y;}",
+  );
+  assert.throws(() => rename(capture, "x=", "y"), /conflicts/);
+  const unrelated = newDoc(
+    "m.c",
+    '#include <time.h>\n#define SQ(x) ((x)*(x))\n#define FILE_NAME "x"\nint f(int x){return SQ(x);}\nint g(int x){return x;}',
+  );
+  assert.match(
+    rename(unrelated, "x){return SQ", "n") as string,
+    /f\(int n\)\{return SQ\(n\);\}\nint g\(int x\)/,
+  );
+});
+
+test("definition follows macros in this document and in workspace headers", () => {
+  const book = notebook();
+  const hit = definition(
+    book,
+    book.cells![4].id,
+    book.cells![4].source.indexOf("INPUT"),
+    [],
+  );
+  assert.deepEqual([hit?.cell, hit?.line, hit?.col], [book.cells![0].id, 2, 9]);
+  const header = newDoc("limits.h", "#define LIMIT 3");
+  const main = newDoc("main.c", "int a = LIMIT;");
+  assert.equal(definition(main, main.id, 9, [main, header])?.doc, header);
 });

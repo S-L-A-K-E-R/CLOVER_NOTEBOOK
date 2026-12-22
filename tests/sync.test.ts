@@ -322,6 +322,26 @@ test("an outdated answer right after a save does not undo it", async () => {
   assert.equal(github.list()["Game/a.c"], "new");
 });
 
+test("commits files that are not text without changing a byte", async () => {
+  const { github, phone } = await pair();
+  const bytes = Uint8Array.from({ length: 256 }, (_, i) => i);
+  const bom = new Uint8Array([0xef, 0xbb, 0xbf, 0x61, 0x0d, 0x0a]);
+  await phone.repository!.commit(
+    await phone.repository!.head(),
+    [
+      { path: "logo.png", content: bytes },
+      { path: "bom.txt", content: bom },
+    ],
+    "Add files",
+  );
+  for (const content of [bytes, bom])
+    assert.deepEqual(
+      await phone.repository!.read(await blobSha(content, "SHA-1")),
+      content,
+    );
+  assert.equal(Object.keys(github.list()).includes("logo.png"), true);
+});
+
 test("a sync stopped after sending causes no conflict later", async () => {
   const { phone, laptop } = await pair();
   phone.write("a.c", "phone");

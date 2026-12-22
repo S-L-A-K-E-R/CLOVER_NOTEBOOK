@@ -5,10 +5,9 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import type { Workspace } from "../model";
+import { serialize, type Doc, type Workspace } from "../model";
 import { starter, type Project } from "../storage";
 import { connect, GitHubError, Repository } from "../sync/github";
-import { syncedText } from "../sync/merge";
 import { sync, type SyncReport } from "../sync/sync";
 import type { ConnectionState } from "./useConnection";
 
@@ -24,14 +23,13 @@ export type SyncStatus =
 
 // Whether a workspace is still the example that every new browser starts with.
 export function isUntouched(w: Workspace) {
+  const code = (doc: Doc) => serialize(doc, false);
   const example = starter().files;
   return (
     !w.files.length ||
     (w.files.length === example.length &&
       example.every((doc) =>
-        w.files.some(
-          (f) => f.name === doc.name && syncedText(f) === syncedText(doc),
-        ),
+        w.files.some((f) => f.name === doc.name && code(f) === code(doc)),
       ))
   );
 }

@@ -19,7 +19,7 @@ export type TreeEntry = {
   size?: number;
 };
 // No content means delete.
-export type FileChange = { path: string; content?: string };
+export type FileChange = { path: string; content?: Uint8Array };
 export type Head = { commit: string; tree: string; entries: TreeEntry[] };
 
 export type Failure =
@@ -248,8 +248,7 @@ export class Repository {
     return created.commit.sha;
   }
 
-  // Throws a TypeError if the file is not UTF-8 text.
-  async read(sha: string): Promise<string> {
+  async read(sha: string) {
     const response = await this.#send("git/blobs/" + sha, { raw: true });
     const bytes = new Uint8Array(
       await response.arrayBuffer().catch(() => {
@@ -258,9 +257,28 @@ export class Repository {
     );
     if ((await blobSha(bytes, hashKind(sha))) !== sha)
       throw new GitHubError("other", "A file from GitHub arrived incomplete.");
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
-      bytes,
-    );
+    return bytes;
+  }
+
+  // Text can travel inside the tree, which saves a request per file.
+  async #upload(bytes: Uint8Array) {
+    try {
+      const decoder = new TextDecoder("utf-8", {
+        fatal: true,
+        ignoreBOM: true,
+      });
+      const content = decoder.decode(bytes);
+      if (!content.includes("\0")) return { content };
+    } catch {
+      // Not UTF-8 text.
+    }
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    const { sha } = await this.#json("git/blobs", {
+      method: "POST",
+      body: { content: btoa(binary), encoding: "base64" },
+    });
+    return { sha };
   }
 
   // Save everything as one commit on top of `head`, or nothing at all.
@@ -273,12 +291,14 @@ export class Repository {
           method: "POST",
           body: {
             base_tree: tree,
-            tree: batch.map(({ path, content }) => ({
-              path,
-              mode: "100644",
-              type: "blob",
-              ...(content === undefined ? { sha: null } : { content }),
-            })),
+            tree: await Promise.all(
+              batch.map(async ({ path, content }) => ({
+                path,
+                mode: "100644",
+                type: "blob",
+                ...(content ? await this.#upload(content) : { sha: null }),
+              })),
+            ),
           },
         })
       ).sha;

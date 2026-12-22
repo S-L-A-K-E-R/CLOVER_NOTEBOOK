@@ -1,8 +1,5 @@
 import {
   allFolders,
-  decodeNotebook,
-  newDoc,
-  serialize,
   unique,
   type Cell,
   type Doc,
@@ -11,46 +8,25 @@ import {
 } from "../model.ts";
 import { basename, dirname, join } from "../paths.ts";
 import { deleteFiles, startFile, withCells } from "../workspace.ts";
-import { blobSha, hashKind, type HashKind } from "./blob.ts";
+import { sameBytes, toBytes, toDoc, type Content } from "./content.ts";
 import type { RemoteWorkspace } from "./remote.ts";
 
 // Three-way merge by file. `base` is what both sides had after the last sync, so
 // a side that still matches it has not changed. When both changed, nothing is
 // dropped: an edit wins over a deletion, and two edits keep both files.
 
-type Content = { text: string; sha: string };
-// Documents are replaced, never modified, so each needs hashing only once.
-const contents = new WeakMap<Doc, Content>();
-
-// Notebook outputs stay on the device. They can be recreated by running, and
-// would turn every run into a change to merge.
-export const syncedText = (doc: Doc) => serialize(doc, false);
-
-export async function readContents(w: Workspace, kind: HashKind) {
-  const result = new Map<string, Content>();
-  for (const doc of w.files) {
-    let content = contents.get(doc);
-    if (!content || hashKind(content.sha) !== kind) {
-      const text = syncedText(doc);
-      content = { text, sha: await blobSha(text, kind) };
-      contents.set(doc, content);
-    }
-    result.set(doc.name, content);
-  }
-  return result;
-}
-
 type Step = {
   path: string;
   // settle: both sides already agree. receive: take GitHub's side.
   // keep-both: add GitHub's version next to the local one.
   action: "settle" | "receive" | "keep-both";
-  // The local text this step was decided on, or undefined if there was no file.
-  expected?: string;
+  // The local file this step was decided on, or undefined if there was none.
+  expected?: Uint8Array;
   // GitHub's version, or undefined if it is deleted there.
   sha?: string;
 };
-export type Incoming = { sha: string; text: string };
+// Downloaded files, by hash.
+export type Incoming = Map<string, Uint8Array>;
 
 export function planMerge(
   local: Map<string, Content>,
@@ -68,7 +44,7 @@ export function planMerge(
     const mine = local.get(path),
       theirs = remote.files.get(path),
       before = Object.hasOwn(base, path) ? base[path] : undefined;
-    const step = { path, expected: mine?.text, sha: theirs };
+    const step = { path, expected: mine?.bytes, sha: theirs };
     if (mine?.sha === theirs) {
       if (before !== theirs) steps.push({ ...step, action: "settle" });
     } else if (theirs === before) {
@@ -94,19 +70,19 @@ function receiveCells(old: Cell[], next: Cell[]) {
   });
 }
 
-export function receiveDoc(doc: Doc, text: string): Doc {
-  if (!doc.cells) return { ...doc, source: text };
-  const { cells, executionMode } = decodeNotebook(text);
+function receiveDoc(doc: Doc, bytes: Uint8Array): Doc {
+  const next = toDoc(doc.name, bytes);
+  if (!doc.cells || !next.cells) return { ...next, id: doc.id };
   return {
-    ...withCells(doc, receiveCells(doc.cells, cells)),
-    executionMode,
+    ...withCells(doc, receiveCells(doc.cells, next.cells)),
+    executionMode: next.executionMode,
   };
 }
 
 // "src/list.c" becomes "src/list-github.c", within the length limit for names.
 export function githubCopyName(path: string, files: Doc[]) {
   const name = basename(path);
-  const dot = name.lastIndexOf(".");
+  const dot = name.lastIndexOf(".") > 0 ? name.lastIndexOf(".") : name.length;
   const copy = name.slice(0, Math.min(dot, 75)) + "-github" + name.slice(dot);
   return unique(join(dirname(path), copy), files);
 }
@@ -131,7 +107,7 @@ export function applyMerge(
   }: {
     steps: Step[];
     remote: RemoteWorkspace;
-    incoming: Map<string, Incoming>;
+    incoming: Incoming;
     base: SyncState | undefined;
     repository: number;
   },
@@ -147,9 +123,9 @@ export function applyMerge(
   const replace = (doc: Doc, next: Doc) => {
     w = { ...w, files: w.files.map((f) => (f === doc ? next : f)) };
   };
-  const add = (path: string, text: string) => {
+  const add = (path: string, bytes: Uint8Array) => {
     const name = unique(path, w.files);
-    w = { ...w, files: [...w.files, newDoc(name, text)] };
+    w = { ...w, files: [...w.files, toDoc(name, bytes)] };
     return name;
   };
   // A file that left one path and appeared at another was renamed or moved. Keep
@@ -166,7 +142,7 @@ export function applyMerge(
         !moved.has(step) &&
         !w.files.some((f) => f.name.toLowerCase() === step.path.toLowerCase()),
     );
-    if (!doc || !target || syncedText(doc) !== gone.expected) continue;
+    if (!doc || !target || !sameBytes(toBytes(doc), gone.expected)) continue;
     replace(doc, { ...doc, name: target.path });
     settle(gone.path);
     settle(target.path, target.sha);
@@ -186,13 +162,13 @@ export function applyMerge(
     if (sha !== undefined && !next) continue;
     if (action === "keep-both") {
       if (!doc) continue;
-      const copy = add(githubCopyName(path, w.files), next!.text);
+      const copy = add(githubCopyName(path, w.files), next!);
       conflicts.push({ path, copy });
     } else {
-      if ((doc && syncedText(doc)) !== expected) continue;
+      if (!sameBytes(doc && toBytes(doc), expected)) continue;
       if (!next) w = deleteFiles(w, [doc!]);
-      else if (doc) replace(doc, receiveDoc(doc, next.text));
-      else add(path, next.text);
+      else if (doc) replace(doc, receiveDoc(doc, next));
+      else add(path, next);
       received.push(path);
     }
     settle(path, sha);

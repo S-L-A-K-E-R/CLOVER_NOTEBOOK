@@ -1,8 +1,9 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
 import type { Doc } from "../model.ts";
-import { indexSymbols, type Binding } from "./symbols.ts";
+import { docWords, findMacro, macroAt } from "./preprocessor.ts";
+import { indexSymbols, type Target } from "./symbols.ts";
 
-function location(doc: Doc, binding: Binding) {
+function location(doc: Doc, binding: Target) {
   const { id, from, to } = binding.definition;
   const cell = doc.cells?.find((c) => c.id === id);
   const rows = (cell ?? doc).source.slice(0, from).split("\n");
@@ -16,6 +17,8 @@ function location(doc: Doc, binding: Binding) {
 }
 
 export function definition(doc: Doc, id: string, pos: number, files: Doc[]) {
+  const macro = macroAt(doc, id, pos);
+  if (macro) return location(doc, macro);
   const local = indexSymbols(doc);
   const hit = local.at(id, pos);
   if (hit && !hit.prototype && !local.invalid.has(hit.name))
@@ -29,8 +32,8 @@ export function definition(doc: Doc, id: string, pos: number, files: Doc[]) {
   const name = source.slice(identifier.from, identifier.to);
   if (local.invalid.has(name))
     throw Error("Multiple definitions in this document.");
-  const found: { doc: Doc; binding: Binding }[] = [];
-  if (hit) found.push({ doc, binding: hit });
+  const found: { doc: Doc; binding: Target; prototype?: boolean }[] = [];
+  if (hit) found.push({ doc, binding: hit, prototype: hit.prototype });
   // Other notebooks are isolated programs. Only look up workspace globals,
   // never another translation unit's private static function or local.
   for (const other of files) {
@@ -42,14 +45,20 @@ export function definition(doc: Doc, id: string, pos: number, files: Doc[]) {
       !other.source.includes(name)
     )
       continue;
+    const shared =
+      other.name.endsWith(".h") && findMacro(docWords(other), name);
+    if (shared) {
+      found.push({ doc: other, binding: shared });
+      continue;
+    }
     const index = indexSymbols(other);
     const binding = index.globals.get(name);
     if (!binding || (binding.internal && other.name.endsWith(".c"))) continue;
     if (index.invalid.has(name))
       throw Error("Multiple definitions in " + other.name);
-    found.push({ doc: other, binding });
+    found.push({ doc: other, binding, prototype: binding.prototype });
   }
-  const definitions = found.filter((f) => !f.binding.prototype);
+  const definitions = found.filter((f) => !f.prototype);
   const candidates = definitions.length ? definitions : found;
   if (candidates.length > 1)
     throw Error(

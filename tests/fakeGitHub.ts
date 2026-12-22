@@ -105,13 +105,21 @@ export class FakeGitHub {
       });
     if (method === "GET" && kind === "blobs")
       return new Response(Uint8Array.from(this.blobs.get(sha)!));
+    if (method === "POST" && route === "git/blobs") {
+      const bytes = Buffer.from(body.content, body.encoding);
+      return Response.json(
+        { sha: await this.#blob(Uint8Array.from(bytes)) },
+        { status: 201 },
+      );
+    }
     if (method === "POST" && route === "git/trees") {
       const files = new Map(this.trees.get(body.base_tree));
       for (const entry of body.tree)
         if (entry.sha === null) {
           if (!files.delete(entry.path))
             return fail(422, "GitRPC::BadObjectState");
-        } else files.set(entry.path, await this.#blob(entry.content));
+        } else
+          files.set(entry.path, entry.sha ?? (await this.#blob(entry.content)));
       return Response.json({ sha: this.#tree(files) }, { status: 201 });
     }
     if (method === "POST" && route === "git/commits")

@@ -2,7 +2,7 @@
 
 CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser, unless you connect your GitHub account to [sync your workspaces](#sync-between-devices).
 
-[Open on GitHub Pages](https://s-l-a-k-e-r.github.io/CLOVER_NOTEBOOK/) · [Build and deployment](https://github.com/S-L-A-K-E-R/CLOVER_NOTEBOOK/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md)
+[Open on GitHub Pages](https://clover-notebook.github.io/IDE_website/) · [Build and deployment](https://github.com/clover-notebook/IDE_website/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md)
 
 ## Try it
 
@@ -76,7 +76,7 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Alt+Shift+= / Alt+Shift+− / Alt+Shift+0 | Zoom the interface in / out / back to 100% |
 | Ctrl+, | Open settings |
 
-Right-click a variable, parameter or function and choose **Rename symbol**. For example, renaming a loop variable called `data` leaves `data_format`, a different function’s `data`, comments, strings and struct fields alone. The preview lists each affected line. You can reuse a name in a separate scope. Clover checks for duplicate declarations and changes to what existing references mean before applying the edit. Ambiguous syntax, macros and cross-file changes can prevent a rename.
+Right-click a variable, parameter, function or `#define` name and choose **Rename symbol**. For example, renaming a loop variable called `data` leaves `data_format`, a different function’s `data`, comments, strings and struct fields alone. The preview lists each affected line. You can reuse a name in a separate scope. Clover checks for duplicate declarations and changes to what existing references mean before applying the edit. A `#define` is renamed everywhere in the file or notebook, including other macros and `#if` lines, and the new name must be unused. A variable that a macro mentions can be renamed when its name has only one meaning in the document. Ambiguous syntax, types, struct fields and cross-file changes can prevent a rename.
 
 **Compiler settings** offer C90, C99, C11, C17 and their GNU variants. The default is C17. Workspaces share the same compiler and interface settings. The C menu shows the ISO publication year beside each standard. In Compiler settings, select an optimization level to see how it affects build time, speed or file size. You can also set extra warnings, arguments and a run timeout. Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
 
@@ -172,7 +172,7 @@ npx playwright install --with-deps chromium --only-shell
 npm run e2e
 ```
 
-The Playwright tests open a production build under `/CLOVER_NOTEBOOK/`. To use a locally installed Chromium, set `CHROMIUM_PATH` to the executable. Run `npm run example` to regenerate the bundled notebook with real output.
+The Playwright tests open a production build under `/IDE_website/`. To use a locally installed Chromium, set `CHROMIUM_PATH` to the executable. Run `npm run example` to regenerate the bundled notebook with real output.
 
 ### Developer-only C23 preview
 
@@ -180,7 +180,7 @@ Run `npm run build:c23` and `npm run e2e:c23` to test experimental C23 and GNU23
 
 ## Hosting
 
-If a saved tab at the old `/CLOVER/` address opens but Clang returns 404, wait for **Saved locally**, close the old tab and open [CLOVER Notebook](https://s-l-a-k-e-r.github.io/CLOVER_NOTEBOOK/) in the same browser profile. Both addresses share the workspace on this origin. Update your bookmark and keep site data intact.
+The site moved from `s-l-a-k-e-r.github.io/CLOVER_NOTEBOOK/` to [clover-notebook.github.io/IDE_website](https://clover-notebook.github.io/IDE_website/). Browsers keep files separately for each site, so files saved at the old address do not appear at the new one. If the old address still opens in your browser, choose **File → Export workspace ZIP** there, then import the ZIP at the new address with **Open files**. Do not clear the old site's data before you have checked the imported files.
 
 Deploy the contents of `dist/` to a static HTTPS origin, or serve them locally with `npm run preview`. Open the HTTP URL. Workers and offline storage require a web origin. The build uses relative paths and hosts the compiler, JavaScript and fonts together.
 

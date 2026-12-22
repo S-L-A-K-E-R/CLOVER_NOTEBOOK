@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { EditorView } from "@codemirror/view";
-import type { Binding, prepareRename } from "../editor/symbols";
+import type { prepareRename, Target } from "../editor/symbols";
 import type { ImportBatch } from "../imports";
 import type { Doc, Settings } from "../model";
 import type { Location, Side } from "../ui/Sidebar";
@@ -56,7 +56,7 @@ export type Dialog =
   | { type: "move"; entry: Entry }
   | { type: "delete"; files: Doc[]; folder?: string }
   | { type: "import"; batch: ImportBatch }
-  | { type: "references"; doc: Doc; target: Binding }
+  | { type: "references"; doc: Doc; target: Target }
   | { type: "rename-symbol"; plan: ReturnType<typeof prepareRename> };
 
 // What menus, shortcuts and toolbar buttons can ask the workbench to do.

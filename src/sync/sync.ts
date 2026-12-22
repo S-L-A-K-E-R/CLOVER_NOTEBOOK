@@ -1,25 +1,15 @@
-import {
-  decodeNotebook,
-  uid,
-  type SyncState,
-  type Workspace,
-} from "../model.ts";
+import { uid, type SyncState, type Workspace } from "../model.ts";
 import { basename } from "../paths.ts";
 import { freeWorkspaceName, startFile } from "../workspace.ts";
 import { blobSha, hashKind, type HashKind } from "./blob.ts";
+import { readContents, toDoc } from "./content.ts";
 import {
   GitHubError,
   type FileChange,
   type Repository,
   type TreeEntry,
 } from "./github.ts";
-import {
-  applyMerge,
-  planMerge,
-  readContents,
-  type Incoming,
-  type Merged,
-} from "./merge.ts";
+import { applyMerge, planMerge, type Incoming, type Merged } from "./merge.ts";
 import {
   describe,
   description,
@@ -173,14 +163,14 @@ async function syncOnce(
     const mine = await readContents(merged.workspace, kind);
     const files: Record<string, string> = {};
     const paths: string[] = [];
-    const put = (path: string, content?: string) =>
+    const put = (path: string, content?: Uint8Array) =>
       changes.push({ path: remote.folder + "/" + path, content });
-    for (const [path, { sha, text }] of mine) {
+    for (const [path, { sha, bytes }] of mine) {
       if (unopened.has(path) || remote.blocked.has(path)) continue;
       files[path] = sha;
       if (remote.files.get(path) === sha) continue;
       paths.push(path);
-      put(path, text);
+      put(path, bytes);
     }
     for (const path of remote.files.keys())
       if (!mine.has(path) && !unopened.has(path)) {
@@ -189,7 +179,7 @@ async function syncOnce(
       }
     const text = describe(remote.id, merged.workspace.name, merged.workspace);
     if ((await blobSha(text, kind)) !== remote.descriptionSha)
-      put(description, text);
+      put(description, new TextEncoder().encode(text));
     sent.push({
       index,
       paths,
@@ -314,26 +304,19 @@ const equal = (
   [...mine].every(([path, { sha }]) => files.get(path) === sha);
 
 async function download(repository: Repository, wanted: Map<string, string>) {
-  const incoming = new Map<string, Incoming>();
+  const incoming: Incoming = new Map();
   const queue = [...wanted];
   async function work() {
     for (let next = queue.pop(); next; next = queue.pop()) {
       const [sha, path] = next;
-      let text;
+      const bytes = await repository.read(sha);
       try {
-        text = await repository.read(sha);
-        if (path.endsWith(".ccnb")) decodeNotebook(text);
-      } catch (error) {
-        // Not text, or not a notebook: leave it on GitHub. Anything else, such as
-        // a lost connection, stops the sync.
-        if (
-          error instanceof GitHubError ||
-          (error as Error).name === "AbortError"
-        )
-          throw error;
+        toDoc(path, bytes);
+      } catch {
+        // Clover can't open it: leave it on GitHub.
         continue;
       }
-      incoming.set(sha, { sha, text });
+      incoming.set(sha, bytes);
     }
   }
   await Promise.all(Array.from({ length: parallelDownloads }, work));
@@ -342,7 +325,7 @@ async function download(repository: Repository, wanted: Map<string, string>) {
 
 function receive(
   remote: RemoteWorkspace,
-  incoming: Map<string, Incoming>,
+  incoming: Incoming,
   repository: number,
 ): Workspace {
   const empty = { name: remote.name, files: [], tabs: [], active: "" };

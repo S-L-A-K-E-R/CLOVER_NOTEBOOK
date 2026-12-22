@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Binding } from "../editor/symbols";
+import type { Target } from "../editor/symbols";
 import type { Doc, Workspace } from "../model";
 import { basename, dirname } from "../paths";
 import { historyLimit, type Project } from "../storage";
@@ -270,7 +270,7 @@ export function ReferencesDialog({
   close,
 }: Close & {
   doc: Doc;
-  target: Binding;
+  target: Target;
   jumpTo: (location: Location) => void;
 }) {
   return (
