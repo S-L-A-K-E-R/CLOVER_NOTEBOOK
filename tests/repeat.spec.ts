@@ -14,7 +14,7 @@ test("terminal follows the previous action across tabs and edits, including Buil
     })),
   );
   await expect(page.locator(".tab.current")).toContainText("solve.c");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   const terminal = page.locator(".console");
   await expect(terminal).toContainText("exited with code 7");
   await page.locator(".cm-content").click();

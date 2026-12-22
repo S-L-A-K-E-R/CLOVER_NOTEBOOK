@@ -86,7 +86,7 @@ int main(void) {
     return 0;
 }`,
   );
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(output(page)).toContainText("answer=42");
   await page
     .locator(".terminal")
@@ -131,25 +131,25 @@ int main(void) {
   });
   await expect(page.locator(".tab")).toHaveCount(1);
   await expect(page.locator(".tab.current")).toContainText("main.c");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   // The other source is not linked yet. The suggestion names it by path.
   await expect(page.locator(".terminal")).toContainText("src/math/total.c");
   await page.locator(".menubar").getByText("Run").click();
   await item(page, "Compiler settings").click();
   await page.getByLabel(/Link all C files/).check();
   await page.keyboard.press("Escape");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(output(page)).toContainText("total=42");
 
   await file(page, "lab/try.ccnb").locator(".file-name").click();
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(page.locator(".output pre")).toContainText("lab=7");
 
   // A problem in a header reached through "../" opens that header.
   await file(page, "include/total.h").locator(".file-name").click();
   await replaceSource(page, "#pragma once\nint total(int a, int b)\n");
   await file(page, "src/main.c").locator(".file-name").click();
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await page
     .locator(".terminal button")
     .filter({ hasText: "include/total.h" })

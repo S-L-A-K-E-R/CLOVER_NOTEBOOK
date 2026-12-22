@@ -126,10 +126,10 @@ export function TopBar({
           onClick={() => (r.busy ? c.stop() : c.run())}
           title={
             r.busy
-              ? "Stop (Shift+F5)"
+              ? "Stop (Shift+F8)"
               : file?.cells
-                ? "Run all cells from a fresh session (F5)"
-                : "Run (F5)"
+                ? "Run all cells from a fresh session (F8)"
+                : "Run (F8)"
           }
         >
           {r.busy ? (
