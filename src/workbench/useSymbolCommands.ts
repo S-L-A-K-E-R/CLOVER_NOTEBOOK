@@ -1,5 +1,5 @@
 import { definition } from "../editor/definition";
-import { indexSymbols, prepareRename } from "../editor/symbols";
+import { prepareRename, symbolAt } from "../editor/symbols";
 import type { Doc } from "../model";
 import { err } from "../runtime/protocol";
 import { isCEditor } from "../workspace";
@@ -45,7 +45,7 @@ export function useSymbolCommands({
       open(match);
     }),
     findReferences: atSymbol((file, id, offset) => {
-      const target = indexSymbols(file).at(id, offset);
+      const target = symbolAt(file, id, offset);
       if (!target) return notify("No declaration found in this document.");
       showDialog({ type: "references", doc: file, target });
     }),
