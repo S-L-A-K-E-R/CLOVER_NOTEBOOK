@@ -129,6 +129,8 @@ Signature help covers direct calls in C files and notebooks. It reads workspace 
 
 Use **Libraries** to filter by header, keyword or common function name. Standard C lists the 31 ISO headers through C23 with their introduction dates. A check mark means an explicit include is already present. The panel explains why unsupported headers are unavailable. In Free mode an include goes into the selected C cell when possible. In Top to bottom mode it goes into the first C cell. Run the edited cell before using that header elsewhere.
 
+A yellow **Partial** or **Unavailable** label marks headers with features that this web build cannot offer. Open the entry to see which ones. **Check libraries** runs a small C program for each feature of every library in your browser and lists what works. It only runs when you ask for it.
+
 | Header | Available functionality |
 | --- | --- |
 | Standard C | WASI SDK and libm. The runtime lacks signal emulation, non-local jumps and native threads. C23 additions remain on hold. |
@@ -156,6 +158,7 @@ npm test
 npm run build
 npx playwright install --with-deps chromium --only-shell
 npm run e2e
+npm run check:libraries   # optional: every feature of every library, on the build in dist/
 ```
 
 The Playwright tests open a production build under `/IDE_website/`. To use a locally installed Chromium, set `CHROMIUM_PATH` to the executable. Run `npm run example` to regenerate the bundled notebook with real output.

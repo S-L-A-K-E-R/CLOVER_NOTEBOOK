@@ -57,6 +57,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
 | `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |
 | `src/libraries.ts`, `src/catalog.ts` | Library examples and the library picker's data                                            |
+| `src/checks/`, `src/webLimits.ts`    | Checks for every library feature, and what the web build cannot offer                     |
 | `src/workspace.ts`                   | Workspace rules without React: tabs, files, folders, name checks, inserting includes      |
 | `src/paths.ts`, `src/explorer.ts`    | Paths and include lookup, the Explorer's visible rows                                     |
 | `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
@@ -153,7 +154,8 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 2. Register it in `headers` in `src/runtime/compiler.worker.ts`. If it has a `.c` implementation, link it there as cJSON does.
 3. Add an example to `src/libraries.ts`, then its entry to `extras` in `src/catalog.ts`.
 4. For third-party code, add its license notice in `scripts/prepare.mjs`.
-5. Add tests and update the library table in the README.
+5. Add a check for each feature in `src/checks/c/`, then run `npm run build` and `npm run check:libraries`. List what cannot work in `src/webLimits.ts`.
+6. Add tests and update the library table in the README.
 
 ## Work with the other contributors
 
