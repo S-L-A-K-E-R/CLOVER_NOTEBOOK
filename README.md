@@ -169,3 +169,7 @@ After the service worker installs and one build with network access finishes, ca
 The isolated C23 preview compiles a [modified WASI libc formatter](src/vendor/wasi-libc/vfprintf.c) from [WASI SDK 33](https://github.com/WebAssembly/wasi-libc/tree/wasi-sdk-33/libc-top-half) with binary output support (`%b` and `%B`). Its [musl license](src/vendor/wasi-libc/COPYRIGHT) is included in the generated notices. When changing the compiler package, verify the private `FILE` layout and formatter configuration against the new sysroot before updating the checksum in `scripts/prepare.mjs`.
 
 The compiler uses [llvm-core](https://www.npmjs.com/package/@wasm-idle/llvm-core) with assets from [clang-wasm](https://www.npmjs.com/package/@live-codes/clang-wasm). The editor uses CodeMirror 6. The WASI adapter extends browser_wasi_shim for live input. Browser builds include generated dependency notices in `third-party/notices.txt`. Vendored [stb_ds 0.98](https://github.com/nothings/stb/blob/master/stb_ds.h) (upstream blob `f3704462f9873e43cd33eed46a25a3de3087547a`, trailing spaces removed), [cJSON](https://github.com/DaveGamble/cJSON/tree/v1.7.19) and [raymath](https://github.com/raysan5/raylib/blob/5.5/src/raymath.h) retain their upstream notices.
+
+## License
+
+CLOVER is available under the [MIT License](LICENSE). Bundled third-party code keeps its own license, as described in [Source and notices](#source-and-notices).
