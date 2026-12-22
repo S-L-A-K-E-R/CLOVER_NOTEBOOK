@@ -2,9 +2,9 @@ import { watchCollector } from "./watch.ts";
 import { profiler } from "./profiler.ts";
 import { coverageCounters } from "./coverage.ts";
 import { recorder } from "./recording.ts";
+import { fileTree, writtenFiles } from "./fileTree.ts";
 import {
   ConsoleStdout,
-  File,
   PreopenDirectory,
   WASI,
   WASIProcExit,
@@ -42,7 +42,7 @@ export async function execute(job: Execute, host: Host) {
   const session = job.notebook && new SessionRun(job.notebook);
   const root = new PreopenDirectory(
     ".",
-    new Map(job.files.map((f) => [f.path, new File(encode.encode(f.content))])),
+    fileTree(job.files, job.folders).contents,
   );
   let text = "",
     channel = false,
@@ -298,18 +298,7 @@ export async function execute(job: Execute, host: Host) {
   }
   if (profile) send({ type: "profile", ...profile.finish() });
   if (coverage) send({ type: "coverage", hits: coverage.hits });
-  const files = [];
-  for (const [name, node] of root.dir.contents) {
-    if (
-      node instanceof File &&
-      node.size <= 4n * 1024n * 1024n &&
-      files.length < 50
-    ) {
-      const old = job.files.find((f) => f.path === name);
-      if (!old || decode.decode(node.data) !== old.content)
-        files.push({ name, data: node.data });
-    }
-  }
+  const files = writtenFiles(root.dir, job.files);
   send({
     type: "exit",
     code,

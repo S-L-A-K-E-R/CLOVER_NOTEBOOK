@@ -1,14 +1,18 @@
+import { basename, dirname } from "./paths.ts";
 import {
   MAX_FILE,
   newDoc,
   unique,
+  validFolder,
   validName,
+  validPath,
   type Doc,
   type Workspace,
 } from "./model.ts";
 
 export type ImportBatch = {
   files: Doc[];
+  folders: string[];
   skipped: { path: string; reason: string }[];
   name: string;
   archive: boolean;
@@ -20,6 +24,7 @@ const key = (name: string) => name.toLowerCase();
 // fflate returns an object keyed by path, which would hide repeated entries.
 export async function readImport(input: File[]): Promise<ImportBatch> {
   const files: Doc[] = [];
+  const folders = new Set<string>();
   const skipped: ImportBatch["skipped"] = [];
   let total = 0,
     count = 0,
@@ -29,12 +34,17 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
       throw Error("Import limit: 150 files, 4 MiB each, 128 MiB total.");
   }
   function supported(path: string) {
-    if (validName(path)) return true;
-    if (!path.endsWith("/"))
+    if (validPath(path)) return true;
+    if (path.endsWith("/")) {
+      // Archives can list folders on their own, which keeps empty ones.
+      const folder = path.slice(0, -1);
+      if (validFolder(folder) && folders.add(folder).size > 500)
+        throw Error("Import limit: 500 folders.");
+    } else
       skipped.push({
         path,
-        reason: /[/\\]/.test(path)
-          ? "Only root files are supported"
+        reason: validName(basename(path))
+          ? "Unsupported folder name"
           : "Unsupported filename",
       });
     return false;
@@ -75,6 +85,7 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
   }
   return {
     files,
+    folders: [...folders],
     skipped,
     archive,
     name:
@@ -118,12 +129,22 @@ export function importPlan(
   // ZIP order is incidental. Open the program when data comes last.
   const program =
     files.find((f) => f.name === "main.c") ??
+    files.find((f) => basename(f.name) === "main.c") ??
     files.findLast((f) => f.cells || f.name.endsWith(".c"));
+  const active = program?.id ?? files.at(-1)?.id ?? "";
+  // A project with folders can hold many files. Open its program, not all tabs.
+  const opened = files.some((f) => dirname(f.name))
+    ? [active]
+    : files.map((f) => f.id);
   const next: Workspace = {
     name: destination === "separate" ? batch.name : workspace.name,
     files: [...original, ...files],
-    tabs: [...tabs, ...files.map((f) => f.id)],
-    active: program?.id ?? files.at(-1)?.id ?? "",
+    folders: [
+      ...((destination !== "separate" && workspace.folders) || []),
+      ...batch.folders,
+    ],
+    tabs: [...tabs, ...opened],
+    active,
   };
   return { next, files, conflicts, repeated };
 }

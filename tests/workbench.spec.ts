@@ -1135,15 +1135,18 @@ test("Explorer menus target the checked group or a single unchecked file", async
   await page.getByLabel("Options for signals.ccnb").click();
   await expect(menu).toHaveText([
     "Open",
+    "New file",
+    "New folder",
     "Rename",
     "Copy",
     "Paste",
     "Duplicate",
+    "Copy path",
     "Download",
     "Save snapshot",
     "Delete",
   ]);
-  await expect(menu.locator("svg")).toHaveCount(8);
+  await expect(menu.locator("svg")).toHaveCount(11);
   await expect(menu.first()).toHaveCSS("height", "31px");
   await expect
     .poll(() =>

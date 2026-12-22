@@ -13,7 +13,9 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Program** — Open `main.c` and press **F5**. The first build fetches about 29 MB of toolchain assets. The IDE verifies them against its build manifest, then caches them when storage is available.
 - **Visualize execution** — Open the arrow beside Run and choose **Visualize execution** for a C file or **Visualize all cells** for a notebook. [Try the factorial example](#execution-visualizer).
 - **Input** — `scanf`, `fgets`, and `getchar` wait for input in the terminal. Press Enter to submit a line and Ctrl+D to send EOF. Use Shift+F5 to stop a program.
-- **Files** — Drop files onto the workspace or use **File → Open files**. Press Ctrl+Shift+S to download the current file or choose **File → Export workspace ZIP** for a portable backup. Review ZIP root files, skipped paths and naming conflicts before opening them. A new workspace preserves paths and keeps the original files separate. Use **File → Switch workspace** to return. Switching ends live sessions. Editor undo is temporary. Replace overwrites conflicting files. Keep both previews new names but leaves C references unchanged.
+- **Files** — Drop files onto the workspace or use **File → Open files**. Press Ctrl+Shift+S to download the current file or choose **File → Export workspace ZIP** for a portable backup. Review ZIP files, skipped paths and naming conflicts before opening them. A new workspace preserves paths and keeps the original files separate. Use **File → Switch workspace** to return. Switching ends live sessions. Editor undo is temporary. Replace overwrites conflicting files. Keep both previews new names but leaves C references unchanged.
+- **Folders** — Choose **New folder** at the top of Explorer, or right-click a folder, a file or the empty space. Typing `src/list.c` as a new file name creates `src` too. Drag files and folders to move them, or use **Move to…**. A ZIP keeps its folders in both directions.
+- **Relative paths** — `#include "../include/list.h"` starts from the file that contains it, and `#include "include/list.h"` also works from the workspace root. A notebook’s includes start from its own folder. At run time the working directory is the workspace root, so any program can open `data/input.txt` with `fopen("data/input.txt", "r")`. Moving or renaming does not edit your `#include` lines.
 - **Select files** — Hover over a row in Explorer or use Tab to reveal its checkbox. On a touchscreen, tap **Select files**. Check one file to reveal all boxes. Shift+click selects a range and Ctrl/Cmd+click toggles individual files. Open a file normally or click elsewhere in the workspace to clear the selection.
 - **Work with a selection** — Right-click a checked row, open its **…** menu or click the selected count to open, copy, duplicate, download, snapshot or delete the group. An unchecked row’s menu acts on that file alone. Paste creates independent copies in the same workspace and selects them. The file clipboard lasts until you reload or close the tab.
 - **Documentation comments** — Use `///` for one line or `/** … */` for a block. Clover shows these comments in bold teal in C files, headers and notebook code cells.
@@ -44,6 +46,9 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Alt+Shift+F | Format the active C file or cell with clang-format |
 | Ctrl+Enter / Shift+Enter | Run the current cell / run it and advance |
 | Ctrl/Cmd+A / Escape in Explorer | Select all files / clear selection |
+| Right-click / Shift+F10 in Explorer | Create, rename, move, copy, download or delete files and folders |
+| F2 in Explorer | Rename the focused file or folder |
+| Right / Left on a folder | Open / close it |
 | Ctrl/Cmd+C / Ctrl/Cmd+V in Explorer | Copy selected files / paste copies |
 | Ctrl/Cmd+D in Explorer | Duplicate selected files |
 | Ctrl/Cmd+S | Highlight the local autosave status without downloading anything |

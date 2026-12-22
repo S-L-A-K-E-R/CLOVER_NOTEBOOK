@@ -31,7 +31,10 @@ import {
   type Output,
   type Settings,
   type Workspace,
+  allFolders,
 } from "../model";
+import { basename } from "../paths";
+import { programPath } from "../workspace";
 import { planNotebook, prefixEnd, type Problem, type Step } from "../notebook";
 import { download } from "../ui/common";
 import type { Paste } from "./paste";
@@ -152,7 +155,7 @@ export function useRunner(
         base: new URL("./toolchain/", document.baseURI).href,
         settings: s,
         code,
-        fileName: file.cells ? "notebook.c" : file.name,
+        fileName: programPath(file),
         files: workspace.files
           .filter((f) => f.id !== file.id && f.name.endsWith(".h"))
           .map((f) => ({ path: f.name, content: f.source })),
@@ -301,7 +304,7 @@ export function useRunner(
     const session = sessions.get(file.id);
     const visualize = action === "visualize";
     const analyze = visualize || action === "coverage" || action === "profile";
-    const fileName = notebook ? "notebook.c" : file.name;
+    const fileName = programPath(file);
     let args, planned, instrumented, measured, profiled;
     try {
       args = argv(s.args);
@@ -613,6 +616,7 @@ export function useRunner(
                 "top-to-bottom",
           },
           files: siblings.map((f) => ({ path: f.name, content: f.source })),
+          folders: allFolders(workspace),
           bridge,
         },
         [bytes.buffer],
@@ -678,7 +682,7 @@ export function useRunner(
         finish();
       } else if (action !== "run" && !analyze) {
         if (action === "wasm")
-          download(file.name.replace(/\.[^.]+$/, ".wasm"), e.bytes);
+          download(basename(file.name).replace(/\.[^.]+$/, ".wasm"), e.bytes);
         append("Build succeeded", "ok");
         finish();
       } else launch(e.bytes);

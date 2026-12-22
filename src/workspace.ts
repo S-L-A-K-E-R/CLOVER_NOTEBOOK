@@ -1,17 +1,32 @@
 import {
+  allFolders,
   cell,
-  validName,
+  newDoc,
+  serialize,
+  validFolder,
+  validPath,
   type Cell,
   type Doc,
   type Workspace,
 } from "./model.ts";
 import { editedCells } from "./notebook.ts";
+import { basename, dirname, isInside, join } from "./paths.ts";
 
 // Pure workspace updates. Keep React and the DOM out of this module so that
 // every rule here stays testable with plain `node --test`.
 
 const maxWorkspaceName = 48;
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+// A folder outlives the files that leave it, so remember every folder that the
+// files alone implied before the change.
+function keepFolders(before: Workspace, after: Workspace): Workspace {
+  const folders = allFolders({
+    files: after.files,
+    folders: [...allFolders(before), ...(after.folders ?? [])],
+  });
+  return folders.length ? { ...after, folders } : after;
+}
 
 export function insertFile(w: Workspace, f: Doc): Workspace {
   return {
@@ -57,10 +72,141 @@ export function closeTabs(w: Workspace, docs: Doc[]): Workspace {
 
 export function deleteFiles(w: Workspace, docs: Doc[]): Workspace {
   const ids = new Set(docs.map((f) => f.id));
-  return {
+  return keepFolders(w, {
     ...closeTabs(w, docs),
     files: w.files.filter((f) => !ids.has(f.id)),
+  });
+}
+
+export const filesInside = (w: Workspace, folder: string) =>
+  w.files.filter((f) => isInside(f.name, folder));
+
+export const addFolder = (w: Workspace, path: string): Workspace => ({
+  ...w,
+  folders: allFolders({ ...w, folders: [...(w.folders ?? []), path] }),
+});
+
+export function deleteFolder(w: Workspace, folder: string): Workspace {
+  const next = deleteFiles(w, filesInside(w, folder));
+  return {
+    ...next,
+    folders: next.folders?.filter(
+      (path) => path !== folder && !isInside(path, folder),
+    ),
   };
+}
+
+const movedPath = (path: string, from: string, to: string) =>
+  path === from || isInside(path, from) ? to + path.slice(from.length) : path;
+
+// Rename or move a folder with everything in it. Check folderProblem first.
+export function renameFolder(
+  w: Workspace,
+  from: string,
+  to: string,
+): Workspace {
+  const parent = dirname(from);
+  return {
+    ...w,
+    files: w.files.map((f) =>
+      isInside(f.name, from) ? { ...f, name: movedPath(f.name, from, to) } : f,
+    ),
+    folders: allFolders({
+      files: [],
+      folders: [
+        ...allFolders(w).map((path) => movedPath(path, from, to)),
+        ...(parent ? [parent] : []),
+      ],
+    }),
+  };
+}
+
+export function renameFile(w: Workspace, id: string, name: string) {
+  return keepFolders(
+    w,
+    patchDoc(w, id, (doc) => ({ ...doc, name })),
+  );
+}
+
+export function moveFiles(w: Workspace, docs: Doc[], folder: string) {
+  const ids = new Set(docs.map((f) => f.id));
+  return keepFolders(w, {
+    ...w,
+    files: w.files.map((f) =>
+      ids.has(f.id) ? { ...f, name: join(folder, basename(f.name)) } : f,
+    ),
+  });
+}
+
+export function moveFilesProblem(w: Workspace, docs: Doc[], folder: string) {
+  const ids = new Set(docs.map((f) => f.id));
+  const taken = new Set(
+    w.files.filter((f) => !ids.has(f.id)).map((f) => f.name.toLowerCase()),
+  );
+  for (const doc of docs) {
+    const path = join(folder, basename(doc.name));
+    if (taken.has(path.toLowerCase()))
+      return `${basename(doc.name)} already exists in ${folder || w.name}.`;
+    taken.add(path.toLowerCase());
+  }
+}
+
+// Copy a folder, possibly from an earlier state of the workspace, into `parent`.
+export function copyFolder(
+  w: Workspace,
+  source: Pick<Workspace, "files" | "folders">,
+  folder: string,
+  parent: string,
+) {
+  const existing = allFolders(w);
+  const wanted = join(parent, basename(folder));
+  let target = wanted;
+  for (let i = 2; existing.some((path) => sameName(path, target)); i++)
+    target = wanted + "-" + i;
+  if (!validFolder(target))
+    throw Error("The copied folder's name is too long.");
+  const files = source.files
+    .filter((f) => isInside(f.name, folder))
+    .map((f) => newDoc(movedPath(f.name, folder, target), serialize(f)));
+  const folders = allFolders(source)
+    .filter((path) => path === folder || isInside(path, folder))
+    .map((path) => movedPath(path, folder, target));
+  // Add to the workspace as it is then: a run may have changed it meanwhile.
+  const add = (current: Workspace): Workspace => ({
+    ...current,
+    files: [...current.files, ...files],
+    folders: [...(current.folders ?? []), ...folders],
+  });
+  return { add, target };
+}
+
+// Reuse the spelling of folders that exist, so "Src/a.c" joins "src".
+export function matchFolders(path: string, w: Workspace) {
+  const existing = allFolders(w);
+  return path.split("/").reduce((parent, part, i, parts) => {
+    const next = join(parent, part);
+    return i < parts.length - 1
+      ? (existing.find((folder) => sameName(folder, next)) ?? next)
+      : next;
+  }, "");
+}
+
+// `from` is the folder being renamed or moved, or undefined for a new one.
+export function folderProblem(path: string, w: Workspace, from?: string) {
+  if (!validFolder(path))
+    return "Use letters, numbers, spaces, dots, _ or -. A folder name can't end in a file extension such as .c.";
+  if (from !== undefined && isInside(path, from))
+    return "A folder can't be moved into itself.";
+  if (allFolders(w).some((folder) => folder !== from && sameName(folder, path)))
+    return "This folder already exists.";
+  if (
+    from !== undefined &&
+    ![
+      ...filesInside(w, from).map((f) => dirname(f.name)),
+      ...allFolders(w).filter((folder) => isInside(folder, from)),
+    ].every((inner) => validFolder(movedPath(inner, from, path)))
+  )
+    return "The path of a file in this folder would be too long.";
 }
 
 export function workspaceNameProblem(name: string, others: Workspace[]) {
@@ -72,8 +218,8 @@ export function workspaceNameProblem(name: string, others: Workspace[]) {
 
 // `target` is the file being renamed, or undefined for a new file.
 export function fileNameProblem(name: string, files: Doc[], target?: Doc) {
-  if (!validName(name))
-    return "Use letters, numbers, spaces, _ or - and a supported extension.";
+  if (!validPath(name))
+    return "Use letters, numbers, spaces, _ or - and a supported extension. Separate folders with /.";
   if (files.some((f) => f.id !== target?.id && sameName(f.name, name)))
     return "This filename is already in use.";
   if (target && !!target.cells !== name.endsWith(".ccnb"))
@@ -89,6 +235,11 @@ export const isCEditor = (file: Doc, id: string) =>
 
 export const isRunnable = (file?: Doc) =>
   !!(file?.cells || file?.name.endsWith(".c"));
+
+// The path a program is compiled as. A notebook builds next to itself, so its
+// includes are relative to its own folder like those of a .c file.
+export const programPath = (file: Doc) =>
+  file.cells ? join(dirname(file.name), "notebook.c") : file.name;
 
 // Whether a recording of `recorded` still describes the current source.
 export function sameSource(recorded: Doc, file: Doc) {

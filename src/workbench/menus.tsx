@@ -3,12 +3,15 @@ import { gotoLine } from "@codemirror/search";
 import {
   BookOpen,
   Camera,
+  ClipboardCopy,
   ClipboardPaste,
   Copy,
   CopyPlus,
   Download,
   FilePlus2,
+  FolderInput,
   FolderOpen,
+  FolderPlus,
   Maximize,
   Minimize,
   Pencil,
@@ -20,8 +23,9 @@ import {
 import { serialize, type Doc, type Settings, type Workspace } from "../model";
 import type { Runner } from "../runtime/useRunner";
 import { download } from "../ui/common";
+import { basename, dirname } from "../paths";
 import { isRunnable } from "../workspace";
-import type { Action, Commands, Menus } from "./types";
+import type { Action, Commands, Entry, Menus } from "./types";
 
 // The menu bar. The command palette offers the same actions.
 export function applicationMenus(
@@ -61,6 +65,11 @@ export function applicationMenus(
         do: () => c.create("New notebook"),
         icon: <BookOpen />,
       },
+      {
+        label: "New folder",
+        do: () => c.create("New folder"),
+        icon: <FolderPlus />,
+      },
       ...(hasOthers
         ? [
             {
@@ -87,14 +96,14 @@ export function applicationMenus(
         ? [
             {
               label: "Download without outputs",
-              do: () => download(file.name, serialize(file, false)),
+              do: () => download(basename(file.name), serialize(file, false)),
             },
           ]
         : []),
       {
         label: "Export workspace ZIP",
-        do: () => c.exportZip(w.files, w.name),
-        disabled: !w.files.length,
+        do: c.exportWorkspace,
+        disabled: !w.files.length && !w.folders?.length,
       },
       {
         label: "Save snapshot",
@@ -272,21 +281,111 @@ export function applicationMenus(
   };
 }
 
-// The context menu of tabs and Explorer rows.
+type ExplorerState = {
+  canPaste: boolean;
+  // Moving only makes sense once there is a folder.
+  hasFolders: boolean;
+};
+
+const newItems = (c: Commands, folder: string): Action[] => [
+  {
+    label: "New file",
+    icon: <FilePlus2 />,
+    do: () => c.create("New file", undefined, folder),
+  },
+  {
+    label: "New folder",
+    icon: <FolderPlus />,
+    do: () => c.create("New folder", undefined, folder),
+  },
+];
+const pasteInto = (
+  c: Commands,
+  canPaste: boolean,
+  folder?: string,
+): Action => ({
+  label: "Paste",
+  icon: <ClipboardPaste />,
+  do: () => c.pasteFiles(folder),
+  disabled: !canPaste,
+});
+const move = (c: Commands, entry: Entry): Action => ({
+  label: "Move to…",
+  icon: <FolderInput />,
+  do: () => c.showDialog({ type: "move", entry }),
+});
+const copyPath = (c: Commands, path: string): Action => ({
+  label: "Copy path",
+  icon: <ClipboardCopy />,
+  do: () => c.copyPath(path),
+});
+
+// Right-click on the workspace name or the empty space of the Explorer.
+export function workspaceActions(
+  c: Commands,
+  w: Workspace,
+  { canPaste }: ExplorerState,
+): Action[] {
+  return [
+    ...newItems(c, ""),
+    pasteInto(c, canPaste, ""),
+    { label: "Open files…", icon: <FolderOpen />, do: c.pickFiles },
+    {
+      label: "Download workspace ZIP",
+      icon: <Download />,
+      do: c.exportWorkspace,
+      disabled: !w.files.length && !w.folders?.length,
+    },
+    {
+      label: "Rename workspace",
+      icon: <Pencil />,
+      do: () => c.create("Rename workspace"),
+    },
+  ];
+}
+
+export function folderActions(
+  c: Commands,
+  folder: string,
+  { canPaste }: ExplorerState,
+): Action[] {
+  return [
+    ...newItems(c, folder),
+    {
+      label: "Rename",
+      icon: <Pencil />,
+      do: () => c.renameFolder(folder),
+    },
+    { label: "Copy", icon: <Copy />, do: () => c.copyFolder(folder) },
+    pasteInto(c, canPaste, folder),
+    {
+      label: "Duplicate",
+      icon: <CopyPlus />,
+      do: () => c.duplicateFolder(folder),
+    },
+    move(c, { folder }),
+    copyPath(c, folder),
+    {
+      label: "Download ZIP",
+      icon: <Download />,
+      do: () => c.downloadFolder(folder),
+    },
+    {
+      label: "Delete",
+      icon: <Trash2 />,
+      do: () => c.requestDeleteFolder(folder),
+    },
+  ];
+}
+
+// The context menu of tabs and, with `explorer`, of Explorer file rows.
 export function fileActions(
   c: Commands,
   files: Doc[],
-  { explorer, canPaste }: { explorer: boolean; canPaste: boolean },
+  explorer?: ExplorerState,
 ): Action[] {
   const [f] = files;
   const many = files.length > 1;
-  const paste: Action = {
-    label: "Paste",
-    icon: <ClipboardPaste />,
-    do: c.pasteFiles,
-    disabled: !canPaste,
-  };
-  if (!f) return [paste];
   const items: Action[] = [
     {
       label: many ? "Open selected" : "Open",
@@ -294,6 +393,7 @@ export function fileActions(
       do: () => c.open({ doc: f }, files),
     },
   ];
+  if (explorer && !many) items.push(...newItems(c, dirname(f.name)));
   if (!many)
     items.push({
       label: "Rename",
@@ -307,11 +407,17 @@ export function fileActions(
         icon: <Copy />,
         do: () => c.copyFiles(files),
       },
-      paste,
+      pasteInto(c, explorer.canPaste, many ? undefined : dirname(f.name)),
     );
+  items.push({
+    label: "Duplicate",
+    icon: <CopyPlus />,
+    do: () => c.duplicate(files),
+  });
+  if (explorer?.hasFolders) items.push(move(c, { files }));
+  if (explorer && !many) items.push(copyPath(c, f.name));
   return [
     ...items,
-    { label: "Duplicate", icon: <CopyPlus />, do: () => c.duplicate(files) },
     {
       label: many ? "Download ZIP" : "Download",
       icon: <Download />,

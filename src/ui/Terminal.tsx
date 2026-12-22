@@ -26,6 +26,7 @@ import {
 import type { Runner, Panel } from "../runtime/useRunner";
 import type { Settings, Dock, Doc } from "../model";
 import type { Problem } from "../notebook";
+import { basename } from "../paths";
 import { Plot } from "./Plot";
 import { previewPaste, type Paste } from "../runtime/paste";
 import { PastePreview } from "./PastePreview";
@@ -564,7 +565,7 @@ export function Terminal({
       {current === "Files" && (
         <div className="problems">
           {r.artifacts.map((f, i) => (
-            <button key={i} onClick={() => download(f.name, f.data)}>
+            <button key={i} onClick={() => download(basename(f.name), f.data)}>
               <ExternalLink />
               {f.name} · {f.data.length} B
             </button>

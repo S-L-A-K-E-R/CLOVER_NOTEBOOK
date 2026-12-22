@@ -8,6 +8,8 @@ export const shortcuts = [
   ["New file", "Ctrl + Alt + N"],
   ["Open files", "Ctrl + O"],
   ["Explorer · Select all / clear", "Ctrl + A / Esc"],
+  ["Explorer · Rename file or folder", "F2"],
+  ["Explorer · Open / close folder", "Right / Left"],
   ["Explorer · Copy / paste files", "Ctrl + C / V"],
   ["Explorer · Duplicate selected", "Ctrl + D"],
   ["Explorer · Download selected", "Ctrl + Shift + S"],
