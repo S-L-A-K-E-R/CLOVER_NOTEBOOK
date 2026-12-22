@@ -100,6 +100,7 @@ Breaking one of these can pass a quick check and still harm users.
 
 ### Site and modules
 
+- **Keep the interface scalable.** `src/ui/scale.css` sets the root font size from the window size, and `scripts/scalable-css.ts` turns px in our stylesheets into rem at build time. Write px in CSS as usual. In TypeScript, use `rem()` for a fixed size and `interfaceScale()` to convert pointer or window pixels, both from `src/ui/scale.ts`. Save panel sizes unscaled.
 - **Use relative URLs.** The site is served from `/CLOVER_NOTEBOOK/`, not from the root of a domain.
 - **Code used by unit tests must run in plain Node.** Node only strips the types, so use the `.ts` extension in relative imports and avoid enums, constructor parameter properties, JSX and Vite-only imports such as `?raw`.
 - **Logic does not depend on the interface.** Code outside `src/ui/` and the workbench should not import from `src/ui/`. The one existing exception is `download` in `useRunner.ts`.
