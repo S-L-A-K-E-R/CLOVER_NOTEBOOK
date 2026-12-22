@@ -266,7 +266,7 @@ export function applicationMenus(
       },
     ],
     Help: [
-      { label: "Keyboard shortcuts", do: () => c.showDialog({ type: "keys" }) },
+      { label: "Shortcuts", do: () => c.showDialog({ type: "keys" }) },
       { label: "About CLOVER", do: () => c.showDialog({ type: "about" }) },
     ],
   };
