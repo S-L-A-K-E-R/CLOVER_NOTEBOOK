@@ -167,7 +167,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 ### Add support for a file type
 
 - To show a file differently from text, such as an image preview, add a module to `src/ui/views/` whose default export is a `FileViewType` from `src/ui/fileViews.tsx`. Clover finds it by itself. A file opens with its first matching view, and a bar above it switches to the others and to the text editor. Put a view's own buttons in that bar with `createPortal(…, tools)`.
-- For its icon, extend `FileIcon` in `src/ui/common.tsx`. For syntax colors, add the CodeMirror language in `src/ui/Editor.tsx`.
+- For its icon, extend `FileIcon` in `src/ui/common.tsx`. For syntax colors, add the CodeMirror language in `src/ui/Editor.tsx`, or in `src/editor/buildFiles.ts` for a build tool's files.
 - A file type without any support opens as text, or in the hex viewer (`src/ui/views/hex.tsx`) when it is not text.
 
 ### Add a C library
