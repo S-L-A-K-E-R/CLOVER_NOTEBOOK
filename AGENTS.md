@@ -55,6 +55,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/contents.ts`                    | Turns real file bytes into workspace files and back, unchanged                            |
 | `src/textFormat.ts`                  | Line endings, byte order mark and encoding of text files                                  |
 | `src/notebook.ts`                    | Turns notebook cells into one C program, parses Clang diagnostics                         |
+| `src/csv.ts`                         | Reads CSV and TSV text, finds its separator, header and mistakes                          |
 | `src/theme.ts`                       | Theme colors, custom colors and contrast checks                                           |
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
 | `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |
