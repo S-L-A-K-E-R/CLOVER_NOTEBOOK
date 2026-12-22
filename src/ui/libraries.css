@@ -65,6 +65,20 @@
   font-size: 10px;
   font-weight: 500;
 }
+.catalog small.warning {
+  color: var(--warn);
+}
+.catalog-check {
+  margin: 0 12px 12px;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.catalog-detail .warning svg {
+  width: 13px;
+  height: 13px;
+  margin-right: 5px;
+  vertical-align: -2px;
+}
 .catalog-name .mint {
   color: var(--accent);
 }
@@ -91,6 +105,9 @@
 }
 .catalog-detail code {
   color: var(--string);
+}
+.catalog-detail .warning code {
+  color: inherit;
 }
 .catalog-symbols,
 .catalog-empty {

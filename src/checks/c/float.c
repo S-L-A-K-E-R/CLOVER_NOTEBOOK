@@ -1,0 +1,41 @@
+#include <float.h>
+
+CHECK("FLT_RADIX") { return FLT_RADIX == 2; }
+CHECK("FLT_ROUNDS") { return FLT_ROUNDS == 1; }
+CHECK("FLT_EVAL_METHOD") { return FLT_EVAL_METHOD == 0; }
+CHECK("DECIMAL_DIG, FLT_DECIMAL_DIG, DBL_DECIMAL_DIG, LDBL_DECIMAL_DIG") {
+    return FLT_DECIMAL_DIG == 9 && DBL_DECIMAL_DIG == 17 && LDBL_DECIMAL_DIG == 36 && DECIMAL_DIG == LDBL_DECIMAL_DIG;
+}
+CHECK("FLT_DIG, DBL_DIG, LDBL_DIG") { return FLT_DIG == 6 && DBL_DIG == 15 && LDBL_DIG == 33; }
+CHECK("FLT_MANT_DIG, DBL_MANT_DIG, LDBL_MANT_DIG") {
+    return FLT_MANT_DIG == 24 && DBL_MANT_DIG == 53 && LDBL_MANT_DIG == 113;
+}
+CHECK("FLT_MIN_EXP, DBL_MIN_EXP, LDBL_MIN_EXP") {
+    return FLT_MIN_EXP == -125 && DBL_MIN_EXP == -1021 && LDBL_MIN_EXP == -16381;
+}
+CHECK("FLT_MAX_EXP, DBL_MAX_EXP, LDBL_MAX_EXP") {
+    return FLT_MAX_EXP == 128 && DBL_MAX_EXP == 1024 && LDBL_MAX_EXP == 16384;
+}
+CHECK("FLT_MIN_10_EXP, DBL_MIN_10_EXP, LDBL_MIN_10_EXP") {
+    return FLT_MIN_10_EXP == -37 && DBL_MIN_10_EXP == -307 && LDBL_MIN_10_EXP == -4931;
+}
+CHECK("FLT_MAX_10_EXP, DBL_MAX_10_EXP, LDBL_MAX_10_EXP") {
+    return FLT_MAX_10_EXP == 38 && DBL_MAX_10_EXP == 308 && LDBL_MAX_10_EXP == 4932;
+}
+CHECK("FLT_MAX, DBL_MAX, LDBL_MAX") {
+    return numf(FLT_MAX) * 2 > FLT_MAX && num(DBL_MAX) * 2 > DBL_MAX && numl(LDBL_MAX) > DBL_MAX;
+}
+CHECK("FLT_MIN, DBL_MIN, LDBL_MIN") {
+    return numf(FLT_MIN) > 0 && num(DBL_MIN) > 0 && num(DBL_MIN) < FLT_MIN && numl(LDBL_MIN) > 0 && numl(LDBL_MIN) < DBL_MIN;
+}
+CHECK("FLT_TRUE_MIN, DBL_TRUE_MIN, LDBL_TRUE_MIN") {
+    return numf(FLT_TRUE_MIN) > 0 && numf(FLT_TRUE_MIN) / 2 == 0 && num(DBL_TRUE_MIN) > 0 &&
+           num(DBL_TRUE_MIN) / 2 == 0 && numl(LDBL_TRUE_MIN) > 0 && numl(LDBL_TRUE_MIN) / 2 == 0;
+}
+CHECK("FLT_HAS_SUBNORM, DBL_HAS_SUBNORM, LDBL_HAS_SUBNORM") {
+    return FLT_HAS_SUBNORM == 1 && DBL_HAS_SUBNORM == 1 && LDBL_HAS_SUBNORM == 1;
+}
+CHECK("FLT_EPSILON, DBL_EPSILON, LDBL_EPSILON") {
+    return 1 + numf(FLT_EPSILON) > 1 && (float)(1 + numf(FLT_EPSILON) / 2) == 1 && 1 + num(DBL_EPSILON) > 1 &&
+           1 + num(DBL_EPSILON) / 2 == 1 && 1 + numl(LDBL_EPSILON) > 1 && 1 + numl(LDBL_EPSILON) / 2 == 1;
+}

@@ -31,6 +31,7 @@ export type Dialog =
   | { type: "name"; purpose: NamePurpose; name: string; target?: Doc }
   | { type: "delete"; files: Doc[] }
   | { type: "import"; batch: ImportBatch }
+  | { type: "library-check"; header?: string }
   | { type: "references"; doc: Doc; target: Binding }
   | { type: "rename-symbol"; plan: ReturnType<typeof prepareRename> };
 

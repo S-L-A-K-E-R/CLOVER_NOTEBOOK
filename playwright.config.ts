@@ -9,7 +9,7 @@ export function preview(outDir = "dist") {
 }
 
 export default defineConfig({
-  grepInvert: /@c23-preview/,
+  grepInvert: /@c23-preview|@all-libraries/,
   testDir: "./tests",
   testMatch: "*.spec.ts",
   timeout: 60000,

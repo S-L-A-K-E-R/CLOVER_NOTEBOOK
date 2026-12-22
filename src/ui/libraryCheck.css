@@ -1,0 +1,66 @@
+.library-check progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent);
+}
+.library-check [role="status"] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.library-check-list {
+  max-height: 52vh;
+  overflow: auto;
+}
+.library-check details {
+  border-top: 1px solid var(--edge);
+}
+.library-check summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 4px;
+  cursor: pointer;
+  user-select: none;
+}
+.library-check summary:hover {
+  background: var(--hover);
+}
+.library-check summary > small:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  text-align: right;
+}
+.library-check ul {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0 4px 0 18px;
+}
+.library-check li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 0;
+}
+.library-check li > svg {
+  margin-top: 2px;
+  width: 14px;
+  height: 14px;
+}
+.library-check li > div {
+  min-width: 0;
+}
+.library-check li code {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.library-check pre {
+  margin: 2px 0 4px;
+  font: inherit;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

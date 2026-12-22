@@ -1,0 +1,140 @@
+import { useContext, useEffect, useState } from "react";
+import {
+  CircleCheck,
+  CircleX,
+  LoaderCircle,
+  RefreshCw,
+  Save,
+  TriangleAlert,
+} from "lucide-react";
+import { catalog } from "../catalog";
+import { checkLibraries } from "../checks/browser";
+import { count, reportText, summary, type Report } from "../checks/report";
+import type { Status } from "../checks/run";
+import { err } from "../runtime/protocol";
+import { download, Modal, TextOnly } from "./common";
+import "./libraryCheck.css";
+
+const marks = {
+  works: [CircleCheck, "mint", "Works"],
+  unavailable: [TriangleAlert, "warning", "Not available"],
+  broken: [CircleX, "error", "Not working"],
+} as const;
+
+function Mark({ status }: { status: Status }) {
+  const [Icon, color, label] = marks[status];
+  return useContext(TextOnly) ? (
+    <small className={color}>{label}</small>
+  ) : (
+    <Icon className={color} aria-label={label} />
+  );
+}
+
+function Library({ header, results }: Report) {
+  const counts = count(results);
+  const status = counts.broken
+    ? "broken"
+    : counts.unavailable
+      ? "unavailable"
+      : "works";
+  return (
+    <details open={status === "broken"}>
+      <summary>
+        <Mark status={status} />
+        <b>{header}</b>
+        <small>{summary(counts)}</small>
+      </summary>
+      <ul>
+        {results.map(({ title, status, detail }) => (
+          <li key={title}>
+            <Mark status={status} />
+            <div>
+              <code>{title}</code>
+              {detail && <pre className={marks[status][1]}>{detail}</pre>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+export function LibraryCheck({
+  header,
+  close,
+}: {
+  header?: string;
+  close: () => void;
+}) {
+  const [attempt, setAttempt] = useState(0);
+  const [reports, setReports] = useState<Report[]>([]);
+  const [activity, setActivity] = useState<string>();
+  const [error, setError] = useState<string>();
+  const headers = header ? [header] : catalog.map((entry) => entry.header);
+
+  // Closing the dialog stops the check.
+  useEffect(() => {
+    const stop = new AbortController();
+    setReports([]);
+    setError(undefined);
+    setActivity("Starting the compiler…");
+    checkLibraries(headers, stop.signal, {
+      loading: (percent) => setActivity(`Loading the compiler… ${percent}%`),
+      start: (current) => setActivity(`Checking ${current}…`),
+      done: (current, results) =>
+        setReports((previous) => [...previous, { header: current, results }]),
+    })
+      .catch((reason) => {
+        if (!stop.signal.aborted) setError(err(reason));
+      })
+      .finally(() => {
+        if (!stop.signal.aborted) setActivity(undefined);
+      });
+    return () => stop.abort();
+  }, [header, attempt]);
+
+  const total = summary(count(reports.flatMap((r) => r.results)));
+  return (
+    <Modal title={header ? `Check ${header}` : "Check libraries"} close={close}>
+      <div className="library-check">
+        <p>
+          Each feature runs in a small C program in this browser. Your files and
+          sessions are not touched.
+        </p>
+        {activity && (
+          <progress
+            aria-label="Libraries checked"
+            max={headers.length}
+            value={reports.length}
+          />
+        )}
+        <p role="status">
+          {activity && <LoaderCircle className="spin" />}
+          {activity ?? (error ? "The check stopped." : "Check complete.")}{" "}
+          {total}
+        </p>
+        {error && <p className="error">{error}</p>}
+        <div className="library-check-list">
+          {reports.map((report) => (
+            <Library key={report.header} {...report} />
+          ))}
+        </div>
+        {!activity && (
+          <div className="actions">
+            <button
+              disabled={!reports.length}
+              onClick={() => download("library-check.txt", reportText(reports))}
+            >
+              <Save />
+              Save report
+            </button>
+            <button className="primary" onClick={() => setAttempt(attempt + 1)}>
+              <RefreshCw />
+              Check again
+            </button>
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+}
