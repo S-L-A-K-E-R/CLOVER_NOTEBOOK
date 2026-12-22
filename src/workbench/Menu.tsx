@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import type { EditorView } from "@codemirror/view";
 import { comingSoon } from "../model";
+import { pop } from "../ui/motion";
 import type { Action } from "./types";
 
 type OpenMenu = {
@@ -45,6 +46,7 @@ export function Menu({
   beforeAction: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => pop(ref.current!), []);
   useLayoutEffect(() => {
     if (menu.view)
       ref.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus();

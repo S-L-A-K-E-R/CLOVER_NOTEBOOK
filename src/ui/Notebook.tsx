@@ -41,6 +41,8 @@ import {
 import { prefixEnd } from "../notebook";
 import { Editor, type EditorProps } from "./Editor";
 import { IconButton, Modal, TextOnly } from "./common";
+import { fade, pop } from "./motion";
+import { Rearrange } from "./Rearrange";
 import { Plot } from "./Plot";
 import type { Runner } from "../runtime/useRunner";
 
@@ -247,6 +249,7 @@ function AddCells({
   return (
     <div
       className={between ? "add-between" : "add-end"}
+      data-item={between ? undefined : "add-end"}
       role="group"
       aria-label={between ? `Insert after cell ${at}` : "Append cell"}
     >
@@ -371,6 +374,20 @@ export function Notebook({
   const executions = new Map(
     r.history?.map((step, i) => [step.id, { step, number: i + 1 }] as const),
   );
+  // Changes whenever cells move or fold, but not while typing or printing.
+  const arrangement = cells
+    .map(({ id, kind, output }) =>
+      [
+        id,
+        kind,
+        editing === id,
+        parents.has(id),
+        inputs.has(id),
+        hidden.includes(id),
+        !!output,
+      ].join(),
+    )
+    .join(";");
   return (
     <div className="notebook">
       <div className="nb-bar">
@@ -444,7 +461,7 @@ export function Notebook({
         <ModePicker file={file} runner={r} chooseMode={chooseMode} />
       </div>
       <div className="notebook-scroll">
-        <div className="sheet">
+        <Rearrange className="sheet" order={arrangement}>
           {cells.map((c, i) => {
             const md = c.kind === "markdown",
               rendered = md && editing !== c.id,
@@ -470,6 +487,7 @@ export function Notebook({
               <section
                 className={`cell ${covered ? "in-fold" : ""} ${inputFolded ? "input-fold" : ""} ${md ? "md" : ""} ${selected ? "active" : ""} ${running ? "running" : ""}`}
                 data-cell={c.id}
+                data-item={c.id}
                 onPointerDown={() => select(c.id)}
               >
                 <div className="cell-gutter">
@@ -586,6 +604,7 @@ export function Notebook({
                       <div className="curtain" onClick={() => setMenu("")} />
                       <div
                         className="popover cell-menu"
+                        ref={pop}
                         style={
                           above
                             ? { top: "auto", bottom: "calc(100% - 8px)" }
@@ -713,7 +732,10 @@ export function Notebook({
                     </button>
                   )}
                   {canShow && (
-                    <div className={"output " + (out.stale ? "stale" : "")}>
+                    <div
+                      className={"output " + (out.stale ? "stale" : "")}
+                      ref={fade}
+                    >
                       <IconButton
                         className="collapse-output"
                         label={folded ? "Show output" : "Hide output"}
@@ -791,7 +813,7 @@ export function Notebook({
             );
           })}
           <AddCells at={cells.length} add={add} />
-        </div>
+        </Rearrange>
       </div>
     </div>
   );

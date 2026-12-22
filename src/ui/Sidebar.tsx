@@ -1,5 +1,5 @@
 import { TodoExplorer } from "./TodoExplorer";
-import { useState, useRef } from "react";
+import { useLayoutEffect, useState, useRef } from "react";
 import {
   ChevronRight,
   ChevronDown,
@@ -23,6 +23,9 @@ import type { Doc, Workspace } from "../model";
 import type { Snapshot } from "../storage";
 import { Libraries } from "./Libraries";
 import { FileIcon, IconButton } from "./common";
+import { Fold } from "./Fold";
+import { sidebarMotion } from "./motion";
+import { Rearrange } from "./Rearrange";
 export type Side =
   | "Explorer"
   | "Search"
@@ -166,6 +169,7 @@ export function Sidebar(p: Props) {
   const [tree, setTree] = useState(true),
     [outline, setOutline] = useState(true);
   const el = p.sidebarRef;
+  useLayoutEffect(() => sidebarMotion(el.current!), []);
   const { workspace: w, file, side } = p;
   const {
     checked,
@@ -333,47 +337,56 @@ export function Sidebar(p: Props) {
               if (p.paste) p.fileMenu(e, []);
             }}
           >
-            {tree &&
-              w.files.map((f) => (
-                <div
-                  key={f.id}
-                  className={"file-row " + (w.active === f.id ? "current" : "")}
-                  onContextMenu={(e) => rowMenu(e, f)}
-                >
-                  <label
-                    className="file-check"
-                    title="Select file · Shift+click for a range"
+            <Fold open={tree}>
+              <Rearrange
+                className="file-list"
+                order={w.files.map((f) => f.id).join()}
+              >
+                {w.files.map((f) => (
+                  <div
+                    key={f.id}
+                    data-item={f.id}
+                    className={
+                      "file-row " + (w.active === f.id ? "current" : "")
+                    }
+                    onContextMenu={(e) => rowMenu(e, f)}
                   >
-                    <input
-                      type="checkbox"
-                      aria-label={"Select " + f.name}
-                      checked={checked.has(f.id)}
-                      onChange={(e) =>
-                        toggle(f.id, (e.nativeEvent as MouseEvent).shiftKey)
-                      }
-                    />
-                  </label>
-                  <button
-                    className="file-name"
-                    title={f.name}
-                    onClick={(e) => {
-                      if (e.shiftKey || e.ctrlKey || e.metaKey)
-                        toggle(f.id, e.shiftKey);
-                      else p.open({ doc: f });
-                    }}
-                  >
-                    <FileIcon name={f.name} />
-                    <span>{f.name}</span>
-                  </button>
-                  <IconButton
-                    label={"Options for " + f.name}
-                    textLabel="More"
-                    onClick={(e) => rowMenu(e, f)}
-                  >
-                    <MoreHorizontal />
-                  </IconButton>
-                </div>
-              ))}
+                    <label
+                      className="file-check"
+                      title="Select file · Shift+click for a range"
+                    >
+                      <input
+                        type="checkbox"
+                        aria-label={"Select " + f.name}
+                        checked={checked.has(f.id)}
+                        onChange={(e) =>
+                          toggle(f.id, (e.nativeEvent as MouseEvent).shiftKey)
+                        }
+                      />
+                    </label>
+                    <button
+                      className="file-name"
+                      title={f.name}
+                      onClick={(e) => {
+                        if (e.shiftKey || e.ctrlKey || e.metaKey)
+                          toggle(f.id, e.shiftKey);
+                        else p.open({ doc: f });
+                      }}
+                    >
+                      <FileIcon name={f.name} />
+                      <span>{f.name}</span>
+                    </button>
+                    <IconButton
+                      label={"Options for " + f.name}
+                      textLabel="More"
+                      onClick={(e) => rowMenu(e, f)}
+                    >
+                      <MoreHorizontal />
+                    </IconButton>
+                  </div>
+                ))}
+              </Rearrange>
+            </Fold>
           </div>
           <button
             className="outline-title"
@@ -381,23 +394,21 @@ export function Sidebar(p: Props) {
           >
             {outline ? <ChevronDown /> : <ChevronRight />}Outline
           </button>
-          {outline && (
-            <div className="outline">
-              {file && outlineItems.length ? (
-                outlineItems.map(({ label, Icon, line, cell }, i) => (
-                  <button
-                    key={i}
-                    onClick={() => p.open({ doc: file, line, cell })}
-                  >
-                    <Icon />
-                    {label}
-                  </button>
-                ))
-              ) : (
-                <small>No symbols</small>
-              )}
-            </div>
-          )}
+          <Fold open={outline} className="outline">
+            {file && outlineItems.length ? (
+              outlineItems.map(({ label, Icon, line, cell }, i) => (
+                <button
+                  key={i}
+                  onClick={() => p.open({ doc: file, line, cell })}
+                >
+                  <Icon />
+                  {label}
+                </button>
+              ))
+            ) : (
+              <small>No symbols</small>
+            )}
+          </Fold>
         </>
       )}
       {side === "TODO Explorer" && (
@@ -439,7 +450,10 @@ export function Sidebar(p: Props) {
         className="side-size"
         onPointerDown={(e) => {
           const start = e.clientX,
-            width = el.current!.clientWidth;
+            node = el.current!,
+            width = node.clientWidth;
+          // Follow the pointer exactly instead of easing after it.
+          node.dataset.resizing = "";
           const resize = (ev: PointerEvent) =>
             el.current?.style.setProperty(
               "--sw",
@@ -451,7 +465,10 @@ export function Sidebar(p: Props) {
           window.addEventListener("pointermove", resize);
           window.addEventListener(
             "pointerup",
-            () => window.removeEventListener("pointermove", resize),
+            () => {
+              window.removeEventListener("pointermove", resize);
+              delete node.dataset.resizing;
+            },
             { once: true },
           );
         }}

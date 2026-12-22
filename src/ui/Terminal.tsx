@@ -30,6 +30,7 @@ import { Plot } from "./Plot";
 import { previewPaste, type Paste } from "../runtime/paste";
 import { PastePreview } from "./PastePreview";
 import { IconButton, download } from "./common";
+import { pop, terminalMotion } from "./motion";
 
 export const docks: Dock[] = ["Bottom", "Right", "Floating", "Full screen"];
 export const dockIcons = [PanelBottom, PanelRight, PanelsTopLeft, Maximize2];
@@ -354,6 +355,7 @@ export function Terminal({
         if (size > 0) ref.current!.style.setProperty("--" + key, size + "px");
       }
     } catch {}
+    return terminalMotion(ref.current!);
   }, []);
   const panels: Panel[] = ["Terminal", "Problems"];
   if (r.profile) panels.unshift("Profiler");
@@ -485,7 +487,7 @@ export function Terminal({
         {menu && (
           <>
             <div className="curtain" onPointerDown={() => toggle(false)} />
-            <div className="popover dock-menu">
+            <div className="popover dock-menu" ref={pop}>
               {docks.map((d, i) => {
                 const Icon = dockIcons[i];
                 return (

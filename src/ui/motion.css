@@ -1,0 +1,188 @@
+/* Short, shared motion. Durations and easing match motion.ts, which animates
+   everything that React adds, removes or moves. This file covers the changes
+   CSS can see by itself. */
+:root {
+  --motion-quick: 120ms;
+  --motion: 170ms;
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Copies of elements that have already closed, made by motion.ts. */
+.leaving,
+.leaving * {
+  pointer-events: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+.leaving-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  background: #05080f88;
+  backdrop-filter: blur(3px);
+}
+dialog.leaving {
+  display: block;
+  position: fixed;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  z-index: 30;
+}
+.file-list {
+  position: relative;
+}
+.app-menu,
+.dock-menu {
+  transform-origin: top;
+}
+/* Keep the terminal on its own layer so that it travels to its new position.
+   Under an open dialog it must stay part of the page behind it. */
+.app:not(:has(dialog[open])) .terminal {
+  view-transition-name: terminal;
+}
+/* The blend already covers every color. Without this, buttons would fade twice. */
+[data-blending] * {
+  transition: none !important;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--motion);
+  animation-timing-function: var(--motion-ease);
+}
+::view-transition-group(terminal) {
+  overflow: clip;
+}
+::view-transition-old(terminal),
+::view-transition-new(terminal) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  .tab,
+  .file-row,
+  .tree-root,
+  .file-check,
+  .file-check input,
+  .cell-tools,
+  .run,
+  .term-trigger,
+  .catalog-entry,
+  input,
+  select {
+    transition-property:
+      background-color, border-color, color, opacity, visibility;
+    transition-duration: var(--motion-quick);
+  }
+  .side-size,
+  .resizer {
+    transition: background-color var(--motion-quick);
+  }
+
+  /* A file, side panel or terminal page that replaces another. */
+  .content > :is(.notebook, .editor, .empty) {
+    animation: arrive var(--motion) var(--motion-ease);
+  }
+  .sidebar > :not(.side-title, .side-size),
+  .side-title.file-selection > *,
+  .terminal > :not(.term-head, .resizer),
+  .stdin,
+  .pref,
+  .exit-focus,
+  .cell .prose,
+  .cell .input-summary,
+  .cell .chapter-summary {
+    animation: appear var(--motion) var(--motion-ease);
+  }
+
+  /* Markers that show the current tab or panel. */
+  .rail .icon.on::before {
+    animation: grow-tall var(--motion) var(--motion-ease);
+  }
+  .tab.current::before {
+    animation: grow-wide var(--motion) var(--motion-ease);
+  }
+
+  .rail-body:not([data-dragging]) {
+    transition: width var(--motion) var(--motion-ease);
+  }
+  .rail .icon span {
+    opacity: var(--revealed);
+    animation: appear var(--motion) var(--motion-ease);
+  }
+  .rail-body:not([data-dragging]) .icon span {
+    transition: opacity var(--motion) var(--motion-ease);
+  }
+  .sidebar:not([data-resizing]) {
+    transition: width var(--motion) var(--motion-ease);
+  }
+
+  /* The execution mode picker is a native popover, which CSS can follow. */
+  .mode-picker {
+    transition:
+      opacity var(--motion-quick) var(--motion-ease),
+      translate var(--motion-quick) var(--motion-ease),
+      display var(--motion-quick) allow-discrete,
+      overlay var(--motion-quick) allow-discrete;
+  }
+  .mode-picker:not(:popover-open) {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+  @starting-style {
+    .mode-picker:popover-open {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+
+  details {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--motion) var(--motion-ease),
+      content-visibility var(--motion) allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+  }
+
+  /* Parameter hints are rebuilt while typing, so fading them would flicker. */
+  .cm-editor .cm-tooltip:not(.cm-signature),
+  .cm-editor .cm-panel {
+    animation: appear var(--motion-quick) var(--motion-ease);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes grow-tall {
+  from {
+    scale: 1 0;
+  }
+}
+@keyframes grow-wide {
+  from {
+    scale: 0 1;
+  }
+}

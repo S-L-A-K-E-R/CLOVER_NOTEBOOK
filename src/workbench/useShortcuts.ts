@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import type { Commands } from "./types";
 
 const inEditor = (e: KeyboardEvent) =>
@@ -21,7 +21,9 @@ export function useShortcuts({
   onDownload: (target: Node) => void;
   closeMenu: () => void;
 }) {
-  useEffect(() => {
+  // Ready in the same frame that shows the app. A later effect would miss a
+  // shortcut pressed right after loading.
+  useLayoutEffect(() => {
     const handle = (e: KeyboardEvent) => {
       if (e.key === "Escape") return onEscape(e);
       const mod = e.ctrlKey || e.metaKey,

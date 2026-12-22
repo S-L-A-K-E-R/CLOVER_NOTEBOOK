@@ -57,6 +57,8 @@
   }
   & .rail {
     --compact-width: var(--navigation-width);
+    --rail-margin: 4px;
+    --rail-padding: 7px;
   }
   & .rail-items {
     padding-block: 7px;

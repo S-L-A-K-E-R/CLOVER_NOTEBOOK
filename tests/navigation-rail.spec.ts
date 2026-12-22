@@ -22,6 +22,7 @@ test("dragging the navigation divider reveals every title and preserves the pane
   const search = page.getByLabel("Search libraries");
   await search.fill("malloc");
   const panel = page.locator(".sidebar");
+  await expect(panel).toHaveCSS("width", "276px");
   const initial = (await panel.boundingBox())!;
   await expect(labels).toHaveCount(0);
   await dragTo(page, 150);
@@ -33,6 +34,7 @@ test("dragging the navigation divider reveals every title and preserves the pane
       ),
   );
   await expect(search).toHaveValue("malloc");
+  await expect(rail).toHaveCSS("width", "200px");
   const expanded = (await panel.boundingBox())!;
   expect(expanded.width).toBe(initial.width);
   expect(expanded.x).toBeGreaterThan(initial.x);

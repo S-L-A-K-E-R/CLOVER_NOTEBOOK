@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { Doc, Workspace } from "../model";
 import { FileIcon, IconButton, TextOnly } from "../ui/common";
+import { Rearrange } from "../ui/Rearrange";
 import type { MenuAt } from "./Menu";
 import type { Commands, Menus } from "./types";
 import type { Autosave } from "./useAutosave";
@@ -33,13 +34,14 @@ export function TabBar({
   const textOnly = useContext(TextOnly);
   return (
     <div className="tabline">
-      <div className="tabs">
+      <Rearrange className="tabs" order={w.tabs.join()}>
         {w.tabs
           .map((id) => w.files.find((f) => f.id === id)!)
           .filter(Boolean)
           .map((f) => (
             <div
               key={f.id}
+              data-item={f.id}
               className={"tab " + (f === file ? "current" : "")}
               onContextMenu={(e) => fileMenu(e, [f])}
               onAuxClick={(e) => {
@@ -59,7 +61,7 @@ export function TabBar({
               </IconButton>
             </div>
           ))}
-      </div>
+      </Rearrange>
       <IconButton
         label="New…"
         textLabel="New"

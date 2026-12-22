@@ -8,13 +8,14 @@ import {
 import type { EditorView } from "@codemirror/view";
 import type { Doc, Workspace } from "../model";
 import { jump } from "../ui/Editor";
+import { motionAllowed } from "../ui/motion";
 import type { Location } from "../ui/Sidebar";
 import { openTabs } from "../workspace";
 
-function scrollToCell(id: string) {
+function scrollToCell(id: string, behavior: ScrollBehavior = "instant") {
   document
     .querySelector(`[data-cell="${id}"]`)
-    ?.scrollIntoView({ block: "nearest" });
+    ?.scrollIntoView({ block: "nearest", behavior });
 }
 
 // Tracks the mounted editors, the selected cell and the caret, and moves
@@ -48,7 +49,7 @@ export function useEditorNavigation({
       revealCell.current(id);
       select(id);
       editors.current.get(id)?.focus();
-      scrollToCell(id);
+      scrollToCell(id, motionAllowed() ? "smooth" : "instant");
     });
   }
 

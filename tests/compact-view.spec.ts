@@ -26,7 +26,9 @@ test("compact view changes controls without losing the editor or rail preference
   const normal = (await icon.boundingBox())!.width;
   const height = (await page.locator(".top").boundingBox())!.height;
   await toggle(page, "Compact view", false);
-  expect((await icon.boundingBox())!.width).toBeLessThan(normal);
+  await expect
+    .poll(async () => (await icon.boundingBox())!.width)
+    .toBeLessThan(normal);
   expect((await page.locator(".top").boundingBox())!.height).toBeLessThan(
     height,
   );
@@ -41,10 +43,10 @@ test("compact view changes controls without losing the editor or rail preference
   await expect(rail.getByLabel("Explorer", { exact: true })).toHaveText(
     "Explorer",
   );
-  const width = (await rail.boundingBox())!.width;
+  await expect(rail).toHaveCSS("width", "200px");
   await toggle(page, "Compact view", true);
-  expect((await icon.boundingBox())!.width).toBe(normal);
-  expect((await rail.boundingBox())!.width).toBe(width);
+  await expect.poll(async () => (await icon.boundingBox())!.width).toBe(normal);
+  await expect(rail).toHaveCSS("width", "200px");
   await expect(code).toContainText("// unsaved edit");
   await code.click();
   await page.keyboard.press("Control+z");
@@ -64,8 +66,9 @@ test("text controls survive reload and remain usable on a narrow screen", async 
   await page.setViewportSize({ width: 320, height: 760 });
   await page.getByLabel("Libraries", { exact: true }).click();
   const rail = (await page.locator(".rail").boundingBox())!;
-  const sidebar = (await page.locator(".sidebar").boundingBox())!;
-  expect(sidebar.x).toEqual(rail.width);
+  const place = async () => (await page.locator(".sidebar").boundingBox())!;
+  await expect.poll(async () => (await place()).x).toEqual(rail.width);
+  const sidebar = await place();
   expect(sidebar.x + sidebar.width).toBeLessThanOrEqual(320);
   const standard = page.getByRole("button", { name: /^Standard C/ });
   await expect(standard).toContainText("Show");
