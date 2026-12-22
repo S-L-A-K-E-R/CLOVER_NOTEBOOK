@@ -16,6 +16,10 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+.app:is([data-density="compact"], [data-density="text"]) .zoom-row {
+  height: 28px;
+  font-size: 12px;
+}
 /* Text view hides icons, but these two are the control itself. */
 .app[data-density="text"] .zoom-row svg.lucide {
   display: block;

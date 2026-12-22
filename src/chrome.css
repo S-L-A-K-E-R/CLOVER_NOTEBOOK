@@ -8,7 +8,7 @@
   position: relative;
   z-index: 6;
   border-top: 1px solid var(--line);
-  height: min(80%, var(--th, 245px));
+  height: min(80%, var(--th, min(245px, 45%)));
 }
 .terminal.right {
   width: min(78%, var(--tw, 395px));
@@ -732,7 +732,7 @@ dialog h2 {
     flex-direction: column;
   }
   .terminal.right {
-    height: var(--th, 240px);
+    height: min(80%, var(--th, min(240px, 45%)));
     width: 100%;
     border-top: 1px solid var(--line);
     border-left: none;

@@ -120,7 +120,7 @@ function Workbench({
     [s, setSettings] = useState(initial.settings),
     [versions, setVersions] = useState(initial.versions);
   useZoom(s.zoom);
-  const narrow = useNarrow(s.zoom);
+  const narrow = useNarrow();
   const file = w.files.find((f) => f.id === w.active);
   const liveWorkspace = useRef(w);
   liveWorkspace.current = w;

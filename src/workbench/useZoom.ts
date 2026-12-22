@@ -8,5 +8,7 @@ export function useZoom(zoom: number) {
       "--zoom",
       String(zoom / defaultZoom),
     );
+    // Editors and useNarrow measure the page again on this event.
+    window.dispatchEvent(new Event("resize"));
   }, [zoom]);
 }

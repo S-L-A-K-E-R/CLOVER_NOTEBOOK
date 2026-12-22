@@ -7,6 +7,7 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 ## Try it
 
 - **Compact view** — Choose **View → Compact view** for smaller icons and tighter spacing. **View → Hide icons** switches to short text labels. Drag the navigation divider right to see full names. Turn off **Compact view** to return to the standard layout. Both commands are also available through **Ctrl+K**.
+- **Zoom** — Choose **View → Zoom** and press **−** or **+** to resize the whole interface from 70% to 200%, code included. Click the percentage to return to 100%, the size Clover picks for your window. Clover remembers the zoom, and it is separate from the browser zoom. When a large zoom leaves little room, the layout switches to the one for small windows. If the menu bar is hidden, use the shortcuts or **Ctrl+K**.
 - **Notebook** — Open `signals.ccnb`, change `amplitude`, and press **Run All**. Click a series in the legend to hide it, hover to inspect samples, or download a PNG.
 - **Insert a cell** — Hover between two cells and choose **+ Code** or **+ Markdown**. You can also tab to the buttons. The buttons at the bottom always append a cell.
 - **Execution mode** — Choose **Free** (the default) or **Top to bottom** in the notebook toolbar. Press **Ctrl+Enter** to run just the selected cell in Free mode, or start fresh and run through that cell in Top to bottom mode. **Run All** always starts at the top. The mode is saved with each notebook. [How notebook sessions work](docs/ccnb.md#execution-order)
@@ -50,6 +51,7 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Ctrl/Cmd+Shift+S | Download the active file, or the checked files in Explorer (multiple files become one ZIP) |
 | Delete in Explorer | Review the checked files and confirm deletion |
 | Ctrl+B / Ctrl+backtick | Toggle the sidebar / terminal |
+| Alt+Shift+= / Alt+Shift+− / Alt+Shift+0 | Zoom the interface in / out / back to 100% |
 | Ctrl+, | Open settings |
 
 Right-click a variable, parameter or function and choose **Rename symbol**. For example, renaming a loop variable called `data` leaves `data_format`, a different function’s `data`, comments, strings and struct fields alone. The preview lists each affected line. You can reuse a name in a separate scope. Clover checks for duplicate declarations and changes to what existing references mean before applying the edit. Ambiguous syntax, macros and cross-file changes can prevent a rename.
