@@ -161,7 +161,7 @@ npm test
 npm run build
 npx playwright install --with-deps chromium --only-shell
 npm run e2e
-npm run check:libraries   # optional: every feature of every library, on the build in dist/
+npm run checks            # full checks, such as every feature of every library
 ```
 
 The Playwright tests open a production build under `/IDE_website/`. To use a locally installed Chromium, set `CHROMIUM_PATH` to the executable. Run `npm run example` to regenerate the bundled notebook with real output.
