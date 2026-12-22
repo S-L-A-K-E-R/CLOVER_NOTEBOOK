@@ -1,0 +1,90 @@
+import { test, expect, type Page } from "@playwright/test";
+
+const color = (page: Page, name: string) =>
+  page.evaluate(
+    (name) => document.documentElement.style.getPropertyValue("--" + name),
+    name,
+  );
+async function openThemeSettings(page: Page) {
+  await page.getByLabel("Settings", { exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+  await dialog.getByRole("button", { name: "Theme", exact: true }).click();
+  return dialog;
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("./");
+  await expect(page.locator(".tab.current")).toContainText("signals.ccnb");
+});
+
+test("Monokai Soft covers the app and survives a reload", async ({ page }) => {
+  const root = page.locator("html");
+  const dialog = await openThemeSettings(page);
+  await dialog.getByRole("button", { name: "Monokai Soft" }).click();
+  await expect(root).toHaveAttribute("data-theme", "monokai");
+  await expect(page.locator(".rail-body")).toHaveCSS(
+    "background-color",
+    "rgb(53, 54, 47)",
+  );
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator(".saved")).toHaveText("Saved locally");
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", "monokai");
+  await page.getByLabel("Toggle theme", { exact: true }).click();
+  await expect(root).toHaveAttribute("data-theme", "dark");
+});
+
+test("custom colors apply to one theme, persist and reset", async ({
+  page,
+}) => {
+  let dialog = await openThemeSettings(page);
+  const reset = dialog.getByRole("button", { name: "Reset all" });
+  await expect(reset).toBeDisabled();
+  await dialog.getByRole("button", { name: "Pink accent" }).click();
+  await dialog.getByLabel("Keywords", { exact: true }).fill("#ff0000");
+  await expect.poll(() => color(page, "accent")).toBe("#ff86ac");
+  await expect.poll(() => color(page, "keyword")).toBe("#ff0000");
+
+  await dialog.getByRole("button", { name: "Light", exact: true }).click();
+  await expect.poll(() => color(page, "keyword")).toBe("#7b3fb3");
+  await dialog.getByRole("button", { name: "Dark", exact: true }).click();
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator(".saved")).toHaveText("Saved locally");
+  await page.reload();
+  await expect.poll(() => color(page, "keyword")).toBe("#ff0000");
+
+  dialog = await openThemeSettings(page);
+  await dialog.getByRole("button", { name: "Reset keywords color" }).click();
+  await expect.poll(() => color(page, "keyword")).toBe("#c7a2ff");
+  await expect.poll(() => color(page, "accent")).toBe("#ff86ac");
+  await dialog.getByRole("button", { name: "Reset all" }).click();
+  await expect.poll(() => color(page, "accent")).toBe("#65e1b0");
+});
+
+test("a color that disappears into the background shows a warning", async ({
+  page,
+}) => {
+  const dialog = await openThemeSettings(page);
+  const warning = dialog.getByRole("status");
+  await expect(warning).toHaveCount(0);
+  await dialog.getByLabel("Comments", { exact: true }).fill("#15171d");
+  await expect(warning).toContainText("Comments");
+});
+
+test("a plot redraws in the new theme's colors at once", async ({ page }) => {
+  const plot = page.locator(".plot canvas").first();
+  await expect(plot).toBeVisible();
+  const has = (rgb: number[]) =>
+    plot.evaluate((canvas: HTMLCanvasElement, [r, g, b]) => {
+      const { data } = canvas
+        .getContext("2d")!
+        .getImageData(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i] === r && data[i + 1] === g && data[i + 2] === b)
+          return true;
+      return false;
+    }, rgb);
+  await expect.poll(() => has([43, 46, 55])).toBe(true);
+  await page.getByLabel("Toggle theme", { exact: true }).click();
+  await expect.poll(() => has([224, 228, 234])).toBe(true);
+});

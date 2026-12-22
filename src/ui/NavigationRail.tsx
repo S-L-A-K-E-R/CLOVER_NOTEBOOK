@@ -8,13 +8,22 @@ import {
   Keyboard,
   ListTodo,
   Moon,
+  Palette,
   Search,
   Settings,
   Sun,
   type LucideIcon,
 } from "lucide-react";
 import { IconButton, TextOnly } from "./common";
+import type { ThemeId } from "../theme";
 import type { Side } from "./Sidebar";
+
+// The theme button shows the theme it switches to.
+const themeIcons: Record<ThemeId, LucideIcon> = {
+  light: Sun,
+  dark: Moon,
+  monokai: Palette,
+};
 
 const panels: [Side, LucideIcon][] = [
   ["Explorer", Files],
@@ -61,7 +70,7 @@ type Props = {
   side: Side | null;
   select: (side: Side) => void;
   shortcuts: () => void;
-  dark: boolean;
+  nextTheme: ThemeId;
   toggleTheme: () => void;
   settings: () => void;
 };
@@ -151,7 +160,12 @@ export function NavigationRail(p: Props) {
           )}
           <span className="fill" />
           {item("Keyboard shortcuts", Keyboard, "Keys", p.shortcuts)}
-          {item("Toggle theme", p.dark ? Sun : Moon, "Theme", p.toggleTheme)}
+          {item(
+            "Toggle theme",
+            themeIcons[p.nextTheme],
+            "Theme",
+            p.toggleTheme,
+          )}
           {item("Settings", Settings, "Settings", p.settings)}
         </div>
         <div
