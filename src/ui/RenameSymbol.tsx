@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Location } from "./Sidebar";
-import type { prepareRename, Target } from "../editor/symbols";
+import type { RenamePlan, Target } from "../editor/symbols";
 import type { Doc } from "../model";
 import { Modal } from "./common";
 
@@ -9,11 +9,11 @@ export function RenameSymbol({
   commit,
   close,
 }: {
-  plan: ReturnType<typeof prepareRename>;
-  commit: (doc: Doc) => void;
+  plan: RenamePlan;
+  commit: (changed: Doc[]) => void;
   close: () => void;
 }) {
-  const { doc, target } = plan;
+  const { files, target } = plan;
   const [next, change] = useState(target.name);
   const [error, fail] = useState("");
   const count = target.occurrences.length;
@@ -42,11 +42,11 @@ export function RenameSymbol({
           />
         </label>
         <p>
-          {count} {count === 1 ? "occurrence" : "occurrences"} in {doc.name} ·
-          Snapshot saved on rename
+          {count} {count === 1 ? "occurrence" : "occurrences"} in{" "}
+          {filesOf(files, target)} · Snapshot saved on rename
         </p>
-        <SymbolSites doc={doc} target={target} next={next} />
-        {doc.cells && (
+        <SymbolSites files={files} target={target} next={next} />
+        {sites(files, target).some((site) => site.doc.cells) && (
           <p className="muted">
             Uses document order. Run All to refresh the session after renaming.
           </p>
@@ -69,64 +69,85 @@ export function RenameSymbol({
   );
 }
 
+type Part = { doc: Doc; cell?: number; source: string };
+function sites(files: Doc[], target: Target) {
+  const parts = new Map<string, Part>();
+  for (const doc of files) {
+    if (!doc.cells) parts.set(doc.id, { doc, source: doc.source });
+    doc.cells?.forEach(({ id, source }, cell) =>
+      parts.set(id, { doc, cell, source }),
+    );
+  }
+  return target.occurrences.map((o) => ({ ...o, ...parts.get(o.id)! }));
+}
+
+// One file by name, several as a count.
+export function filesOf(files: Doc[], target: Target) {
+  const names = new Set(sites(files, target).map((site) => site.doc.name));
+  return names.size === 1 ? [...names][0] : names.size + " files";
+}
+
 export function SymbolSites({
-  doc,
+  files,
   target,
   next = target.name,
   jumpTo,
 }: {
-  doc: Doc;
+  files: Doc[];
   target: Target;
   next?: string;
   jumpTo?: (location: Location) => void;
 }) {
-  const files = doc.cells ?? [doc];
+  const all = sites(files, target);
+  const several = new Set(all.map((site) => site.doc)).size > 1;
   const [page, setPage] = useState(0);
   const count = target.occurrences.length;
   const start = page * 40;
   return (
     <>
       <ol className="rename-sites" key={page}>
-        {target.occurrences.slice(start, start + 40).map(({ id, from, to }) => {
-          const i = files.findIndex((f) => f.id === id);
-          const src = files[i].source;
-          const line = src.slice(0, from).split("\n");
-          const before = line.at(-1)!;
-          const content = (
-            <>
-              <span>
-                {doc.cells ? "Cell " + (i + 1) + " · " : ""}L{line.length}
-              </span>{" "}
-              <code>
-                {before}
-                <b>{next}</b>
-                {src.slice(to).split("\n", 1)[0]}
-              </code>
-            </>
-          );
-          return (
-            <li key={id + ":" + from}>
-              {jumpTo ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    jumpTo({
-                      doc,
-                      cell: doc.cells ? id : undefined,
-                      line: line.length,
-                      col: before.length + 1,
-                      len: to - from,
-                    })
-                  }
-                >
-                  {content}
-                </button>
-              ) : (
-                content
-              )}
-            </li>
-          );
-        })}
+        {all
+          .slice(start, start + 40)
+          .map(({ id, from, to, doc, cell, source }) => {
+            const line = source.slice(0, from).split("\n");
+            const before = line.at(-1)!;
+            const content = (
+              <>
+                <span>
+                  {several ? doc.name + " · " : ""}
+                  {cell === undefined ? "" : "Cell " + (cell + 1) + " · "}L
+                  {line.length}
+                </span>{" "}
+                <code>
+                  {before}
+                  <b>{next}</b>
+                  {source.slice(to).split("\n", 1)[0]}
+                </code>
+              </>
+            );
+            return (
+              <li key={id + ":" + from}>
+                {jumpTo ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      jumpTo({
+                        doc,
+                        cell: doc.cells ? id : undefined,
+                        line: line.length,
+                        col: before.length + 1,
+                        len: to - from,
+                      })
+                    }
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  content
+                )}
+              </li>
+            );
+          })}
       </ol>
       {count > 40 && (
         <div className="actions">

@@ -45,9 +45,8 @@ export function useSymbolCommands({
       open(match);
     }),
     findReferences: atSymbol((file, id, offset) => {
-      const target = symbolAt(file, id, offset);
-      if (!target) return notify("No declaration found in this document.");
-      showDialog({ type: "references", doc: file, target });
+      const target = symbolAt(file, id, offset, files);
+      showDialog({ type: "references", files, target });
     }),
     renameSymbol: atSymbol((file, id, offset) => {
       if (busy) return notify("Wait for the current run to finish.");
