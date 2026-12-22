@@ -1,0 +1,108 @@
+/* Goes into the preview's shadow root, after github-markdown-css. These are the
+   parts of GitHub's page that its Markdown stylesheet leaves out. */
+.markdown-body {
+  box-sizing: border-box;
+  max-width: 1012px;
+  margin: 0 auto;
+  padding: 32px;
+}
+:host {
+  container-type: inline-size;
+}
+@container (max-width: 544px) {
+  .markdown-body {
+    padding: 16px;
+  }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.octicon {
+  width: 16px;
+  height: 16px;
+}
+.markdown-heading {
+  position: relative;
+}
+/* GitHub puts the link after the heading and lifts it into the margin. */
+.markdown-body .markdown-heading .anchor {
+  position: absolute;
+  top: 50%;
+  left: -28px;
+  display: flex;
+  float: none;
+  margin: 0;
+  padding: 6px;
+  opacity: 0;
+  transform: translateY(-50%);
+}
+.markdown-heading .octicon-link {
+  color: light-dark(#59636e, #9198a1);
+}
+.markdown-heading:hover .anchor,
+.markdown-heading .anchor:focus-visible {
+  opacity: 1;
+}
+.markdown-body .markdown-heading .anchor:focus-visible {
+  outline: 2px solid #1f6feb;
+}
+.highlight,
+.snippet-clipboard-content {
+  position: relative;
+}
+.snippet-clipboard-content {
+  margin-bottom: 16px;
+}
+.snippet-clipboard-content > pre {
+  margin-bottom: 0 !important;
+}
+.zeroclipboard-container {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.copy-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0;
+}
+:is(.highlight, .snippet-clipboard-content):hover .copy-code,
+.copy-code:focus-visible,
+.copy-code.done {
+  opacity: 1;
+}
+@media (hover: none) {
+  .copy-code {
+    opacity: 1;
+  }
+}
+.copied,
+.done .copy {
+  display: none;
+}
+.done .copied {
+  display: block;
+}
+.missing-image {
+  display: inline-block;
+  padding: 0 7px;
+  border: 1px dashed currentColor;
+  border-radius: 6px;
+  font-size: 85%;
+  opacity: 0.75;
+}
