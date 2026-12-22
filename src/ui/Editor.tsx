@@ -60,6 +60,7 @@ import {
 import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { cpp, cppLanguage } from "@codemirror/lang-cpp";
 import { markdown } from "@codemirror/lang-markdown";
+import { buildFile } from "../editor/buildFiles";
 import { clangOptions, type Suggest } from "../editor/completion";
 import type { Problem } from "../notebook";
 import type { Doc, Settings } from "../model";
@@ -375,7 +376,7 @@ export function Editor(p: EditorProps) {
               cppLanguage.data.of({ autocomplete: completions }),
               Prec.highest(highlightDocComments),
             ]
-          : [],
+          : (buildFile(p.name)?.language ?? []),
       syntaxHighlighting(colors),
       bracketMatching(),
       indentOnInput(),

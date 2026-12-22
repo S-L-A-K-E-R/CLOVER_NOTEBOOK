@@ -9,6 +9,7 @@ import {
   SquareTerminal,
   TriangleAlert,
 } from "lucide-react";
+import { buildFile } from "../editor/buildFiles";
 import type { Doc, Settings } from "../model";
 import { basename } from "../paths";
 import type { Runner } from "../runtime/useRunner";
@@ -17,8 +18,10 @@ import { IconButton, TextOnly } from "../ui/common";
 import { isRunnable } from "../workspace";
 import type { Commands } from "./types";
 
-// "TOML", or "Text" for names such as Makefile and .gitignore.
+// "TOML", or "Text" for names such as LICENSE and .gitignore.
 function typeLabel(file: Doc) {
+  const build = !file.bytes && buildFile(file.name);
+  if (build) return build.label;
   const name = basename(file.name);
   const dot = name.lastIndexOf(".");
   if (dot > 0) return name.slice(dot + 1).toUpperCase();

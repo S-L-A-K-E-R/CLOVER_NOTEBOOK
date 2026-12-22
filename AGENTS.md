@@ -154,7 +154,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 ### Add support for a file type
 
 - To show a file differently from text, such as an image preview, add a component to `views` in `src/ui/fileViews.tsx`. The first match wins, so put it above the fallback.
-- For its icon, extend `FileIcon` in `src/ui/common.tsx`. For syntax colors, add the CodeMirror language in `src/ui/Editor.tsx`.
+- For its icon, extend `FileIcon` in `src/ui/common.tsx`. For syntax colors, add the CodeMirror language in `src/ui/Editor.tsx`, or in `src/editor/buildFiles.ts` for a build tool's files.
 - A file type without any support opens as text, or as a binary file with a download button.
 
 ### Add a C library
