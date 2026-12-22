@@ -20,56 +20,53 @@ export const libraryNames: Record<string, string[]> = {
   "sound.h": ["play_sound"],
   "soundfont.h": ["tsf_load_clover"],
   "stb_image.h": find(
-    read("src/vendor/stb/stb_image.h").split("#ifdef STB_IMAGE_IMPL")[0],
+    read("libraries/stb/stb_image.h").split("#ifdef STB_IMAGE_IMPL")[0],
     /^ *STBIDEF [^;\n]*?\b(stbi_\w+) *\(/gm,
   ).filter((name) => name !== "stbi_convert_wchar_to_utf8"),
   "stb_image_write.h": find(
-    read("src/vendor/stb/stb_image_write.h").split("#ifdef STB_IMAGE_WR")[1],
+    read("libraries/stb/stb_image_write.h").split("#ifdef STB_IMAGE_WR")[1],
     /^STBIWDEF \w+ (stbi_\w+)/gm,
   ),
   "stb_image_resize2.h": find(
-    read("src/vendor/stb/stb_image_resize2.h").split("#ifdef STBIR_PROFILE")[0],
+    read("libraries/stb/stb_image_resize2.h").split("#ifdef STBIR_PROFILE")[0],
     /^STBIRDEF [^;\n]*?\b(stbir_\w+)\(/gm,
   ),
   "kann.h": [
     ...find(
-      read("src/vendor/kann/kann.h"),
+      read("libraries/kann/kann.h"),
       /^(?!#|typedef)[\w ]*\w[ *]+(kann_\w+)\(/gm,
     ),
-    ...find(read("src/vendor/kann/kann.h"), /^#define (kann_\w+)/gm),
+    ...find(read("libraries/kann/kann.h"), /^#define (kann_\w+)/gm),
     ...find(
-      read("src/vendor/kann/kautodiff.h"),
+      read("libraries/kann/kautodiff.h"),
       /^(?!#|typedef)[\w ]*\w[ *]+(kad_\w+)\(/gm,
     ),
   ],
   "kiss_fft.h": [
-    ...find(
-      read("src/vendor/kissfft/kiss_fft.h"),
-      /KISS_FFT_API (kiss_\w+)\(/g,
-    ),
+    ...find(read("libraries/kissfft/kiss_fft.h"), /KISS_FFT_API (kiss_\w+)\(/g),
     "kiss_fft_free",
   ],
   "kiss_fftr.h": [
     ...find(
-      read("src/vendor/kissfft/kiss_fftr.h"),
+      read("libraries/kissfft/kiss_fftr.h"),
       /KISS_FFT_API (kiss_\w+)\(/g,
     ),
     "kiss_fftr_free",
   ],
   "microui.h": [
     ...find(
-      read("src/vendor/microui/microui.h"),
+      read("libraries/microui/microui.h"),
       /^(?:void|int|mu_\w+\*?) (mu_\w+)\(/gm,
     ),
-    ...find(read("src/vendor/microui/microui.h"), /^#define (mu_\w+)\(ctx/gm),
+    ...find(read("libraries/microui/microui.h"), /^#define (mu_\w+)\(ctx/gm),
   ],
   "microui_raylib.h": ["mu_raylib_init", "mu_raylib_input", "mu_raylib_draw"],
   "tsf.h": find(
-    read("src/vendor/tinysoundfont/tsf.h").split("#ifdef TSF_IMPL")[0],
+    read("libraries/tinysoundfont/tsf.h").split("#ifdef TSF_IMPL")[0],
     /^TSFDEF [^;\n]*?\b(tsf_\w+)\(/gm,
   ),
   "tml.h": find(
-    read("src/vendor/tinysoundfont/tml.h").split("#ifdef TML_IMPL")[0],
+    read("libraries/tinysoundfont/tml.h").split("#ifdef TML_IMPL")[0],
     /^TMLDEF [^;\n]*?\b(tml_\w+)\(/gm,
   ),
   // These three have hundreds of names. Their usual ones stand for the rest.
@@ -117,7 +114,7 @@ export const libraryNames: Record<string, string[]> = {
     ..."UNITY_BEGIN UNITY_END RUN_TEST setUp tearDown TEST_MESSAGE".split(" "),
     // Leave out the variants for one size, for each element and with a message.
     ...find(
-      read("src/vendor/unity/unity.h"),
+      read("libraries/unity/unity.h"),
       /^#define (TEST_[A-Z_]+?)\(/gm,
     ).filter(
       (name) =>
@@ -134,24 +131,27 @@ export const libraryNames: Record<string, string[]> = {
     ...find(read("src/headers/raylib.h"), /^typedef struct (\w+)/gm),
   ].filter((name) => name && name !== "canvas"),
   "raymath.h": [
-    ...find(read("src/vendor/raymath.h"), /^RMAPI \w+ (\w+)\(/gm),
-    ...find(read("src/vendor/raymath.h"), /^typedef struct (\w+)/gm),
+    ...find(read("libraries/raymath/raymath.h"), /^RMAPI \w+ (\w+)\(/gm),
+    ...find(read("libraries/raymath/raymath.h"), /^typedef struct (\w+)/gm),
     "Quaternion",
     "MatrixToFloat",
     "Vector3ToFloat",
   ],
   "cJSON.h": [
-    ...find(read("src/vendor/cJSON.h"), /^CJSON_PUBLIC\([^)]+\) (\w+)\(/gm),
-    ...find(read("src/vendor/cJSON.h"), /^#define (cJSON_[A-Z]\w+)/gm),
     ...find(
-      read("src/vendor/cJSON.h"),
+      read("libraries/cjson/cJSON.h"),
+      /^CJSON_PUBLIC\([^)]+\) (\w+)\(/gm,
+    ),
+    ...find(read("libraries/cjson/cJSON.h"), /^#define (cJSON_[A-Z]\w+)/gm),
+    ...find(
+      read("libraries/cjson/cJSON.h"),
       /^#define (CJSON_\w+(?:LIMIT|M\w+R|PATCH))/gm,
     ),
     "cJSON",
     "cJSON_Hooks",
   ],
   "stb_ds.h": find(
-    read("src/vendor/stb_ds.h"),
+    read("libraries/stb/stb_ds.h"),
     /^#define ((?:arr|hm|sh|str)\w+)\s+stbds_/gm,
   ),
 };

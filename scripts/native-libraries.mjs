@@ -6,15 +6,15 @@ import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker } from "node:worker_threads";
 import { createToolchain } from "@live-codes/clang-wasm/toolchain";
 import { zipSync } from "fflate";
+import { libraryFile, prepareSources } from "./libraries.mjs";
 
-const vendor = (path) => "src/vendor/" + path;
 const read = (path) => readFileSync(path, "utf8");
 
 // Single-file libraries hold their implementation below their declarations.
 // Programs get the declarations only: the implementation is already compiled,
 // so the usual "#define X_IMPLEMENTATION" stays allowed and costs nothing.
 function declarations(path, implementation, internal) {
-  const source = read(vendor(path));
+  const source = read(libraryFile(path));
   const start = source.search(
     new RegExp(`^#if.*\\b${implementation}\\b.*\\n`, "m"),
   );
@@ -67,16 +67,16 @@ export const nativeLibraries = [
       objects: () => ({
         [file + ".c"]: implement([macro + "_IMPLEMENTATION"], file + ".h"),
       }),
-      sources: [`stb/${file}.h`],
+      sources: [libraryFile(`stb/${file}.h`)],
       notice: () => {
-        const source = read(vendor(`stb/${file}.h`));
+        const source = read(libraryFile(`stb/${file}.h`));
         return source.slice(source.lastIndexOf("ALTERNATIVE A"));
       },
     };
   }),
   {
     id: "sqlite",
-    headers: () => ({ "sqlite3.h": read(vendor("sqlite/sqlite3.h")) }),
+    headers: () => ({ "sqlite3.h": read(libraryFile("sqlite/sqlite3.h")) }),
     objects: () => ({
       "sqlite.c": implement(
         [
@@ -91,7 +91,7 @@ export const nativeLibraries = [
         "sqlite3.c",
       ),
     }),
-    sources: ["sqlite/sqlite3.c", "sqlite/sqlite3.h"],
+    sources: [libraryFile("sqlite/sqlite3.c"), libraryFile("sqlite/sqlite3.h")],
     // Speed matters less than the size of the program and of its build.
     optimization: "s",
     notice: () => "SQLite is in the public domain: sqlite.org/copyright.html",
@@ -107,9 +107,9 @@ export const nativeLibraries = [
       "miniaudio.c":
         audioOptions + implement(["MINIAUDIO_IMPLEMENTATION"], "miniaudio.h"),
     }),
-    sources: ["miniaudio/miniaudio.h"],
+    sources: [libraryFile("miniaudio/miniaudio.h")],
     notice: () => {
-      const source = read(vendor("miniaudio/miniaudio.h"));
+      const source = read(libraryFile("miniaudio/miniaudio.h"));
       return source.slice(source.lastIndexOf("ALTERNATIVE 1"));
     },
   },
@@ -127,8 +127,9 @@ export const nativeLibraries = [
       "tsf.c": implement(["TSF_IMPLEMENTATION"], "tsf.h"),
       "soundfont.c": read("src/headers/soundfont.c"),
     }),
-    sources: ["tinysoundfont/tsf.h"],
-    notice: () => read(vendor("tinysoundfont/tsf.h")).split("*/")[0] + "*/",
+    sources: [libraryFile("tinysoundfont/tsf.h")],
+    notice: () =>
+      read(libraryFile("tinysoundfont/tsf.h")).split("*/")[0] + "*/",
   },
   {
     id: "tinymidiloader",
@@ -140,63 +141,68 @@ export const nativeLibraries = [
       ),
     }),
     objects: () => ({ "tml.c": implement(["TML_IMPLEMENTATION"], "tml.h") }),
-    sources: ["tinysoundfont/tml.h"],
-    notice: () => read(vendor("tinysoundfont/tml.h")).split("*/")[0] + "*/",
+    sources: [libraryFile("tinysoundfont/tml.h")],
+    notice: () =>
+      read(libraryFile("tinysoundfont/tml.h")).split("*/")[0] + "*/",
   },
   {
     id: "kann",
     headers: () => ({
-      "kann.h": read(vendor("kann/kann.h")),
-      "kautodiff.h": read(vendor("kann/kautodiff.h")),
+      "kann.h": read(libraryFile("kann/kann.h")),
+      "kautodiff.h": read(libraryFile("kann/kautodiff.h")),
     }),
     objects: () => ({
-      "kann.c": read(vendor("kann/kann.c")),
-      "kautodiff.c": read(vendor("kann/kautodiff.c")),
+      "kann.c": read(libraryFile("kann/kann.c")),
+      "kautodiff.c": read(libraryFile("kann/kautodiff.c")),
     }),
-    sources: ["kann/kann.h", "kann/kautodiff.h"],
-    notice: () => read(vendor("kann/LICENSE.txt")),
+    sources: [libraryFile("kann/kann.h"), libraryFile("kann/kautodiff.h")],
+    notice: () => read(libraryFile("kann/LICENSE.txt")),
   },
   {
     id: "kissfft",
     headers: () => ({
-      "kiss_fft.h": read(vendor("kissfft/kiss_fft.h")),
-      "kiss_fftr.h": read(vendor("kissfft/kiss_fftr.h")),
+      "kiss_fft.h": read(libraryFile("kissfft/kiss_fft.h")),
+      "kiss_fftr.h": read(libraryFile("kissfft/kiss_fftr.h")),
     }),
     objects: () => ({
-      "kiss_fft.c": read(vendor("kissfft/kiss_fft.c")),
-      "kiss_fftr.c": read(vendor("kissfft/kiss_fftr.c")),
+      "kiss_fft.c": read(libraryFile("kissfft/kiss_fft.c")),
+      "kiss_fftr.c": read(libraryFile("kissfft/kiss_fftr.c")),
     }),
     sources: [
-      "kissfft/kiss_fft.h",
-      "kissfft/kiss_fftr.h",
-      "kissfft/_kiss_fft_guts.h",
-      "kissfft/kiss_fft_log.h",
+      libraryFile("kissfft/kiss_fft.h"),
+      libraryFile("kissfft/kiss_fftr.h"),
+      libraryFile("kissfft/_kiss_fft_guts.h"),
+      libraryFile("kissfft/kiss_fft_log.h"),
     ],
     notice: () =>
-      read(vendor("kissfft/COPYING")) + read(vendor("kissfft/LICENSE.txt")),
+      read(libraryFile("kissfft/COPYING")) +
+      read(libraryFile("kissfft/LICENSE.txt")),
   },
   {
     id: "microui",
     headers: () => ({
-      "microui.h": read(vendor("microui/microui.h")),
+      "microui.h": read(libraryFile("microui/microui.h")),
       "microui_raylib.h": read("src/headers/microui_raylib.h"),
     }),
-    objects: () => ({ "microui.c": read(vendor("microui/microui.c")) }),
-    sources: ["microui/microui.h"],
-    notice: () => read(vendor("microui/microui.c")).split("*/")[0] + "*/",
+    objects: () => ({ "microui.c": read(libraryFile("microui/microui.c")) }),
+    sources: [libraryFile("microui/microui.h")],
+    notice: () => read(libraryFile("microui/microui.c")).split("*/")[0] + "*/",
   },
   {
     id: "unity",
     headers: () => ({
-      "unity.h": unityOptions + read(vendor("unity/unity.h")),
+      "unity.h": unityOptions + read(libraryFile("unity/unity.h")),
       "unity_internals.h":
-        unityOptions + read(vendor("unity/unity_internals.h")),
+        unityOptions + read(libraryFile("unity/unity_internals.h")),
     }),
     objects: () => ({
-      "unity.c": unityOptions + read(vendor("unity/unity.c")),
+      "unity.c": unityOptions + read(libraryFile("unity/unity.c")),
     }),
-    sources: ["unity/unity.h", "unity/unity_internals.h"],
-    notice: () => read(vendor("unity/LICENSE.txt")),
+    sources: [
+      libraryFile("unity/unity.h"),
+      libraryFile("unity/unity_internals.h"),
+    ],
+    notice: () => read(libraryFile("unity/LICENSE.txt")),
   },
 ];
 
@@ -233,7 +239,7 @@ function fingerprint(library) {
       library.objects(),
     ]),
   );
-  for (const path of library.sources) hash.update(readFileSync(vendor(path)));
+  for (const path of library.sources) hash.update(readFileSync(path));
   return hash.digest("hex");
 }
 
@@ -249,7 +255,7 @@ async function compile(library) {
     const workspaceFiles = Object.entries({
       ...library.headers(),
       ...Object.fromEntries(
-        library.sources.map((path) => [fileName(path), read(vendor(path))]),
+        library.sources.map((path) => [fileName(path), read(path)]),
       ),
     }).map(([path, content]) => ({ path, content }));
     for (const [name, code] of Object.entries(library.objects())) {
@@ -283,7 +289,7 @@ if (!isMainThread && parentPort)
     parentPort.postMessage(await compile(library));
   });
 
-const cache = "node_modules/.cache/clover-libraries/";
+const cache = ".cache/libraries/";
 async function built(library) {
   const cached = cache + fingerprint(library) + ".zip";
   try {
@@ -308,6 +314,7 @@ async function built(library) {
 
 // Writes one ZIP per library into `folder` and returns their manifest.
 export async function prepareLibraries(folder) {
+  await prepareSources();
   mkdirSync(folder + "lib", { recursive: true });
   const waiting = [...nativeLibraries];
   const manifest = {};

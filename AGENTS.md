@@ -44,9 +44,9 @@ npm run checks    # full checks against dist/, such as every library feature
 - To type check alone: `npx tsc --noEmit`. On a fresh clone run `npm test` first, because it generates a file the type check needs.
 - There is no linter. Format the files you change with Prettier's default settings (`npx prettier --write <file>`). Some older files are not formatted yet. If formatting one would bury your change in noise, format only your own lines.
 
-CI runs the unit tests, the build, the browser tests and the full checks on every pull request. All must pass.
+CI runs the unit tests, the build, the browser tests and the full checks on every pull request. All must pass. The browser tests run in four groups at the same time, so a test must not depend on another one.
 
-Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parameters.mjs` create `public/toolchain/`, `public/third-party/` and `src/editor/parameters.generated.json`. `src/signals.ccnb` is committed, but regenerate it with `npm run example` instead of editing it.
+Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parameters.mjs` create `libraries/`, `public/toolchain/`, `public/third-party/` and `src/editor/parameters.generated.json`. `src/signals.ccnb` is committed, but regenerate it with `npm run example` instead of editing it.
 
 ## Find your way around
 
@@ -78,7 +78,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |
 | `src/extensions/`                    | Sandbox for user extensions                                                               |
 | `src/headers/`                       | C headers written for Clover                                                              |
-| `src/vendor/`                        | Third-party C code. Keep upstream notices and avoid editing it.                           |
+| `src/vendor/`                        | Modified WASI libc for the C23 preview, and the licenses of color palettes                |
+| `libraries/`                         | Third-party C libraries, downloaded by `scripts/libraries.mjs`. Never edit or commit it.  |
 | `public/sw.js`                       | Offline cache, and terminal input for browsers without JSPI                               |
 | `tests/*.test.ts`                    | Unit tests, run directly by Node                                                          |
 | `tests/*.spec.ts`                    | Browser tests, run by Playwright                                                          |
@@ -86,7 +87,9 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **What happens on Run:** `useRunner.ts` prepares the source (`planNotebook` for a notebook) and sends it to `compiler.worker.ts`, which runs Clang and returns WebAssembly. A new `run.worker.ts` then executes it through `execute.ts`, and events come back to `useRunner.ts` for the interface. The message types are all in `runtime/protocol.ts`.
 
-**How large libraries work:** `scripts/native-libraries.mjs` compiles them once, before a build, into `public/toolchain/lib/`. `nativeLibraries.ts` decides which ones a program includes, and the compiler worker downloads and links only those.
+**How large libraries work:** `scripts/native-libraries.mjs` compiles them once, before a build, into `public/toolchain/lib/`. `nativeLibraries.ts` decides which ones a program includes, and the compiler worker downloads and links only those. The compiled files stay in `.cache/`, so only a library that changed is compiled again.
+
+**Where the C libraries are:** in [web-ide-libraries](https://github.com/clover-notebook/web-ide-libraries), so that this repository stays small. `scripts/libraries.mjs` downloads them into `libraries/` before the tests and a build, from one fixed commit, and checks every file. Later runs use the files that are there, also offline.
 
 **How charts, pictures and sound work:** `execute.ts` provides the functions of `plot.h`, `picture.h` and `sound.h`. `chartRecorder.ts` and `mediaRecorder.ts` check and collect the data, and `Plot.tsx` and `Media.tsx` show it.
 
@@ -187,7 +190,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 
 ### Add a C library
 
-1. Put the header in `src/headers/` if it is written for Clover, or `src/vendor/` if it is third-party.
+1. Put the header in `src/headers/` if it is written for Clover, or in [web-ide-libraries](https://github.com/clover-notebook/web-ide-libraries) if it is third-party. Follow the README there, push it first, then update the commit and checksum in `scripts/libraries.mjs`.
 2. Register it in `headers` in `src/runtime/compiler.worker.ts`. If it has a small `.c` implementation, link it there as cJSON does. For a larger one, leave this file alone and add an entry to `scripts/native-libraries.mjs` instead, with its license notice. Skip step 4 then.
 3. Add an example to `src/libraries.ts`, then its entry to `extras` in `src/catalog.ts`.
 4. For third-party code, add its license notice in `scripts/prepare.mjs`.

@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
+import { libraryFile } from "./libraries.mjs";
 import { nativeLibraries, prepareLibraries } from "./native-libraries.mjs";
 
 const src = "node_modules/@live-codes/clang-wasm/assets/";
@@ -91,10 +92,13 @@ for (const [path, pkg] of Object.entries(packages)) {
     records.push(readFileSync(path + "/" + file, "utf8"));
   }
 }
-for (const file of ["cJSON.h", "raymath.h"])
+for (const [file, path] of [
+  ["cJSON.h", "cjson/cJSON.h"],
+  ["raymath.h", "raymath/raymath.h"],
+])
   records.push(
     file,
-    readFileSync("src/vendor/" + file, "utf8").split("*/")[0] + "*/",
+    readFileSync(libraryFile(path), "utf8").split("*/")[0] + "*/",
   );
 // Data copied into src/markdown/.
 const mit = (owner) =>
@@ -109,7 +113,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`;
 records.push("gemoji names (MIT)", mit("2019 GitHub, Inc."));
 records.push("Octicons (MIT)", mit("GitHub Inc."));
-const stb = readFileSync("src/vendor/stb_ds.h", "utf8");
+const stb = readFileSync(libraryFile("stb/stb_ds.h"), "utf8");
 records.push("stb_ds.h 0.98", stb.slice(stb.lastIndexOf("ALTERNATIVE A")));
 for (const { headers, notice } of nativeLibraries)
   records.push(Object.keys(headers()).join(", "), notice());

@@ -161,22 +161,22 @@ A yellow **Partial** or **Unavailable** label marks headers with features that t
 | Standard C | WASI SDK and libm. The runtime lacks signal emulation, non-local jumps and native threads. C23 additions remain on hold. |
 | [SDL3/SDL.h](src/headers/SDL.h) | Independent Canvas subset for single-file video examples. One window, default flags and renderer, lines, points, rectangles, frame presentation, ticks and Escape as SDL_EVENT_QUIT. No audio, textures or general input events. |
 | [stats.h](src/headers/stats.h) | Clover Stats computes a streaming mean, range, population variance and standard deviation. |
-| [stb_ds.h](src/vendor/stb_ds.h) | Dynamic arrays and hash tables. Clover links the implementation automatically unless your source already defines STB_DS_IMPLEMENTATION. |
+| [stb_ds.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/stb/stb_ds.h) | Dynamic arrays and hash tables. Clover links the implementation automatically unless your source already defines STB_DS_IMPLEMENTATION. |
 | [plot.h](src/headers/plot.h) | Line plots, bar charts, histograms and heatmaps. See [Charts, pictures and sound](#charts-pictures-and-sound). |
 | [picture.h](src/headers/picture.h) | `show_picture` shows pixels from memory as a picture. |
 | [sound.h](src/headers/sound.h) | `play_sound` adds samples from memory as a sound with a player. |
-| [stb_image.h](src/vendor/stb/stb_image.h), [stb_image_write.h](src/vendor/stb/stb_image_write.h), [stb_image_resize2.h](src/vendor/stb/stb_image_resize2.h) | stb_image 2.30, stb_image_write 1.16 and stb_image_resize2 2.18. Load, save and resize pictures such as PNG and JPEG. |
-| [kann.h](src/vendor/kann/kann.h) | KANN r557. Trains and runs small neural networks. No multi-threaded training. |
-| [sqlite3.h](src/vendor/sqlite/sqlite3.h) | SQLite 3.55.0, in memory or in a file. No write-ahead log. |
-| [miniaudio.h](src/vendor/miniaudio/miniaudio.h) | miniaudio 0.11.26. Reads WAV, FLAC and MP3 files, mixes, filters and generates sound. It cannot open an audio device: pass the samples to `play_sound`. |
-| [tsf.h](src/vendor/tinysoundfont/tsf.h), [tml.h](src/vendor/tinysoundfont/tml.h) | TinySoundFont 0.9 plays instruments from SoundFont files, and TinyMidiLoader 0.7 reads MIDI files. |
+| [stb_image.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/stb/stb_image.h), [stb_image_write.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/stb/stb_image_write.h), [stb_image_resize2.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/stb/stb_image_resize2.h) | stb_image 2.30, stb_image_write 1.16 and stb_image_resize2 2.18. Load, save and resize pictures such as PNG and JPEG. |
+| [kann.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/kann/kann.h) | KANN r557. Trains and runs small neural networks. No multi-threaded training. |
+| [sqlite3.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/sqlite/sqlite3.h) | SQLite 3.55.0, in memory or in a file. No write-ahead log. |
+| [miniaudio.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/miniaudio/miniaudio.h) | miniaudio 0.11.26. Reads WAV, FLAC and MP3 files, mixes, filters and generates sound. It cannot open an audio device: pass the samples to `play_sound`. |
+| [tsf.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/tinysoundfont/tsf.h), [tml.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/tinysoundfont/tml.h) | TinySoundFont 0.9 plays instruments from SoundFont files, and TinyMidiLoader 0.7 reads MIDI files. |
 | [soundfont.h](src/headers/soundfont.h) | `tsf_load_clover` gives TinySoundFont simple built-in instruments, so no SoundFont file is needed. |
-| [kiss_fft.h](src/vendor/kissfft/kiss_fft.h), [kiss_fftr.h](src/vendor/kissfft/kiss_fftr.h) | KISS FFT 131.1.0 for complex and real input. |
-| [microui.h](src/vendor/microui/microui.h) | microui 2.02. Windows, buttons, sliders and text boxes. |
+| [kiss_fft.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/kissfft/kiss_fft.h), [kiss_fftr.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/kissfft/kiss_fftr.h) | KISS FFT 131.1.0 for complex and real input. |
+| [microui.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/microui/microui.h) | microui 2.02. Windows, buttons, sliders and text boxes. |
 | [microui_raylib.h](src/headers/microui_raylib.h) | Draws microui in Clover's raylib window and passes it the mouse and keyboard. |
-| [unity.h](src/vendor/unity/unity.h) | Unity 2.7.2 test framework. A failed test runs to its end instead of stopping, but its later checks are skipped, because the web build has no non-local jumps. |
-| [cJSON.h](src/vendor/cJSON.h) | cJSON 1.7.19. A direct include links its implementation automatically. |
-| [raymath.h](src/vendor/raymath.h) | raymath from raylib 5.5, configured for static inline use |
+| [unity.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/unity/unity.h) | Unity 2.7.2 test framework. A failed test runs to its end instead of stopping, but its later checks are skipped, because the web build has no non-local jumps. |
+| [cJSON.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/cjson/cJSON.h) | cJSON 1.7.19. A direct include links its implementation automatically. |
+| [raymath.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/raymath/raymath.h) | raymath from raylib 5.5, configured for static inline use |
 | [raylib.h](src/headers/raylib.h) | CLOVER's independent Canvas implementation of a subset of the Raylib 2D API. Window sizing, primitives, text, frame timing, selected keys, mouse position and buttons. No audio, textures, 3D or full engine. |
 
 The larger libraries are compiled in advance. Clover downloads one the first time a program includes it, between 5 KB and 740 KB, and then keeps it for offline use. Including the header is enough. The usual `#define STB_IMAGE_IMPLEMENTATION` and similar lines are allowed but not needed. If your workspace has its own copy of a header, Clover uses that copy.
@@ -240,7 +240,7 @@ After the service worker installs and one build with network access finishes, ca
 
 The isolated C23 preview compiles a [modified WASI libc formatter](src/vendor/wasi-libc/vfprintf.c) from [WASI SDK 33](https://github.com/WebAssembly/wasi-libc/tree/wasi-sdk-33/libc-top-half) with binary output support (`%b` and `%B`). Its [musl license](src/vendor/wasi-libc/COPYRIGHT) is included in the generated notices. When changing the compiler package, verify the private `FILE` layout and formatter configuration against the new sysroot before updating the checksum in `scripts/prepare.mjs`.
 
-The compiler uses [llvm-core](https://www.npmjs.com/package/@wasm-idle/llvm-core) with assets from [clang-wasm](https://www.npmjs.com/package/@live-codes/clang-wasm). The editor uses CodeMirror 6. The WASI adapter extends browser_wasi_shim for live input. Browser builds include generated dependency notices in `third-party/notices.txt`. Vendored [stb_ds 0.98](https://github.com/nothings/stb/blob/master/stb_ds.h) (upstream blob `f3704462f9873e43cd33eed46a25a3de3087547a`, trailing spaces removed), [cJSON](https://github.com/DaveGamble/cJSON/tree/v1.7.19) and [raymath](https://github.com/raysan5/raylib/blob/5.5/src/raymath.h) retain their upstream notices. So do the libraries in `src/vendor/` that Clover compiles in advance: stb_image, stb_image_write, stb_image_resize2, SQLite, miniaudio, TinySoundFont, KANN, KISS FFT, microui and Unity. The Nord, Dracula, One Dark and Solarized palettes are adapted for contrast, and their licenses are in `src/vendor/palettes/`.
+The compiler uses [llvm-core](https://www.npmjs.com/package/@wasm-idle/llvm-core) with assets from [clang-wasm](https://www.npmjs.com/package/@live-codes/clang-wasm). The editor uses CodeMirror 6. The WASI adapter extends browser_wasi_shim for live input. Browser builds include generated dependency notices in `third-party/notices.txt`. The third-party C libraries, with their versions, sources and licenses, are in [web-ide-libraries](https://github.com/clover-notebook/web-ide-libraries). Clover downloads them before a build from one fixed commit and checks every file. The Nord, Dracula, One Dark and Solarized palettes are adapted for contrast, and their licenses are in `src/vendor/palettes/`.
 
 ## License
 
