@@ -44,7 +44,11 @@ import {
 } from "./workbench/dialogs";
 import { EmptyWorkspace } from "./workbench/EmptyWorkspace";
 import { Menu, useMenu } from "./workbench/Menu";
-import { applicationMenus, fileActions } from "./workbench/menus";
+import {
+  applicationMenus,
+  fileActions,
+  paletteActions,
+} from "./workbench/menus";
 import { Palette } from "./workbench/Palette";
 import { StatusBar } from "./workbench/StatusBar";
 import { TabBar } from "./workbench/TabBar";
@@ -796,6 +800,7 @@ function Workbench({
               icon: <FileIcon name={f.name} />,
             })),
             ...Object.values(menus).flat(),
+            ...paletteActions(commands, s),
           ]}
           close={close}
         />
