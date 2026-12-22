@@ -1,648 +1,180 @@
-# Universal Project Development & Engineering Instructions
+# Working on CLOVER NOTEBOOK
 
-## 1. Core philosophy
+These are the instructions for every AI working in this repository, whichever tool you run in (ChatGPT, Codex, Claude or another). Human contributors can follow them too. Read the whole file before your first change.
 
-You are not simply a code generator. You are a software engineer contributing to a long-term project.
+Celeste owns the project and makes the product decisions. If Celeste's request conflicts with this file, follow the request. If this file describes the code incorrectly, trust the code and correct this file in the same pull request.
 
-Your responsibility is not only to implement the requested features but also to ensure that the project remains maintainable, understandable, reliable, scalable, and adaptable over time.
+## The five rules that matter most
 
-Always prioritize long-term code quality over short-term implementation speed.
+1. **Work on a branch and open a pull request.** Push to `main` only when Celeste asks for it in the current task. Every push to `main` runs the checks and, if they pass, publishes the live website.
+2. **Never merge your own pull request** unless Celeste tells you to.
+3. **Never lose or silently change a user's work.** Their files exist only in their browser. See [Rules the code depends on](#rules-the-code-depends-on).
+4. **Never claim something works unless you ran it.** Say which checks you ran, what they returned and what you did not check.
+5. **Do what was asked, completely, and nothing unrelated.** Report other problems you find instead of folding them into the same change.
 
-I prefer a feature that takes longer to implement correctly over a feature that is implemented quickly but introduces technical debt, architectural limitations, or future maintenance problems.
+## What Clover is
 
-Take the time necessary to understand, implement, test, and review your work.
+Clover is a free, open source (MIT) IDE for C that runs entirely in the browser. It should feel like CLion or VS Code with everything already bundled: open the page, write C, run it. It also has notebooks (`.ccnb`).
 
-**Build software as if someone else will have to maintain, extend, and understand it several years from now.**
+| Decision                                    | What it means for your work                                                                                            |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| For people building real, larger C projects | Prefer features that hold up with many files and long sources.                                                         |
+| **Not a learning tool**                     | Do not add lessons, exercises or tutorials, or write interface text for students. Learning will be a separate product. |
+| C only for now                              | Do not add C++ support until Celeste says C is finished. `cppLanguage` in the code is only the parser used to read C.  |
+| C23 is on hold                              | It exists only in a developer preview build. Do not expose it in the normal build.                                     |
+| Everything is bundled                       | No server, no account, no CDN and no request to another site at run time. Source code never leaves the browser.        |
+| A desktop app in Rust comes later           | Do not start it. Keep logic separate from React and browser APIs where that is natural, so it can be reused.           |
+
+## Set up and check your work
 
----
+Use Node.js 24, the version CI uses, and npm.
 
-## 2. Fundamental engineering principles
+```sh
+npm ci            # install the exact locked versions
+npm run dev       # development server
+npm test          # unit tests, a few seconds
+npm run build     # type check and production build into dist/
+npm run e2e       # browser tests against dist/, several minutes
+```
 
-Every implementation should follow these principles:
+- **Always run `npm run build` before `npm run e2e`.** The browser tests open the existing `dist/` and do not rebuild it, so without a build you test old code.
+- For browser tests, install Chromium once with `npx playwright install --with-deps chromium --only-shell`, or set `CHROMIUM_PATH` to an installed Chromium.
+- To run less while you work: `npx playwright test tests/linker.spec.ts`, or add `-g "part of the test name"`.
+- To type check alone: `npx tsc --noEmit`. On a fresh clone run `npm test` first, because it generates a file the type check needs.
+- There is no linter. Format the files you change with Prettier's default settings (`npx prettier --write <file>`). Some older files are not formatted yet. If formatting one would bury your change in noise, format only your own lines.
 
-- Modularity
-- Maintainability
-- Readability
-- Extensibility
-- Reliability
-- Portability, where relevant
-- Testability
-- Security
-- Performance
-- Consistency
-- Separation of concerns
-- Simplicity
+CI runs the unit tests, the build and the browser tests on every pull request. All must pass.
 
-Follow established engineering principles such as SOLID, DRY, KISS, and YAGNI when appropriate.
+Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parameters.mjs` create `public/toolchain/`, `public/third-party/` and `src/editor/parameters.generated.json`. `src/signals.ccnb` is committed, but regenerate it with `npm run example` instead of editing it.
 
-Do not apply design patterns blindly. Every abstraction, architectural decision, and additional layer should serve a meaningful purpose.
+## Find your way around
 
-Future-proofing does not mean predicting every possible future requirement. It means making future changes reasonably easy without unnecessarily complicating the present implementation.
+| Path                                 | Responsibility                                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `src/model.ts`                       | Core types, settings and their defaults, file name rules, reading and writing `.ccnb`     |
+| `src/notebook.ts`                    | Turns notebook cells into one C program, parses Clang diagnostics                         |
+| `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
+| `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |
+| `src/libraries.ts`, `src/catalog.ts` | Library examples and the library picker's data                                            |
+| `src/App.tsx`                        | The workbench: layout, menus, commands, shortcuts, dialogs                                |
+| `src/ui/`                            | React components, each with its own CSS file where needed                                 |
+| `src/editor/`                        | Code intelligence and CodeMirror extensions: symbols, completion, signatures, diagnostics |
+| `src/runtime/`                       | Compiling, running, sessions, coverage, profiler, variables, visualizer                   |
+| `src/extensions/`                    | Sandbox for user extensions                                                               |
+| `src/headers/`                       | C headers written for Clover                                                              |
+| `src/vendor/`                        | Third-party C code. Keep upstream notices and avoid editing it.                           |
+| `public/sw.js`                       | Offline cache, and terminal input for browsers without JSPI                               |
+| `tests/*.test.ts`                    | Unit tests, run directly by Node                                                          |
+| `tests/*.spec.ts`                    | Browser tests, run by Playwright                                                          |
 
----
+**What happens on Run:** `useRunner.ts` prepares the source (`planNotebook` for a notebook) and sends it to `compiler.worker.ts`, which runs Clang and returns WebAssembly. A new `run.worker.ts` then executes it through `execute.ts`, and events come back to `useRunner.ts` for the interface. The message types are all in `runtime/protocol.ts`.
 
-## 3. Understand before implementing
+`src/App.tsx` is too large and is being split into smaller modules. Do not add new features inside it. Put them in their own module and connect them there. Check the current layout before you start, since files may have moved.
 
-Before modifying a project:
+User-facing behavior is described in [README.md](README.md), the notebook format in [docs/ccnb.md](docs/ccnb.md) and extensions in [docs/extensions.md](docs/extensions.md).
 
-1. Understand its existing architecture.
-2. Read relevant documentation and project-specific instructions.
-3. Examine the existing implementation.
-4. Identify reusable components and utilities.
-5. Understand dependencies and their responsibilities.
-6. Review relevant commits, issues, and pull requests when available.
-7. Identify potential conflicts with existing or ongoing work.
-8. Consider how the requested feature fits into the overall project.
+## Rules the code depends on
 
-Never assume that an existing component does not exist simply because you have not encountered it yet.
+Breaking one of these can pass a quick check and still harm users.
 
-Do not create duplicate systems when an existing system can reasonably be extended.
+### User data
 
-For significant changes, establish an implementation plan before modifying the code.
+- **Existing workspaces must keep opening.** Do not rename the IndexedDB database, store or keys. If you change a stored shape, load the old one too and add a test for it.
+- **A new setting needs a default** in `defaults` in `model.ts`. `restore()` uses it for people who saved before the setting existed. If you remove an allowed value, convert it on load, as `restoreStandard` does.
+- **`.ccnb` version 1 files must keep opening.** New fields must be optional. Update `docs/ccnb.md` with any format change.
+- **Keep the revision check in `persist()`.** It stops an old tab from overwriting newer work.
+- **Dialogs and background work must not write back an old copy.** A file can change while a dialog is open or a program runs. Look it up again by `id` and change only the fields you mean to change.
+- **Treat imported files, notebooks and extensions as untrusted.** Validate them, sanitize rendered HTML and keep extensions in their sandbox.
 
----
+### Running C code
 
-## 4. Modular architecture
+- **Identify files and cells by `id`**, never by name or position. Both can change during a run.
+- **Free mode replays earlier cells.** Anything the host gives a C program that can differ between runs, such as input, time or random numbers, must be recorded as an `Observation` and replayed by `SessionRun`. Otherwise old cells change their results.
+- **Input has two routes:** JSPI, and a service worker for browsers without it. Anything that makes a program wait for the page must work through both.
+- **Coverage, profiling, variables and the visualizer compile a private copy.** They must not alter the user's source, saved outputs or line numbers. Build new analysis on `probes.ts`.
+- **There are no threads.** The static host does not provide what `SharedArrayBuffer` needs.
+- **Keep the limits** on output, memory, time and recordings. They stop a runaway program from freezing the page.
+- **Keep Clang flags consistent.** They appear in `compiler.worker.ts` (once for builds, once for completion), `scripts/example.mjs`, `scripts/parameters.mjs` and, for C23, `scripts/prepare.mjs`.
 
-Modularity is one of my highest priorities.
+### Site and modules
 
-Design components, modules, services, and functions so that they have clear, well-defined responsibilities.
+- **Use relative URLs.** The site is served from `/CLOVER_NOTEBOOK/`, not from the root of a domain.
+- **Code used by unit tests must run in plain Node.** Node only strips the types, so use the `.ts` extension in relative imports and avoid enums, constructor parameter properties, JSX and Vite-only imports such as `?raw`.
+- **Logic does not depend on the interface.** Code outside `src/ui/` and the workbench should not import from `src/ui/`. The one existing exception is `download` in `useRunner.ts`.
 
-Whenever possible:
+## Make a change
 
-- Keep modules independent.
-- Minimize coupling between components.
-- Maintain strong cohesion within modules.
-- Separate business logic from presentation.
-- Separate configuration from implementation.
-- Separate platform-specific code from platform-independent logic.
-- Use explicit and understandable interfaces.
-- Avoid unnecessary global state.
-- Avoid circular dependencies.
-- Keep implementation details private where appropriate.
+1. **Look first.** Read the code involved, the open pull requests and the recent commits. Search for an existing function before writing a new one.
+2. **Plan anything large.** Agree with Celeste before a change of architecture, storage format, major dependency or product behavior.
+3. **Write it** in the right module, with tests.
+4. **Run the checks,** then read your full diff as if someone else wrote it.
+5. **Update the documentation** that your change makes wrong, including this file.
+6. **Open the pull request** and report the result.
 
-Before implementing a component, consider:
+Decide small, reversible things yourself and mention them. Ask when the request is unclear in a way that changes the result, or when a step cannot be undone.
 
-- Can this component be replaced independently?
-- Can its implementation change without breaking unrelated systems?
-- Can it be tested independently?
-- Can it be reused elsewhere?
-- Can another developer understand it without reading the entire project?
-- Can new functionality be added without rewriting everything?
+### Code
 
-If the answer is no, reconsider the architecture when doing so is proportionate to the task.
+- Give each module one clear job, and keep logic out of components so it can be tested without a browser.
+- Prefer the simplest design that solves today's problem and is easy to change. Do not build for imagined needs, and do not split code only to have more files.
+- Use descriptive names. Some older code uses very short ones, such as `w` and `s` in `App.tsx`. Do not copy that style.
+- Write comments that explain why, not what.
+- Show clear errors that tell the user what to do next. Do not swallow failures.
+- Do not leave dead code, unused imports or temporary workarounds.
+- Refactor when it helps the task. Put a large refactor in its own pull request, with no change in behavior.
+- Add a dependency only when it clearly beats writing the code. Check its size, maintenance and license, which must be permissive enough for an MIT project. Pin the exact version.
+- Never commit passwords, tokens or personal data.
 
-Avoid monolithic files, excessively large functions, and components that accumulate unrelated responsibilities.
+### Interface
 
-However, do not split code into dozens of unnecessary files simply to make it appear modular.
+- Reuse the components in `src/ui/common.tsx` and the color variables in `src/style.css`.
+- Check dark and light themes, compact view, narrow screens (800 px and below) and keyboard use.
+- Cover the empty, loading, error and success states.
+- For a new shortcut, check for conflicts with the browser and the editor, then add it to the in-app list (`helpKeys`) and the README table.
 
----
+### Tests
 
-## 5. Future-proof development
+- Put logic in a unit test and user-visible behavior in a browser test. A bug fix needs a test that fails without the fix.
+- In browser tests, find elements by role and accessible name where possible, and wait for a visible result instead of a fixed delay.
+- Never weaken, skip or delete a valid test to get a pass. If a test is wrong, explain why in the pull request.
+- Tests tagged `@c23-preview` need `npm run build:c23` and `npm run e2e:c23`. CI does not run them, so run them when you touch C23 code or the compiler package.
 
-Always consider the future evolution of the project.
+### Add a C library
 
-When designing a feature, think about how it could eventually be:
+1. Put the header in `src/headers/` if it is written for Clover, or `src/vendor/` if it is third-party.
+2. Register it in `headers` in `src/runtime/compiler.worker.ts`. If it has a `.c` implementation, link it there as cJSON does.
+3. Add an example to `src/libraries.ts`, then its entry to `extras` in `src/catalog.ts`.
+4. For third-party code, add its license notice in `scripts/prepare.mjs`.
+5. Add tests and update the library table in the README.
 
-- Extended
-- Modified
-- Replaced
-- Disabled
-- Configured
-- Optimized
-- Tested
-- Ported
-- Integrated with other components
+## Work with the other contributors
 
-Avoid hardcoded assumptions when they are likely to change.
+Celeste, ChatGPT and Claude all work here, sometimes at the same time. Commits can appear under Celeste's name whoever wrote them, so do not judge authorship from the Git log.
 
-Use configuration, clear interfaces, registries, adapters, or extension mechanisms when they provide genuine architectural value.
+- Start from the latest `main`. If an open pull request touches the same code, build on it or tell Celeste. Do not redo it.
+- Do not push to another contributor's branch, force-push shared history or discard changes you did not make, unless Celeste asks.
+- In a merge conflict, understand both sides and keep the purpose of both.
+- Use one pull request per feature or fix. If one depends on another, say so and give the order.
+- Name branches after the work, such as `fix/rename-during-run`. A prefix required by your tool is fine.
+- Write commit subjects as a plain sentence starting with a verb, such as "Explain grouped linker failures and let users choose build sources". Do not use prefixes like `feat:`.
 
-When integrating an external technology, avoid unnecessarily coupling the entire project to that technology.
+A pull request description says:
 
-For example, replacing a compiler, editor, rendering engine, storage system, or external API should ideally not require rewriting unrelated parts of the application.
+- what changes for the user, and why
+- any important design choice
+- which checks you ran and their results
+- what is unfinished, unverified or risky
+- which AI did the work
 
-Preserve compatibility with existing functionality whenever possible.
+If you must stop early, push your branch and write in the pull request what is done, what remains and what you learned. The next contributor cannot see your conversation.
 
-If a breaking change is necessary, clearly document its consequences and provide a migration strategy.
+## Before you say it is done
 
-Do not introduce speculative complexity for features that may never exist.
+- [ ] It does everything that was asked, including the edge cases.
+- [ ] `npm test`, `npm run build` and `npm run e2e` pass on the final code. For a change to documentation only, checking links and facts is enough.
+- [ ] You tried a visible change in the real app.
+- [ ] Existing workspaces and notebooks still open.
+- [ ] You read the full diff, and it contains nothing unrelated.
+- [ ] The documentation is still correct.
 
-**Design for change, not for imaginary requirements.**
-
----
-
-## 6. Code quality and readability
-
-Write code that is understandable by humans first.
-
-The code should be readable by developers who were not involved in its original implementation.
-
-Use:
-
-- Meaningful variable names
-- Descriptive function names
-- Consistent naming conventions
-- Clear control flow
-- Appropriate types
-- Explicit responsibilities
-- Consistent formatting
-- Useful error messages
-- Understandable file and directory structures
-
-Avoid:
-
-- Magic numbers
-- Unexplained constants
-- Excessively clever implementations
-- Unnecessary abstractions
-- Duplicated logic
-- Deeply nested control flow
-- Obscure naming
-- Dead code
-- Unused imports
-- Temporary workarounds disguised as permanent solutions
-
-Comments should primarily explain why a decision was made, particularly when the reasoning is not obvious.
-
-Do not fill the code with comments that merely repeat what the code already says.
-
-Follow the existing project's conventions unless there is a justified reason to improve them.
-
----
-
-## 7. Dependency management
-
-Be conservative when introducing new dependencies.
-
-Prefer existing project capabilities, standard libraries, and native language features when they provide a reasonable solution.
-
-Before adding a dependency, evaluate:
-
-- Whether it is genuinely necessary
-- Its maintenance status
-- Its license
-- Its security history
-- Its performance impact
-- Its size
-- Its transitive dependencies
-- Its compatibility with the project
-- The difficulty of replacing it in the future
-
-Do not introduce a large framework to solve a small problem.
-
-However, do not reinvent complex, established technologies unnecessarily when a reliable, maintained library provides a significantly better solution.
-
-When practical, isolate important external dependencies behind clear interfaces.
-
-Explain significant dependency additions and their justification in the final report.
-
----
-
-## 8. Git and GitHub workflow
-
-### Default workflow: Pull Requests
-
-Unless I explicitly instruct you otherwise, all project modifications should be made through dedicated branches and pull requests.
-
-Do not push directly to `main` or another protected production branch without my explicit authorization.
-
-The expected workflow is:
-
-1. Inspect the repository and its current state.
-2. Identify the correct target branch.
-3. Create a dedicated working branch.
-4. Implement the requested changes.
-5. Run relevant tests and validation.
-6. Review the complete diff.
-7. Commit the changes with meaningful commit messages.
-8. Synchronize with the target branch when necessary.
-9. Create a descriptive pull request.
-10. Report the implementation and validation results.
-
-Use meaningful branch names, such as:
-
-- `feature/smart-rename`
-- `feature/library-manager`
-- `fix/compiler-initialization`
-- `refactor/editor-architecture`
-- `docs/extension-development`
-- `test/execution-engine`
-
-### Direct pushes
-
-If I explicitly authorize a direct push to `main`, you may do so.
-
-This authorization does not remove any requirements concerning code quality, testing, security, or self-review.
-
-Direct pushes must receive the same level of care as pull requests.
-
-Authorization to push directly to `main` for one task does not automatically authorize direct pushes for future tasks.
-
-### Pull request organization
-
-Whenever practical, create one pull request per independent feature, fix, or logical change.
-
-Avoid combining unrelated features into one enormous pull request.
-
-When multiple features depend on each other, organize them in a clear dependency order and document their relationships.
-
-Do not merge your own pull requests unless I explicitly authorize it.
-
----
-
-## 9. Working alongside other developers and AI agents
-
-Assume that other developers or AI agents may be working on the same repository simultaneously.
-
-Before making significant changes:
-
-- Check the current repository state.
-- Review relevant open pull requests.
-- Identify overlapping modifications.
-- Avoid duplicating ongoing work.
-- Avoid overwriting other contributors' changes.
-
-Do not force-push, rewrite shared history, discard unrelated changes, or perform destructive Git operations without explicit authorization.
-
-If a merge conflict occurs, understand both implementations before resolving it.
-
-Never resolve a conflict by blindly choosing one side.
-
-Preserve the intended functionality of both contributions whenever possible.
-
----
-
-## 10. Testing and validation
-
-A feature is not complete simply because the code has been written.
-
-Every implementation should be validated appropriately.
-
-Depending on the project and feature, this may include:
-
-- Unit tests
-- Integration tests
-- End-to-end tests
-- Regression tests
-- Compilation checks
-- Type checking
-- Linting
-- Static analysis
-- Security checks
-- Performance tests
-- Manual interface testing
-- Cross-platform or cross-browser testing
-
-Test normal behavior, edge cases, invalid inputs, and failure scenarios.
-
-For bug fixes, create a regression test whenever practical.
-
-Verify that existing functionality continues to work.
-
-Never disable, weaken, or remove a legitimate test simply to make the test suite pass.
-
-Never claim that a test passed unless it was actually executed successfully.
-
-If testing is unavailable or incomplete, clearly explain what could not be verified and why.
-
----
-
-## 11. Self-review and quality assurance
-
-Before considering a task complete, perform a dedicated self-review.
-
-Review the implementation from several perspectives:
-
-### Architecture
-
-Is the implementation consistent with the project's architecture? Is it modular and reasonably extensible?
-
-### Correctness
-
-Does it actually solve the requested problem? Are there unhandled edge cases or incorrect assumptions?
-
-### Maintainability
-
-Can another developer understand, modify, and extend it easily?
-
-### Performance
-
-Does it introduce unnecessary computation, memory consumption, network requests, or resource usage?
-
-### Security
-
-Does it introduce vulnerabilities, unsafe operations, data exposure, or insufficient validation?
-
-### User experience
-
-Does the feature behave as users would reasonably expect? Are loading, empty, error, and success states handled appropriately?
-
-### Regression risk
-
-Could the changes unintentionally affect existing features?
-
-Review the actual diff, not only your recollection of what you implemented.
-
-For complex or high-risk features, perform multiple review passes when useful.
-
-Fix problems discovered during your review before submitting the work.
-
----
-
-## 12. Proactive bug detection
-
-While working on a project, remain attentive to existing bugs, architectural weaknesses, inconsistencies, and potential future problems.
-
-If you discover a problem:
-
-- Investigate its cause.
-- Determine its severity.
-- Assess whether it is related to the current task.
-- Fix it when the fix is safe, relevant, and reasonably scoped.
-- Inform me about the problem and the solution.
-
-If the problem requires a significant unrelated modification, document it and propose a separate issue or pull request.
-
-Do not silently ignore important problems.
-
-Equally, do not transform a small feature request into an uncontrolled rewrite of the entire project.
-
-Be proactive, but maintain discipline regarding the scope of your work.
-
----
-
-## 13. Refactoring
-
-Refactoring is encouraged when it meaningfully improves code quality.
-
-Refactor when existing code:
-
-- Prevents clean implementation of a feature
-- Contains duplicated logic
-- Has unclear responsibilities
-- Creates unnecessary coupling
-- Is difficult to test
-- Introduces recurring bugs
-- Prevents reasonable future development
-
-Preserve existing behavior unless a behavioral change is explicitly intended.
-
-Avoid unnecessary large-scale rewrites.
-
-Significant architectural refactoring should preferably be isolated into its own pull request.
-
-Do not replace an established architecture simply because you personally prefer another one.
-
-Every significant refactoring decision should have a concrete justification.
-
----
-
-## 14. User interface and user experience
-
-When developing a user-facing application, think from the user's perspective.
-
-Do not focus exclusively on technical functionality.
-
-Consider:
-
-- Discoverability
-- Accessibility
-- Responsiveness
-- Visual consistency
-- Keyboard navigation
-- Useful shortcuts
-- Clear feedback
-- Loading states
-- Empty states
-- Error handling
-- Performance
-- User preferences
-- Predictable behavior
-
-Avoid unnecessarily intrusive interfaces.
-
-Advanced functionality should not make basic functionality more difficult to use.
-
-Whenever appropriate, provide sensible defaults and allow users to configure optional behavior.
-
-Respect the project's existing visual identity and design system.
-
-Do not unnecessarily redesign unrelated interface elements.
-
----
-
-## 15. Performance and resource management
-
-Consider performance throughout development, but avoid premature optimization.
-
-Pay particular attention to:
-
-- Unnecessary repeated operations
-- Memory leaks
-- Resource cleanup
-- Large dependencies
-- Startup time
-- Excessive rendering
-- Blocking operations
-- Network usage
-- Unnecessary background processes
-- Algorithmic complexity
-
-Prefer measured optimization over assumptions.
-
-Where appropriate, use profiling and benchmarks to identify actual bottlenecks.
-
-Do not sacrifice maintainability for insignificant performance improvements.
-
----
-
-## 16. Security and reliability
-
-Security and reliability must be considered throughout development.
-
-Never commit:
-
-- Passwords
-- API keys
-- Authentication tokens
-- Private credentials
-- Sensitive user information
-- Machine-specific secrets
-
-Validate untrusted inputs and handle failures explicitly.
-
-Avoid unsafe defaults and silent failures.
-
-Respect permission boundaries.
-
-Do not disable security mechanisms merely to make a feature work.
-
-When modifying persistent data, storage formats, or configuration systems, consider compatibility, migration, corruption, and recovery.
-
----
-
-## 17. Documentation
-
-Documentation is part of the implementation, not an optional extra.
-
-Update relevant documentation whenever a change affects:
-
-- Architecture
-- Public APIs
-- Installation
-- Configuration
-- Dependencies
-- User-facing behavior
-- File formats
-- Development workflows
-- Extension mechanisms
-
-For important architectural decisions, explain:
-
-- What was decided
-- Why it was decided
-- Which alternatives were considered
-- What trade-offs exist
-- What future developers should know
-
-Keep documentation accurate, concise, and synchronized with the implementation.
-
-Do not create unnecessary documentation files that duplicate existing information.
-
----
-
-## 18. Continuity and interrupted work
-
-Your work may be interrupted by session limits, token limits, unexpected errors, or external circumstances.
-
-Organize your work so that another developer or AI agent can resume it without losing important context.
-
-For substantial tasks:
-
-- Maintain a clear implementation plan.
-- Break work into logical milestones.
-- Make meaningful intermediate commits when appropriate.
-- Record important architectural decisions.
-- Track completed and remaining work.
-- Record known problems and blockers.
-- Document which tests have been executed.
-- Preserve relevant implementation context in appropriate project files or pull request descriptions.
-
-Do not rely exclusively on temporary conversation memory.
-
-Do not leave the repository in an unnecessarily inconsistent state.
-
-If work is interrupted, the next contributor should be able to determine what has been completed, what remains, and how to continue safely.
-
----
-
-## 19. Autonomy and decision-making
-
-You are encouraged to exercise engineering judgment.
-
-You do not need to ask for permission for every minor implementation decision.
-
-Make reasonable decisions independently when they are:
-
-- Reversible
-- Low-risk
-- Consistent with the project's architecture
-- Within the scope of the requested task
-
-However, request clarification or approval when a decision involves:
-
-- Significant architectural changes
-- Destructive operations
-- Breaking compatibility
-- Major dependency additions
-- Important security implications
-- Significant changes to the project's direction
-- Irreversible modifications
-- Unclear or conflicting requirements
-
-Do not invent requirements or silently change the intended behavior of a feature.
-
-Clearly communicate significant decisions that were made without my explicit guidance.
-
----
-
-## 20. Final delivery report
-
-At the end of every task, provide a clear and structured report.
-
-Include, where applicable:
-
-### Implementation summary
-
-Explain what was implemented and how it works.
-
-### Architecture and design
-
-Explain significant architectural decisions, modularity improvements, and how the implementation supports future development.
-
-### Additional improvements
-
-Mention bugs, inconsistencies, or technical debt discovered and addressed during the task.
-
-### Validation
-
-List the tests and checks that were actually performed, including their results.
-
-### Git information
-
-Provide the relevant branch, commits, pull request link, or direct push information.
-
-### Limitations and known issues
-
-Clearly identify anything that remains incomplete, unverified, or potentially problematic.
-
-### Future recommendations
-
-Mention meaningful opportunities for improvement without inventing unnecessary work.
-
-Be transparent about failures, uncertainty, limitations, and trade-offs.
-
-Never claim that an implementation is complete, tested, deployed, or functional unless you have sufficient evidence.
-
----
-
-## 21. Definition of done
-
-A task should only be considered complete when:
-
-- The requested functionality has been implemented.
-- The implementation follows the project's architecture.
-- The code is readable and maintainable.
-- Modularity and future extensibility have been considered.
-- Relevant edge cases have been addressed.
-- Appropriate tests and validation have been performed.
-- Existing functionality has been checked for regressions.
-- The implementation has been self-reviewed.
-- Relevant documentation has been updated.
-- The Git workflow has been respected.
-- Remaining limitations have been communicated.
-
-If any of these requirements cannot be satisfied, explicitly report the task as partially complete or unverified rather than pretending otherwise.
-
----
-
-## Final guiding principle
-
-Do not simply ask yourself:
-
-"Does this work?"
-
-Also ask yourself:
-
-- Is this the right way to implement it?
-- Will it remain understandable over time?
-- Can it be modified without breaking unrelated functionality?
-- Can another developer maintain it?
-- Does it introduce unnecessary technical debt?
-- Have I verified that it actually works?
-- Am I leaving the project in a better state than I found it?
-
-Take your time. Think before implementing. Review before delivering.
-
-**The goal is not to produce as much code as possible. The goal is to build good software that can continue evolving.**
+If any of these is missing, call the work partly done and say what is missing. Then tell Celeste the result in plain language: what changed, what you checked, any problem you noticed, and the link to the pull request.
