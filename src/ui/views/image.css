@@ -1,0 +1,41 @@
+.image-view {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  /* Auto margins center it without cutting off its edges when it is larger. */
+  & .picture {
+    flex: none;
+    height: auto;
+    margin: auto;
+    /* A checkerboard shows through transparent parts. */
+    background: repeating-conic-gradient(var(--pick) 0% 25%, transparent 0% 50%)
+      0 0 / 16px 16px;
+  }
+  & .fitted {
+    max-width: 100%;
+    max-height: 100%;
+  }
+  & .enlarged {
+    image-rendering: pixelated;
+  }
+}
+.image-size {
+  margin-right: auto;
+  white-space: nowrap;
+}
+.image-scale {
+  min-width: 50px;
+  padding: 5px 6px;
+  font-variant-numeric: tabular-nums;
+}
+.view-tools .icon[aria-pressed="true"] {
+  color: var(--accent);
+}
