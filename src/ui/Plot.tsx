@@ -1,7 +1,9 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Download, Expand, RotateCcw } from "lucide-react";
 import type { Series } from "../model";
+import { mix } from "../theme";
 import { download, IconButton, Modal } from "./common";
+import { ThemePalette } from "./useTheme";
 const palette = [
   "#5bdeb0",
   "#ab94ff",
@@ -32,6 +34,7 @@ export function Plot({
   series: Series[];
   large?: boolean;
 }) {
+  const colors = useContext(ThemePalette);
   const ref = useRef<HTMLCanvasElement>(null);
   const [tooltip, hover] = useState<number | null>(null),
     [expanded, expand] = useState(false),
@@ -92,9 +95,7 @@ export function Plot({
     canvas.height = h * scale;
     const c = canvas.getContext("2d")!;
     c.scale(scale, scale);
-    const light = document.documentElement.dataset.theme === "light";
-    const grid = light ? "#e1e6eb" : "#30343e",
-      muted = light ? "#667380" : "#939ba9";
+    const { edge: grid, muted } = colors;
     c.font = '11px "JetBrains Mono", monospace';
     c.textAlign = "center";
     c.textBaseline = "middle";
@@ -116,7 +117,7 @@ export function Plot({
     c.textAlign = "right";
     for (const y of ticks(y1, y2, Math.max(4, Math.floor(h / 42)))) {
       const p = Math.round(yPos(y)) + 0.5;
-      c.strokeStyle = y === 0 ? (light ? "#a4aeb9" : "#454953") : grid;
+      c.strokeStyle = y === 0 ? mix(colors.line, muted, 0.3) : grid;
       c.beginPath();
       c.moveTo(L, p);
       c.lineTo(w - R, p);
@@ -148,7 +149,7 @@ export function Plot({
         c.arc(xPos(x), yPos(y), 4, 0, Math.PI * 2);
         c.fillStyle = color;
         c.fill();
-        c.strokeStyle = light ? "#fff" : "#171920";
+        c.strokeStyle = colors.cell;
         c.stroke();
       }
     });
@@ -161,10 +162,7 @@ export function Plot({
     draw(canvas, null, 2);
     const c = canvas.getContext("2d")!;
     c.globalCompositeOperation = "destination-over";
-    c.fillStyle =
-      document.documentElement.dataset.theme === "light"
-        ? "#ffffff"
-        : "#191b21";
+    c.fillStyle = colors.cell;
     c.fillRect(0, 0, w, h);
     canvas.toBlob((b) => {
       if (b) download("plot.png", b);

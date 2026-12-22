@@ -63,16 +63,17 @@ import { markdown } from "@codemirror/lang-markdown";
 import { clangOptions, type Suggest } from "../editor/completion";
 import type { Problem } from "../notebook";
 import type { Doc, Settings } from "../model";
+import { resolveTheme } from "../theme";
 import { standardWords, edition } from "../editor/standardWords";
 
 const colors = HighlightStyle.define([
   {
     tag: [t.keyword, t.controlKeyword, t.modifier, t.definitionKeyword],
-    color: "var(--purple)",
+    color: "var(--keyword)",
   },
   {
     tag: [t.typeName, t.standard(t.typeName), t.className],
-    color: "var(--blue)",
+    color: "var(--type)",
   },
   { tag: [t.comment], color: "var(--comment)", fontStyle: "italic" },
   {
@@ -85,11 +86,11 @@ const colors = HighlightStyle.define([
   },
   {
     tag: [t.number, t.bool, t.null, t.constant(t.name), t.literal],
-    color: "var(--orange)",
+    color: "var(--number)",
   },
-  { tag: [t.meta, t.processingInstruction, t.macroName], color: "var(--pink)" },
+  { tag: [t.meta, t.processingInstruction, t.macroName], color: "var(--meta)" },
   { tag: [t.operator, t.punctuation, t.bracket], color: "var(--punct)" },
-  { tag: [t.escape], color: "var(--orange)" },
+  { tag: [t.escape], color: "var(--number)" },
   { tag: [t.heading, t.strong], fontWeight: "bold", color: "var(--accent)" },
 ]);
 // Inspect parsed C comments so markers in strings and ordinary comments
@@ -224,7 +225,7 @@ function configure(s: Settings) {
   return [
     EditorState.tabSize.of(s.indent),
     indentUnit.of(" ".repeat(s.indent)),
-    EditorView.theme({}, { dark: s.theme === "dark" }),
+    EditorView.theme({}, { dark: resolveTheme(s).scheme === "dark" }),
     s.inlineErrors ? inlineMessages : [],
     s.wrap ? EditorView.lineWrapping : [],
     autocompletion({
