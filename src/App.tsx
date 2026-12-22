@@ -24,7 +24,8 @@ import type { Problem } from "./notebook";
 import { err } from "./runtime/protocol";
 import { useRunner } from "./runtime/useRunner";
 import { historyLimit, type Project, type Saved } from "./storage";
-import { nextTheme } from "./theme";
+import { chooseTheme } from "./theme";
+import { themes } from "./themes";
 import { codeActions } from "./ui/codeMenu";
 import { rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
@@ -578,8 +579,8 @@ function Workbench({
               : setSide(side === item ? null : item)
           }
           shortcuts={() => showDialog({ type: "keys" })}
-          nextTheme={nextTheme(s.theme)}
-          toggleTheme={() => changeSettings({ theme: nextTheme(s.theme) })}
+          nextScheme={themes[s.otherTheme].scheme}
+          toggleTheme={() => changeSettings(chooseTheme(s, s.otherTheme))}
           settings={() => commands.showSettings()}
         />
         {side && narrow && (

@@ -31,7 +31,28 @@ test("Monokai Soft covers the app and survives a reload", async ({ page }) => {
   await page.reload();
   await expect(root).toHaveAttribute("data-theme", "monokai");
   await page.getByLabel("Toggle theme", { exact: true }).click();
-  await expect(root).toHaveAttribute("data-theme", "dark");
+  await expect(root).toHaveAttribute("data-theme", "light");
+});
+
+test("the theme button returns to the chosen presets, also after a reload", async ({
+  page,
+}) => {
+  const root = page.locator("html");
+  const toggle = page.getByLabel("Toggle theme", { exact: true });
+  const dialog = await openThemeSettings(page);
+  await dialog.getByRole("button", { name: "Solarized Light" }).click();
+  await dialog.getByRole("button", { name: "Gray", exact: true }).click();
+  await expect(root).toHaveAttribute("data-theme", "gray");
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator(".saved")).toHaveText("Saved locally");
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", "gray");
+  await toggle.click();
+  await expect(root).toHaveAttribute("data-theme", "solarized-light");
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await toggle.click();
+  await expect(root).toHaveAttribute("data-theme", "gray");
 });
 
 test("custom colors apply to one theme, persist and reset", async ({
