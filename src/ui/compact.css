@@ -144,7 +144,6 @@
 .app[data-density="text"] {
   --navigation-width: 66px;
   & .brand img,
-  & .empty img,
   & footer .dot,
   & svg.lucide {
     display: none;

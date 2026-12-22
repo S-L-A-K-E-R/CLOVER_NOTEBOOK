@@ -51,7 +51,6 @@ import {
   ShortcutsDialog,
   WorkspacesDialog,
 } from "./workbench/dialogs";
-import { EmptyWorkspace } from "./workbench/EmptyWorkspace";
 import { Menu, useMenu } from "./workbench/Menu";
 import {
   applicationMenus,
@@ -61,6 +60,8 @@ import {
   paletteActions,
 } from "./workbench/menus";
 import { Palette } from "./workbench/Palette";
+import { GuideDialog, NewsDialog } from "./workbench/StartDialogs";
+import { StartPage } from "./workbench/StartPage";
 import { StatusBar } from "./workbench/StatusBar";
 import { TabBar } from "./workbench/TabBar";
 import { TopBar } from "./workbench/TopBar";
@@ -711,7 +712,7 @@ function Workbench({
                 <Editor key={file.id} {...editor()} />
               )
             ) : (
-              <EmptyWorkspace commands={commands} />
+              <StartPage workspace={w} commands={commands} />
             )}
             {r.panel && (
               <Terminal
@@ -886,6 +887,10 @@ function Workbench({
       )}
       {dialog?.type === "keys" && <ShortcutsDialog close={close} />}
       {dialog?.type === "about" && <AboutDialog close={close} />}
+      {dialog?.type === "news" && <NewsDialog close={close} />}
+      {dialog?.type === "guide" && (
+        <GuideDialog id={dialog.id} commands={commands} close={close} />
+      )}
       {dragging && <div className="drop">Drop files to open</div>}
       {r.busy && (
         <button className="progress" onClick={() => r.show("Terminal")}>

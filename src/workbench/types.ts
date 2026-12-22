@@ -35,8 +35,16 @@ export type Entry = { files: Doc[] } | { folder: string };
 // Each dialog carries the data it needs, so closing it leaves nothing behind.
 export type Dialog =
   | {
-      type: "about" | "clear" | "execution" | "keys" | "palette" | "workspaces";
+      type:
+        | "about"
+        | "clear"
+        | "execution"
+        | "keys"
+        | "news"
+        | "palette"
+        | "workspaces";
     }
+  | { type: "guide"; id: string }
   | { type: "settings"; tab: number }
   | {
       type: "name";

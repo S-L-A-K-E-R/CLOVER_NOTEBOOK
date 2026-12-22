@@ -6,6 +6,7 @@ import { historyLimit, type Project } from "../storage";
 import { Modal } from "../ui/common";
 import { filesOf, SymbolSites } from "../ui/RenameSymbol";
 import type { Location } from "../ui/Sidebar";
+import { repository } from "./links";
 import { shortcuts } from "./shortcuts";
 import type { Entry, NamePurpose } from "./types";
 
@@ -318,9 +319,37 @@ export function AboutDialog({ close }: Close) {
         Use Libraries for the built-in headers and example programs. The Raylib
         adapter supports a subset of 2D calls.
       </p>
-      <a href="./third-party/notices.txt" target="_blank" rel="noreferrer">
-        Third-party notices
-      </a>
+      <h3>Credits</h3>
+      <p>
+        Created by{" "}
+        <a
+          href="https://github.com/S-L-A-K-E-R"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Celeste (S-L-A-K-E-R)
+        </a>
+        . Free and open source under the MIT license.
+      </p>
+      <p>
+        Built with Clang and LLVM, WASI libc, CodeMirror, React and Lucide,
+        among others. Their licenses are in the third-party notices.
+      </p>
+      <p className="about-links">
+        <a href={repository} target="_blank" rel="noreferrer">
+          Source on GitHub
+        </a>
+        <a
+          href={repository + "/blob/main/LICENSE"}
+          target="_blank"
+          rel="noreferrer"
+        >
+          License
+        </a>
+        <a href="./third-party/notices.txt" target="_blank" rel="noreferrer">
+          Third-party notices
+        </a>
+      </p>
     </Modal>
   );
 }
