@@ -1,3 +1,47 @@
+.file-contents {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.file-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: 12px;
+  user-select: none;
+}
+.view-switch {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+
+  & button {
+    padding: 3px 10px;
+  }
+  & [aria-pressed="true"] {
+    background: var(--pick);
+    color: var(--fg);
+    font-weight: 560;
+  }
+}
+.view-tools {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
 .file-view {
   display: flex;
   flex: 1;
