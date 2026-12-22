@@ -161,6 +161,7 @@ export function applicationMenus(
         checked: textOnly,
         do: () => c.changeSettings({ density: textOnly ? "compact" : "text" }),
       },
+      { label: "Zoom", zoomRow: true, do: () => {} },
       {
         label: focused ? "Exit focus view" : "Focus view",
         icon: focused ? <Minimize /> : <Maximize />,
@@ -245,9 +246,13 @@ export function applicationMenus(
 }
 
 // Commands that already have a button or a Settings row. The palette lists them
-// so they stay searchable, and the menu bar leaves them out.
+// so they stay searchable, and the menu bar leaves them out. The zoom steps
+// replace the menu's zoom row, since the palette runs one command at a time.
 export function paletteActions(c: Commands, s: Settings): Action[] {
   return [
+    { label: "Zoom in", key: "Alt Shift =", do: () => c.zoom("in") },
+    { label: "Zoom out", key: "Alt Shift −", do: () => c.zoom("out") },
+    { label: "Reset zoom", key: "Alt Shift 0", do: () => c.zoom("reset") },
     { label: "Toggle sidebar", key: "Ctrl B", do: c.toggleSidebar },
     { label: "Toggle terminal", key: "Ctrl `", do: c.togglePanel },
     {

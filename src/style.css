@@ -23,6 +23,11 @@ body,
   width: 100%;
   overflow: hidden;
 }
+/* Layout breakpoints query this width. Unlike media queries, they then follow
+   the interface scale and zoom. */
+#root {
+  container: page / inline-size;
+}
 body {
   font:
     13px Inter,

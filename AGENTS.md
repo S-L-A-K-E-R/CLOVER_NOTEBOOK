@@ -132,6 +132,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 ### Interface
 
 - Reuse the components in `src/ui/common.tsx` and the color variables defined in `src/theme.ts`, such as `var(--accent)`. Do not write fixed colors for text or surfaces.
+- For width breakpoints, use `@container page (max-width: …)` instead of `@media`, so they follow the zoom.
 - Check every theme (light, dark and Monokai Soft), compact view, narrow screens (800 px and below) and keyboard use.
 - Cover the empty, loading, error and success states.
 - For a new shortcut, check for conflicts with the browser and the editor, then add it to the in-app list (`src/workbench/shortcuts.ts`) and the README table.

@@ -1,4 +1,4 @@
-@media (min-width: 801px) {
+@container page (min-width: 801px) {
   .sidebar:has(.catalog) {
     width: var(--sw, 276px);
   }
