@@ -79,14 +79,12 @@ export function receiveDoc(doc: Doc, text: string): Doc {
   };
 }
 
+// "src/list.c" becomes "src/list-github.c", within the length limit for names.
 export function githubCopyName(path: string, files: Doc[]) {
   const name = basename(path);
   const dot = name.lastIndexOf(".");
-  return unique(
-    join(dirname(path), name.slice(0, dot).slice(0, 75) + "-github") +
-      name.slice(dot),
-    files,
-  );
+  const copy = name.slice(0, Math.min(dot, 75)) + "-github" + name.slice(dot);
+  return unique(join(dirname(path), copy), files);
 }
 
 export type Merged = {
