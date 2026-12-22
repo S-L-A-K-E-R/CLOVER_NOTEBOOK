@@ -75,7 +75,13 @@ export class Rearrange extends Component<{
     for (const [id, { node, box }] of after) {
       const old = before.get(id)?.box;
       if (!old) {
-        if (inView(box)) fadeIn(node);
+        // Back while its copy still fades: continue from there, shown once.
+        const copy = container.querySelector(
+          `:scope > .leaving[data-item="${CSS.escape(id)}"]`,
+        );
+        const opacity = copy ? getComputedStyle(copy).opacity : "0";
+        copy?.remove();
+        if (inView(box)) fadeIn(node, opacity);
         continue;
       }
       const x = old.left - box.left;

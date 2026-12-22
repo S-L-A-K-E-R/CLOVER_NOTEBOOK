@@ -33,6 +33,7 @@ test("dragging the navigation divider reveals every title and preserves the pane
         buttons.map((button) => button.getAttribute("title")!),
       ),
   );
+  await expect(rail).toHaveCSS("width", "165px");
   // The narrowest open bar must still show every title in full.
   expect(
     await labels.evaluateAll((titles) =>
@@ -40,7 +41,6 @@ test("dragging the navigation divider reveals every title and preserves the pane
     ),
   ).toBe(true);
   await expect(search).toHaveValue("malloc");
-  await expect(rail).toHaveCSS("width", "165px");
   const expanded = (await panel.boundingBox())!;
   expect(expanded.width).toBe(initial.width);
   expect(expanded.x).toBeGreaterThan(initial.x);

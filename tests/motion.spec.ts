@@ -221,6 +221,22 @@ test("files below a folder glide when it closes and opens", async ({
   const opening = await record(page, last, () => folder.click());
   expect(opening.at(-1)).toBe(open);
   expect(between(opening, open, closed).length).toBeGreaterThan(1);
+
+  // Reopened before the closing fade ends, the file must not appear twice.
+  const shown = await folder.evaluate(async (button: HTMLElement) => {
+    const copies = () =>
+      [...document.querySelectorAll('.file-row [title="src/a.c"]')].map(
+        (name) => !!name.closest(".leaving"),
+      );
+    const rendered = () => new Promise((resolve) => setTimeout(resolve));
+    button.click();
+    await rendered();
+    const closed = copies();
+    button.click();
+    await rendered();
+    return { closed, reopened: copies() };
+  });
+  expect(shown).toEqual({ closed: [true], reopened: [false] });
 });
 
 test("a menu closed after zooming fades at the size it had", async ({

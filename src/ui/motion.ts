@@ -354,8 +354,8 @@ export function fadeRemoved(
   });
 }
 
-export function fadeIn(node: HTMLElement) {
-  enter(node, { opacity: [0, 1] });
+export function fadeIn(node: HTMLElement, from = "0") {
+  enter(node, { opacity: [from, "1"] });
 }
 
 export function glide(node: HTMLElement, x: number, y: number) {
