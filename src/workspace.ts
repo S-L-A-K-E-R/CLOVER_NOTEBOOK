@@ -28,12 +28,27 @@ function keepFolders(before: Workspace, after: Workspace): Workspace {
   return folders.length ? { ...after, folders } : after;
 }
 
+const maxRecent = 20;
+
+// Files deleted since they were opened are dropped here and by recentFiles.
+function recentIds(w: Workspace, ids: string[]) {
+  const existing = new Set(w.files.map((f) => f.id));
+  return [...new Set(ids)].filter((id) => existing.has(id)).slice(0, maxRecent);
+}
+
+export const recentFiles = (w: Workspace, limit: number) =>
+  (w.recent ?? [])
+    .flatMap((id) => w.files.find((f) => f.id === id) ?? [])
+    .slice(0, limit);
+
 export function insertFile(w: Workspace, f: Doc): Workspace {
+  const files = [...w.files, f];
   return {
     ...w,
-    files: [...w.files, f],
+    files,
     tabs: [...w.tabs, f.id],
     active: f.id,
+    recent: recentIds({ ...w, files }, [f.id, ...(w.recent ?? [])]),
   };
 }
 
@@ -53,6 +68,11 @@ export function openTabs(w: Workspace, active: Doc, docs = [active]) {
     ...w,
     active: active.id,
     tabs: [...new Set([...w.tabs, ...docs.map((f) => f.id)])],
+    recent: recentIds(w, [
+      active.id,
+      ...docs.map((f) => f.id),
+      ...(w.recent ?? []),
+    ]),
   };
 }
 
@@ -67,7 +87,13 @@ export function closeTabs(w: Workspace, docs: Doc[]): Workspace {
       tabs[0] ??
       "")
     : w.active;
-  return { ...w, tabs, active };
+  // Tabs that were open from the start, or since before Clover kept this list,
+  // are only noticed when they close.
+  const recent = recentIds(w, [
+    ...(w.recent ?? []),
+    ...[w.active, ...w.tabs].filter((id) => ids.has(id)),
+  ]);
+  return { ...w, tabs, active, recent };
 }
 
 export function deleteFiles(w: Workspace, docs: Doc[]): Workspace {
