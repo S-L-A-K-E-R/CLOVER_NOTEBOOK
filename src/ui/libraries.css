@@ -48,6 +48,12 @@
 .catalog-name {
   padding: 7px 8px 7px 27px;
 }
+.catalog-name[data-included] {
+  background: var(--shade);
+}
+.catalog-name[data-included]:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
 .catalog-name span {
   overflow-wrap: anywhere;
   white-space: normal;

@@ -15,7 +15,13 @@ import { catalog, groups, included, includeLine } from "../catalog";
 import type { Doc } from "../model";
 import "./libraries.css";
 
-const icons = [Gamepad2, Sigma, ChartNoAxesCombined, Database, FileCode2];
+const icons = {
+  "Standard C": FileCode2,
+  "Data & formats": Database,
+  "Data science": ChartNoAxesCombined,
+  Mathematics: Sigma,
+  "Visuals & games": Gamepad2,
+};
 export function Libraries({
   file,
   insert,
@@ -27,7 +33,9 @@ export function Libraries({
 }) {
   const [query, search] = useState("");
   const [active, expand] = useState("");
-  const [folded, toggle] = useState<string[]>([]);
+  const [expanded, setExpanded] = useState<readonly string[]>([]);
+  const [searchExpanded, setSearchExpanded] =
+    useState<readonly string[]>(groups);
   const headers = useMemo(() => included(file), [file]);
   const words = query
     .trim()
@@ -35,6 +43,8 @@ export function Libraries({
     .replace(/[<>"()]/g, "")
     .split(/\s+/)
     .filter(Boolean);
+  const openGroups = words.length ? searchExpanded : expanded;
+  const setOpenGroups = words.length ? setSearchExpanded : setExpanded;
   const matches = catalog.filter((e) => {
     const haystack = [
       e.header,
@@ -62,26 +72,26 @@ export function Libraries({
           onChange={(e) => {
             search(e.target.value);
             expand("");
-            toggle([]);
+            setSearchExpanded(groups);
           }}
         />
       </label>
       <div className="catalog-list">
-        {groups.map((group, i) => {
+        {groups.map((group) => {
           const entries = matches.filter((e) => e.group === group);
           if (!entries.length) return null;
-          const open = !folded.includes(group);
-          const Icon = icons[i];
+          const open = openGroups.includes(group);
+          const Icon = icons[group];
           return (
             <section key={group}>
               <button
                 className="catalog-group"
                 aria-expanded={open}
                 onClick={() =>
-                  toggle(
+                  setOpenGroups(
                     open
-                      ? [...folded, group]
-                      : folded.filter((g) => g !== group),
+                      ? openGroups.filter((g) => g !== group)
+                      : [...openGroups, group],
                   )
                 }
               >
@@ -103,6 +113,7 @@ export function Libraries({
                     >
                       <button
                         className="catalog-name"
+                        data-included={added || undefined}
                         aria-expanded={selected}
                         onClick={() => expand(selected ? "" : e.header)}
                         title={e.description}

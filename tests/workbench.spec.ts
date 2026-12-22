@@ -286,6 +286,7 @@ int main(void) {
 });
 test("graphics worker renders frames on a browser canvas", async ({ page }) => {
   await page.getByLabel("Libraries", { exact: true }).click();
+  await page.getByRole("button", { name: /^Visuals & games/ }).click();
   await page.getByText("Raylib 2D", { exact: true }).click();
   await page.getByText("Open example").click();
   await run(page);

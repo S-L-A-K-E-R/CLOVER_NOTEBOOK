@@ -4,11 +4,54 @@ test.beforeEach(async ({ page }) => {
   await page.goto("./");
   await page.getByLabel("Libraries", { exact: true }).click();
 });
+test("categories start collapsed and search preserves manual choices", async ({
+  page,
+}) => {
+  const categories = page.locator(".catalog-group");
+  await expect(categories).toHaveText([
+    /^Standard C/,
+    /^Data & formats/,
+    /^Data science/,
+    /^Mathematics/,
+    /^Visuals & games/,
+  ]);
+  await expect(
+    page.locator('.catalog-group[aria-expanded="false"]'),
+  ).toHaveCount(5);
+  await expect(page.locator(".catalog-name")).toHaveCount(0);
+  await categories.first().click();
+  await categories.last().click();
+  await categories.last().click();
+  const search = page.getByLabel("Search libraries");
+  await search.fill("SDL3");
+  await expect(page.getByText("SDL3 Canvas", { exact: true })).toBeVisible();
+  await search.clear();
+  await expect(page.locator('.catalog-group[aria-expanded="true"]')).toHaveText(
+    [/^Standard C/],
+  );
+});
+test("included headers keep a tinted row until the include is removed", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: /^Standard C/ }).click();
+  const row = page.locator(".catalog-name").filter({ hasText: "assert.h" });
+  await row.click();
+  await page.getByRole("button", { name: "Add include" }).click();
+  await expect(row.getByLabel("Included")).toBeVisible();
+  await row.click();
+  await page.mouse.move(0, 0);
+  await expect(row).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const editor = page.locator(".cm-content").first();
+  await editor.click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.insertText("int main(void) {}");
+  await expect(row.getByLabel("Included")).toHaveCount(0);
+  await expect(row).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});
 test("filter libraries, insert a header once and explain unavailable entries", async ({
   page,
 }) => {
   const search = page.getByLabel("Search libraries");
-  await expect(page.locator(".catalog-name")).toHaveCount(38);
   await search.fill("malloc");
   await page.getByText("stdlib.h", { exact: true }).click();
   await page.getByRole("button", { name: "Add include" }).click();
@@ -28,8 +71,7 @@ test("filter libraries, insert a header once and explain unavailable entries", a
   );
   await search.fill("no-such-header");
   await page.getByRole("button", { name: "Clear search" }).click();
-  await page.getByRole("button", { name: /^Standard C/ }).click();
-  await expect(page.locator(".catalog-name")).toHaveCount(7);
+  await expect(page.locator(".catalog-name")).toHaveCount(0);
 });
 test("the enabled standard C includes compile together under Clover's default C17", async ({
   page,
@@ -53,11 +95,12 @@ test("the enabled standard C includes compile together under Clover's default C1
 test("stb_ds and streaming statistics examples run and SDL presents a real frame", async ({
   page,
 }) => {
-  for (const [name, output] of [
-    ["stb_ds", "Count: 10, last: 81"],
-    ["Clover Stats", "Mean 5.00, SD 2.00"],
-    ["SDL3 Canvas", ""],
+  for (const [group, name, output] of [
+    ["Data & formats", "stb_ds", "Count: 10, last: 81"],
+    ["Data science", "Clover Stats", "Mean 5.00, SD 2.00"],
+    ["Visuals & games", "SDL3 Canvas", ""],
   ]) {
+    await page.getByRole("button", { name: group }).click();
     await page.getByText(name, { exact: true }).click();
     await page.getByRole("button", { name: "Open example" }).click();
     await page.keyboard.press("F5");

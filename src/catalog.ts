@@ -3,11 +3,11 @@ import { libraries } from "./libraries.ts";
 import type { Doc } from "./model.ts";
 
 export const groups = [
-  "Visuals & games",
-  "Mathematics",
-  "Data science",
-  "Data & formats",
   "Standard C",
+  "Data & formats",
+  "Data science",
+  "Mathematics",
+  "Visuals & games",
 ] as const;
 type Group = (typeof groups)[number];
 export type Entry = {
