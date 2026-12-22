@@ -1,0 +1,83 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const start = (page: Page) => page.locator(".start-page");
+const section = (page: Page, name: string) =>
+  start(page).getByRole("region", { name });
+
+async function closeAllTabs(page: Page) {
+  const close = page.locator(".tab").getByRole("button", { name: /^Close / });
+  await expect(close.first()).toBeVisible();
+  while (await close.count()) await close.first().click();
+  await expect(start(page)).toBeVisible();
+}
+
+test("recent files reopen from the start page and survive a reload", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.locator(".tab button").filter({ hasText: "main.c" }).click();
+  await closeAllTabs(page);
+  const recent = section(page, "Recent files").getByRole("button");
+  await expect(recent).toHaveText([/main\.c/, /signals\.ccnb/]);
+
+  await expect(page.getByText("Saved locally")).toBeVisible();
+  await page.reload();
+  await expect(recent).toHaveCount(2);
+  await recent.first().click();
+  await expect(page.locator(".tab.current")).toContainText("main.c");
+  await expect(start(page)).toHaveCount(0);
+});
+
+test("the start page creates files and opens guides, news and credits", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await closeAllTabs(page);
+  await expect(
+    start(page).getByRole("img", { name: "CLOVER NOTEBOOK" }),
+  ).toBeVisible();
+
+  await section(page, "Get started")
+    .getByRole("button", { name: /Run a C program/ })
+    .click();
+  const guide = page.getByRole("dialog", { name: "Run a C program" });
+  await expect(guide.getByRole("listitem")).toHaveCount(4);
+  await guide.getByRole("button", { name: /^Next: / }).click();
+  const next = page.getByRole("dialog", { name: "Work in a notebook" });
+  await next.getByRole("button", { name: "New notebook" }).click();
+  await expect(page.getByLabel("File name")).toHaveValue("untitled.ccnb");
+  await page.keyboard.press("Escape");
+
+  await section(page, "What’s new")
+    .getByRole("button", { name: "All updates" })
+    .click();
+  const news = page.getByRole("dialog", { name: "What’s new" });
+  expect(await news.getByRole("article").count()).toBeGreaterThan(3);
+  await page.keyboard.press("Escape");
+
+  await start(page).getByRole("button", { name: "About and credits" }).click();
+  await expect(
+    page.getByRole("dialog").getByRole("link", { name: "License" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await start(page).getByRole("button", { name: "New C file" }).click();
+  await expect(page.getByLabel("File name")).toBeVisible();
+});
+
+test("the start page fits small windows and scrolls to both ends", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.goto("./");
+  await closeAllTabs(page);
+  expect(
+    await start(page).evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBe(0);
+  await expect(
+    start(page).getByRole("img", { name: "CLOVER NOTEBOOK" }),
+  ).toBeInViewport({ ratio: 1 });
+  const about = start(page).getByRole("button", { name: "About and credits" });
+  await about.scrollIntoViewIfNeeded();
+  await expect(about).toBeInViewport({ ratio: 1 });
+});

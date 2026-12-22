@@ -35,15 +35,16 @@ npm run dev       # development server
 npm test          # unit tests, a few seconds
 npm run build     # type check and production build into dist/
 npm run e2e       # browser tests against dist/, several minutes
+npm run checks    # full checks against dist/, such as every library feature
 ```
 
-- **Always run `npm run build` before `npm run e2e`.** The browser tests open the existing `dist/` and do not rebuild it, so without a build you test old code.
+- **Always run `npm run build` before `npm run e2e` or `npm run checks`.** Both open the existing `dist/` and do not rebuild it, so without a build you test old code.
 - For browser tests, install Chromium once with `npx playwright install --with-deps chromium --only-shell`, or set `CHROMIUM_PATH` to an installed Chromium.
 - To run less while you work: `npx playwright test tests/linker.spec.ts`, or add `-g "part of the test name"`.
 - To type check alone: `npx tsc --noEmit`. On a fresh clone run `npm test` first, because it generates a file the type check needs.
 - There is no linter. Format the files you change with Prettier's default settings (`npx prettier --write <file>`). Some older files are not formatted yet. If formatting one would bury your change in noise, format only your own lines.
 
-CI runs the unit tests, the build and the browser tests on every pull request. All must pass.
+CI runs the unit tests, the build, the browser tests and the full checks on every pull request. All must pass.
 
 Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parameters.mjs` create `public/toolchain/`, `public/third-party/` and `src/editor/parameters.generated.json`. `src/signals.ccnb` is committed, but regenerate it with `npm run example` instead of editing it.
 
@@ -54,14 +55,17 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/model.ts`                       | Core types, settings and their defaults, file name rules, reading and writing `.ccnb`     |
 | `src/contents.ts`                    | Turns real file bytes into workspace files and back, unchanged                            |
 | `src/textFormat.ts`                  | Line endings, byte order mark and encoding of text files                                  |
+| `src/json.ts`                        | Reads JSON with exact values and error positions, and lists the rows of its tree          |
 | `src/notebook.ts`                    | Turns notebook cells into one C program, parses Clang diagnostics                         |
 | `src/csv.ts`                         | Reads CSV and TSV text, finds its separator, header and mistakes                          |
-| `src/theme.ts`                       | Theme colors, custom colors and contrast checks                                           |
+| `src/themes.ts`                      | The built-in themes as data. Add a preset here.                                           |
+| `src/theme.ts`                       | Switching themes, custom colors and contrast checks                                       |
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
 | `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |
 | `src/libraries.ts`, `src/catalog.ts` | Library examples and the library picker's data                                            |
 | `src/checks/`, `src/webLimits.ts`    | Checks for every library feature, and what the web build cannot offer                     |
 | `src/workspace.ts`                   | Workspace rules without React: tabs, files, folders, name checks, inserting includes      |
+| `src/news.ts`                        | The updates listed under "What’s new" on the start page                                   |
 | `src/paths.ts`, `src/explorer.ts`    | Paths and include lookup, the Explorer's visible rows                                     |
 | `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
 | `src/workbench/`                     | The window around the editor: bars, menus, dialogs, shortcuts, autosave, file commands    |
@@ -75,12 +79,17 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `public/sw.js`                       | Offline cache, and terminal input for browsers without JSPI                               |
 | `tests/*.test.ts`                    | Unit tests, run directly by Node                                                          |
 | `tests/*.spec.ts`                    | Browser tests, run by Playwright                                                          |
+| `tests/checks/*.check.ts`            | Full checks of one whole area, run by Playwright with `npm run checks`                    |
 
 **What happens on Run:** `useRunner.ts` prepares the source (`planNotebook` for a notebook) and sends it to `compiler.worker.ts`, which runs Clang and returns WebAssembly. A new `run.worker.ts` then executes it through `execute.ts`, and events come back to `useRunner.ts` for the interface. The message types are all in `runtime/protocol.ts`.
+
+**How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
 
 Keep `src/App.tsx` for shared state and connections. Do not add new features inside it: put them in their own module and connect them there. For a new menu item, shortcut or toolbar button, add the action to `Commands` in `src/workbench/types.ts`, then offer it from `menus.tsx` or `useShortcuts.ts`.
 
 User-facing behavior is described in [README.md](README.md), the notebook format in [docs/ccnb.md](docs/ccnb.md) and extensions in [docs/extensions.md](docs/extensions.md).
+
+The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add a short entry at the top of `src/news.ts`, and correct any guide it makes wrong.
 
 ## Rules the code depends on
 
@@ -140,9 +149,9 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 
 ### Interface
 
-- Reuse the components in `src/ui/common.tsx` and the color variables defined in `src/theme.ts`, such as `var(--accent)`. Do not write fixed colors for text or surfaces.
+- Reuse the components in `src/ui/common.tsx` and the color variables defined in `src/themes.ts`, such as `var(--accent)`. Do not write fixed colors for text or surfaces.
 - For width breakpoints, use `@container page (max-width: …)` instead of `@media`, so they follow the zoom.
-- Check every theme (light, dark and Monokai Soft), compact view, narrow screens (800 px and below) and keyboard use.
+- Check every theme (at least Light, Dark and Gray), compact view, narrow screens (800 px and below) and keyboard use.
 - Cover the empty, loading, error and success states.
 - For a new shortcut, check for conflicts with the browser and the editor, then add it to the in-app list (`src/workbench/shortcuts.ts`) and the README table.
 
@@ -151,13 +160,14 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 - Put logic in a unit test and user-visible behavior in a browser test. A bug fix needs a test that fails without the fix.
 - In browser tests, find elements by role and accessible name where possible, and wait for a visible result instead of a fixed delay.
 - Never weaken, skip or delete a valid test to get a pass. If a test is wrong, explain why in the pull request.
+- To check a whole area in full, as the libraries do, add a file such as `tests/checks/themes.check.ts`. `npm run checks` and CI pick it up without other changes. `npm run checks -- themes` runs only that one.
 - Tests tagged `@c23-preview` need `npm run build:c23` and `npm run e2e:c23`. CI does not run them, so run them when you touch C23 code or the compiler package.
 
 ### Add support for a file type
 
 - To show a file differently from text, such as an image preview, add a module to `src/ui/views/` whose default export is a `FileViewType` from `src/ui/fileViews.tsx`. Clover finds it by itself. A file opens with its first matching view, and a bar above it switches to the others and to the text editor. Put a view's own buttons in that bar with `createPortal(…, tools)`.
 - For its icon, extend `FileIcon` in `src/ui/common.tsx`. For syntax colors, add the CodeMirror language in `src/ui/Editor.tsx`.
-- A file type without any support opens as text, or as a binary file with a download button.
+- A file type without any support opens as text, or in the hex viewer (`src/ui/views/hex.tsx`) when it is not text.
 
 ### Add a C library
 
@@ -165,7 +175,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 2. Register it in `headers` in `src/runtime/compiler.worker.ts`. If it has a `.c` implementation, link it there as cJSON does.
 3. Add an example to `src/libraries.ts`, then its entry to `extras` in `src/catalog.ts`.
 4. For third-party code, add its license notice in `scripts/prepare.mjs`.
-5. Add a check for each feature in `src/checks/c/`, then run `npm run build` and `npm run check:libraries`. List what cannot work in `src/webLimits.ts`.
+5. Add a check for each feature in `src/checks/c/`, named after the header, and list its public names in `tests/library-names.ts`. Then run `npm run build` and `npm run check:libraries`. List what cannot work in `src/webLimits.ts`.
 6. Add tests and update the library table in the README.
 
 ## Work with the other contributors
@@ -192,7 +202,7 @@ If you must stop early, push your branch and write in the pull request what is d
 ## Before you say it is done
 
 - [ ] It does everything that was asked, including the edge cases.
-- [ ] `npm test`, `npm run build` and `npm run e2e` pass on the final code. For a change to documentation only, checking links and facts is enough.
+- [ ] `npm test`, `npm run build`, `npm run e2e` and `npm run checks` pass on the final code. For a change to documentation only, checking links and facts is enough.
 - [ ] You tried a visible change in the real app.
 - [ ] Existing workspaces and notebooks still open.
 - [ ] You read the full diff, and it contains nothing unrelated.

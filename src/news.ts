@@ -1,0 +1,54 @@
+// The updates shown on the start page, newest first. The page shows the first
+// three and "All updates" lists every one of them.
+//
+// To announce something, add an entry at the top. Write for the people who use
+// Clover: name the feature, then say in one or two sentences what they can do
+// with it. Announce only what is in the published version.
+
+export type News = {
+  // Year-month-day.
+  date: string;
+  title: string;
+  text: string;
+  link?: { label: string; url: string };
+};
+
+export const news: News[] = [
+  {
+    date: "2026-12-22",
+    title: "Folders in the Explorer",
+    text: "Sort files into folders, drag them to move them, and right-click anything for more actions.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Themes and custom colors",
+    text: "Monokai Soft joins Light and Dark. Change the background, accent and syntax colors in Settings.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Zoom and large screens",
+    text: "The interface grows with your window. Choose View, then Zoom to make it larger or smaller.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Rename #define names",
+    text: "Rename symbol also works on macros, and it follows a name through every cell of a notebook.",
+  },
+  {
+    date: "2026-12-22",
+    title: "A new address",
+    text: "Clover moved to clover-notebook.github.io/IDE_website. Files saved at the old address stay in the browser for that address.",
+    link: {
+      label: "About the move",
+      url: "https://github.com/clover-notebook/IDE_website#hosting",
+    },
+  },
+];
+
+export const formatNewsDate = (date: string) =>
+  new Date(date + "T00:00:00Z").toLocaleDateString("en", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });

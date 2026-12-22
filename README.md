@@ -6,10 +6,11 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 
 ## Try it
 
+- **Start page** — Close every tab to see your recent files, short guides to Clover, the latest updates and links to the source and credits.
 - **Large screens** — Text, icons and panels grow with windows wider than 1600 px, up to 150%, and notebooks use more of the width. The font size in Settings and the browser zoom still work on top of this.
 - **Compact view** — Choose **View → Compact view** for smaller icons and tighter spacing. **View → Hide icons** switches to short text labels. Drag the navigation divider right to see full names. Turn off **Compact view** to return to the standard layout. Both commands are also available through **Ctrl+K**.
 - **Zoom** — Choose **View → Zoom** and press **−** or **+** to resize the whole interface from 70% to 200%, code included. Click the percentage to return to 100%, the size Clover picks for your window. Clover remembers the zoom, and it is separate from the browser zoom. When a large zoom leaves little room, the layout switches to the one for small windows. If the menu bar is hidden, use the shortcuts or **Ctrl+K**.
-- **Themes** — Open **Settings → Theme** to choose Light, Dark or Monokai Soft, pick an accent and change the background, text and syntax colors. Each theme keeps its own colors, and you can reset one color or all of them. **Toggle theme** in the left rail switches to the next theme.
+- **Themes** — Open **Settings → Theme** to choose Light, Dark, Gray, Monokai Soft, Nord, Dracula, One Dark, Solarized Dark or Solarized Light, pick an accent and change the background, text and syntax colors. Each theme keeps its own colors, and you can reset one color or all of them. **Toggle theme** in the left rail switches between the light and the dark theme you used last.
 - **Notebook** — Open `signals.ccnb`, change `amplitude`, and press **Run All**. Click a series in the legend to hide it, hover to inspect samples, or download a PNG.
 - **Insert a cell** — Hover between two cells and choose **+ Code** or **+ Markdown**. You can also tab to the buttons. The buttons at the bottom always append a cell.
 - **Execution mode** — Choose **Free** (the default) or **Top to bottom** in the notebook toolbar. Press **Ctrl+Enter** to run just the selected cell in Free mode, or start fresh and run through that cell in Top to bottom mode. **Run All** always starts at the top. The mode is saved with each notebook. [How notebook sessions work](docs/ccnb.md#execution-order)
@@ -17,10 +18,13 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Visualize execution** — Open the arrow beside Run and choose **Visualize execution** for a C file or **Visualize all cells** for a notebook. [Try the factorial example](#execution-visualizer).
 - **Input** — `scanf`, `fgets`, and `getchar` wait for input in the terminal. Press Enter to submit a line and Ctrl+D to send EOF. Use Shift+F8 to stop a program.
 - **Files** — Drop files onto the workspace or use **File → Open files**. Press Ctrl+Shift+S to download the current file or choose **File → Export workspace ZIP** for a portable backup. Review ZIP files, skipped paths and naming conflicts before opening them. A new workspace preserves paths and keeps the original files separate. Use **File → Switch workspace** to return. Switching ends live sessions. Editor undo is temporary. Replace overwrites conflicting files. Keep both previews new names but leaves C references unchanged.
-- **Any file type** — Clover opens every file. C files, notebooks and Markdown get their own tools, and any other text, such as a `Makefile`, `.gitignore` or `.py`, opens in the plain editor. Line endings and the text encoding stay as they were. A file that is not text, such as an image, shows its size and a download button. Clover keeps it byte for byte, and programs can read it with `fopen`. A damaged notebook opens as text so that you can repair it. Each file can hold up to 4 MiB.
-- **CSV and TSV files** — They open as a table with fixed column names and line numbers. Clover finds the separator and the header row, and you can change both above the table. **Ctrl+F** filters the rows. Click a cell to see its full value and press Ctrl+C to copy it. Choose **Text** to edit the file, or double-click a cell to edit its line. A warning below the table points to rows with missing or extra values and to quotes that are never closed.
+- **Any file type** — Clover opens every file. C files, notebooks and Markdown get their own tools, and any other text, such as a `Makefile`, `.gitignore` or `.py`, opens in the plain editor. Line endings and the text encoding stay as they were. A file that is not text shows its size and a download button. Clover keeps it byte for byte, and programs can read it with `fopen`. A damaged notebook opens as text so that you can repair it. Each file can hold up to 4 MiB.
+- **Image viewer** — PNG, JPEG, WebP and BMP images open as pictures, with zoom, fit to window and a checkerboard behind transparent parts. So do PPM, PGM and PBM files, the simplest formats for a C program to write. When one is stored as text, a switch above the picture opens it in the editor. A damaged PPM file says what is wrong with it.
+- **JSON tree** — A `.json` file opens as a tree that you can fold, with numbers and text exactly as written in the file. Switch between **Tree** and **Text** above it. Double-click a value, or press Enter on it, to edit it in the text. If the file is not valid JSON, Clover says what is wrong and takes you to the line. Files with more than 300,000 values or 500 levels open as text only.
 - **Folders** — Choose **New folder** at the top of Explorer, or right-click a folder, a file or the empty space. Typing `src/list.c` as a new file name creates `src` too. Drag files and folders to move them, or use **Move to…**. A ZIP keeps its folders in both directions.
 - **Relative paths** — `#include "../include/list.h"` starts from the file that contains it, and `#include "include/list.h"` also works from the workspace root. A notebook’s includes start from its own folder. At run time the working directory is the workspace root, so any program can open `data/input.txt` with `fopen("data/input.txt", "r")`. Moving or renaming does not edit your `#include` lines.
+- **Hex viewer** — A file that is not text opens with its bytes and text side by side. Find text or bytes, go to an offset, select and copy bytes as hex, and read the selected position as each C type, from `int8_t` to `double`, in either byte order.
+- **CSV and TSV files** — They open as a table with fixed column names and line numbers. Clover finds the separator and the header row, and you can change both above the table. **Ctrl+F** filters the rows. Click a cell to see its full value and press Ctrl+C to copy it. Choose **Text** to edit the file, or double-click a cell to edit its line. A warning below the table points to rows with missing or extra values and to quotes that are never closed.
 - **Select files** — Hover over a row in Explorer or use Tab to reveal its checkbox. On a touchscreen, tap **Select files**. Check one file to reveal all boxes. Shift+click selects a range and Ctrl/Cmd+click toggles individual files. Open a file normally or click elsewhere in the workspace to clear the selection.
 - **Work with a selection** — Right-click a checked row, open its **…** menu or click the selected count to open, copy, duplicate, download, snapshot or delete the group. An unchecked row’s menu acts on that file alone. Paste creates independent copies in the same workspace and selects them. The file clipboard lasts until you reload or close the tab.
 - **Documentation comments** — Use `///` for one line or `/** … */` for a block. Clover shows these comments in bold teal in C files, headers and notebook code cells.
@@ -41,12 +45,12 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Hold Alt | See the signature and inline argument names while hovering over a call or placing the caret inside it. |
 | Ctrl+Shift+Space | Show the current signature and highlight the active argument. Settings → Editor → Function parameters offers Hold Alt (default), Automatic and Off. |
 | Right-click / Shift+F10 | Open code actions in a C file, header or notebook code cell. Shift+right-click keeps the browser menu. |
-| Shift+F12 | Find references to the selected declaration in this document. Choose a result to jump to it. |
-| F2 | Preview a scope-aware rename in this file or notebook, with a History snapshot on apply. Uses static document order. Run All afterwards. |
+| Shift+F12 | Find references to the selected name, in every connected file and notebook. Choose a result to jump to it. |
+| F2 | Preview a rename of any C name, in every connected file and notebook, with History snapshots on apply. Notebooks use document order. Run All afterwards. |
 | F12 / Ctrl or Cmd + click | Go to the C definition, including other cells and workspace globals. Uses a unique declaration if no implementation is available. |
 | Ctrl+K | Search files and commands |
 | Ctrl+Shift+F | Find text across the workspace |
-| Ctrl+F / Ctrl+G | Find and replace in an editor / go to line |
+| Ctrl+F / Ctrl+G | Find and replace in an editor / go to line. In the hex viewer, find / go to offset |
 | Ctrl+Space / Ctrl+/ | Complete a word / toggle a comment |
 | Alt+Shift+F | Format the active C file or cell with clang-format |
 | F8 / Shift+F8 | Run the program or all cells / stop |
@@ -64,7 +68,9 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Alt+Shift+= / Alt+Shift+− / Alt+Shift+0 | Zoom the interface in / out / back to 100% |
 | Ctrl+, | Open settings |
 
-Right-click a variable, parameter, function or `#define` name and choose **Rename symbol**. For example, renaming a loop variable called `data` leaves `data_format`, a different function’s `data`, comments, strings and struct fields alone. The preview lists each affected line. You can reuse a name in a separate scope. Clover checks for duplicate declarations and changes to what existing references mean before applying the edit. A `#define` is renamed everywhere in the file or notebook, including other macros and `#if` lines, and the new name must be unused. A variable that a macro mentions can be renamed when its name has only one meaning in the document. Ambiguous syntax, types, struct fields and cross-file changes can prevent a rename.
+Right-click a name and choose **Rename symbol**. It works on variables, parameters, functions, structures, unions, enums and their values, typedefs, fields, labels, `#define` names and macro parameters. For example, renaming the `size` field of one structure leaves the `size` fields of others alone, along with variables called `size`, comments and strings. A structure and its typedef change together when they share a name.
+
+The rename covers every file that shares the name: a header and the files that include it, or a function and the files that declare it. Separate programs in the same workspace are not affected. The preview lists each line, and Clover refuses a new name that would clash or change what other code means. It also refuses names that come from a library, names built with `##`, and fields it cannot trace to one structure. Text made with `#`, such as `#x` in a macro, prints the new name.
 
 **Compiler settings** offer C90, C99, C11, C17 and their GNU variants. The default is C17. Workspaces share the same compiler and interface settings. The C menu shows the ISO publication year beside each standard. In Compiler settings, select an optimization level to see how it affects build time, speed or file size. You can also set extra warnings, arguments and a run timeout. Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
 
@@ -160,7 +166,7 @@ npm test
 npm run build
 npx playwright install --with-deps chromium --only-shell
 npm run e2e
-npm run check:libraries   # optional: every feature of every library, on the build in dist/
+npm run checks            # full checks, such as every feature of every library
 ```
 
 The Playwright tests open a production build under `/IDE_website/`. To use a locally installed Chromium, set `CHROMIUM_PATH` to the executable. Run `npm run example` to regenerate the bundled notebook with real output.
@@ -183,7 +189,7 @@ After the service worker installs and one build with network access finishes, ca
 
 The isolated C23 preview compiles a [modified WASI libc formatter](src/vendor/wasi-libc/vfprintf.c) from [WASI SDK 33](https://github.com/WebAssembly/wasi-libc/tree/wasi-sdk-33/libc-top-half) with binary output support (`%b` and `%B`). Its [musl license](src/vendor/wasi-libc/COPYRIGHT) is included in the generated notices. When changing the compiler package, verify the private `FILE` layout and formatter configuration against the new sysroot before updating the checksum in `scripts/prepare.mjs`.
 
-The compiler uses [llvm-core](https://www.npmjs.com/package/@wasm-idle/llvm-core) with assets from [clang-wasm](https://www.npmjs.com/package/@live-codes/clang-wasm). The editor uses CodeMirror 6. The WASI adapter extends browser_wasi_shim for live input. Browser builds include generated dependency notices in `third-party/notices.txt`. Vendored [stb_ds 0.98](https://github.com/nothings/stb/blob/master/stb_ds.h) (upstream blob `f3704462f9873e43cd33eed46a25a3de3087547a`, trailing spaces removed), [cJSON](https://github.com/DaveGamble/cJSON/tree/v1.7.19) and [raymath](https://github.com/raysan5/raylib/blob/5.5/src/raymath.h) retain their upstream notices.
+The compiler uses [llvm-core](https://www.npmjs.com/package/@wasm-idle/llvm-core) with assets from [clang-wasm](https://www.npmjs.com/package/@live-codes/clang-wasm). The editor uses CodeMirror 6. The WASI adapter extends browser_wasi_shim for live input. Browser builds include generated dependency notices in `third-party/notices.txt`. Vendored [stb_ds 0.98](https://github.com/nothings/stb/blob/master/stb_ds.h) (upstream blob `f3704462f9873e43cd33eed46a25a3de3087547a`, trailing spaces removed), [cJSON](https://github.com/DaveGamble/cJSON/tree/v1.7.19) and [raymath](https://github.com/raysan5/raylib/blob/5.5/src/raymath.h) retain their upstream notices. The Nord, Dracula, One Dark and Solarized palettes are adapted for contrast, and their licenses are in `src/vendor/palettes/`.
 
 ## License
 
