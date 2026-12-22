@@ -7,6 +7,7 @@ import {
 } from "react";
 import type { EditorView } from "@codemirror/view";
 import { comingSoon } from "../model";
+import { interfaceScale } from "../ui/scale";
 import type { ZoomChange } from "../zoom";
 import { ZoomControl } from "./ZoomControl";
 import type { Action } from "./types";
@@ -32,13 +33,20 @@ export function useMenu(zoom: number) {
     y: number,
     view?: EditorView,
   ) {
-    const left = Math.max(6, Math.min(innerWidth - 258, x)),
-      top = Math.max(6, Math.min(innerHeight - 48 - items.length * 35, y));
+    const scale = interfaceScale(),
+      height = (48 + items.length * 35) * scale;
+    const left = Math.max(6, Math.min(innerWidth - 258 * scale, x)),
+      top = Math.max(6, Math.min(innerHeight - height, y));
     setMenu({ id, items, left, top, zoom, view });
   }
   function menuAt(id: string, items: Action[], e: MouseEvent, right = false) {
     const b = e.currentTarget.getBoundingClientRect();
-    openMenu(id, items, right ? b.right - 246 : b.left, b.bottom + 6);
+    openMenu(
+      id,
+      items,
+      right ? b.right - 246 * interfaceScale() : b.left,
+      b.bottom + 6,
+    );
   }
   return { menu, openMenu, menuAt, closeMenu: () => setMenu(null) };
 }

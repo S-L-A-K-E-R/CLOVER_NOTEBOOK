@@ -23,6 +23,7 @@ import { err } from "./runtime/protocol";
 import { useRunner } from "./runtime/useRunner";
 import type { Project, Saved } from "./storage";
 import { codeActions } from "./ui/codeMenu";
+import { rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
 import { Editor, type EditorProps } from "./ui/Editor";
 import { Extensions } from "./ui/Extensions";
@@ -62,6 +63,7 @@ import { useNarrow } from "./workbench/useNarrow";
 import { useNotice } from "./workbench/useNotice";
 import { useShortcuts } from "./workbench/useShortcuts";
 import { useSymbolCommands } from "./workbench/useSymbolCommands";
+import { useZoom } from "./workbench/useZoom";
 import {
   closeTabs,
   fileNameProblem,
@@ -114,10 +116,11 @@ function Workbench({
   activate: (next: Saved) => void;
 }) {
   const others = initial.others ?? [];
-  const narrow = useNarrow();
   const [w, setWorkspace] = useState(initial.workspace),
     [s, setSettings] = useState(initial.settings),
     [versions, setVersions] = useState(initial.versions);
+  useZoom(s.zoom);
+  const narrow = useNarrow(s.zoom);
   const file = w.files.find((f) => f.id === w.active);
   const liveWorkspace = useRef(w);
   liveWorkspace.current = w;
@@ -501,7 +504,7 @@ function Workbench({
     <div
       data-density={s.density}
       className={focused ? "app focus-view" : "app"}
-      style={{ "--font": s.font + "px" } as React.CSSProperties}
+      style={{ "--font": rem(s.font) } as React.CSSProperties}
       onClickCapture={(e) => {
         if (!selection.selecting || dialog) return;
         const target = e.target as Element;

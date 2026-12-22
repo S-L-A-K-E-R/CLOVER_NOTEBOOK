@@ -1,13 +1,17 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import { interfaceScale } from "../ui/scale";
 
-const isNarrow = () => innerWidth <= 800;
+// Matches the 800px breakpoint in the stylesheets, which follows the zoom too.
+const isNarrow = () => innerWidth / interfaceScale() <= 800;
 
-export function useNarrow() {
+// Call after useZoom, so the new zoom is in place when this measures.
+export function useNarrow(zoom: number) {
   const [narrow, setNarrow] = useState(isNarrow);
-  useEffect(() => {
-    const resize = () => setNarrow(isNarrow());
-    window.addEventListener("resize", resize);
-    return () => window.removeEventListener("resize", resize);
-  }, []);
+  useLayoutEffect(() => {
+    const update = () => setNarrow(isNarrow());
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [zoom]);
   return narrow;
 }

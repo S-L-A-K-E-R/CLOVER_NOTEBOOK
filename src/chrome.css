@@ -583,7 +583,7 @@ dialog h2 {
     transform: rotate(360deg);
   }
 }
-@media (min-width: 1650px) {
+@container page (min-width: 1650px) {
   .sidebar {
     width: var(--sw, 254px);
   }
@@ -591,7 +591,7 @@ dialog h2 {
     padding-top: 38px;
   }
 }
-@media (max-width: 1300px) {
+@container page (max-width: 1300px) {
   .quick {
     left: 56%;
     width: 23vw;
@@ -611,7 +611,7 @@ dialog h2 {
     padding-right: 30px;
   }
 }
-@media (max-width: 1100px) {
+@container page (max-width: 1100px) {
   .quick {
     display: none;
   }
@@ -640,7 +640,7 @@ dialog h2 {
     width: 23px;
   }
 }
-@media (max-width: 915px) {
+@container page (max-width: 915px) {
   .layout-btns,
   .top > .separator,
   .nb-bar .minor,
@@ -671,7 +671,7 @@ dialog h2 {
     display: none;
   }
 }
-@media (max-width: 800px) {
+@container page (max-width: 800px) {
   .rail {
     width: var(--compact-width);
   }
@@ -745,7 +745,7 @@ dialog h2 {
     display: none;
   }
 }
-@media (max-width: 680px) {
+@container page (max-width: 680px) {
   .menubar {
     display: none;
   }
@@ -894,7 +894,7 @@ dialog h2 {
     padding: 14px;
   }
 }
-@media (max-width: 480px) {
+@container page (max-width: 480px) {
   .pref {
     padding: 9px 0;
   }

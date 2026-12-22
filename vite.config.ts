@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
+import { scalableCss } from "./scripts/scalable-css.ts";
 
 export default defineConfig({
   base: "./",
@@ -15,6 +16,7 @@ export default defineConfig({
     ],
   },
   worker: { format: "es" },
+  css: { postcss: { plugins: [scalableCss()] } },
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 900,
