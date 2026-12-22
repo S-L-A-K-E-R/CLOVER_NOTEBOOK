@@ -51,7 +51,7 @@ test("focus view preserves C editor undo, exits by button and reveals runs", asy
   await page.getByRole("button", { name: "Exit focus view (Esc)" }).click();
   await expect(page.locator(".top")).toBeVisible();
   await enter(page);
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(page.locator(".console")).toContainText("Hello, Clover!");
   await expect(page.locator(".top")).toBeVisible();
 });

@@ -65,6 +65,7 @@ type Props = {
   renameWorkspace: () => void;
   insert: (name: string) => void;
   example: (name: string, text: string) => void;
+  checkLibraries: (header?: string) => void;
   saveVersion: () => void;
   restore: (snapshot: Snapshot) => void;
   clear: () => void;
@@ -296,7 +297,12 @@ export function Sidebar(p: Props) {
       )}
       {side === "Search" && <Search w={w} open={p.open} />}
       {side === "Libraries" && (
-        <Libraries file={file} insert={p.insert} example={p.example} />
+        <Libraries
+          file={file}
+          insert={p.insert}
+          example={p.example}
+          check={p.checkLibraries}
+        />
       )}
       {side === "History" && (
         <div className="side-body">

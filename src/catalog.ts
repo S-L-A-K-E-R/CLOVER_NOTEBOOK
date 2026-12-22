@@ -1,6 +1,7 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
 import { libraries } from "./libraries.ts";
 import type { Doc } from "./model.ts";
+import { headerLimit, partialLimits, type WebLimit } from "./webLimits.ts";
 
 export const groups = [
   "Standard C",
@@ -17,7 +18,9 @@ export type Entry = {
   description: string;
   keywords: string;
   edition?: string;
+  // Why the whole header is unavailable, or which parts of it are
   blocked?: string;
+  limits?: WebLimit[];
   note?: string;
   sample?: (typeof libraries)[number];
 };
@@ -131,14 +134,6 @@ const standard: [string, string, string, string][] = [
   ["wchar", "C95", "Wide characters and strings", "wchar_t wcslen wprintf"],
   ["wctype", "C95", "Wide character classification", "iswalpha towupper"],
 ];
-const blocked: Record<string, string> = {
-  setjmp: "This build lacks WebAssembly non-local jump support.",
-  signal: "This build does not link WASI signal emulation.",
-  threads:
-    "The header declares thread APIs, but this runtime is single-threaded.",
-  stdbit: "Missing from the bundled sysroot.",
-  stdckdint: "C23 is still in preview.",
-};
 const extras: [string, Group, string, string?][] = [
   [
     "raylib.h",
@@ -184,7 +179,8 @@ export const catalog: Entry[] = [
       description,
       keywords,
       edition,
-      blocked: blocked[stem],
+      blocked: headerLimit(header),
+      limits: partialLimits(header),
       sample: libraries.find((s) => s.header === header),
     };
   }),

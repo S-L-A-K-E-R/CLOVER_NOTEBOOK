@@ -44,7 +44,7 @@ export function useShortcuts({
       }
       if (dialogOpen) return;
       if (e.key === "F2" && inEditor(e)) commands.renameSymbol();
-      else if (e.key === "F5") {
+      else if (e.key === "F8" && !mod && !e.altKey) {
         if (e.shiftKey) commands.stop();
         else commands.run();
       } else if (mod && k === "k") commands.showDialog({ type: "palette" });
