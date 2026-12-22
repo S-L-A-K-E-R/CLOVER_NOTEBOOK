@@ -10,15 +10,13 @@ test("reload preserves 99 without execution, then run through rebuilds a replaya
     "x=99;",
     'printf("%d",x);',
   ].map((source) => ({ kind: "code", source }));
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({
-      name: "saved.ccnb",
-      mimeType: "application/json",
-      buffer: Buffer.from(
-        JSON.stringify({ format: "clover-c-notebook", version: 1, cells }),
-      ),
-    });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "saved.ccnb",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({ format: "clover-c-notebook", version: 1, cells }),
+    ),
+  });
   await expect(page.locator(".tab.current")).toContainText("saved.ccnb");
   await page.keyboard.press("F5");
   const input = page.getByLabel("Program input");
@@ -54,6 +52,11 @@ test("reload preserves 99 without execution, then run through rebuilds a replaya
   await expect(
     page.locator(".cell").nth(1).locator(".saved-output"),
   ).toHaveCount(0);
+  const untouched = page.locator(".cell").last();
+  await expect(untouched.locator("pre")).toHaveText("99");
+  await expect(untouched.locator(".saved-output")).toContainText(
+    "Saved output · not run in this session",
+  );
   await expect(
     page.getByRole("button", { name: /Notebook execution mode · Free/ }),
   ).toBeVisible();
