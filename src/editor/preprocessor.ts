@@ -19,7 +19,7 @@ export type Word = {
   pasted?: boolean;
 };
 
-const token =
+export const cToken =
   /\/\/(?:\\\r?\n|[^\n])*|\/\*[^]*?(?:\*\/|$)|"(?:\\[^]|[^"\\\n])*"?|'(?:\\[^]|[^'\\\n])*'?|\.?\d(?:[eEpP][+-]|'?\w|\.)*|[a-zA-Z_]\w*|\\\r?\n|\n|##?|\S/g;
 
 export function words(source: string): Word[] {
@@ -34,7 +34,7 @@ export function words(source: string): Word[] {
   // The word just before the current token, and whether # or ## came before it.
   let previous: Word | undefined;
   let paste = false;
-  for (const match of source.matchAll(token)) {
+  for (const match of source.matchAll(cToken)) {
     const text = match[0];
     const from = match.index;
     if (text === "\n") {
@@ -97,28 +97,8 @@ export function docWords(doc: Doc): DocWord[] {
   );
 }
 
-export type Macro = {
-  name: string;
-  definition: Occurrence;
-  occurrences: Occurrence[];
-};
-
-export function usesOf(all: DocWord[], name: string) {
-  return all.filter((w) => w.name === name && !w.parameter && !w.header);
-}
-
-// The preprocessor replaces a macro's name wherever it appears, whatever the
-// scope, so every use in the document belongs to the same macro.
-export function findMacro(all: DocWord[], name: string): Macro | undefined {
-  const uses = usesOf(all, name);
-  const definition = uses.find((w) => w.defines);
-  return definition && { name, definition, occurrences: uses };
-}
-
-export function macroAt(doc: Doc, id: string, offset: number) {
-  const all = docWords(doc);
-  const word = all.find(
-    (w) => w.id === id && w.from <= offset && offset <= w.to,
+export function wordAt(doc: Doc, id: string, offset: number) {
+  return docWords(doc).find(
+    (w) => w.id === id && w.from <= offset && offset <= w.to && !w.header,
   );
-  if (word && !word.parameter && !word.header) return findMacro(all, word.name);
 }

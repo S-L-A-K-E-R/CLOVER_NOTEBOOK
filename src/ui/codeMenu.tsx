@@ -1,5 +1,4 @@
 import { toggleComment } from "@codemirror/commands";
-import { syntaxTree } from "@codemirror/language";
 import type { EditorView } from "@codemirror/view";
 import {
   ArrowRightToLine,
@@ -21,8 +20,8 @@ type Commands = {
   format: () => void;
   notify: (message: string) => void;
   busy: boolean;
-  // The caret is on a #define name, which the language parser cannot tell.
-  macro: boolean;
+  // The caret is on a name rather than a keyword, number, string or comment.
+  symbol: boolean;
 };
 
 export function codeActions(
@@ -31,17 +30,6 @@ export function codeActions(
   commands: Commands,
 ) {
   const { state } = view;
-  const tree = syntaxTree(state);
-  const symbol =
-    commands.macro ||
-    ([-1, 1] as const)
-      .map((side) => tree.resolveInner(offset, side))
-      .some(
-        (node) =>
-          node.name === "Identifier" ||
-          (node.name === "TypeIdentifier" &&
-            node.parent?.parent?.name === "SizeofExpression"),
-      );
   const selection = state.selection.main;
   const word = state.wordAt(offset);
   const range = selection.empty ? word : selection;
@@ -82,21 +70,21 @@ export function codeActions(
       key: "F2",
       icon: <Pencil />,
       do: commands.rename,
-      disabled: !symbol || commands.busy,
+      disabled: !commands.symbol || commands.busy,
     },
     {
       label: "Go to definition",
       key: "F12",
       icon: <ArrowRightToLine />,
       do: commands.definition,
-      disabled: !symbol,
+      disabled: !commands.symbol,
     },
     {
       label: "Find references",
       key: "Shift F12",
       icon: <ListTree />,
       do: commands.references,
-      disabled: !symbol,
+      disabled: !commands.symbol,
     },
     {
       label: "Cut",

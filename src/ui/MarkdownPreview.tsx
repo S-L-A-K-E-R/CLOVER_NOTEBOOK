@@ -1,0 +1,150 @@
+import { useContext, useLayoutEffect, useRef } from "react";
+import darkCss from "github-markdown-css/github-markdown-dark.css?inline";
+import lightCss from "github-markdown-css/github-markdown-light.css?inline";
+import { fileBytes } from "../contents";
+import { anchor, markdownDocument } from "../markdown/document";
+import { fileLink, linkedFile } from "../markdown/links";
+import { renderMarkdown } from "../markdown/render";
+import type { Doc } from "../model";
+import { contrast } from "../theme";
+import type { FileViewProps } from "./fileViews";
+import pageCss from "./markdownPage.css?inline";
+import "./markdownPreview.css";
+import { ThemePalette } from "./useTheme";
+
+const imageTypes: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  avif: "image/avif",
+  bmp: "image/bmp",
+  ico: "image/x-icon",
+  svg: "image/svg+xml",
+};
+
+// Addresses of workspace images, valid until release.
+function imageUrls(files: Doc[]) {
+  const urls = new Map<string, string>();
+  return {
+    find(path: string) {
+      const known = urls.get(path);
+      if (known) return known;
+      const file = files.find((doc) => doc.name === path);
+      const type = imageTypes[path.split(".").at(-1)!.toLowerCase()];
+      if (!file || !type) return;
+      const bytes = Uint8Array.from(fileBytes(file));
+      const url = URL.createObjectURL(new Blob([bytes], { type }));
+      urls.set(path, url);
+      return url;
+    },
+    release: () => urls.forEach((url) => URL.revokeObjectURL(url)),
+  };
+}
+
+// Where each file was scrolled to, for coming back to its tab.
+const scrolled = new Map<string, number>();
+// The heading to show once the file that a link leads to has opened.
+let arriving: { id: string; hash: string } | undefined;
+
+export default function MarkdownPreview({ file, files, open }: FileViewProps) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const palette = useContext(ThemePalette);
+  const dark =
+    contrast(palette.bg, "#ffffff") > contrast(palette.bg, "#000000");
+
+  const show = (hash: string) => {
+    const target = anchor(host.current!.shadowRoot!, hash);
+    // A heading's address is on the link beside it.
+    (target?.closest(".markdown-heading") ?? target)?.scrollIntoView();
+  };
+
+  // A shadow root keeps Clover's own styles out of the page and GitHub's in.
+  useLayoutEffect(() => {
+    const root =
+      host.current!.shadowRoot ?? host.current!.attachShadow({ mode: "open" });
+    const style = document.createElement("style");
+    style.textContent = (dark ? darkCss : lightCss) + pageCss;
+    const article = document.createElement("article");
+    article.className = "markdown-body";
+    const images = imageUrls(files);
+    article.append(
+      markdownDocument(renderMarkdown(file.source), file.name, {
+        find: images.find,
+        dark,
+      }),
+    );
+    for (const element of article.querySelectorAll("a[href]")) {
+      const link = fileLink(element.getAttribute("href")!, file.name);
+      if (link && !linkedFile(link, files))
+        element.setAttribute("title", `${link.path} is not in this workspace.`);
+    }
+    root.replaceChildren(style, article);
+    return images.release;
+  }, [file.source, file.name, files, dark]);
+
+  useLayoutEffect(() => {
+    const element = scroller.current!;
+    if (arriving?.id === file.id) show(arriving.hash);
+    else element.scrollTop = scrolled.get(file.id) ?? 0;
+    arriving = undefined;
+  }, [file.id]);
+
+  function follow(event: React.MouseEvent) {
+    // React only sees the host. The path also holds what was clicked inside.
+    const inside = event.nativeEvent
+      .composedPath()
+      .filter((target) => target instanceof Element);
+    const button = inside.find((element) => element.matches(".copy-code"));
+    if (button) {
+      const code = button
+        .closest("div[class]:has(> pre)")!
+        .querySelector("pre")!;
+      void navigator.clipboard
+        .writeText(code.textContent.replace(/\n$/, ""))
+        .then(() => {
+          button.classList.add("done");
+          setTimeout(() => button.classList.remove("done"), 2000);
+        })
+        .catch(() => {
+          button.setAttribute(
+            "title",
+            "The browser blocked copying. Select the code and press Ctrl+C.",
+          );
+        });
+      return;
+    }
+    const href = inside
+      .find((element) => element.matches("a[href]"))
+      ?.getAttribute("href");
+    const link = href != null && fileLink(href, file.name);
+    // The browser opens other sites. It would look for a workspace file on
+    // Clover's own site, so those always open here.
+    if (!link) return;
+    event.preventDefault();
+    if (link.path === file.name) return show(link.hash);
+    const doc = linkedFile(link, files);
+    if (!doc) return;
+    if (link.hash && !link.line) arriving = { id: doc.id, hash: link.hash };
+    open({ doc, line: link.line });
+  }
+
+  return (
+    <div
+      ref={scroller}
+      className="markdown-preview"
+      role="region"
+      aria-label={`Preview of ${file.name}`}
+      tabIndex={0}
+      style={{ colorScheme: dark ? "dark" : "light" }}
+      data-scheme={dark ? "dark" : "light"}
+      onScroll={(event) => scrolled.set(file.id, event.currentTarget.scrollTop)}
+      onClick={follow}
+      onAuxClick={follow}
+    >
+      <div ref={host} />
+    </div>
+  );
+}

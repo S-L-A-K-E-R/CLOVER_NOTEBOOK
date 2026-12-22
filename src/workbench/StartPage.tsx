@@ -1,0 +1,134 @@
+import {
+  BookOpen,
+  Bug,
+  CodeXml,
+  FilePlus2,
+  FolderOpen,
+  Info,
+  Keyboard,
+} from "lucide-react";
+import type { Workspace } from "../model";
+import { formatNewsDate, news } from "../news";
+import { basename, dirname } from "../paths";
+import { FileIcon } from "../ui/common";
+import { Wordmark } from "../ui/Wordmark";
+import { recentFiles } from "../workspace";
+import { guides } from "./guides";
+import { repository } from "./links";
+import type { Commands } from "./types";
+import "./start.css";
+
+const recentLimit = 6;
+const newsLimit = 3;
+
+// Shown while no file is open.
+export function StartPage({
+  workspace,
+  commands: c,
+}: {
+  workspace: Workspace;
+  commands: Commands;
+}) {
+  const recent = recentFiles(workspace, recentLimit);
+  return (
+    <div className="empty start-page">
+      <div className="start-content">
+        <h2>
+          <Wordmark />
+        </h2>
+        <div className="start-actions">
+          <button onClick={() => c.create()}>
+            <FilePlus2 />
+            New C file
+          </button>
+          <button onClick={() => c.create("New notebook")}>
+            <BookOpen />
+            New notebook
+          </button>
+          <button onClick={c.pickFiles}>
+            <FolderOpen />
+            Open files
+          </button>
+        </div>
+
+        <div className="start-columns">
+          <section aria-labelledby="start-recent">
+            <h3 id="start-recent">Recent files</h3>
+            {recent.length ? (
+              <ul>
+                {recent.map((f) => (
+                  <li key={f.id}>
+                    <button title={f.name} onClick={() => c.open({ doc: f })}>
+                      <FileIcon name={f.name} />
+                      <span>{basename(f.name)}</span>
+                      <small>{dirname(f.name)}</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>The files you open will be listed here.</p>
+            )}
+          </section>
+          <section aria-labelledby="start-guides">
+            <h3 id="start-guides">Get started</h3>
+            <ul>
+              {guides.map((guide) => (
+                <li key={guide.id}>
+                  <button
+                    onClick={() =>
+                      c.showDialog({ type: "guide", id: guide.id })
+                    }
+                  >
+                    <guide.icon />
+                    <span>{guide.title}</span>
+                    <small>{guide.summary}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        <section className="start-news" aria-labelledby="start-news">
+          <header>
+            <h3 id="start-news">What’s new</h3>
+            {news.length > newsLimit && (
+              <button onClick={() => c.showDialog({ type: "news" })}>
+                All updates
+              </button>
+            )}
+          </header>
+          <div>
+            {news.slice(0, newsLimit).map((entry) => (
+              <article key={entry.title}>
+                <time dateTime={entry.date}>{formatNewsDate(entry.date)}</time>
+                <h4>{entry.title}</h4>
+                <p>{entry.text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <nav className="start-links" aria-label="About Clover">
+          <a href={repository} target="_blank" rel="noreferrer">
+            <CodeXml />
+            Source on GitHub
+          </a>
+          <a href={repository + "/issues"} target="_blank" rel="noreferrer">
+            <Bug />
+            Report a problem
+          </a>
+          <button onClick={() => c.showDialog({ type: "keys" })}>
+            <Keyboard />
+            Shortcuts
+          </button>
+          <button onClick={() => c.showDialog({ type: "about" })}>
+            <Info />
+            About and credits
+          </button>
+        </nav>
+      </div>
+    </div>
+  );
+}

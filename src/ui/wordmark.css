@@ -1,0 +1,22 @@
+/* The brand colors, not theme colors: the logo stays the same whatever accent
+   people pick. */
+.wordmark {
+  fill: #ffffff;
+}
+.wordmark-hearts {
+  fill: #0ae2a2;
+}
+.wordmark-second {
+  fill: #bac4d2;
+}
+[data-scheme="light"] {
+  & .wordmark {
+    fill: #0e111a;
+  }
+  & .wordmark-hearts {
+    fill: #00835d;
+  }
+  & .wordmark-second {
+    fill: #475366;
+  }
+}

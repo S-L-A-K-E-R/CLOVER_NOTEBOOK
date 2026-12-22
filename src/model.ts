@@ -34,6 +34,8 @@ export type Workspace = {
   // Folders to keep even when empty. Those that hold files may be missing here:
   // use allFolders to list every folder.
   folders?: string[];
+  // Ids of the files opened last, newest first. Use recentFiles to read them.
+  recent?: string[];
   // Present once the workspace has been synced with GitHub.
   sync?: SyncState;
 };
@@ -114,6 +116,7 @@ export const defaults: Settings = {
   args: "",
   limit: 30,
   theme: "dark",
+  otherTheme: "light",
   themeColors: {},
   density: "default",
   zoom: defaultZoom,

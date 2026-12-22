@@ -1,0 +1,66 @@
+.json-tree {
+  --row-height: calc(var(--font) * 1.7);
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+  font: var(--font) / var(--row-height) var(--mono);
+  color: var(--code);
+
+  & > div {
+    position: relative;
+    height: calc(var(--rows) * var(--row-height));
+  }
+  &:focus-visible .json-row.active {
+    outline: 1px solid var(--focus);
+    outline-offset: -1px;
+  }
+}
+/* Placed by number, because only the rows in view exist. */
+.json-row {
+  position: absolute;
+  top: calc(var(--row) * var(--row-height));
+  width: max-content;
+  min-width: 100%;
+  height: var(--row-height);
+  padding: 0 16px 0 calc(8px + var(--depth) * 18px);
+  white-space: pre;
+  cursor: default;
+
+  &[aria-expanded] {
+    cursor: pointer;
+  }
+  &:hover {
+    background: var(--hover);
+  }
+  &.active {
+    background: var(--pick);
+  }
+}
+.json-arrow {
+  display: inline-block;
+  width: 20px;
+  color: var(--muted);
+
+  & svg {
+    width: 14px;
+    height: 14px;
+    vertical-align: -2px;
+  }
+}
+.json-key {
+  color: var(--fn);
+}
+.json-index,
+.json-summary {
+  color: var(--muted);
+}
+.json-string {
+  color: var(--string);
+}
+.json-number,
+.json-boolean,
+.json-null {
+  color: var(--number);
+}

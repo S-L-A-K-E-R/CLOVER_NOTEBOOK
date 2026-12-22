@@ -12,6 +12,7 @@ import {
   SquareTerminal,
   TriangleAlert,
 } from "lucide-react";
+import { buildFile } from "../editor/buildFiles";
 import type { Doc, Settings } from "../model";
 import { basename } from "../paths";
 import type { Runner } from "../runtime/useRunner";
@@ -37,8 +38,10 @@ function syncIcon({ state }: SyncStatus) {
   return state === "off" ? <Cloud /> : <CloudOff />;
 }
 
-// "TOML", or "Text" for names such as Makefile and .gitignore.
+// "TOML", or "Text" for names such as LICENSE and .gitignore.
 function typeLabel(file: Doc) {
+  const build = !file.bytes && buildFile(file.name);
+  if (build) return build.label;
   const name = basename(file.name);
   const dot = name.lastIndexOf(".");
   if (dot > 0) return name.slice(dot + 1).toUpperCase();
@@ -47,6 +50,7 @@ function typeLabel(file: Doc) {
 
 export function StatusBar({
   file,
+  editing,
   settings: s,
   runner: r,
   position,
@@ -54,6 +58,7 @@ export function StatusBar({
   commands: c,
 }: {
   file?: Doc;
+  editing: boolean;
   settings: Settings;
   runner: Runner;
   position: number[];
@@ -95,7 +100,7 @@ export function StatusBar({
         {syncLabels[sync.state]}
       </button>
       <span className="fill" />
-      {!file?.bytes && (
+      {editing && (
         <>
           <button className="location" onClick={c.editAction(gotoLine)}>
             Ln {position[0]}, Col {position[1]}

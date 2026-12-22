@@ -1,3 +1,4 @@
+import { lineChanges } from "../editor/lineChanges";
 import { coverageMarks, displayCoverage } from "../editor/coverage";
 import type { CoverageLine } from "../runtime/coverage";
 import { parameterHints } from "../editor/hints";
@@ -60,6 +61,7 @@ import {
 import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { cpp, cppLanguage } from "@codemirror/lang-cpp";
 import { markdown } from "@codemirror/lang-markdown";
+import { buildFile } from "../editor/buildFiles";
 import { clangOptions, type Suggest } from "../editor/completion";
 import type { Problem } from "../notebook";
 import type { Doc, Settings } from "../model";
@@ -169,24 +171,6 @@ function withHeader(word: {
         userEvent: "input.complete",
       });
     },
-  };
-}
-// Replace only what differs, so the caret stays where the user is working when
-// new text arrives from outside the editor.
-function changedRange(old: string, text: string) {
-  const shorter = Math.min(old.length, text.length);
-  let from = 0,
-    end = 0;
-  while (from < shorter && old[from] === text[from]) from++;
-  while (
-    end < shorter - from &&
-    old[old.length - 1 - end] === text[text.length - 1 - end]
-  )
-    end++;
-  return {
-    from,
-    to: old.length - end,
-    insert: text.slice(from, text.length - end),
   };
 }
 async function completions(context: CompletionContext) {
@@ -393,7 +377,7 @@ export function Editor(p: EditorProps) {
               cppLanguage.data.of({ autocomplete: completions }),
               Prec.highest(highlightDocComments),
             ]
-          : [],
+          : (buildFile(p.name)?.language ?? []),
       syntaxHighlighting(colors),
       bracketMatching(),
       indentOnInput(),
@@ -477,8 +461,9 @@ export function Editor(p: EditorProps) {
   }, [p.identity, p.mini, p.md, p.name]);
   useEffect(() => {
     const v = view.current!;
-    const old = v.state.doc.toString();
-    if (old !== p.text) v.dispatch({ changes: changedRange(old, p.text) });
+    const current = v.state.doc.toString();
+    if (current !== p.text)
+      v.dispatch({ changes: lineChanges(current, p.text) });
   }, [p.text]);
   useEffect(() => {
     closeCompletion(view.current!);
