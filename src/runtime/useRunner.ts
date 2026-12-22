@@ -33,6 +33,8 @@ import {
   type Workspace,
   allFolders,
 } from "../model";
+import type { Chart } from "../charts";
+import type { Picture, Sound } from "../media";
 import { fileBytes } from "../contents";
 import { basename } from "../paths";
 import { isRunnable, programPath } from "../workspace";
@@ -55,6 +57,8 @@ export type Panel =
   | "Terminal"
   | "Problems"
   | "Plot"
+  | "Pictures"
+  | "Sounds"
   | "Graphics"
   | "Files"
   | "Visualizer"
@@ -85,6 +89,12 @@ export function useRunner(
   const [last, remember] = useState<LastAction>(),
     [focus, setFocus] = useState(""),
     [plots, setPlots] = useState<Output["series"]>([]);
+  const [charts, setCharts] = useState<Chart[]>([]),
+    [pictures, setPictures] = useState<Picture[]>([]),
+    [sounds, setSounds] = useState<Sound[]>([]);
+  // Sounds of notebook cells, by cell. They are too large for the workspace,
+  // so like sessions they last until the page closes.
+  const [cellSounds, setCellSounds] = useState(new Map<string, Sound[]>());
   const [frame, setFrame] = useState<Frame | null>(null),
     [artifacts, setFiles] = useState<{ name: string; data: Uint8Array }[]>([]);
   const [stepIndex, setStepIndex] = useState(0);
@@ -254,6 +264,16 @@ export function useRunner(
     input(batch.lines[0]);
     draft.current = batch.draft;
   }
+  // Adds a sound to a cell, or starts over without one.
+  function hearCell(id: string, sound?: Sound) {
+    setCellSounds((prev) => {
+      if (!sound && !prev.has(id)) return prev;
+      const next = new Map(prev);
+      if (sound) next.set(id, [...(prev.get(id) ?? []), sound]);
+      else next.delete(id);
+      return next;
+    });
+  }
   function forget(id: string) {
     setSessions((prev) => {
       if (!prev.has(id)) return prev;
@@ -371,6 +391,9 @@ export function useRunner(
       setVisualization(undefined);
       if (ordered && !analyze) forget(file.id);
       setPlots([]);
+      setCharts([]);
+      setPictures([]);
+      setSounds([]);
       setFrame(null);
       setFiles([]);
     }
@@ -510,6 +533,7 @@ export function useRunner(
             index = plan!.indices[e.index];
             setFocus(notebook![index].id);
             outputs.set(index, emptyOutput());
+            if (!analyze) hearCell(notebook![index].id);
             break;
           case "output":
             append(e.text, e.stderr ? "error" : "out");
@@ -523,6 +547,28 @@ export function useRunner(
             else {
               setPlots(e.series);
               show("Plot");
+            }
+            break;
+          case "charts":
+            if (out) out.charts = e.charts;
+            else {
+              setCharts(e.charts);
+              show("Plot");
+            }
+            break;
+          case "picture":
+            if (out) out.pictures = [...(out.pictures ?? []), e.picture];
+            else {
+              setPictures((shown) => [...shown, e.picture]);
+              show("Pictures");
+            }
+            break;
+          case "sound":
+            if (out) {
+              if (!analyze) hearCell(notebook![index].id, e.sound);
+            } else {
+              setSounds((added) => [...added, e.sound]);
+              show("Sounds");
             }
             break;
           case "input":
@@ -545,6 +591,9 @@ export function useRunner(
               hasFrame = true;
             }
             answer({ controls: controls.current }, e.ticket);
+            // The program has these now, so do not report them twice.
+            controls.current.typed = "";
+            controls.current.wheel = 0;
             break;
           case "exit":
             if (
@@ -722,6 +771,10 @@ export function useRunner(
     owner,
     focus,
     plots,
+    charts,
+    pictures,
+    sounds,
+    cellSounds,
     frame,
     artifacts,
     sources,

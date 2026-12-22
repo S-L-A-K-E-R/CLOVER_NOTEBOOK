@@ -38,7 +38,9 @@ const functions = [
   [1990, "math.h", "sqrt pow exp log sin cos tan atan2 floor ceil fabs"],
   [1999, "math.h", "round fmax fmin"],
   [1990, "time.h", "time clock"],
-  [1990, "plot.h", "plot"],
+  [1990, "plot.h", "plot plot_chart plot_bar plot_histogram plot_heatmap"],
+  [1990, "picture.h", "show_picture"],
+  [1990, "sound.h", "play_sound"],
   [
     1990,
     "raylib.h",

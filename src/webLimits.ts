@@ -66,6 +66,38 @@ export const webLimits: Record<string, WebLimit[]> = {
       reason: `${notOnWeb} There is no processor clock. Use timespec_get to measure time.`,
     },
   ],
+  "kann.h": [
+    {
+      names: ["kann_copy_mt"],
+      reason: `${notOnWeb} KANN trains on a single thread here, so there is nothing to copy. Remove this call.`,
+    },
+  ],
+  "miniaudio.h": [
+    {
+      names: [
+        "ma_device_config_init",
+        "ma_device_init",
+        "ma_device_start",
+        "ma_device_stop",
+        "ma_device_uninit",
+        "ma_context_init",
+        "ma_context_get_devices",
+      ],
+      reason: `${notOnWeb} Programs cannot open a sound card. Set noDevice in ma_engine_config, read the sound with ma_engine_read_pcm_frames and pass it to play_sound from sound.h.`,
+    },
+  ],
+  "sqlite3.h": [
+    {
+      names: ["PRAGMA journal_mode = WAL"],
+      reason: `${notOnWeb} It needs memory shared between programs. SQLite keeps its normal journal, and transactions work.`,
+    },
+  ],
+  "unity.h": [
+    {
+      names: ["TEST_ASSERT: ends the test when it fails"],
+      reason: `${notOnWeb} A failed test runs to its end, but its later assertions are skipped. Return from the test yourself before using a pointer that can be NULL.`,
+    },
+  ],
   "stdbit.h": [{ reason: comingSoon }],
   "stdckdint.h": [{ reason: comingSoon }],
 };

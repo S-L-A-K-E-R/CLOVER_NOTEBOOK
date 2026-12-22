@@ -57,6 +57,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/textFormat.ts`                  | Line endings, byte order mark and encoding of text files                                  |
 | `src/json.ts`                        | Reads JSON with exact values and error positions, and lists the rows of its tree          |
 | `src/notebook.ts`                    | Turns notebook cells into one C program, parses Clang diagnostics                         |
+| `src/charts.ts`, `src/media.ts`      | Charts, pictures and sounds made by programs: types, limits and reading saved ones        |
 | `src/csv.ts`                         | Reads CSV and TSV text, finds its separator, header and mistakes                          |
 | `src/themes.ts`                      | The built-in themes as data. Add a preset here.                                           |
 | `src/theme.ts`                       | Switching themes, custom colors and contrast checks                                       |
@@ -84,6 +85,10 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `tests/checks/*.check.ts`            | Full checks of one whole area, run by Playwright with `npm run checks`                    |
 
 **What happens on Run:** `useRunner.ts` prepares the source (`planNotebook` for a notebook) and sends it to `compiler.worker.ts`, which runs Clang and returns WebAssembly. A new `run.worker.ts` then executes it through `execute.ts`, and events come back to `useRunner.ts` for the interface. The message types are all in `runtime/protocol.ts`.
+
+**How large libraries work:** `scripts/native-libraries.mjs` compiles them once, before a build, into `public/toolchain/lib/`. `nativeLibraries.ts` decides which ones a program includes, and the compiler worker downloads and links only those.
+
+**How charts, pictures and sound work:** `execute.ts` provides the functions of `plot.h`, `picture.h` and `sound.h`. `chartRecorder.ts` and `mediaRecorder.ts` check and collect the data, and `Plot.tsx` and `Media.tsx` show it.
 
 **How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
 
@@ -126,7 +131,7 @@ Breaking one of these can pass a quick check and still harm users.
 - **Relative paths work in three places.** Clang resolves includes (`parentPaths.ts` adds the `..` that its file system lacks), the editor follows them with `resolveInclude`, and programs open files through `fileTree.ts`. Keep them consistent.
 - **There are no threads.** The static host does not provide what `SharedArrayBuffer` needs.
 - **Keep the limits** on output, memory, time and recordings. They stop a runaway program from freezing the page.
-- **Keep Clang flags consistent.** They appear in `compiler.worker.ts` (once for builds, once for completion), `scripts/example.mjs`, `scripts/parameters.mjs` and, for C23, `scripts/prepare.mjs`.
+- **Keep Clang flags consistent.** They appear in `compiler.worker.ts` (once for builds, once for completion), `scripts/example.mjs`, `scripts/parameters.mjs`, `scripts/native-libraries.mjs` (libraries compiled in advance) and, for C23, `scripts/prepare.mjs`.
 
 ### Site and modules
 
@@ -183,10 +188,10 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 ### Add a C library
 
 1. Put the header in `src/headers/` if it is written for Clover, or `src/vendor/` if it is third-party.
-2. Register it in `headers` in `src/runtime/compiler.worker.ts`. If it has a `.c` implementation, link it there as cJSON does.
+2. Register it in `headers` in `src/runtime/compiler.worker.ts`. If it has a small `.c` implementation, link it there as cJSON does. For a larger one, leave this file alone and add an entry to `scripts/native-libraries.mjs` instead, with its license notice. Skip step 4 then.
 3. Add an example to `src/libraries.ts`, then its entry to `extras` in `src/catalog.ts`.
 4. For third-party code, add its license notice in `scripts/prepare.mjs`.
-5. Add a check for each feature in `src/checks/c/`, named after the header, and list its public names in `tests/library-names.ts`. Then run `npm run build` and `npm run check:libraries`. List what cannot work in `src/webLimits.ts`.
+5. Add a check for each feature in `src/checks/c/`, named after the header (`src/checks/plan.ts` lists what a check can expect, such as output or charts), and list its public names in `tests/library-names.ts`. Then run `npm run build` and `npm run check:libraries`. List what cannot work in `src/webLimits.ts`.
 6. Add tests and update the library table in the README.
 
 ## Work with the other contributors

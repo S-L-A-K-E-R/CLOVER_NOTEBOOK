@@ -44,7 +44,7 @@ jobs:
         run: |
           {
             echo 'checksums<<EOF'
-            sha256sum toolchain/assets.json toolchain/runtime-manifest.v1.json toolchain/bin/*
+            sha256sum toolchain/*.json toolchain/bin/* toolchain/lib/*
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
       - name: Package website

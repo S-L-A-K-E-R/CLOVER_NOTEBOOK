@@ -1,11 +1,22 @@
 import { execute, supportsJSPI } from "./execute.ts";
 import { err, type Answer, type Event, type Execute } from "./protocol.ts";
+import { textFont } from "./graphics.ts";
 const send = (event: Event) => self.postMessage(event);
+// Same font as the Graphics panel. Old browsers fall back to an estimate.
+let ruler: OffscreenCanvasRenderingContext2D | null | undefined;
+function measureText(text: string, size: number) {
+  ruler ??= new OffscreenCanvas(1, 1).getContext("2d");
+  if (!ruler) throw Error("This browser cannot measure text.");
+  ruler.font = textFont(size);
+  return ruler.measureText(text).width;
+}
 self.onmessage = async ({ data: job }: MessageEvent<Execute>) => {
   try {
     await execute(job, {
       send,
       async: supportsJSPI,
+      measureText:
+        typeof OffscreenCanvas === "undefined" ? undefined : measureText,
       exchange(event) {
         if (supportsJSPI)
           return new Promise<Answer>((resolve) => {

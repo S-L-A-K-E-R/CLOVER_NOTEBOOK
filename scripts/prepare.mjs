@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
+import { nativeLibraries, prepareLibraries } from "./native-libraries.mjs";
 
 const src = "node_modules/@live-codes/clang-wasm/assets/";
 const preview = process.argv.includes("--c23");
@@ -73,6 +74,10 @@ if (preview) {
   rmSync(dest + "bin/vfprintf.o.bin", { force: true });
 }
 writeFileSync(dest + "assets.json", JSON.stringify(info));
+writeFileSync(
+  dest + "libraries.json",
+  JSON.stringify(await prepareLibraries(dest)),
+);
 mkdirSync(root + "third-party", { recursive: true });
 const records = [];
 const packages = JSON.parse(readFileSync("package-lock.json")).packages;
@@ -106,6 +111,8 @@ records.push("gemoji names (MIT)", mit("2019 GitHub, Inc."));
 records.push("Octicons (MIT)", mit("GitHub Inc."));
 const stb = readFileSync("src/vendor/stb_ds.h", "utf8");
 records.push("stb_ds.h 0.98", stb.slice(stb.lastIndexOf("ALTERNATIVE A")));
+for (const { headers, notice } of nativeLibraries)
+  records.push(Object.keys(headers()).join(", "), notice());
 for (const file of readdirSync("src/vendor/palettes"))
   records.push(
     file.replace(".txt", "") + " color palette",

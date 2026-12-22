@@ -37,7 +37,8 @@ typedef struct Rectangle { float x, y, width, height; } Rectangle;
 #define MAGENTA ((Color){255,0,255,255})
 #define RAYWHITE ((Color){245,245,245,255})
 enum {KEY_SPACE=32, KEY_A=65, KEY_D=68, KEY_S=83, KEY_W=87, KEY_ESCAPE=256,
-      KEY_ENTER=257, KEY_RIGHT=262, KEY_LEFT, KEY_DOWN, KEY_UP,
+      KEY_ENTER=257, KEY_BACKSPACE=259, KEY_RIGHT=262, KEY_LEFT, KEY_DOWN, KEY_UP,
+      KEY_LEFT_SHIFT=340, KEY_LEFT_CONTROL, KEY_LEFT_ALT,
       MOUSE_BUTTON_LEFT=0, MOUSE_BUTTON_RIGHT=1};
 #define CL_IMPORT(name) __attribute__((import_module("clover"), import_name(#name)))
 CL_IMPORT(InitWindow) void InitWindow(int width, int height, const char *title);
@@ -53,6 +54,9 @@ CL_IMPORT(GetMouseX) int GetMouseX(void);
 CL_IMPORT(GetMouseY) int GetMouseY(void);
 CL_IMPORT(IsKeyDown) bool IsKeyDown(int key);
 CL_IMPORT(IsMouseButtonDown) bool IsMouseButtonDown(int button);
+CL_IMPORT(GetMouseWheelMove) float GetMouseWheelMove(void);
+CL_IMPORT(GetCharPressed) int GetCharPressed(void);
+CL_IMPORT(MeasureText) int MeasureText(const char *text, int fontSize);
 CL_IMPORT(canvas) void cl_draw(int op,float x,float y,float a,float b,unsigned rgba,const char *label);
 #undef CL_IMPORT
 static inline unsigned cl_pack(Color c) {
@@ -66,5 +70,8 @@ static inline void DrawRectangle(int x,int y,int w,int h,Color c) {cl_draw(2,x,y
 static inline void DrawRectangleRec(Rectangle r,Color c) {cl_draw(2,r.x,r.y,r.width,r.height,cl_pack(c),0);}
 static inline void DrawLine(int x,int y,int x2,int y2,Color c) {cl_draw(3,x,y,x2,y2,cl_pack(c),0);}
 static inline void DrawText(const char *s,int x,int y,int size,Color c) {cl_draw(4,x,y,size,0,cl_pack(c),s);}
+/* Limits drawing to a rectangle until EndScissorMode or the end of the frame. */
+static inline void BeginScissorMode(int x,int y,int w,int h) {cl_draw(5,x,y,w,h,0,0);}
+static inline void EndScissorMode(void) {cl_draw(6,0,0,0,0,0,0);}
 static inline Vector2 GetMousePosition(void) {return (Vector2){GetMouseX(),GetMouseY()};}
 #endif

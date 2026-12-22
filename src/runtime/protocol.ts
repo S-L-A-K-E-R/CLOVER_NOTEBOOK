@@ -2,6 +2,8 @@ import type { Captures } from "./watch.ts";
 import type { Timing } from "./profiler.ts";
 import type { Recording } from "./recording.ts";
 import type { Settings, Series } from "../model.ts";
+import type { Chart } from "../charts.ts";
+import type { Picture, Sound } from "../media.ts";
 import type { Problem } from "../notebook.ts";
 export type Source = { path: string; content: string };
 // A program reads the exact bytes of a file.
@@ -54,6 +56,9 @@ export type Controls = {
   y: number;
   keys: number[];
   buttons: number;
+  // Since the previous frame: typed characters, and wheel steps upward
+  typed?: string;
+  wheel?: number;
 };
 export type Draw = [number, number, number, number, number, number, string];
 export type Frame = {
@@ -70,6 +75,9 @@ export type Event =
   | { type: "cell"; index: number }
   | { type: "output"; text: string; stderr: boolean }
   | { type: "series"; series: Series[] }
+  | { type: "charts"; charts: Chart[] }
+  | { type: "picture"; picture: Picture }
+  | { type: "sound"; sound: Sound }
   | { type: "input"; ticket?: string }
   | (Frame & { ticket?: string })
   | {

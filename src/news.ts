@@ -16,6 +16,11 @@ export type News = {
 export const news: News[] = [
   {
     date: "2026-12-22",
+    title: "New C libraries",
+    text: "Show pictures, play sound, draw bar charts and heatmaps, use SQLite databases, train neural networks and test your code. Open Libraries for an example of each.",
+  },
+  {
+    date: "2026-12-22",
     title: "Sync with GitHub",
     text: "Keep your workspaces in a private repository on your own GitHub account and open them on any device. Choose File, then Sync with GitHub.",
   },
