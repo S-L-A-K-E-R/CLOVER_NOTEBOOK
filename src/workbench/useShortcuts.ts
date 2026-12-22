@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import type { Commands } from "./types";
 
 const inEditor = (e: KeyboardEvent) =>
@@ -21,7 +21,8 @@ export function useShortcuts({
   onDownload: (target: Node) => void;
   closeMenu: () => void;
 }) {
-  useEffect(() => {
+  // A layout effect, so shortcuts already work when the editor first appears.
+  useLayoutEffect(() => {
     const handle = (e: KeyboardEvent) => {
       if (e.key === "Escape") return onEscape(e);
       const mod = e.ctrlKey || e.metaKey,

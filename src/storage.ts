@@ -9,6 +9,7 @@ import {
   type Doc,
 } from "./model";
 import type { Connection } from "./sync/github";
+import { restoreTheme } from "./theme";
 
 export function starter(): Workspace {
   const notebook = newDoc("signals.ccnb", sample);
@@ -45,7 +46,7 @@ export function backup(versions: Snapshot[], file: Doc) {
 }
 let db: IDBDatabase | undefined;
 let revision: string | undefined;
-// Inactive projects change only on a switch. Keep them out of the hot
+// Inactive projects change only on a switch or a sync. Keep them out of the hot
 // autosave record, but commit both records under one revision check.
 let inactive: Project[] | undefined;
 export class StorageConflict extends Error {}
@@ -74,7 +75,11 @@ export async function restore(): Promise<Saved> {
   });
   if (!result)
     return { workspace: starter(), settings: defaults, versions: [] };
-  const settings = { ...defaults, ...result.settings };
+  const settings = {
+    ...defaults,
+    ...result.settings,
+    ...restoreTheme(result.settings),
+  };
   settings.standard = restoreStandard(settings.standard);
   return { ...result, settings, others: inactive ?? result.others };
 }

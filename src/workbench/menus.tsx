@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { serialize, type Doc, type Settings, type Workspace } from "../model";
 import type { Runner } from "../runtime/useRunner";
+import { nextTheme } from "../theme";
 import { download } from "../ui/common";
 import { basename, dirname } from "../paths";
 import { isRunnable } from "../workspace";
@@ -203,8 +204,7 @@ export function applicationMenus(
       { label: "Extensions", do: () => c.showSide("Extensions") },
       {
         label: "Toggle theme",
-        do: () =>
-          c.changeSettings({ theme: s.theme === "dark" ? "light" : "dark" }),
+        do: () => c.changeSettings({ theme: nextTheme(s.theme) }),
       },
       {
         label: "Toggle word wrap",
@@ -281,7 +281,7 @@ export function applicationMenus(
       },
     ],
     Help: [
-      { label: "Keyboard shortcuts", do: () => c.showDialog({ type: "keys" }) },
+      { label: "Shortcuts", do: () => c.showDialog({ type: "keys" }) },
       { label: "About CLOVER", do: () => c.showDialog({ type: "about" }) },
     ],
   };
