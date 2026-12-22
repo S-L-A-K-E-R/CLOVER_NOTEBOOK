@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Download, Expand, RotateCcw } from "lucide-react";
 import type { Series } from "../model";
 import { download, IconButton, Modal } from "./common";
+import { interfaceScale, rem } from "./scale";
 const palette = [
   "#5bdeb0",
   "#ab94ff",
@@ -36,12 +37,13 @@ export function Plot({
   const [tooltip, hover] = useState<number | null>(null),
     [expanded, expand] = useState(false),
     [hidden, hide] = useState<string[]>([]);
-  const [size, resize] = useState([800, 210]);
+  const [size, resize] = useState([800, 210, 1]);
   const active = useMemo(
     () => series.filter((s) => !hidden.includes(s.name) && s.points.length),
     [series, hidden],
   );
-  const [w, h] = size,
+  // Draw at the design size, then enlarge everything by the interface scale.
+  const [w, h, ui] = size,
     L = 44,
     R = 22,
     T = 14,
@@ -77,9 +79,10 @@ export function Plot({
     ),
   );
   useLayoutEffect(() => {
-    const ro = new ResizeObserver(([e]) =>
-      resize([e.contentRect.width, e.contentRect.height]),
-    );
+    const ro = new ResizeObserver(([e]) => {
+      const ui = interfaceScale();
+      resize([e.contentRect.width / ui, e.contentRect.height / ui, ui]);
+    });
     ro.observe(ref.current!);
     return () => ro.disconnect();
   }, []);
@@ -154,7 +157,7 @@ export function Plot({
     });
   }
   useLayoutEffect(() => {
-    draw(ref.current!, tooltip, window.devicePixelRatio || 1);
+    draw(ref.current!, tooltip, (window.devicePixelRatio || 1) * ui);
   });
   function save() {
     const canvas = document.createElement("canvas");
@@ -219,7 +222,8 @@ export function Plot({
         role="img"
         ref={ref}
         onPointerMove={(e) => {
-          const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
+          const { left } = e.currentTarget.getBoundingClientRect();
+          const x = (e.clientX - left) / ui;
           hover(x >= L && x <= w - R ? x : null);
         }}
         onPointerLeave={() => hover(null)}
@@ -229,8 +233,8 @@ export function Plot({
           className="probe"
           style={
             tooltip > w / 2
-              ? { right: w - tooltip + 14 }
-              : { left: tooltip + 14 }
+              ? { right: rem(w - tooltip + 14) }
+              : { left: rem(tooltip + 14) }
           }
         >
           x = {pretty(at[0][0])}
