@@ -1,0 +1,17 @@
+/* The colors around GitHub's page, which are GitHub's and not the theme's. */
+.markdown-preview {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+
+  &[data-scheme="light"] {
+    background: #ffffff;
+  }
+  &[data-scheme="dark"] {
+    background: #0d1117;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+}

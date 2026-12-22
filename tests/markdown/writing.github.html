@@ -1,0 +1,208 @@
+<div id="file" class="md" data-path="tests/markdown/writing.md"><article class="markdown-body entry-content container-lg" itemprop="text"><markdown-accessiblity-table><table>
+  <tbody>
+  <tr>
+    <th>title</th>
+    <td>Demo</td>
+  </tr>
+  <tr>
+    <th>tags</th>
+    <td><table>
+  <tbody>
+  <tr>
+  <td><div dir="auto">a</div></td>
+  <td><div dir="auto">b</div></td>
+  </tr>
+  </tbody>
+</table>
+</td>
+  </tr>
+  </tbody>
+</table></markdown-accessiblity-table>
+
+<div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">Hello <em>World</em> &amp; <code>code</code>!</h1><a id="user-content-hello-world--code" class="anchor" aria-label="Permalink: Hello World &amp; code!" href="#hello-world--code"></a></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Hello</h2><a id="user-content-hello" class="anchor" aria-label="Permalink: Hello" href="#hello"></a></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Hello</h2><a id="user-content-hello-1" class="anchor" aria-label="Permalink: Hello" href="#hello-1"></a></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Setext é Ünï 🎉 title</h2><a id="user-content-setext-é-ünï-tada-title" class="anchor" aria-label="Permalink: Setext é Ünï :tada: title" href="#setext-é-ünï-tada-title"></a></div>
+<p dir="auto">Text with 🚀 and 👍 and :notanemoji: <a href="http://www.example.com" rel="nofollow">www.example.com</a> <a href="https://example.com/a_b" rel="nofollow">https://example.com/a_b</a>. <a href="mailto:foo@example.com">foo@example.com</a> <del>one</del> <del>two</del> H<del>2</del>O
+line two<br>
+hard break <br> x<sup>2</sup> <kbd>Ctrl</kbd> <ins>ins</ins> <mark>m</mark></p>
+<div class="markdown-alert markdown-alert-note" dir="auto"><p class="markdown-alert-title" dir="auto">Note</p><p dir="auto">Useful <em>info</em>.</p>
+</div>
+<div class="markdown-alert markdown-alert-warning" dir="auto"><p class="markdown-alert-title" dir="auto">Warning</p><p dir="auto">Lower</p>
+</div>
+<blockquote>
+<p dir="auto">[!TIP] title
+not alert</p>
+</blockquote>
+<blockquote>
+<p dir="auto">quote</p>
+</blockquote>
+<ul class="contains-task-list">
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> todo</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Completed task" checked=""> done
+<ul dir="auto">
+<li>nested</li>
+</ul>
+</li>
+</ul>
+<ol dir="auto">
+<li>a</li>
+<li>b</li>
+</ol>
+<ul class="contains-task-list">
+<li class="task-list-item">
+<p dir="auto"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> loose</p>
+</li>
+<li class="task-list-item">
+<p dir="auto"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Completed task" checked=""> loose2</p>
+</li>
+</ul>
+<p dir="auto">Foot<sup><a href="#user-content-fn-1-HASH" id="user-content-fnref-1-HASH" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup> and<sup><a href="#user-content-fn-note-HASH" id="user-content-fnref-note-HASH" data-footnote-ref="" aria-describedby="footnote-label">2</a></sup> and again<sup><a href="#user-content-fn-1-HASH" id="user-content-fnref-1-2-HASH" data-footnote-ref="" aria-describedby="footnote-label">1</a></sup>.</p>
+<div class="highlight highlight-source-c notranslate position-relative overflow-auto" dir="auto"><pre><span class="pl-k">#include</span> <span class="pl-s">&lt;stdio.h&gt;</span>
+<span class="pl-k">#define</span> <span class="pl-c1">N</span> 10
+<span class="pl-c">// comment</span>
+<span class="pl-smi">int</span> <span class="pl-en">main</span>(<span class="pl-smi">void</span>) {
+    <span class="pl-k">const</span> <span class="pl-smi">char</span> <span class="pl-c1">*</span><span class="pl-s1">s</span> <span class="pl-c1">=</span> <span class="pl-s">"hi\n"</span>;
+    <span class="pl-k">struct</span> <span class="pl-smi">node</span> <span class="pl-c1">*</span><span class="pl-s1">p</span> <span class="pl-c1">=</span> <span class="pl-c1">NULL</span>;
+    <span class="pl-k">for</span> (<span class="pl-smi">int</span> <span class="pl-s1">i</span> <span class="pl-c1">=</span> <span class="pl-c1">0</span>; <span class="pl-s1">i</span> <span class="pl-c1">&lt;</span> <span class="pl-c1">N</span>; <span class="pl-s1">i</span><span class="pl-c1">++</span>) <span class="pl-en">printf</span>(<span class="pl-s">"%d"</span>, <span class="pl-s1">i</span> <span class="pl-c1">+</span> <span class="pl-c1">0x1F</span>);
+    <span class="pl-k">return</span> <span class="pl-c1">0</span>;
+}</pre></div>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto"><pre>npm install <span class="pl-k">&amp;&amp;</span> <span class="pl-c1">echo</span> <span class="pl-s"><span class="pl-pds">"</span>hi<span class="pl-pds">"</span></span> <span class="pl-c"><span class="pl-c">#</span> c</span></pre></div>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto"><pre class="notranslate"><code>plain
+</code></pre></div>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto"><pre class="notranslate"><code>indented
+</code></pre></div>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th align="left">a</th>
+<th align="right">b</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td align="left">1</td>
+<td align="right">`x</td>
+</tr>
+<tr>
+<td align="left">2</td>
+<td align="right">c | d</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p dir="auto"><a target="_blank" rel="noopener noreferrer" href="img/a.png"><img src="img/a.png" alt="alt" title="t" style="max-width: 100%;"></a> <a href="docs/x.md#foo">link</a> <a href="#hello">hash</a> <a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.invalid/"><img src="https://camo.invalid/" alt="ext" data-canonical-src="https://example.com/x.png" style="max-width: 100%;"></a></p>
+<div align="center" id="user-content-bar" dir="auto"><b>hi</b></div>
+<details><summary>Sum</summary>
+<p dir="auto">inner <strong>md</strong></p>
+</details>
+&lt;script&gt;alert(1)&lt;/script&gt; &lt;iframe src="x"&gt;&lt;/iframe&gt; 
+<p dir="auto"><themed-picture data-catalyst-inline="true"><picture><source media="(prefers-color-scheme: dark)" srcset="d.png"><img src="l.png" width="100"></picture></themed-picture></p>
+<p dir="auto"><math-renderer class="js-inline-math" style="display: inline-block">$x^2$</math-renderer> and @user #1</p>
+<hr>
+<p dir="auto">Term <a name="user-content-anchor"></a> js d</p>
+<ul dir="auto">
+<li>
+<p dir="auto">a</p>
+<p dir="auto">para</p>
+</li>
+<li>
+<p dir="auto">b</p>
+</li>
+</ul>
+<ul dir="auto">
+<li>other list</li>
+</ul>
+<ol dir="auto">
+<li>paren</li>
+<li>next</li>
+</ol>
+<ol start="3" dir="auto">
+<li>starts at three</li>
+</ol>
+<p dir="auto">Escaped * and © &lt;b&gt; <code>a ` b</code> <strong>bold <em>nested</em> text</strong>
+<em>under</em> <strong>strong</strong> snake_case_word 5<em>3</em>2 (c) "quotes" -- dash</p>
+<p dir="auto"><a href="https://example.com" title="Title" rel="nofollow">ref</a> and <a href="https://example.com" title="Title" rel="nofollow">text</a> and <a href="https://auto.link" rel="nofollow">https://auto.link</a> and <a href="https://example.com/?a=1&amp;b=2" rel="nofollow">https://example.com/?a=1&amp;b=2</a>.</p>
+<div class="markdown-alert markdown-alert-caution" dir="auto"><p class="markdown-alert-title" dir="auto">Caution</p>
+<ul dir="auto">
+<li>list</li>
+</ul>
+<p dir="auto">para</p>
+</div>
+<blockquote>
+<p dir="auto">[!IMPORTANT]</p>
+</blockquote>
+<p dir="auto">####### seven</p>
+<div class="markdown-heading" dir="auto"><h6 class="heading-element" dir="auto">six</h6><a id="user-content-six" class="anchor" aria-label="Permalink: six" href="#six"></a></div>
+<div class="markdown-heading" dir="auto"><h5 class="heading-element" dir="auto"><code>code</code> &amp; <em>raw</em></h5><a id="user-content-code--raw" class="anchor" aria-label="Permalink: code &amp; raw" href="#code--raw"></a></div>
+<p dir="auto">Line<br>break <span title="t">span</span> f u <s>s</s> <q>q</q> z</p>
+<div class="markdown-heading" dir="auto"><h2 align="center" class="heading-element" dir="auto">Raw heading</h2><a id="user-content-raw-heading" class="anchor" aria-label="Permalink: Raw heading" href="#raw-heading"></a></div>
+<p align="center" dir="auto">
+  <a target="_blank" rel="noopener noreferrer" href="img/a.png"><img src="img/a.png" alt="A" width="50%" style="max-width: 100%;"></a>
+  <a href="https://example.com" rel="nofollow"><img src="https://camo.invalid/" data-canonical-src="https://example.com/b.svg" style="max-width: 100%;"></a>
+</p>
+<markdown-accessiblity-table><table><tbody><tr><td>raw</td><td>
+<p dir="auto"><strong>cell</strong></p>
+</td></tr></tbody></table></markdown-accessiblity-table>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>only</th>
+</tr>
+</thead>
+</table></markdown-accessiblity-table>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>a</th>
+<th align="center">b</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>missing</td>
+<td align="center"></td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+
+<p dir="auto"><a href="../README.md">up</a> <a href="/README.md">root</a> <a href="mailto:a@b.co">mail</a> <a href="">empty</a> [^missing]</p>
+<div class="markdown-alert markdown-alert-tip" dir="auto"><p class="markdown-alert-title" dir="auto">Tip</p><p dir="auto">Tip</p>
+</div>
+<div class="markdown-alert markdown-alert-important" dir="auto"><p class="markdown-alert-title" dir="auto">Important</p><p dir="auto">Important</p>
+</div>
+<ul dir="auto">
+<li>
+<blockquote>
+<p dir="auto">[!NOTE]
+In a list</p>
+</blockquote>
+</li>
+</ul>
+<p dir="auto">❤️ <code>:heart:</code> <b>❤️</b> <a href="https://example.com" rel="nofollow">link ❤️</a></p>
+<div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">✨ Emoji first</h1><a id="user-content-sparkles-emoji-first" class="anchor" aria-label="Permalink: :sparkles: Emoji first" href="#sparkles-emoji-first"></a></div>
+<div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto"><code>a_b()</code> &amp; <b>c</b> -- d</h1><a id="user-content-a_b--c----d" class="anchor" aria-label="Permalink: a_b() &amp; c -- d" href="#a_b--c----d"></a></div>
+<div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto"><a href="https://example.com" rel="nofollow">Linked</a> heading</h1><a id="user-content-linked-heading" class="anchor" aria-label="Permalink: Linked heading" href="#linked-heading"></a></div>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto"><pre class="notranslate"><code>two  
+lines
+</code></pre></div>
+<ul dir="auto">
+<li>
+<p dir="auto">item</p>
+<div class="highlight highlight-source-c notranslate position-relative overflow-auto" dir="auto"><pre><span class="pl-smi">int</span> <span class="pl-s1">x</span>;</pre></div>
+</li>
+<li>
+<p dir="auto">text <a target="_blank" rel="noopener noreferrer" href="img/b.png"><img src="img/b.png" alt="inline" style="max-width: 100%;"></a></p>
+</li>
+</ul>
+<section data-footnotes="" class="footnotes"><h2 id="footnote-label" class="sr-only" dir="auto">Footnotes</h2>
+<ol dir="auto">
+<li id="user-content-fn-1-HASH">
+<p dir="auto">First <em>note</em>. <a href="#user-content-fnref-1-HASH" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a> <a href="#user-content-fnref-1-2-HASH" data-footnote-backref="" aria-label="Back to reference 1-2" class="data-footnote-backref">↩<sup>2</sup></a></p>
+</li>
+<li id="user-content-fn-note-HASH">
+<p dir="auto">Second.</p>
+<p dir="auto">More para. <a href="#user-content-fnref-note-HASH" data-footnote-backref="" aria-label="Back to reference 2" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section>
+</article></div>
