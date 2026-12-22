@@ -4,6 +4,8 @@ import type { Recording } from "./recording.ts";
 import type { Settings, Series } from "../model.ts";
 import type { Problem } from "../notebook.ts";
 export type Source = { path: string; content: string };
+// A program reads the exact bytes of a file.
+export type RunFile = { path: string; data: Uint8Array };
 export type Build = {
   base: string;
   notebook?: boolean;
@@ -29,7 +31,7 @@ export type Execute = {
   fileName: string;
   bytes: Uint8Array<ArrayBuffer>;
   args: string[];
-  files: Source[];
+  files: RunFile[];
   folders?: string[];
   bridge: string;
   visualize?: boolean;

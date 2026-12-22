@@ -18,7 +18,7 @@ export function ImportPreview({
   apply: (destination: Destination) => void;
 }) {
   const [destination, choose] = useState<Destination>("separate");
-  const { files, conflicts, repeated } = importPlan(
+  const { files, conflicts, repeated, blocking } = importPlan(
     workspace,
     batch,
     destination,
@@ -28,7 +28,7 @@ export function ImportPreview({
   return (
     <Modal title="Review import" close={close}>
       <p>
-        {files.length} supported · {conflicts.length} conflicting ·{" "}
+        {files.length} to open · {conflicts.length} conflicting ·{" "}
         {batch.skipped.length} skipped
       </p>
       <ul className="import-list">
@@ -65,11 +65,11 @@ export function ImportPreview({
             >
               <option value="separate">New workspace · {batch.name}</option>
               {conflicts.length > 0 && (
-                <option value="replace" disabled={repeated}>
+                <option value="replace" disabled={repeated || !!blocking}>
                   Replace conflicting files
                 </option>
               )}
-              <option value="both">
+              <option value="both" disabled={!!blocking}>
                 {conflicts.length
                   ? "Keep both in this workspace"
                   : "Add to this workspace"}
@@ -94,6 +94,12 @@ export function ImportPreview({
               read the original data.
             </p>
           )}
+          {blocking && (
+            <p>
+              {workspace.name} has a file where this import needs a folder:{" "}
+              {blocking.name}. Open a new workspace, or rename that file first.
+            </p>
+          )}
           {repeated && (
             <p>
               Repeated names in this selection require renaming. Import
@@ -103,10 +109,7 @@ export function ImportPreview({
           {busy && <p>Wait for the current run to finish.</p>}
         </>
       ) : (
-        <p>
-          No supported files. Clover opens .c, .h, .ccnb, .txt, .md, .csv, .dat
-          and .json files.
-        </p>
+        <p>Nothing to open. The list above says why each file was skipped.</p>
       )}
       <div className="actions">
         <button onClick={close}>Cancel</button>

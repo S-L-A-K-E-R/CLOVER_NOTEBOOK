@@ -1,0 +1,211 @@
+// Compiles and runs check files, independently of the browser. The caller
+// supplies the compiler and the machine that executes the program.
+import { headerLimit, limitOf } from "../webLimits.ts";
+import type { Answer, Event, Source } from "../runtime/protocol.ts";
+import {
+  checkProgram,
+  parseChecks,
+  type Check,
+  type CheckFile,
+  type Shape,
+} from "./plan.ts";
+
+export type Status = "works" | "broken" | "unavailable";
+export type Result = {
+  title: string;
+  names: string[];
+  status: Status;
+  detail?: string;
+};
+export type Machine = {
+  compile: (
+    code: string,
+    files: Source[],
+  ) => Promise<{ bytes?: Uint8Array<ArrayBuffer>; text: string }>;
+  // Resolves once the program ends. `answer` replies to input and frames.
+  execute: (
+    bytes: Uint8Array<ArrayBuffer>,
+    args: string[],
+    receive: (event: Event, answer: (reply: Answer) => void) => void,
+  ) => Promise<void>;
+};
+export type Support = { header: string; main: string };
+
+type Observed = {
+  verdict?: boolean;
+  stdout: string;
+  stderr: string;
+  draws: Shape[];
+  series: unknown[];
+  inputs: string[];
+  exit?: number;
+  crash?: string;
+};
+const observe = (check?: Check): Observed => ({
+  stdout: "",
+  stderr: "",
+  draws: [],
+  series: [],
+  inputs: check?.expected.input?.split("\n") ?? [],
+});
+const quote = (value: unknown) => JSON.stringify(value);
+
+// Explain the first difference between what happened and what should have.
+export function problem({ expected }: Check, seen: Observed) {
+  const ends = expected.exits !== undefined || expected.traps;
+  if (expected.traps) {
+    if (seen.crash === undefined) return "It should stop the program.";
+  } else if (seen.crash !== undefined) return `It crashed: ${seen.crash}`;
+  if (seen.exit !== expected.exits)
+    return seen.exit === undefined
+      ? `It should exit with code ${expected.exits}.`
+      : `It ended the program with code ${seen.exit}.`;
+  if (!ends && !seen.verdict) return "It gave a wrong result.";
+  const text = seen.stdout.replace(/\n$/, "");
+  if (text !== (expected.prints ?? ""))
+    return `It printed ${quote(text)} instead of ${quote(expected.prints ?? "")}.`;
+  if (!seen.stderr.includes(expected.errors ?? ""))
+    return `Its error output was ${quote(seen.stderr)} instead of ${quote(expected.errors)}.`;
+  if (expected.draws && quote(seen.draws) !== quote(expected.draws))
+    return `It drew ${quote(seen.draws)} instead of ${quote(expected.draws)}.`;
+  if (expected.plots && quote(seen.series) !== quote(expected.plots))
+    return `It plotted ${quote(seen.series)} instead of ${quote(expected.plots)}.`;
+}
+
+// Run compiled checks. When one ends the program, start again after it.
+async function execute(
+  machine: Machine,
+  bytes: Uint8Array<ArrayBuffer>,
+  checks: Check[],
+  record: (check: Check, problem?: string) => void,
+) {
+  for (let next = 0; next < checks.length;) {
+    const first = next;
+    let current: Check | undefined;
+    let seen = observe();
+    let pending = "";
+    const finish = () => {
+      if (current) record(current, problem(current, seen));
+      current = undefined;
+    };
+    // main.c marks each check between the control characters 1 and 2.
+    const read = (text: string) => {
+      pending += text;
+      for (;;) {
+        const start = pending.indexOf("\x01");
+        if (start < 0) {
+          seen.stdout += pending;
+          pending = "";
+          return;
+        }
+        const end = pending.indexOf("\x02", start);
+        seen.stdout += pending.slice(0, start);
+        pending = pending.slice(start);
+        if (end < 0) return;
+        const [event, value] = [pending[1], +pending.slice(2, end - start)];
+        pending = pending.slice(end - start + 1);
+        if (event === "B") {
+          current = checks[value];
+          seen = observe(current);
+          next = value + 1;
+        } else {
+          seen.verdict = value === 1;
+          finish();
+        }
+      }
+    };
+    await machine.execute(bytes, [String(first)], (event, answer) => {
+      if (event.type === "output") {
+        if (event.stderr) seen.stderr += event.text;
+        else read(event.text);
+      } else if (event.type === "input")
+        answer({ input: seen.inputs.shift() ?? null });
+      else if (event.type === "frame") {
+        for (const [op, x, y, a, b, color, label] of event.draw)
+          seen.draws.push([
+            op,
+            x,
+            y,
+            a,
+            b,
+            (color >>> 0).toString(16).padStart(8, "0"),
+            label,
+          ]);
+        answer({
+          controls: current?.expected.controls ?? {
+            x: 0,
+            y: 0,
+            keys: [],
+            buttons: 0,
+          },
+        });
+      } else if (event.type === "series") seen.series.push(...event.series);
+      else if (event.type === "exit") seen.exit = event.code;
+      else if (event.type === "failed") seen.crash = event.message;
+    });
+    finish();
+    // Nothing started, so another attempt would end the same way.
+    if (next === first) {
+      const reason = seen.crash ?? "The program ended before the check.";
+      for (const check of checks.slice(first)) record(check, reason);
+      return;
+    }
+  }
+}
+
+export async function checkLibrary(
+  header: string,
+  source: string,
+  support: Support,
+  machine: Machine,
+): Promise<Result[]> {
+  const file: CheckFile = parseChecks(source);
+  const results = new Map<Check, Result>();
+  const record = (check: Check, detail?: string) => {
+    const { title, names } = check;
+    const limit = limitOf(header, names);
+    results.set(
+      check,
+      detail === undefined
+        ? { title, names, status: "works" }
+        : limit
+          ? { title, names, status: "unavailable", detail: limit }
+          : { title, names, status: "broken", detail },
+    );
+  };
+  const compile = (checks: Check[]) =>
+    machine.compile(checkProgram(file, checks), [
+      { path: "check.h", content: support.header },
+      { path: "clover_check_main.c", content: support.main },
+    ]);
+  // One missing function stops the whole build. Split the checks until only
+  // the ones that cannot be built are left.
+  const build = async (checks: Check[], whole = false): Promise<void> => {
+    if (!checks.length) return;
+    const { bytes, text } = await compile(checks);
+    if (bytes) return execute(machine, bytes, checks, record);
+    if (checks.length === 1)
+      return record(checks[0], text || "It does not compile.");
+    if (whole) {
+      const empty = await compile([]);
+      if (!empty.bytes) {
+        for (const check of checks) record(check, empty.text);
+        return;
+      }
+    }
+    const middle = checks.length >> 1;
+    await build(checks.slice(0, middle));
+    await build(checks.slice(middle));
+  };
+  if (headerLimit(header)) await build(file.checks, true);
+  else {
+    // Known gaps would break the shared build, so each one gets its own.
+    const limited = file.checks.filter((c) => limitOf(header, c.names));
+    await build(
+      file.checks.filter((c) => !limited.includes(c)),
+      true,
+    );
+    for (const check of limited) await build([check]);
+  }
+  return file.checks.map((check) => results.get(check)!);
+}

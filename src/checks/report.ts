@@ -1,0 +1,44 @@
+// Counts and describes the results of a library check.
+import type { Result, Status } from "./run.ts";
+
+export type Report = { header: string; results: Result[] };
+export type Counts = Record<Status, number>;
+
+// Count features rather than checks. One check can cover several names.
+export function count(results: Result[]) {
+  const counts: Counts = { works: 0, broken: 0, unavailable: 0 };
+  for (const { status, names } of results) counts[status] += names.length;
+  return counts;
+}
+
+export function summary({ works, broken, unavailable }: Counts) {
+  return [
+    works && `${works.toLocaleString("en")} working`,
+    unavailable && `${unavailable.toLocaleString("en")} not available`,
+    broken && `${broken.toLocaleString("en")} not working`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+const labels: Record<Status, string> = {
+  works: "WORKS",
+  broken: "NOT WORKING",
+  unavailable: "NOT AVAILABLE",
+};
+export function reportText(reports: Report[]) {
+  const all = summary(count(reports.flatMap((r) => r.results)));
+  return [
+    `Library check · ${all}`,
+    ...reports.map(({ header, results }) =>
+      [
+        `${header} · ${summary(count(results))}`,
+        ...results.map(
+          ({ title, status, detail }) =>
+            `  ${labels[status]}  ${title}` +
+            (detail ? "\n    " + detail.replaceAll("\n", "\n    ") : ""),
+        ),
+      ].join("\n"),
+    ),
+  ].join("\n\n");
+}

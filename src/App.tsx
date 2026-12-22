@@ -30,9 +30,11 @@ import { rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
 import { Editor, type EditorProps } from "./ui/Editor";
 import { Extensions } from "./ui/Extensions";
+import { viewFor } from "./ui/fileViews";
 import { NavigationRail } from "./ui/NavigationRail";
 import { ExecutionModeDialog, Notebook } from "./ui/Notebook";
 import { Preferences } from "./ui/Preferences";
+import { LibraryCheck } from "./ui/LibraryCheck";
 import { RenameSymbol } from "./ui/RenameSymbol";
 import { Sidebar, type Side } from "./ui/Sidebar";
 import { Terminal } from "./ui/Terminal";
@@ -383,7 +385,7 @@ function Workbench({
     hasOthers: others.length > 0,
     hasCode: file?.cells
       ? file.cells.some((c) => c.kind !== "markdown")
-      : !!file,
+      : !!file && !file.bytes,
     focused,
   });
   const folders = allFolders(w);
@@ -495,6 +497,7 @@ function Workbench({
       .querySelector(".tab.current")
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [file?.name, w.active]);
+  const FileView = file && viewFor(file);
   const layout = (
     <div
       data-density={s.density}
@@ -538,7 +541,6 @@ function Workbench({
         multiple
         hidden
         ref={filePicker}
-        accept=".ccnb,.c,.h,.txt,.csv,.json,.md,.dat,.zip"
         onChange={(e) => {
           void importFiles([...(e.target.files ?? [])]);
           e.target.value = "";
@@ -635,9 +637,12 @@ function Workbench({
             }
             renameWorkspace={() => naming.create("Rename workspace")}
             insert={include}
+            checkLibraries={(header) =>
+              showDialog({ type: "library-check", header })
+            }
             example={(name, text) => {
               setWorkspace((old) =>
-                insertFile(old, newDoc(unique(name, w.files), text)),
+                insertFile(old, newDoc(unique(name, w.files, w.folders), text)),
               );
               hideOverlay();
             }}
@@ -695,6 +700,12 @@ function Workbench({
                   addRef={addCell}
                   focusCell={navigation.focusCell}
                   notify={notify}
+                />
+              ) : FileView ? (
+                <FileView
+                  key={file.id}
+                  file={file}
+                  download={() => commands.exportFile()}
                 />
               ) : (
                 <Editor key={file.id} {...editor()} />
@@ -869,6 +880,9 @@ function Workbench({
           ]}
           close={close}
         />
+      )}
+      {dialog?.type === "library-check" && (
+        <LibraryCheck header={dialog.header} close={close} />
       )}
       {dialog?.type === "keys" && <ShortcutsDialog close={close} />}
       {dialog?.type === "about" && <AboutDialog close={close} />}

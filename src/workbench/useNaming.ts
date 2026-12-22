@@ -53,7 +53,7 @@ export function useNaming({
       : purpose === "Rename workspace"
         ? w.name
         : suggested
-          ? basename(unique(join(folder, suggested), w.files))
+          ? basename(unique(join(folder, suggested), w.files, w.folders))
           : "";
     showDialog({ type: "name", purpose, name, target, folder });
   }
@@ -84,7 +84,7 @@ export function useNaming({
     } else {
       const parent = target ? dirname(target.name) : location;
       const path = matchFolders(join(parent, name), w);
-      const problem = fileNameProblem(path, w.files, target);
+      const problem = fileNameProblem(path, w, target);
       if (problem) return problem;
       if (target) {
         setWorkspace((old) => renameFile(old, target.id, path));

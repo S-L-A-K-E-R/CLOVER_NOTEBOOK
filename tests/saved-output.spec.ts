@@ -18,7 +18,7 @@ test("reload preserves 99 without execution, then run through rebuilds a replaya
     ),
   });
   await expect(page.locator(".tab.current")).toContainText("saved.ccnb");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   const input = page.getByLabel("Program input");
   await input.fill("3");
   await input.press("Enter");
