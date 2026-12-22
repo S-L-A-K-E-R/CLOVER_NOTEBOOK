@@ -59,7 +59,7 @@
   color: var(--muted);
 }
 .viz-line b {
-  color: var(--purple);
+  color: var(--keyword);
 }
 .viz-line strong {
   color: var(--warn);

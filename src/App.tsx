@@ -22,6 +22,7 @@ import type { Problem } from "./notebook";
 import { err } from "./runtime/protocol";
 import { useRunner } from "./runtime/useRunner";
 import type { Project, Saved } from "./storage";
+import { nextTheme } from "./theme";
 import { codeActions } from "./ui/codeMenu";
 import { rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
@@ -34,6 +35,7 @@ import { RenameSymbol } from "./ui/RenameSymbol";
 import { Sidebar, useFileSelection, type Side } from "./ui/Sidebar";
 import { Terminal } from "./ui/Terminal";
 import { useSearchShortcuts } from "./ui/useSearchShortcuts";
+import { ThemePalette, useTheme } from "./ui/useTheme";
 import {
   AboutDialog,
   ClearHistoryDialog,
@@ -479,9 +481,7 @@ function Workbench({
     };
   }
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = s.theme;
-  }, [s.theme]);
+  const palette = useTheme(s);
   useEffect(() => {
     document.title = (file ? file.name + " · " : "") + "CLOVER NOTEBOOK";
     document
@@ -563,10 +563,8 @@ function Workbench({
               : setSide(side === item ? null : item)
           }
           shortcuts={() => showDialog({ type: "keys" })}
-          dark={s.theme === "dark"}
-          toggleTheme={() =>
-            changeSettings({ theme: s.theme === "dark" ? "light" : "dark" })
-          }
+          nextTheme={nextTheme(s.theme)}
+          toggleTheme={() => changeSettings({ theme: nextTheme(s.theme) })}
           settings={() => commands.showSettings()}
         />
         {side && narrow && (
@@ -824,5 +822,9 @@ function Workbench({
       )}
     </div>
   );
-  return <TextOnly value={textOnly}>{layout}</TextOnly>;
+  return (
+    <ThemePalette value={palette}>
+      <TextOnly value={textOnly}>{layout}</TextOnly>
+    </ThemePalette>
+  );
 }
