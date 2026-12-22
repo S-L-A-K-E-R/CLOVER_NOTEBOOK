@@ -26,14 +26,14 @@ test("preview skipped paths and conflicts, then isolate both datasets across rel
       zipSync({
         "day2.c": strToU8(source),
         "input.txt": strToU8("3 4"),
-        ".hidden/helper.c": strToU8(""),
+        "odd?name/helper.c": strToU8(""),
       }),
     ),
   };
   await picker.setInputFiles(archive);
   const modal = page.getByRole("dialog");
   await expect(modal).toContainText("Conflicts with input.txt");
-  await expect(modal).toContainText(".hidden/helper.c");
+  await expect(modal).toContainText("odd?name/helper.c");
   await page.getByLabel("Destination").selectOption("both");
   await expect(modal).toContainText("input-2.txt");
   await page.keyboard.press("Escape");
@@ -53,7 +53,7 @@ test("preview skipped paths and conflicts, then isolate both datasets across rel
   await expect(page.locator(".console")).toContainText("total=42");
 });
 
-test("an unsupported archive makes no changes and replacing a file keeps one tab and a backup", async ({
+test("an archive with nothing to open makes no changes and replacing a file keeps one tab and a backup", async ({
   page,
 }) => {
   await page.goto("./");
@@ -61,11 +61,11 @@ test("an unsupported archive makes no changes and replacing a file keeps one tab
   await picker.setInputFiles({
     name: "nested.zip",
     mimeType: "application/zip",
-    buffer: Buffer.from(zipSync({ "folder/one.py": strToU8("x = 1") })),
+    buffer: Buffer.from(zipSync({ "project/.git/config": strToU8("[core]") })),
   });
   const modal = page.getByRole("dialog");
-  await expect(modal).toContainText("folder/one.py");
-  await expect(modal).toContainText("No supported files");
+  await expect(modal).toContainText("project/.git");
+  await expect(modal).toContainText("Nothing to open");
   await page.keyboard.press("Escape");
   await picker.setInputFiles({
     name: "main.c",

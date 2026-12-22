@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { strToU8, zipSync } from "fflate";
 import { signatures } from "../src/editor/signatures.ts";
 import { revealed, treeRows } from "../src/explorer.ts";
 import { importPlan, readImport } from "../src/imports.ts";
@@ -56,7 +57,6 @@ test("paths accept folders and reject escapes, hidden and ambiguous names", () =
     "__wasm_idle_build/a.c",
   ])
     assert.ok(!validPath(path), path);
-  // Otherwise a folder and a file could claim the same path.
   assert.ok(!validFolder("data.CSV"));
   assert.ok(!validFolder("trailing "));
   assert.ok(!validFolder(""));
@@ -233,8 +233,8 @@ test("a notebook builds in its own folder", () => {
 
 test("programs see folders, and files written in them are reported by path", () => {
   const before = [
-    { path: "data/in.txt", content: "1" },
-    { path: "main.txt", content: "2" },
+    { path: "data/in.txt", data: strToU8("1") },
+    { path: "main.txt", data: strToU8("2") },
   ];
   const root = fileTree(before, ["data", "out/logs"]);
   assert.deepEqual([...root.contents.keys()].sort(), [
@@ -244,7 +244,7 @@ test("programs see folders, and files written in them are reported by path", () 
   ]);
   assert.deepEqual(writtenFiles(root, before), []);
   const changed = fileTree(
-    [...before.slice(0, 1), { path: "out/logs/a.txt", content: "x" }],
+    [...before.slice(0, 1), { path: "out/logs/a.txt", data: strToU8("x") }],
     [],
   );
   assert.deepEqual(
@@ -254,7 +254,6 @@ test("programs see folders, and files written in them are reported by path", () 
 });
 
 test("ZIP import keeps folders, opens the program and adds to existing folders", async () => {
-  const { zipSync, strToU8 } = await import("fflate");
   const zip = zipSync({
     "src/main.c": strToU8("int main(void){return 0;}"),
     "src/lib/a.h": strToU8(""),
@@ -270,7 +269,7 @@ test("ZIP import keeps folders, opens the program and adds to existing folders",
   assert.deepEqual(batch.folders, ["empty"]);
   assert.deepEqual(
     batch.skipped.map((s) => s.reason),
-    ["Unsupported folder name", "Unsupported folder name"],
+    ["Not part of the project", "Unsupported folder name"],
   );
   const w = addFolder(workspace(["src/main.c"]), "mine");
   const { next } = importPlan(w, batch, "both");

@@ -62,7 +62,9 @@ test("reject malformed notebooks and traversal names without loading them", () =
     "a\\b.h",
     "-flag.c",
     "path\0.c",
-    "evil.html",
+    "evil?.c",
+    "",
+    "..",
     'a".c',
   ])
     assert.ok(!validName(name));
