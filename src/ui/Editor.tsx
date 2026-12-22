@@ -1,3 +1,4 @@
+import { lineChanges } from "../editor/lineChanges";
 import { coverageMarks, displayCoverage } from "../editor/coverage";
 import type { CoverageLine } from "../runtime/coverage";
 import { parameterHints } from "../editor/hints";
@@ -460,10 +461,9 @@ export function Editor(p: EditorProps) {
   }, [p.identity, p.mini, p.md, p.name]);
   useEffect(() => {
     const v = view.current!;
-    if (v.state.doc.toString() !== p.text)
-      v.dispatch({
-        changes: { from: 0, to: v.state.doc.length, insert: p.text },
-      });
+    const current = v.state.doc.toString();
+    if (current !== p.text)
+      v.dispatch({ changes: lineChanges(current, p.text) });
   }, [p.text]);
   useEffect(() => {
     closeCompletion(view.current!);

@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, CloudCheck, LoaderCircle, Minimize } from "lucide-react";
 import { included, includeLine } from "./catalog";
 import { clangFormat } from "./editor/clangFormat";
-import { macroAt } from "./editor/preprocessor";
+import { onSymbol } from "./editor/symbols";
 import type { Extension } from "./extensions/host";
 import {
   allFolders,
@@ -23,14 +23,15 @@ import {
 import type { Problem } from "./notebook";
 import { err } from "./runtime/protocol";
 import { useRunner } from "./runtime/useRunner";
-import type { Project, Saved } from "./storage";
-import { nextTheme } from "./theme";
+import { historyLimit, type Project, type Saved } from "./storage";
+import { chooseTheme } from "./theme";
+import { themes } from "./themes";
 import { codeActions } from "./ui/codeMenu";
 import { rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
 import { Editor, type EditorProps } from "./ui/Editor";
 import { Extensions } from "./ui/Extensions";
-import { viewFor } from "./ui/fileViews";
+import { FileContents, useFileViews } from "./ui/fileViews";
 import { NavigationRail } from "./ui/NavigationRail";
 import { ExecutionModeDialog, Notebook } from "./ui/Notebook";
 import { Preferences } from "./ui/Preferences";
@@ -51,7 +52,6 @@ import {
   ShortcutsDialog,
   WorkspacesDialog,
 } from "./workbench/dialogs";
-import { EmptyWorkspace } from "./workbench/EmptyWorkspace";
 import { Menu, useMenu } from "./workbench/Menu";
 import {
   applicationMenus,
@@ -61,6 +61,8 @@ import {
   paletteActions,
 } from "./workbench/menus";
 import { Palette } from "./workbench/Palette";
+import { GuideDialog, NewsDialog } from "./workbench/StartDialogs";
+import { StartPage } from "./workbench/StartPage";
 import { StatusBar } from "./workbench/StatusBar";
 import { TabBar } from "./workbench/TabBar";
 import { TopBar } from "./workbench/TopBar";
@@ -175,11 +177,13 @@ function Workbench({
     closeMenu();
   };
 
+  const fileViews = useFileViews(file);
   const navigation = useEditorNavigation({
     workspace: w,
     setWorkspace,
     file,
-    onOpen: () => {
+    onOpen: (location) => {
+      if (location.line) fileViews.showText(location.doc);
       if (s.dock === "Full screen") r.setPanel(null);
       hideOverlay();
     },
@@ -385,7 +389,7 @@ function Workbench({
     hasOthers: others.length > 0,
     hasCode: file?.cells
       ? file.cells.some((c) => c.kind !== "markdown")
-      : !!file && !file.bytes,
+      : !!file && !fileViews.View,
     focused,
   });
   const folders = allFolders(w);
@@ -449,7 +453,7 @@ function Workbench({
           find: () => searchEditor(view),
           format: () => format(id),
           busy: r.busy,
-          macro: !!macroAt(f, id, offset),
+          symbol: onSymbol(c?.source ?? f.source, offset),
           notify,
         });
         openMenu("code", items, x, y, view);
@@ -497,7 +501,6 @@ function Workbench({
       .querySelector(".tab.current")
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [file?.name, w.active]);
-  const FileView = file && viewFor(file);
   const layout = (
     <div
       data-density={s.density}
@@ -576,8 +579,8 @@ function Workbench({
               : setSide(side === item ? null : item)
           }
           shortcuts={() => showDialog({ type: "keys" })}
-          nextTheme={nextTheme(s.theme)}
-          toggleTheme={() => changeSettings({ theme: nextTheme(s.theme) })}
+          nextScheme={themes[s.otherTheme].scheme}
+          toggleTheme={() => changeSettings(chooseTheme(s, s.otherTheme))}
           settings={() => commands.showSettings()}
         />
         {side && narrow && (
@@ -701,17 +704,23 @@ function Workbench({
                   focusCell={navigation.focusCell}
                   notify={notify}
                 />
-              ) : FileView ? (
-                <FileView
+              ) : (
+                <FileContents
                   key={file.id}
                   file={file}
+                  files={w.files}
+                  views={fileViews}
+                  open={open}
+                  showText={(line, col) => {
+                    fileViews.showText(file);
+                    open({ doc: file, line, col });
+                  }}
                   download={() => commands.exportFile()}
+                  editor={() => <Editor {...editor()} />}
                 />
-              ) : (
-                <Editor key={file.id} {...editor()} />
               )
             ) : (
-              <EmptyWorkspace commands={commands} />
+              <StartPage workspace={w} commands={commands} />
             )}
             {r.panel && (
               <Terminal
@@ -733,6 +742,7 @@ function Workbench({
       </div>
       <StatusBar
         file={file}
+        editing={!fileViews.View}
         settings={s}
         runner={r}
         position={navigation.position}
@@ -756,13 +766,13 @@ function Workbench({
       )}
       {dialog?.type === "references" && (
         <ReferencesDialog
-          doc={dialog.doc}
+          files={dialog.files}
           target={dialog.target}
           close={close}
           jumpTo={(location) => {
             close();
-            if (file !== dialog.doc)
-              return notify("The document changed. Find references again.");
+            if (!dialog.files.every((f) => w.files.includes(f)))
+              return notify("A file changed. Find references again.");
             open(location);
           }}
         />
@@ -771,13 +781,21 @@ function Workbench({
         <RenameSymbol
           plan={dialog.plan}
           close={close}
-          commit={(next) => {
-            if (file !== dialog.plan.doc || r.busy)
+          commit={(changed) => {
+            const current = w.files.filter(isCSource);
+            if (
+              r.busy ||
+              current.length !== dialog.plan.files.length ||
+              !current.every((f) => dialog.plan.files.includes(f))
+            )
+              throw Error("A file changed. Close this preview and try again.");
+            if (changed.length > historyLimit)
               throw Error(
-                "The document changed. Close this preview and try again.",
+                `This changes ${changed.length} files, and History can only keep ${historyLimit} of them.`,
               );
-            fileCommands.snapshot([file]);
-            update(next);
+            const ids = changed.map((f) => f.id);
+            fileCommands.snapshot(current.filter((f) => ids.includes(f.id)));
+            changed.forEach(update);
             close();
           }}
         />
@@ -878,6 +896,10 @@ function Workbench({
       )}
       {dialog?.type === "keys" && <ShortcutsDialog close={close} />}
       {dialog?.type === "about" && <AboutDialog close={close} />}
+      {dialog?.type === "news" && <NewsDialog close={close} />}
+      {dialog?.type === "guide" && (
+        <GuideDialog id={dialog.id} commands={commands} close={close} />
+      )}
       {dragging && <div className="drop">Drop files to open</div>}
       {r.busy && (
         <button className="progress" onClick={() => r.show("Terminal")}>

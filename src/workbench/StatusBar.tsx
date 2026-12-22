@@ -30,12 +30,14 @@ function typeLabel(file: Doc) {
 
 export function StatusBar({
   file,
+  editing,
   settings: s,
   runner: r,
   position,
   commands: c,
 }: {
   file?: Doc;
+  editing: boolean;
   settings: Settings;
   runner: Runner;
   position: number[];
@@ -66,7 +68,7 @@ export function StatusBar({
         <span className="platform">{!r.busy && "· WebAssembly"}</span>
       </button>
       <span className="fill" />
-      {!file?.bytes && (
+      {editing && (
         <>
           <button className="location" onClick={c.editAction(gotoLine)}>
             Ln {position[0]}, Col {position[1]}
