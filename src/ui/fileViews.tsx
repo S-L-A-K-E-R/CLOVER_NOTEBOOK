@@ -1,5 +1,7 @@
 import { useState, type ComponentType, type ReactNode } from "react";
+import { Download, File } from "lucide-react";
 import { MAX_FILE, type Doc } from "../model";
+import { basename } from "../paths";
 import type { Location } from "./Sidebar";
 import "./fileViews.css";
 
@@ -56,7 +58,9 @@ export function useFileViews(file?: Doc) {
     labels,
     label,
     // Undefined means the text editor.
-    View: matching.find((view) => view.label === label)?.View,
+    View:
+      matching.find((view) => view.label === label)?.View ??
+      (file?.bytes ? BinaryFile : undefined),
     choose,
     showText: (doc: Doc) => choose(doc, textLabel),
   };
@@ -103,4 +107,22 @@ export function fileSize(bytes: number) {
   return bytes < MAX_FILE / 4
     ? `${(bytes / 1024).toFixed(1)} KiB`
     : `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
+}
+
+function BinaryFile({ file, download }: FileViewProps) {
+  return (
+    <section className="file-view" aria-label={file.name}>
+      <File />
+      <h2>{basename(file.name)}</h2>
+      <p>
+        This file isn’t text, so there is nothing to edit here (
+        {fileSize(file.bytes?.length ?? 0)}). Clover keeps it unchanged, and
+        your programs can read it.
+      </p>
+      <button className="primary" onClick={download}>
+        <Download />
+        Download
+      </button>
+    </section>
+  );
 }
