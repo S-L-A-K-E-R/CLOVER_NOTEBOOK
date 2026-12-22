@@ -6,6 +6,12 @@ import type { Location } from "./Sidebar";
 import { FileIcon } from "./common";
 import "./todo.css";
 
+const examples: Record<(typeof tags)[number], string> = {
+  TODO: "check input",
+  FIXME: "wrong total",
+  BUG: "crash on empty file",
+};
+
 export function TodoExplorer({
   files,
   open,
@@ -52,10 +58,17 @@ export function TodoExplorer({
       {!all.length ? (
         <div className="tasks-empty">
           <ListTodo />
-          <p>
-            Add a comment like <code>// TODO: check input</code> in a C file,
-            header or notebook cell.
-          </p>
+          <p>Write a comment like</p>
+          <ul>
+            {tags.map((t) => (
+              <li key={t}>
+                <code>
+                  {"// "}
+                  <b data-tag={t}>{t}</b>: {examples[t]}
+                </code>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : (
         <p role="status">
