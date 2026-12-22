@@ -10,7 +10,7 @@ import {
   isRunnable,
   openTabs,
   prependLine,
-  replaceFile,
+  patchDoc,
   sameSource,
   workspaceNameProblem,
 } from "../src/workspace.ts";
@@ -51,8 +51,11 @@ test("opening never repeats a tab and inserting activates the new file", () => {
   assert.equal(insertFile(workspace(a), added).active, added.id);
 });
 
-test("replacing a file changes only that file", () => {
-  const next = replaceFile(workspace(a), { ...b, source: "int x;" });
+test("patching a file changes only that file", () => {
+  const next = patchDoc(workspace(a), b.id, (doc) => ({
+    ...doc,
+    source: "int x;",
+  }));
   assert.equal(next.files[0], a);
   assert.equal(next.files[1].source, "int x;");
 });

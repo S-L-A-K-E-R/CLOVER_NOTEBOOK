@@ -22,10 +22,14 @@ export function insertFile(w: Workspace, f: Doc): Workspace {
   };
 }
 
-export function replaceFile(w: Workspace, f: Doc): Workspace {
+export function patchDoc(
+  w: Workspace,
+  id: string,
+  patch: (current: Doc) => Doc,
+): Workspace {
   return {
     ...w,
-    files: w.files.map((doc) => (doc.id === f.id ? f : doc)),
+    files: w.files.map((doc) => (doc.id === id ? patch(doc) : doc)),
   };
 }
 

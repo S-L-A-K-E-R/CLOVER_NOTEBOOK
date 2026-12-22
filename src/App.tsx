@@ -66,7 +66,7 @@ import {
   isCSource,
   isRunnable,
   prependLine,
-  replaceFile,
+  patchDoc,
   sameSource,
   withCells,
   workspaceNameProblem,
@@ -238,13 +238,16 @@ function Workbench({
     });
   }
 
-  function update(f: Doc) {
-    if (r.watches.enabled(f.id))
-      r.watches.message(f.id, "Source changed. Run to refresh values.");
-    setWorkspace((old) => replaceFile(old, f));
+  // Patch the current document. A dialog can stay open while a run delivers
+  // outputs, so writing back the copy it opened with would discard them.
+  function patchFile(id: string, patch: (current: Doc) => Doc) {
+    if (r.watches.enabled(id))
+      r.watches.message(id, "Source changed. Run to refresh values.");
+    setWorkspace((old) => patchDoc(old, id, patch));
     if (r.busy || r.profile || r.coverage || r.problems.length)
       r.clearProblems();
   }
+  const update = (f: Doc) => patchFile(f.id, () => f);
   function changeCells(next: Cell[]) {
     if (file) update(withCells(file, next));
   }
@@ -300,7 +303,7 @@ function Workbench({
         : fileNameProblem(trimmed, w.files, target);
     if (problem) return problem;
     if (purpose === "Rename workspace") setWorkspace({ ...w, name: trimmed });
-    else if (target) update({ ...target, name: trimmed });
+    else if (target) patchFile(target.id, (doc) => ({ ...doc, name: trimmed }));
     else setWorkspace((old) => insertFile(old, newDoc(trimmed)));
     close();
     hideOverlay();
