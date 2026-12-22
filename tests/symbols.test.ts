@@ -9,7 +9,7 @@ test("rename only a bound parameter, preserving fields, strings and loop shadows
   const doc = newDoc("x.c", src);
   const plan = prepareRename(doc, doc.id, src.indexOf("return x") + 7);
   assert.equal(
-    plan.apply("value").source,
+    plan.apply("value")[0].source,
     'int f(int value){ struct T s={.x=value}; /* x */ puts("x"); for(int x=0;x<3;++x) s.x=x; return value+s.x; }',
   );
   for (const name of ["s", "int", "1x", "two words", "__internal"])
@@ -26,7 +26,7 @@ test("rename through notebook scopes stops at a redeclaration", () => {
   ];
   const plan = prepareRename(doc, doc.cells[2].id, 0);
   assert.deepEqual(
-    plan.apply("value").cells?.map((c) => c.source),
+    plan.apply("value")[0].cells?.map((c) => c.source),
     ["int value=3;", "x", "value++;", "int x=4;", "x--;"],
   );
 });
@@ -35,7 +35,7 @@ test("rename functions across prototypes, recursion and calls", () => {
     "int f(int); int f(int n){return n ? f(n-1) : 0;} int main(){return f(3);}";
   const doc = newDoc("x.c", src);
   assert.equal(
-    prepareRename(doc, doc.id, 4).apply("count").source,
+    prepareRename(doc, doc.id, 4).apply("count")[0].source,
     src.replaceAll("f(", "count("),
   );
 });
@@ -80,7 +80,7 @@ test("data excludes longer names and accepts a name used in a separate function 
     doc.source.indexOf("sizeof(data)") + 8,
   );
   assert.equal(
-    plan.apply("total").source,
+    plan.apply("total")[0].source,
     [
       "int a(int total) { int data_format=3; {int total=0; total++;}",
       'puts("data"); /* data */ return total + data_format + sizeof(total); }',
@@ -97,7 +97,7 @@ test("loop and sibling block bindings can share the new name", () => {
   );
   const plan = prepareRename(doc, doc.id, doc.source.indexOf("++data") + 2);
   assert.equal(
-    plan.apply("i").source,
+    plan.apply("i")[0].source,
     "int f(int data){ for(int i=0; i<3; ++i) {i++;} for(int i=1;i<2;++i){} return data; }",
   );
 });
@@ -126,11 +126,11 @@ test("array bounds use the outer variable and pointer qualifiers preserve the de
     "void f(int data){ int * const p=&data; {int data[data]; data[0]=*p;} }";
   const doc = newDoc("x.c", src);
   assert.equal(
-    prepareRename(doc, doc.id, src.indexOf("data")).apply("n").source,
+    prepareRename(doc, doc.id, src.indexOf("data")).apply("n")[0].source,
     "void f(int n){ int * const p=&n; {int data[n]; data[0]=*p;} }",
   );
   assert.equal(
-    prepareRename(doc, doc.id, src.indexOf("p=")).apply("ptr").source,
+    prepareRename(doc, doc.id, src.indexOf("p=")).apply("ptr")[0].source,
     "void f(int data){ int * const ptr=&data; {int data[data]; data[0]=*ptr;} }",
   );
 });
@@ -147,7 +147,7 @@ test("notebook refactor follows declarations, shadows, and capture across cells"
   const plan = prepareRename(doc, doc.cells[2].id, 10);
   assert.throws(() => plan.apply("total"), /reference/);
   assert.deepEqual(
-    plan.apply("value").cells?.map((c) => c.source),
+    plan.apply("value")[0].cells?.map((c) => c.source),
     [
       doc.cells[0].source,
       "int value=42; int data_format=0;",
@@ -191,7 +191,7 @@ function rename(
     part.id,
     part.source.indexOf(from),
     files,
-  ).apply(to);
+  ).apply(to)[0];
   return next.cells?.map((c) => c.source) ?? next.source;
 }
 
@@ -226,12 +226,18 @@ test("rename a #define from its definition or a use, in every cell", () => {
   assert.throws(() => rename(notebook(), "INPUT", "total", 0), /already used/);
 });
 
-test("a syntax error only blocks names that appear in its cell", () => {
+test("a syntax error does not hide names, but blocks a new name nearby", () => {
   const doc = notebook();
-  doc.cells!.push(cell("code", "int broken = ;; ) total"));
-  assert.throws(() => rename(doc, "total", "sum", 1), /syntax/);
-  assert.throws(() => rename(doc, "data", "broken", 4), /syntax error/);
-  assert.equal((rename(doc, "data", "numbers", 4) as string[]).length, 8);
+  doc.cells!.push(cell("code", "int broken = ;; ) stray total"));
+  assert.equal(
+    (rename(doc, "total", "sum", 1) as string[])[7],
+    "int broken = ;; ) stray sum",
+  );
+  assert.throws(() => rename(doc, "data", "stray", 4), /could not read/);
+  // Two meanings of "total" make the unreadable one a guess.
+  doc.cells!.push(cell("code", "{ int total = 1; total++; }"));
+  assert.throws(() => rename(doc, "total", "sum", 1), /unreadable.*cell 8/);
+  assert.equal((rename(doc, "data", "numbers", 4) as string[]).length, 9);
 });
 
 test("rename macros through conditions, other macros and types", () => {
@@ -255,7 +261,8 @@ test("rename macros through conditions, other macros and types", () => {
   assert.equal(rename(doc, "AREA", "area"), src.replaceAll("AREA", "area"));
   assert.equal(rename(doc, "REAL", "real"), src.replaceAll("REAL", "real"));
   assert.throws(() => rename(doc, "SIZE", "SIZE_X"), /already used/);
-  assert.throws(() => rename(doc, "SIZE_X", "n"), /Place the caret/);
+  assert.equal(rename(doc, "SIZE_X", "n"), src.replaceAll("SIZE_X", "n"));
+  assert.throws(() => rename(doc, "SIZE_X", "SIZE"), /already used/);
 });
 
 test("macro parameters keep their own name when another macro shares it", () => {
@@ -269,7 +276,7 @@ test("macro parameters keep their own name when another macro shares it", () => 
   );
 });
 
-test("refuse macros whose spelling matters elsewhere", () => {
+test("macros follow headers, and refuse a spelling that matters", () => {
   assert.throws(
     () => rename(newDoc("m.c", "#define NDEBUG"), "NDEBUG", "x"),
     /library/,
@@ -279,20 +286,25 @@ test("refuse macros whose spelling matters elsewhere", () => {
   const main = newDoc("main.c", '#define MODE 1\n#include "m.h"\nint a=MODE;');
   const header = newDoc("m.h", "#ifdef MODE\nint b;\n#endif");
   const other = newDoc("other.c", "#define MODE 2");
-  assert.throws(
-    () => rename(main, "MODE", "KIND", -1, [main, header]),
-    /Cross-file/,
+  const user = newDoc("user.c", '#define MODE 3\n#include "m.h"');
+  const all = [main, header, user, other];
+  assert.deepEqual(
+    prepareRename(main, main.id, 8, all)
+      .apply("KIND")
+      .map((f) => [f.name, f.source]),
+    [
+      ["main.c", '#define KIND 1\n#include "m.h"\nint a=KIND;'],
+      ["m.h", "#ifdef KIND\nint b;\n#endif"],
+      ["user.c", '#define KIND 3\n#include "m.h"'],
+    ],
   );
   assert.match(
     rename(main, "MODE", "KIND", -1, [main, other]) as string,
     /KIND 1/,
   );
-  const book = notebook();
-  const shared = newDoc("shared.h", "#define INPUT 1");
-  assert.throws(() => rename(shared, "INPUT", "IN", -1, [book]), /Cross-file/);
 });
 
-test("rename a variable that a macro uses only when the name has one meaning", () => {
+test("rename a variable that a macro uses by where the macro expands", () => {
   const single = newDoc(
     "m.c",
     "#define DO x++\nint x=0;\nint main(){DO; return x;}",
@@ -305,13 +317,17 @@ test("rename a variable that a macro uses only when the name has one meaning", (
     "m.c",
     "#define DO x++\nint x=0;\nint f(int x){return DO;}",
   );
-  assert.throws(() => rename(shadowed, "x=", "count"), /preprocessor/);
+  // DO only ever touches the parameter here.
+  assert.equal(
+    rename(shadowed, "x=", "count"),
+    "#define DO x++\nint count=0;\nint f(int x){return DO;}",
+  );
   // DO would change the local instead of the global.
   const capture = newDoc(
     "m.c",
     "#define DO x++\nint x=0;\nint f(int y){DO; return y;}",
   );
-  assert.throws(() => rename(capture, "x=", "y"), /conflicts/);
+  assert.throws(() => rename(capture, "x=", "y"), /change which symbol/);
   const unrelated = newDoc(
     "m.c",
     '#include <time.h>\n#define SQ(x) ((x)*(x))\n#define FILE_NAME "x"\nint f(int x){return SQ(x);}\nint g(int x){return x;}',

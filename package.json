@@ -15,7 +15,8 @@
     "preview": "vite preview",
     "predev": "node scripts/prepare.mjs",
     "prebuild": "node scripts/prepare.mjs",
-    "check:libraries": "playwright test --config playwright.libraries.config.ts",
+    "checks": "playwright test --config playwright.checks.config.ts",
+    "check:libraries": "npm run checks -- libraries",
     "example": "node --experimental-strip-types scripts/example.mjs"
   },
   "dependencies": {
