@@ -33,4 +33,7 @@ export const shortcuts = [
   ["Zoom in / out", "Alt + Shift + = / −"],
   ["Reset zoom", "Alt + Shift + 0"],
   ["Settings", "Ctrl + ,"],
-];
+] as const;
+export type ShortcutName = (typeof shortcuts)[number][0];
+export const shortcutKey = (name: ShortcutName) =>
+  shortcuts.find(([label]) => label === name)![1];

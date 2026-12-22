@@ -1,251 +1,334 @@
-import { cppLanguage } from "@codemirror/lang-cpp";
-import type { SyntaxNode } from "@lezer/common";
 import type { Doc } from "../model.ts";
 import { editedCells } from "../notebook.ts";
+import type { CSymbol, SymbolKind } from "./cParser.ts";
 import {
   docWords,
-  findMacro,
-  macroAt,
-  usesOf,
+  wordAt,
   words,
   type DocWord,
   type Occurrence,
 } from "./preprocessor.ts";
-import { declaredName } from "./signatures.ts";
+import { isLibraryFunction } from "./signatures.ts";
+import {
+  isC,
+  mentions,
+  programs,
+  SymbolIndex,
+  type Program,
+} from "./symbolIndex.ts";
 
-export type Binding = {
-  ordinal: number;
+// What the rename and reference dialogs show.
+export type Target = {
   name: string;
-  definition: Occurrence;
+  kind: SymbolKind | "macro" | "macro parameter";
   occurrences: Occurrence[];
-  global: boolean;
-  internal: boolean;
-  prototype: boolean;
+  definitions: Occurrence[];
 };
-// Keep declarations local to their block so that a duplicate can be
-// distinguished from a legal shadow of an enclosing declaration.
-class Scope extends Map<string, Binding> {
-  readonly parent?: Scope;
-  constructor(parent?: Scope) {
-    super();
-    this.parent = parent;
-  }
-  resolve(name: string): Binding | undefined {
-    return this.get(name) ?? this.parent?.resolve(name);
-  }
-}
+
 const keywords = new Set(
-  "auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while _Alignas _Alignof _Atomic _Bool _Complex _Generic _Imaginary _Noreturn _Static_assert _Thread_local alignas alignof bool constexpr false nullptr static_assert thread_local true typeof typeof_unqual asm main NULL stdin stdout stderr".split(
+  "auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while _Alignas _Alignof _Atomic _Bool _Complex _Generic _Imaginary _Noreturn _Static_assert _Thread_local alignas alignof bool constexpr false nullptr static_assert thread_local true typeof typeof_unqual asm main NULL stdin stdout stderr defined".split(
     " ",
   ),
 );
+// Library headers read these names, so a new spelling would switch off the
+// behavior they configure.
+const librarySetting =
+  /^_[_A-Z]|^NDEBUG$|_IMPLEMENTATION$|^(STBDS|CJSON|RAYMATH)_/;
+// Macros of the C library. A program that defines its own often does so only
+// when the library lacks it, and otherwise uses the library's.
+const libraryMacro =
+  /^(is(inf|nan|finite|normal)|signbit|fpclassify|NAN|INFINITY|HUGE_VAL[FL]?|EOF|errno|assert|offsetof|va_\w+|RAND_MAX|SIZE_MAX|U?(CHAR|SHRT|INT|LONG|LLONG|INT\d+)_(MIN|MAX)|PRI[a-zA-Z]\w*)$/;
 
-// Resolve ordinary C names in source order. The notebook emitter places
-// Declarations at file scope, then opens a nested block for each Code cell.
-export function indexSymbols(doc: Doc) {
-  const globals = new Scope();
-  const bindings: Binding[] = [];
-  // Declaration order stays stable when an identifier changes length.
-  // Include unresolved uses so we can detect accidentally capturing one.
-  const resolutions: number[] = [];
-  const ambiguous = new Set<Binding>();
-  const unsupported = new Set<string>();
-  // Names in the cells or file that contain syntax we could not read.
-  const unread = new Set<string>();
-  const invalid = new Set<string>();
-  const units = doc.cells
-    ? [
-        ...doc.cells.filter((c) => c.kind === "declarations"),
-        ...doc.cells.filter((c) => c.kind === "code"),
-      ]
-    : [doc];
-  if (units.reduce((n, c) => n + c.source.length, 0) > 512 * 1024)
-    throw Error("Symbol tools support up to 512 KiB of C per document.");
-  let outer: Scope = globals;
-  for (const unit of units) {
-    if ("kind" in unit && unit.kind === "code") outer = new Scope(outer);
-    const { source, id } = unit;
-    const value = (n: SyntaxNode) => source.slice(n.from, n.to);
-    const at = (n: SyntaxNode): Occurrence => ({ id, from: n.from, to: n.to });
-    // The parser reports an error for a directive that ends without a newline,
-    // which is how most notebook cells end.
-    const tree = cppLanguage.parser.parse(source + "\n");
-    let readable = true;
-    tree.iterate({
-      enter(n) {
-        if (n.type.isError) readable = false;
-        // Typedefs and enumerators share the ordinary identifier namespace.
-        if (n.name === "Enumerator" || n.name === "TypeDefinition") {
-          const key = declaredName(
-            n.node,
-            n.name === "Enumerator" ? "Identifier" : "TypeIdentifier",
-          );
-          if (key) unsupported.add(value(key));
-        }
-      },
-    });
-    if (!readable) for (const word of words(source)) unread.add(word.name);
-    const declarations = new Set<number>();
-    function define(
-      n: SyntaxNode,
-      scope: Scope,
-      owner: SyntaxNode,
-      prototype = false,
-    ) {
-      const name = value(n),
-        loc = at(n);
-      const old = scope.get(name);
-      if (scope === globals && old) {
-        if (!prototype && !old.prototype) invalid.add(name);
-        if (!prototype) {
-          old.definition = loc;
-          old.prototype = false;
-        }
-        old.occurrences.push(loc);
-        return;
-      }
-      const binding: Binding = {
-        ordinal: bindings.length,
-        name,
-        definition: loc,
-        occurrences: [loc],
-        global: scope === globals,
-        internal: !!owner.getChild("static"),
-        prototype,
-      };
-      if (old) {
-        ambiguous.add(old);
-        ambiguous.add(binding);
-      }
-      scope.set(name, binding);
-      bindings.push(binding);
-    }
-    function visit(n: SyntaxNode, scope: Scope) {
-      if (n.name === "PreprocDirective" || n.name === "FieldIdentifier") return;
-      // The C++ parser reads sizeof(data) as a type even for a visible
-      // variable. Tags (struct data) and fields have separate namespaces.
-      const sizeOperand =
-        n.name === "TypeIdentifier" &&
-        n.parent?.name === "TypeDescriptor" &&
-        n.parent.parent?.name === "SizeofExpression";
-      if (n.name === "Identifier" || sizeOperand) {
-        if (!declarations.has(n.from)) {
-          const binding = scope.resolve(value(n));
-          resolutions.push(binding?.ordinal ?? -1);
-          binding?.occurrences.push(at(n));
-        }
-        return;
-      }
-      if (
-        n.name === "TypeIdentifier" &&
-        !["StructSpecifier", "UnionSpecifier", "EnumSpecifier"].includes(
-          n.parent?.name ?? "",
-        )
-      ) {
-        unsupported.add(value(n));
-      }
-      if (n.name === "FunctionDefinition") {
-        const body = n.getChild("CompoundStatement");
-        const local = new Scope(scope);
-        let decl = n.firstChild;
-        while (decl && !decl.name.endsWith("Declarator"))
-          decl = decl.nextSibling;
-        while (decl?.name === "PointerDeclarator")
-          decl =
-            decl.getChild("FunctionDeclarator") ??
-            decl.getChild("PointerDeclarator");
-        const name = decl?.getChild("Identifier");
-        if (name) define(name, scope, n);
-        for (const param of decl
-          ?.getChild("ParameterList")
-          ?.getChildren("ParameterDeclaration") ?? [])
-          visit(param, local);
-        // Parameters and declarations in the outer function body share a scope.
-        for (let child = body?.firstChild; child; child = child.nextSibling)
-          visit(child, local);
-        return;
-      }
-      if (n.name === "ParameterList") return; // Names in prototypes have no body.
-      if (n.name === "CompoundStatement" || n.name === "ForStatement")
-        scope = new Scope(scope);
-      for (let child = n.firstChild; child; child = child.nextSibling) {
-        if (
-          (n.name === "Declaration" || n.name === "ParameterDeclaration") &&
-          (child.name === "Identifier" || child.name.endsWith("Declarator"))
-        ) {
-          const declarator =
-            child.name === "InitDeclarator" ? child.firstChild : child;
-          const name = declarator && declaredName(declarator);
-          if (name && declarator) {
-            // Array bounds can refer to an outer name up to the end of
-            // this declarator. The initializer sees the new declaration.
-            declarations.add(name.from);
-            visit(declarator, scope);
-            const prototype =
-              n.name === "Declaration" &&
-              (name.parent?.name === "FunctionDeclarator" ||
-                !!n.getChild("extern"));
-            if (prototype && scope !== globals) unsupported.add(value(name));
-            define(name, scope, n, prototype);
-            if (child.name === "InitDeclarator")
-              for (
-                let init = declarator.nextSibling;
-                init;
-                init = init.nextSibling
-              )
-                visit(init, scope);
-            continue;
-          }
-        }
-        visit(child, scope);
-      }
-    }
-    visit(tree.topNode, outer);
+// Whether the symbol commands have something to work on here.
+export const onSymbol = (source: string, offset: number) =>
+  words(source).some(
+    (w) =>
+      w.from <= offset && offset <= w.to && !w.header && !keywords.has(w.name),
+  );
+
+const key = ({ id, from }: Occurrence) => id + ":" + from;
+const unique = <T>(values: Iterable<T>) => [...new Set(values)];
+
+type Found = {
+  target: Target;
+  // Programs that contain the symbol, and all of their files.
+  scope: Program[];
+  index?: SymbolIndex;
+  symbol?: CSymbol;
+  // Why the symbol cannot be renamed, although its uses are known.
+  problem?: string;
+};
+
+function place(files: Doc[], at: Occurrence) {
+  for (const file of files) {
+    const i = file.cells?.findIndex((c) => c.id === at.id) ?? -1;
+    if (file.id !== at.id && i < 0) continue;
+    const { source } = file.cells?.[i] ?? file;
+    const line = source.slice(0, at.from).split("\n").length;
+    return `${file.name}, ${i < 0 ? "" : `cell ${i + 1}, `}line ${line}`;
   }
+  return "";
+}
+
+// Files that share a macro's name through the headers they include.
+function connected(doc: Doc, name: string, list: Program[]) {
+  const files = new Set([doc]);
+  const scope = new Set<Program>();
+  for (const file of files)
+    for (const program of list) {
+      if (scope.has(program) || !program.files.includes(file)) continue;
+      scope.add(program);
+      for (const other of program.files)
+        if (mentions(other, name)) files.add(other);
+    }
+  return { files: [...files], scope: [...scope] };
+}
+
+// The words of the #define that contains this one, across continued lines.
+function defineLine(doc: Doc, first: Occurrence) {
+  const all = docWords(doc);
+  const at = all.findIndex((w) => key(w) === key(first));
+  const start = all.findLastIndex((w, i) => i <= at && w.defines);
+  const end = all.findIndex(
+    (w, i) =>
+      i > start && (w.defines || w.directive !== "define" || w.id !== first.id),
+  );
+  return all.slice(start, end < 0 ? all.length : end);
+}
+
+function findParameter(doc: Doc, word: DocWord): Found {
+  const occurrences = defineLine(doc, word).filter((w) => w.name === word.name);
   return {
-    globals,
-    bindings,
-    resolutions,
-    unsupported,
-    ambiguous,
-    unread,
-    invalid,
-    at(id: string, offset: number) {
-      return bindings.find((b) =>
-        b.occurrences.some(
-          (o) => o.id === id && o.from <= offset && offset <= o.to,
-        ),
-      );
+    target: {
+      name: word.name,
+      kind: "macro parameter",
+      occurrences,
+      definitions: occurrences.slice(0, 1),
     },
+    scope: [],
   };
 }
 
-// What the rename and reference dialogs show for a variable or a macro.
-export type Target = Pick<Binding, "name" | "definition" | "occurrences">;
+function find(
+  doc: Doc,
+  id: string,
+  offset: number,
+  workspace: Doc[],
+  undeclared = false,
+): Found {
+  // The caller's document can be newer than the workspace's copy.
+  const files = [doc, ...workspace.filter((f) => f.id !== doc.id)].filter(isC);
+  const word = wordAt(doc, id, offset);
+  if (!word || keywords.has(word.name))
+    throw Error("Place the caret on a name in your C code first.");
+  const { name } = word;
+  if (word.parameter) return findParameter(doc, word);
+
+  const list = programs(files);
+  const near = connected(doc, name, list);
+  const uses = near.files
+    .flatMap(docWords)
+    .filter((w) => w.name === name && !w.parameter && !w.header);
+  const defines = uses.filter((w) => w.defines);
+  if (defines.length) {
+    // The preprocessor replaces a macro's name wherever it appears, whatever
+    // the scope, so every use belongs to the same macro.
+    const problem = librarySetting.test(name)
+      ? `Cannot rename ${name}. A library reads this setting by name.`
+      : libraryMacro.test(name) || isLibraryFunction(name)
+        ? `Cannot rename ${name}. The C library uses this name too.`
+        : uses.some((w) => w.pasted)
+          ? `Cannot safely rename ${name}. A macro builds other text from it with ##.`
+          : undefined;
+    return {
+      target: { name, kind: "macro", occurrences: uses, definitions: defines },
+      scope: near.scope,
+      problem,
+    };
+  }
+
+  const related = list.filter((p) => p.files.some((f) => mentions(f, name)));
+  const index = new SymbolIndex(files, related);
+  const here = index.places.get(key(word));
+  let symbol: CSymbol | undefined = index.at(key(word));
+  if (!symbol && here?.field) {
+    const fields = unique(
+      [...index.places.values()].flatMap((p) =>
+        [...p.symbols]
+          .filter((s) => s.kind === "field" && s.name === name)
+          .map((s) => index.root(s)),
+      ),
+    );
+    if (fields.length > 1)
+      throw Error(
+        `Several structures have a field called ${name}, and the type of this expression is unknown. Start from the field's declaration.`,
+      );
+    symbol = fields[0];
+  }
+  if (!symbol && undeclared && here?.library)
+    return findUndeclared(files, index, name);
+  if (!symbol) {
+    if (word.directive)
+      throw Error(
+        `${name} is not used through this line, so Clover cannot tell what it means. Start from its declaration.`,
+      );
+    throw Error(
+      here
+        ? `${name} is not declared in this workspace. It may come from a library.`
+        : `Clover could not read the code around ${name}. Resolve syntax errors there first.`,
+    );
+  }
+  return describe(files, related, index, symbol, name);
+}
+
+// Code that lacks an include or a prototype still has somewhere to go. Only
+// look at what another file could use, never at its private names.
+function findUndeclared(files: Doc[], index: SymbolIndex, name: string): Found {
+  const headers = files.filter((f) => f.name.endsWith(".h"));
+  const definitions: Occurrence[] = headers.flatMap((f) =>
+    docWords(f)
+      .filter((w) => w.defines && w.name === name)
+      .slice(0, 1),
+  );
+  for (const { token, symbols } of index.places.values()) {
+    if (token.text !== name) continue;
+    const shared = [...symbols].some(
+      (s) =>
+        s.definitions.some(
+          (d) => d.part === token.part && d.from === token.from,
+        ) &&
+        !/^(field|label|parameter)$/.test(s.kind) &&
+        (s.external || headers.some((h) => h.id === token.part)),
+    );
+    if (shared)
+      definitions.push({
+        id: token.part,
+        from: token.from,
+        to: token.from + name.length,
+      });
+  }
+  if (!definitions.length)
+    throw Error(
+      `${name} is not declared in this workspace. It may come from a library.`,
+    );
+  return {
+    target: { name, kind: "variable", occurrences: definitions, definitions },
+    scope: [],
+  };
+}
+
+function describe(
+  files: Doc[],
+  related: Program[],
+  index: SymbolIndex,
+  symbol: CSymbol,
+  name: string,
+): Found {
+  const members = new Set(index.members(symbol));
+  const own = new Set<string>();
+  const unknownFields: string[] = [];
+  let others = false;
+  let library = false;
+  const places = [...index.places].filter(([, p]) => p.token.text === name);
+  for (const [at, p] of places) {
+    if ([...p.symbols].some((s) => members.has(s))) {
+      own.add(at);
+      library ||= p.undeclared;
+    }
+  }
+  const inScope = (id: string) => (program: Program) =>
+    program.files.some(
+      (f) => f.id === id || !!f.cells?.some((c) => c.id === id),
+    );
+  const ownParts = new Set(
+    [...own].map((at) => index.places.get(at)!.token.part),
+  );
+  const scope = related.filter((p) =>
+    [...ownParts].some((id) => inScope(id)(p)),
+  );
+  for (const [at, p] of places) {
+    if (own.has(at) || !scope.some(inScope(p.token.part))) continue;
+    if (p.field && !p.symbols.size) unknownFields.push(at);
+    else others = true;
+  }
+
+  const text = unique(scope.flatMap((p) => p.files))
+    .flatMap(docWords)
+    .filter((w) => w.name === name && !w.parameter && !w.header);
+  let problem: string | undefined;
+  const unclear = (w: DocWord, why: string) => {
+    problem ??= `Cannot safely rename ${name}. ${why} (${place(files, w)}).`;
+  };
+  const isField = symbol.kind === "field";
+  const occurrences = text.filter((w) => {
+    if (own.has(key(w))) return true;
+    if (unknownFields.includes(key(w))) {
+      if (!isField) return false;
+      if (!others) return true;
+      unclear(w, "Clover cannot tell which structure this field belongs to");
+      return false;
+    }
+    if (index.places.has(key(w))) return false;
+    // Nothing explains this mention: an unused macro, a disabled block or code
+    // with a syntax error. With one meaning in reach, it can only be this one.
+    if (!others) return true;
+    if (!w.directive && !disabled(files, w))
+      unclear(w, "The name has several meanings, and one use is unreadable");
+    return false;
+  });
+
+  const definitions = occurrences.filter((w) =>
+    [...members].some((s) =>
+      s.definitions.some((t) => t.part === w.id && t.from === w.from),
+    ),
+  );
+  const generated = [...members].some((s) => index.generated.has(s));
+  if (generated || [...own].some((at) => index.pasted.has(at)))
+    problem ??= `Cannot safely rename ${name}. A macro builds names from it with ##.`;
+  if (library)
+    problem ??= `Cannot safely rename ${name}. One use can also mean something that is not declared here.`;
+  if (!definitions.length && isLibraryFunction(name))
+    problem ??= `Cannot rename ${name}. It belongs to the C library.`;
+  return {
+    target: { name, kind: symbol.kind, occurrences, definitions },
+    scope,
+    index,
+    symbol,
+    problem,
+  };
+}
+
+// Inside a block that Clover never compiles, such as #if 0.
+function disabled(files: Doc[], word: DocWord) {
+  const part = files
+    .flatMap((f) => [f, ...(f.cells ?? [])])
+    .find((p) => p.id === word.id)!;
+  let depth = 0;
+  for (const line of part.source.slice(0, word.from).split("\n")) {
+    const directive = /^\s*#\s*(\w+)\s*(.*)/.exec(line);
+    if (!directive) continue;
+    const [, keyword, value] = directive;
+    if (depth) {
+      if (/^if/.test(keyword)) depth++;
+      else if (keyword === "endif") depth--;
+      else if (/^el/.test(keyword) && depth === 1) depth = 0;
+    } else if (
+      (keyword === "if" && /^(0|defined\W+__cplusplus)\b/.test(value)) ||
+      (keyword === "ifdef" && /^__cplusplus\b/.test(value))
+    )
+      depth = 1;
+  }
+  return depth > 0;
+}
 
 export function symbolAt(
   doc: Doc,
   id: string,
   offset: number,
-): Target | undefined {
-  return macroAt(doc, id, offset) ?? indexSymbols(doc).at(id, offset);
-}
-
-const validName = /^[a-zA-Z_]\w*$/;
-// Library headers read these names, so a new spelling would switch off the
-// behavior they configure.
-const librarySetting =
-  /^_[_A-Z]|^NDEBUG$|_IMPLEMENTATION$|^(STBDS|CJSON|RAYMATH)_/;
-
-function checkNewName(next: string, target: Target) {
-  if (
-    next.length > 128 ||
-    (next.length - target.name.length) * target.occurrences.length >
-      3 * 1024 * 1024
-  )
-    throw Error("The new name or resulting change is too long.");
-  if (!validName.test(next) || keywords.has(next) || /^_[_A-Z]/.test(next))
-    throw Error("Enter a valid, non-reserved C identifier.");
+  files: Doc[] = [],
+  undeclared = false,
+): Target {
+  return find(doc, id, offset, files, undeclared).target;
 }
 
 function replaceNames(doc: Doc, occurrences: Occurrence[], next: string): Doc {
@@ -262,147 +345,108 @@ function replaceNames(doc: Doc, occurrences: Occurrence[], next: string): Doc {
     }
     return { ...unit, source: source + unit.source.slice(cursor) };
   };
-  return doc.cells
-    ? { ...doc, cells: editedCells(doc, doc.cells.map(rewrite)) }
-    : rewrite(doc);
+  if (!doc.cells) return rewrite(doc);
+  const cells = doc.cells.map(rewrite);
+  return cells.some((c, i) => c !== doc.cells![i])
+    ? { ...doc, cells: editedCells(doc, cells) }
+    : doc;
 }
 
-function mentions(file: Doc, name: string) {
-  const pattern = new RegExp("\\b" + name + "\\b");
-  return (file.cells ?? [file]).some((part) => pattern.test(part.source));
-}
+export type RenamePlan = {
+  target: Target;
+  // The documents the plan was made from, to notice later changes.
+  files: Doc[];
+  // Returns only the documents that change.
+  apply: (next: string) => Doc[];
+};
 
 export function prepareRename(
   doc: Doc,
   id: string,
   offset: number,
-  files: Doc[] = [],
-) {
-  const index = indexSymbols(doc);
-  const all = docWords(doc);
-  const macro = macroAt(doc, id, offset);
-  if (macro) return prepareMacroRename(doc, macro, all, files);
-  const binding = index.at(id, offset);
-  if (!binding)
-    throw Error(
-      "Place the caret on a variable, parameter, function or #define name from this document.",
-    );
-  const { name, ordinal } = binding;
-  if (index.unread.has(name))
-    throw Error("Resolve syntax errors or unsupported syntax before renaming.");
-  if (binding.prototype)
-    throw Error(
-      `${name} is only declared here. Rename it in the file that defines it.`,
-    );
-  if (
-    !validName.test(name) ||
-    keywords.has(name) ||
-    (binding.global && index.invalid.has(name)) ||
-    index.ambiguous.has(binding) ||
-    index.unsupported.has(name)
-  )
-    throw Error(
-      `Cannot safely rename ${name}. It is reserved, declared more than once, or also names a type or constant.`,
-    );
-  // Scopes say nothing about a macro body or a conditional block. The rename is
-  // still safe when the whole document uses the name for this one symbol,
-  // because then every mention changes together.
-  const named = usesOf(all, name);
-  const inDirectives = named.filter((w) => w.directive);
-  const lexical =
-    inDirectives.length > 0 ||
-    all.some((w) => /^(if|elif)/.test(w.directive ?? ""));
-  if (
-    lexical &&
-    (named.length - inDirectives.length !== binding.occurrences.length ||
-      findMacro(all, name) ||
-      inDirectives.some((w) => w.pasted))
-  )
-    throw Error(
-      `Cannot safely rename ${name} across these preprocessor directives, because the name has several meanings here.`,
-    );
-  const external = binding.global && !binding.internal && !doc.cells;
-  const otherCode = files.filter(
-    (f) => f.id !== doc.id && /\.[ch]$/.test(f.name),
+  workspace: Doc[] = [],
+): RenamePlan {
+  const { target, scope, index, symbol, problem } = find(
+    doc,
+    id,
+    offset,
+    workspace,
   );
-  if (external && otherCode.some((f) => mentions(f, name)))
-    throw Error(
-      "This name also occurs in another C file or header. Cross-file rename is unavailable.",
-    );
-  const target: Target = lexical ? { ...binding, occurrences: named } : binding;
-  function apply(next: string) {
-    checkNewName(next, target);
-    if (
-      next === name ||
-      index.unsupported.has(next) ||
-      (external && otherCode.some((f) => mentions(f, next))) ||
-      all.some((w) => w.name === next && (lexical || w.directive))
-    )
-      throw Error(
-        "This name conflicts with another declaration, type or directive.",
-      );
-    if (index.unread.has(next))
-      throw Error(
-        "This name occurs next to a syntax error. Resolve the error first.",
-      );
-    const rewritten = replaceNames(doc, target.occurrences, next);
-    // Compare every use, in both directions. An inner declaration might
-    // intercept a renamed use, or the new name might capture an existing use.
-    const after = indexSymbols(rewritten);
-    const renamed = after.bindings[ordinal];
-    if (
-      after.unread.has(next) ||
-      after.bindings.length !== index.bindings.length ||
-      renamed?.name !== next ||
-      after.ambiguous.has(renamed) ||
-      after.resolutions.length !== index.resolutions.length ||
-      after.resolutions.some((binding, i) => binding !== index.resolutions[i])
-    )
-      throw Error(
-        "That name would cause a duplicate declaration or change which symbol a reference uses.",
-      );
-    return rewritten;
-  }
-  return { doc, target, apply };
-}
+  if (problem) throw Error(problem);
+  const { name, kind, occurrences } = target;
+  const files = [doc, ...workspace.filter((f) => f.id !== doc.id)].filter(isC);
+  const inReach = unique([doc, ...scope.flatMap((p) => p.files)]);
 
-// Every mention changes together and the new name must be unused, so the
-// compiler sees the same program whatever the macro expands to.
-function prepareMacroRename(
-  doc: Doc,
-  target: Target,
-  all: DocWord[],
-  files: Doc[],
-) {
-  const { name } = target;
-  if (keywords.has(name) || librarySetting.test(name))
-    throw Error(`Cannot rename ${name}. The language or a library reads it.`);
-  if (all.some((w) => w.name === name && w.pasted))
-    throw Error(
-      `Cannot safely rename ${name}. A macro builds other text from it with # or ##.`,
-    );
-  // A header sees the macros of the file that includes it, and the reverse.
-  // Two .c files never see each other's.
-  const connected = files.filter(
-    (f) =>
-      f.id !== doc.id &&
-      (f.name.endsWith(".h") ||
-        (doc.name.endsWith(".h") && /\.(c|ccnb)$/.test(f.name))),
-  );
-  if (connected.some((f) => mentions(f, name)))
-    throw Error(
-      `${name} also occurs in another file or header. Cross-file rename is unavailable.`,
-    );
   function apply(next: string) {
-    checkNewName(next, target);
     if (
-      all.some((w) => w.name === next) ||
-      connected.some((f) => mentions(f, next))
+      next.length > 128 ||
+      (next.length - name.length) * occurrences.length > 3 * 1024 * 1024
+    )
+      throw Error("The new name or resulting change is too long.");
+    if (
+      !/^[a-zA-Z_]\w*$/.test(next) ||
+      keywords.has(next) ||
+      /^_[_A-Z]/.test(next)
+    )
+      throw Error("Enter a valid, non-reserved C identifier.");
+    if (next === name) throw Error("Enter a different name.");
+    const rewritten = new Map(
+      files.map((f) => [f, replaceNames(f, occurrences, next)]),
+    );
+    const changed = files.filter((f) => rewritten.get(f) !== f);
+    const result = changed.map((f) => rewritten.get(f)!);
+    const used = inReach.flatMap(docWords).filter((w) => w.name === next);
+    if (kind === "macro parameter") {
+      const inside = new Set(defineLine(doc, occurrences[0]).map(key));
+      if (used.some((w) => inside.has(key(w))))
+        throw Error(`${next} is already used in this macro.`);
+      return result;
+    }
+    const conflict = (w: DocWord, why: string) =>
+      Error(`${next} ${why} (${place(files, w)}). Choose another name.`);
+    // A macro would replace the new name, or have its own meaning changed.
+    const taken = kind === "macro" ? used[0] : used.find((w) => w.directive);
+    if (taken) throw conflict(taken, "is already used");
+    if (!index || !symbol) return result;
+
+    // Read the new program and compare what every name means. An inner
+    // declaration might intercept a renamed use, or the new name might capture
+    // an existing one.
+    const before = programs(files).filter((p) =>
+      p.files.some((f) => mentions(f, name) || mentions(f, next)),
+    );
+    const after = files.map((f) => rewritten.get(f)!);
+    const roots = new Set(before.map((p) => p.root.id));
+    const old = new SymbolIndex(files, before);
+    const fresh = new SymbolIndex(
+      after,
+      programs(after).filter((p) => roots.has(p.root.id)),
+    );
+    if (
+      old.meanings.length !== fresh.meanings.length ||
+      old.meanings.some((meaning, i) => meaning !== fresh.meanings[i])
     )
       throw Error(
-        `${next} is already used here or in a connected file. Choose another name.`,
+        `${next} would cause a duplicate declaration or change which symbol a reference uses.`,
       );
-    return replaceNames(doc, target.occurrences, next);
+    const unread = used.find((w) => !old.places.has(key(w)) && !w.parameter);
+    if (unread) throw conflict(unread, "appears in code Clover could not read");
+    const linked = index.members(symbol).some((s) => s.external);
+    if (linked && isLibraryFunction(next))
+      throw Error(`${next} belongs to the C library. Choose another name.`);
+    if (linked) {
+      const list = programs(files).filter((p) =>
+        p.files.some((f) => mentions(f, next)),
+      );
+      const place = [...new SymbolIndex(files, list).places.values()].find(
+        (p) => p.token.text === next && [...p.symbols].some((s) => s.external),
+      );
+      if (place)
+        throw Error(
+          `${next} already names a function or variable that other files can use. Choose another name.`,
+        );
+    }
+    return result;
   }
-  return { doc, target, apply };
+  return { target, files, apply };
 }

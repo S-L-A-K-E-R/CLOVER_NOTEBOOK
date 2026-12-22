@@ -18,6 +18,7 @@ export function useTheme({ theme, themeColors }: ThemeSettings) {
     const root = document.documentElement;
     root.dataset.theme = theme;
     root.style.colorScheme = resolved.scheme;
+    root.dataset.scheme = resolved.scheme;
     for (const [name, value] of Object.entries(resolved.colors))
       root.style.setProperty("--" + name, value);
     document

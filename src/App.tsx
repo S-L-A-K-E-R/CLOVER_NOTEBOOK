@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, CloudCheck, LoaderCircle, Minimize } from "lucide-react";
 import { included, includeLine } from "./catalog";
 import { clangFormat } from "./editor/clangFormat";
-import { macroAt } from "./editor/preprocessor";
+import { onSymbol } from "./editor/symbols";
 import type { Extension } from "./extensions/host";
 import {
   allFolders,
@@ -23,7 +23,7 @@ import {
 import type { Problem } from "./notebook";
 import { err } from "./runtime/protocol";
 import { useRunner } from "./runtime/useRunner";
-import type { Project, Saved } from "./storage";
+import { historyLimit, type Project, type Saved } from "./storage";
 import { nextTheme } from "./theme";
 import { codeActions } from "./ui/codeMenu";
 import { rem } from "./ui/scale";
@@ -51,7 +51,6 @@ import {
   ShortcutsDialog,
   WorkspacesDialog,
 } from "./workbench/dialogs";
-import { EmptyWorkspace } from "./workbench/EmptyWorkspace";
 import { Menu, useMenu } from "./workbench/Menu";
 import {
   applicationMenus,
@@ -61,6 +60,8 @@ import {
   paletteActions,
 } from "./workbench/menus";
 import { Palette } from "./workbench/Palette";
+import { GuideDialog, NewsDialog } from "./workbench/StartDialogs";
+import { StartPage } from "./workbench/StartPage";
 import { StatusBar } from "./workbench/StatusBar";
 import { TabBar } from "./workbench/TabBar";
 import { TopBar } from "./workbench/TopBar";
@@ -451,7 +452,7 @@ function Workbench({
           find: () => searchEditor(view),
           format: () => format(id),
           busy: r.busy,
-          macro: !!macroAt(f, id, offset),
+          symbol: onSymbol(c?.source ?? f.source, offset),
           notify,
         });
         openMenu("code", items, x, y, view);
@@ -718,7 +719,7 @@ function Workbench({
                 />
               )
             ) : (
-              <EmptyWorkspace commands={commands} />
+              <StartPage workspace={w} commands={commands} />
             )}
             {r.panel && (
               <Terminal
@@ -764,13 +765,13 @@ function Workbench({
       )}
       {dialog?.type === "references" && (
         <ReferencesDialog
-          doc={dialog.doc}
+          files={dialog.files}
           target={dialog.target}
           close={close}
           jumpTo={(location) => {
             close();
-            if (file !== dialog.doc)
-              return notify("The document changed. Find references again.");
+            if (!dialog.files.every((f) => w.files.includes(f)))
+              return notify("A file changed. Find references again.");
             open(location);
           }}
         />
@@ -779,13 +780,21 @@ function Workbench({
         <RenameSymbol
           plan={dialog.plan}
           close={close}
-          commit={(next) => {
-            if (file !== dialog.plan.doc || r.busy)
+          commit={(changed) => {
+            const current = w.files.filter(isCSource);
+            if (
+              r.busy ||
+              current.length !== dialog.plan.files.length ||
+              !current.every((f) => dialog.plan.files.includes(f))
+            )
+              throw Error("A file changed. Close this preview and try again.");
+            if (changed.length > historyLimit)
               throw Error(
-                "The document changed. Close this preview and try again.",
+                `This changes ${changed.length} files, and History can only keep ${historyLimit} of them.`,
               );
-            fileCommands.snapshot([file]);
-            update(next);
+            const ids = changed.map((f) => f.id);
+            fileCommands.snapshot(current.filter((f) => ids.includes(f.id)));
+            changed.forEach(update);
             close();
           }}
         />
@@ -886,6 +895,10 @@ function Workbench({
       )}
       {dialog?.type === "keys" && <ShortcutsDialog close={close} />}
       {dialog?.type === "about" && <AboutDialog close={close} />}
+      {dialog?.type === "news" && <NewsDialog close={close} />}
+      {dialog?.type === "guide" && (
+        <GuideDialog id={dialog.id} commands={commands} close={close} />
+      )}
       {dragging && <div className="drop">Drop files to open</div>}
       {r.busy && (
         <button className="progress" onClick={() => r.show("Terminal")}>
