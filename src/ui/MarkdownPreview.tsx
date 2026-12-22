@@ -76,6 +76,11 @@ export default function MarkdownPreview({ file, files, open }: FileViewProps) {
         dark,
       }),
     );
+    for (const element of article.querySelectorAll("a[href]")) {
+      const link = fileLink(element.getAttribute("href")!, file.name);
+      if (link && !linkedFile(link, files))
+        element.setAttribute("title", `${link.path} is not in this workspace.`);
+    }
     root.replaceChildren(style, article);
     return images.release;
   }, [file.source, file.name, files, dark]);
@@ -102,6 +107,12 @@ export default function MarkdownPreview({ file, files, open }: FileViewProps) {
         .then(() => {
           button.classList.add("done");
           setTimeout(() => button.classList.remove("done"), 2000);
+        })
+        .catch(() => {
+          button.setAttribute(
+            "title",
+            "The browser blocked copying. Select the code and press Ctrl+C.",
+          );
         });
       return;
     }

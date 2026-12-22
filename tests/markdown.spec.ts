@@ -76,6 +76,9 @@ function outline(article: Element, colors: boolean) {
     if (transparent.test(tag) || imageLink) return inner();
     flush();
     const shown = [tag];
+    // The samples stand alone here, so Clover explains links to other files.
+    if (node.title.endsWith("is not in this workspace."))
+      node.removeAttribute("title");
     for (const name of ["align", "start", "checked", "title"])
       if (node.hasAttribute(name))
         shown.push(`${name}=${node.getAttribute(name)}`);
@@ -130,7 +133,7 @@ test("follow links, show images of the workspace and copy code", async ({
   await openProject(page, {
     "docs/guide.md": strToU8(
       [
-        "[Usage](#usage) [Read me](../README.md#license) [Code](/src/a.c#L3)",
+        "[Usage](#usage) [Read me](../README.md#license) [Code](/src/a.c#L3) [Lost](lost.md)",
         "![Dot](../img/dot.png) ![Gone](gone.png)",
         "[![Build](https://example.com/badge.svg)](https://example.com)",
         "<img src=x onerror=\"document.title='hacked'\">",
@@ -153,6 +156,10 @@ test("follow links, show images of the workspace and copy code", async ({
   await expect(guide.getByText("Gone")).toHaveAttribute(
     "title",
     "docs/gone.png is not in this workspace.",
+  );
+  await expect(guide.getByRole("link", { name: "Lost" })).toHaveAttribute(
+    "title",
+    "docs/lost.md is not in this workspace.",
   );
   // Clover never contacts other sites by itself.
   await expect(guide.getByRole("link", { name: "Build" })).toHaveAttribute(
