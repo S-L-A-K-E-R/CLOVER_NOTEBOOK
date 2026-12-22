@@ -457,16 +457,19 @@ function Workbench({
         files: remove ? old.files.filter((f) => !ids.has(f.id)) : old.files,
       };
     });
-  function update(f: Doc) {
-    if (r.watches.enabled(f.id))
-      r.watches.message(f.id, "Source changed. Run to refresh values.");
+  // Patch the current document. A dialog can stay open while a run delivers
+  // outputs, so writing back the copy it opened with would discard them.
+  function patchFile(id: string, patch: (current: Doc) => Doc) {
+    if (r.watches.enabled(id))
+      r.watches.message(id, "Source changed. Run to refresh values.");
     set((old) => ({
       ...old,
-      files: old.files.map((doc) => (doc.id === f.id ? f : doc)),
+      files: old.files.map((doc) => (doc.id === id ? patch(doc) : doc)),
     }));
     if (r.busy || r.profile || r.coverage || r.problems.length)
       r.clearProblems();
   }
+  const update = (f: Doc) => patchFile(f.id, () => f);
   function cells(next: Cell[]) {
     if (file) update({ ...file, cells: editedCells(file, next) });
   }
@@ -539,7 +542,7 @@ function Workbench({
       if (target) {
         if (!!target.cells !== trimmed.endsWith(".ccnb"))
           return invalid("Notebook files must keep their .ccnb extension.");
-        update({ ...target, name: trimmed });
+        patchFile(target.id, (doc) => ({ ...doc, name: trimmed }));
       } else put(newDoc(trimmed));
     }
     close();
