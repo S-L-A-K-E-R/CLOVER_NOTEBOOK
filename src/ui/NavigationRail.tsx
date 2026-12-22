@@ -47,7 +47,8 @@ const captions: Record<Side, string> = {
 
 const storageKey = "clover.railWidth";
 const revealAt = 115;
-const minExpanded = 200;
+// Just wide enough for the longest title, "TODO Explorer".
+const minExpanded = 165;
 const maxWidth = 264;
 
 // Zero lets CSS choose the compact width for the current breakpoint.
@@ -159,7 +160,7 @@ export function NavigationRail(p: Props) {
             ),
           )}
           <span className="fill" />
-          {item("Keyboard shortcuts", Keyboard, "Keys", p.shortcuts)}
+          {item("Shortcuts", Keyboard, "Shortcuts", p.shortcuts)}
           {item(
             "Toggle theme",
             themeIcons[p.nextTheme],

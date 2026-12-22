@@ -179,7 +179,7 @@ export function ReferencesDialog({
 
 export function ShortcutsDialog({ close }: Close) {
   return (
-    <Modal title="Keyboard shortcuts" close={close}>
+    <Modal title="Shortcuts" close={close}>
       <div className="shortcuts">
         {shortcuts.map(([name, key]) => (
           <div key={name}>
