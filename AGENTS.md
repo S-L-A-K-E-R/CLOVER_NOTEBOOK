@@ -56,7 +56,9 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
 | `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |
 | `src/libraries.ts`, `src/catalog.ts` | Library examples and the library picker's data                                            |
-| `src/App.tsx`                        | The workbench: layout, menus, commands, shortcuts, dialogs                                |
+| `src/workspace.ts`                   | Workspace rules without React: tabs, deleting files, name checks, inserting includes      |
+| `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
+| `src/workbench/`                     | The window around the editor: bars, menus, dialogs, shortcuts, autosave, file commands    |
 | `src/ui/`                            | React components, each with its own CSS file where needed                                 |
 | `src/editor/`                        | Code intelligence and CodeMirror extensions: symbols, completion, signatures, diagnostics |
 | `src/runtime/`                       | Compiling, running, sessions, coverage, profiler, variables, visualizer                   |
@@ -69,7 +71,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **What happens on Run:** `useRunner.ts` prepares the source (`planNotebook` for a notebook) and sends it to `compiler.worker.ts`, which runs Clang and returns WebAssembly. A new `run.worker.ts` then executes it through `execute.ts`, and events come back to `useRunner.ts` for the interface. The message types are all in `runtime/protocol.ts`.
 
-`src/App.tsx` is too large and is being split into smaller modules. Do not add new features inside it. Put them in their own module and connect them there. Check the current layout before you start, since files may have moved.
+Keep `src/App.tsx` for shared state and connections. Do not add new features inside it: put them in their own module and connect them there. For a new menu item, shortcut or toolbar button, add the action to `Commands` in `src/workbench/types.ts`, then offer it from `menus.tsx` or `useShortcuts.ts`.
 
 User-facing behavior is described in [README.md](README.md), the notebook format in [docs/ccnb.md](docs/ccnb.md) and extensions in [docs/extensions.md](docs/extensions.md).
 
@@ -130,7 +132,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 - Reuse the components in `src/ui/common.tsx` and the color variables in `src/style.css`.
 - Check dark and light themes, compact view, narrow screens (800 px and below) and keyboard use.
 - Cover the empty, loading, error and success states.
-- For a new shortcut, check for conflicts with the browser and the editor, then add it to the in-app list (`helpKeys`) and the README table.
+- For a new shortcut, check for conflicts with the browser and the editor, then add it to the in-app list (`src/workbench/shortcuts.ts`) and the README table.
 
 ### Tests
 

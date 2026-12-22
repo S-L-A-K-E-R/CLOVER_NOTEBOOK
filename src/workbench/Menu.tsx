@@ -1,0 +1,154 @@
+import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import type { EditorView } from "@codemirror/view";
+import { comingSoon } from "../model";
+import type { Action } from "./types";
+
+type OpenMenu = {
+  id: string;
+  items: Action[];
+  left: number;
+  top: number;
+  // Set for the code menu, which returns focus to its editor.
+  view?: EditorView;
+};
+
+export function useMenu() {
+  const [menu, setMenu] = useState<OpenMenu | null>(null);
+  function openMenu(
+    id: string,
+    items: Action[],
+    x: number,
+    y: number,
+    view?: EditorView,
+  ) {
+    const left = Math.max(6, Math.min(innerWidth - 258, x)),
+      top = Math.max(6, Math.min(innerHeight - 48 - items.length * 35, y));
+    setMenu({ id, items, left, top, view });
+  }
+  function menuAt(id: string, items: Action[], e: MouseEvent, right = false) {
+    const b = e.currentTarget.getBoundingClientRect();
+    openMenu(id, items, right ? b.right - 246 : b.left, b.bottom + 6);
+  }
+  return { menu, openMenu, menuAt, closeMenu: () => setMenu(null) };
+}
+export type MenuAt = ReturnType<typeof useMenu>["menuAt"];
+
+export function Menu({
+  menu,
+  close,
+  onDismiss,
+  beforeAction,
+}: {
+  menu: OpenMenu;
+  close: () => void;
+  onDismiss: () => void;
+  beforeAction: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (menu.view)
+      ref.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus();
+  }, [menu]);
+  return (
+    <>
+      <div
+        className="curtain"
+        onPointerDown={() => {
+          // This overlay disappears before the click event fires.
+          onDismiss();
+          close();
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          close();
+        }}
+      />
+      <div
+        className={
+          menu.id === "doc" || menu.id === "explorer"
+            ? "popover app-menu file-menu"
+            : "popover app-menu"
+        }
+        ref={ref}
+        role="menu"
+        aria-label={menu.view ? "Code actions" : undefined}
+        onKeyDown={(e) => {
+          if (!menu.view) return;
+          if (e.key === "Tab") {
+            e.preventDefault();
+            close();
+            menu.view.focus();
+            return;
+          }
+          if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+          e.preventDefault();
+          const enabled = Array.from(
+            e.currentTarget.querySelectorAll<HTMLButtonElement>(
+              "button:enabled",
+            ),
+          );
+          const i = enabled.indexOf(e.target as HTMLButtonElement);
+          const next =
+            e.key === "Home"
+              ? 0
+              : e.key === "End"
+                ? enabled.length - 1
+                : (i + (e.key === "ArrowDown" ? 1 : -1) + enabled.length) %
+                  enabled.length;
+          enabled[next]?.focus();
+        }}
+        style={{ top: menu.top, left: menu.left }}
+      >
+        {menu.items.map((item) => (
+          <button
+            role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+            aria-checked={item.checked}
+            disabled={item.disabled}
+            className={
+              item.comingSoon
+                ? "pending-standard"
+                : item.divider
+                  ? "menu-divider"
+                  : undefined
+            }
+            aria-label={item.year ? item.label : undefined}
+            aria-describedby={item.comingSoon ? "standard-hint" : undefined}
+            aria-description={
+              item.year ? `Published in ${item.year}` : undefined
+            }
+            key={item.label}
+            onClick={() => {
+              beforeAction();
+              menu.view?.focus();
+              close();
+              item.do();
+            }}
+          >
+            {item.icon}
+            {item.label}
+            {item.comingSoon && (
+              <span className="standard-status">Coming soon</span>
+            )}
+            <span className="fill" />
+            {item.year && (
+              <span className="standard-year" title="ISO publication year">
+                {item.year}
+              </span>
+            )}
+            {item.checked !== undefined && (
+              <span className="view-state" aria-hidden="true">
+                {item.checked ? "On" : "Off"}
+              </span>
+            )}
+            {item.key && <kbd>{item.key}</kbd>}
+          </button>
+        ))}
+        {menu.items.some((item) => item.comingSoon) && (
+          <span id="standard-hint" role="tooltip">
+            {comingSoon}
+          </span>
+        )}
+      </div>
+    </>
+  );
+}
