@@ -373,16 +373,26 @@ footer {
   position: relative;
 }
 .rail {
+  --compact-width: 53px;
+  flex: none;
+}
+.rail-body {
+  position: relative;
+  height: 100%;
+  width: var(--compact-width);
+  min-width: var(--compact-width);
+  background: var(--rail);
+  border-right: 1px solid var(--edge);
+}
+.rail-items {
+  height: 100%;
+  overflow-x: hidden;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  flex: none;
-  width: 53px;
   padding: 13px 0 10px;
-  background: var(--rail);
-  border-right: 1px solid var(--edge);
 }
 .rail .icon {
   width: 37px;
@@ -390,6 +400,37 @@ footer {
   position: relative;
   border-radius: 8px;
   color: var(--muted);
+}
+.rail-body:not([data-expanded]) .rail-items {
+  width: calc(var(--compact-width) - 1px);
+}
+.rail-body[data-expanded] .icon {
+  width: calc(100% - 15px);
+  justify-content: flex-start;
+  padding: 0 8px;
+  gap: 11px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.rail .icon span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rail-size {
+  position: absolute;
+  inset: 0 -5px 0 auto;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  z-index: 3;
+  outline: none;
+}
+.rail-size:is(:hover, :focus-visible, :active)::before {
+  content: "";
+  position: absolute;
+  inset: 0 3px;
+  background: var(--focus);
 }
 .rail .icon svg {
   width: 21px;

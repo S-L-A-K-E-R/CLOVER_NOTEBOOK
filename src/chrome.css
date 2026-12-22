@@ -654,9 +654,9 @@ dialog h2 {
     gap: 3px;
   }
   .rail {
-    width: 46px;
+    --compact-width: 46px;
   }
-  .rail .icon.on:before {
+  .rail-body:not([data-expanded]) .icon.on:before {
     left: -5px;
   }
   .editor .cm-lineNumbers .cm-gutterElement {
@@ -672,6 +672,15 @@ dialog h2 {
   }
 }
 @media (max-width: 800px) {
+  .rail {
+    width: var(--compact-width);
+  }
+  .rail-body {
+    z-index: 13;
+  }
+  .rail-body[data-expanded] {
+    box-shadow: var(--shadow);
+  }
   .sidebar {
     position: absolute;
     left: 46px;
@@ -783,7 +792,9 @@ dialog h2 {
     font-size: 22px;
   }
   .rail {
-    width: 38px;
+    --compact-width: 38px;
+  }
+  .rail-items {
     gap: 6px;
     padding-top: 7px;
   }

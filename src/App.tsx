@@ -5,6 +5,7 @@ import {
   type ImportBatch,
   type Destination,
 } from "./imports";
+import { NavigationRail } from "./ui/NavigationRail";
 import { Variables } from "./ui/Variables";
 import { definition } from "./editor/definition";
 import { prepareRename } from "./editor/symbols";
@@ -18,17 +19,7 @@ import {
   type ReactNode,
 } from "react";
 import {
-  Files,
-  ListTodo,
-  Eye,
   Search,
-  Boxes,
-  History,
-  Blocks,
-  Settings as Gear,
-  Keyboard,
-  Sun,
-  Moon,
   PanelLeft,
   SquareTerminal,
   Play,
@@ -129,16 +120,6 @@ type Dialog =
   | "about"
   | "clear"
   | "execution";
-const sides: Side[] = [
-  "Explorer",
-  "Search",
-  "Libraries",
-  "History",
-  "Extensions",
-  "TODO Explorer",
-  "Variables",
-];
-const sideIcons = [Files, Search, Boxes, History, Blocks, ListTodo, Eye];
 const emptyProblems: Problem[] = [];
 const helpKeys = [
   ["Run file or all cells", "F5"],
@@ -1378,40 +1359,22 @@ function Workbench({
         </IconButton>
       </header>
       <div className="workbench">
-        <nav className="rail">
-          {sides.map((item, i) => {
-            const Icon = sideIcons[i];
-            return (
-              <IconButton
-                key={item}
-                label={item}
-                className={side === item ? "on" : ""}
-                onClick={() =>
-                  item === "Search" && side !== "Search"
-                    ? searchWorkspace()
-                    : sideToggle(item)
-                }
-              >
-                <Icon />
-              </IconButton>
-            );
-          })}
-          <span className="fill" />
-          <IconButton label="Keyboard shortcuts" onClick={() => modal("keys")}>
-            <Keyboard />
-          </IconButton>
-          <IconButton
-            label="Toggle theme"
-            onClick={() =>
-              change({ theme: s.theme === "dark" ? "light" : "dark" })
-            }
-          >
-            {s.theme === "dark" ? <Sun /> : <Moon />}
-          </IconButton>
-          <IconButton label="Settings" onClick={() => prefs()}>
-            <Gear />
-          </IconButton>
-        </nav>
+        <NavigationRail
+          key={narrow ? "overlay" : "docked"}
+          narrow={narrow}
+          side={side}
+          select={(item) =>
+            item === "Search" && side !== "Search"
+              ? searchWorkspace()
+              : sideToggle(item)
+          }
+          shortcuts={() => modal("keys")}
+          dark={s.theme === "dark"}
+          toggleTheme={() =>
+            change({ theme: s.theme === "dark" ? "light" : "dark" })
+          }
+          settings={() => prefs()}
+        />
         {side && narrow && (
           <div className="side-shade" onClick={() => sidebar(null)} />
         )}
