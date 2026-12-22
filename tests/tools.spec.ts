@@ -189,6 +189,29 @@ test("TODO Explorer filters by tag and text and jumps to a notebook comment", as
   await expect(panel.locator(".task-item")).toHaveCount(0);
 });
 
+test("an empty TODO Explorer shows one colored example for each tag", async ({
+  page,
+}) => {
+  await load(page, "empty.c", "int main(void) { return 0; }");
+  await page
+    .getByRole("button", { name: "TODO Explorer", exact: true })
+    .click();
+  const panel = page.getByRole("region", { name: "Workspace tasks" });
+  await expect(panel.getByRole("listitem")).toHaveText([
+    "// TODO: check input",
+    "// FIXME: wrong total",
+    "// BUG: crash on empty file",
+  ]);
+  for (const tag of ["TODO", "FIXME", "BUG"]) {
+    const color = await panel
+      .getByRole("button", { name: `${tag} 0`, exact: true })
+      .evaluate((button) => getComputedStyle(button).color);
+    await expect(
+      panel.getByRole("listitem").getByText(tag, { exact: true }),
+    ).toHaveCSS("color", color);
+  }
+});
+
 test("format assistance explains actual Clang warnings without inserting code", async ({
   page,
 }) => {

@@ -78,10 +78,26 @@
   margin-right: 5px;
 }
 .tasks-empty {
-  margin: 32px 4px;
+  margin: 32px 0;
   color: var(--muted);
   text-align: center;
 }
+.tasks-empty ul {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
 .tasks-empty code {
-  color: var(--accent);
+  display: inline-block;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--pick);
+  color: var(--soft);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.tasks-empty code [data-tag] {
+  font-size: inherit;
 }
