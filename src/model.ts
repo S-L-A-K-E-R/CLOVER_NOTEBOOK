@@ -1,4 +1,4 @@
-import { basename, dirname, join, parents } from "./paths.ts";
+import { basename, dirname, join, parents, splitExtension } from "./paths.ts";
 import { joinFormat, splitFormat, type TextFormat } from "./textFormat.ts";
 import type { ThemeSettings } from "./theme.ts";
 import { defaultZoom } from "./zoom.ts";
@@ -36,6 +36,21 @@ export type Workspace = {
   folders?: string[];
   // Ids of the files opened last, newest first. Use recentFiles to read them.
   recent?: string[];
+  // Present once the workspace has been synced with GitHub.
+  sync?: SyncState;
+};
+// What this device and GitHub had in common after the last sync. It is saved with
+// the workspace it describes: a newer or older copy would make a sync mistake old
+// code for an edit.
+export type SyncState = {
+  // The same on every device, whatever the workspace is called.
+  id: string;
+  // GitHub's number for the repository, which survives renaming it.
+  repository: number;
+  name: string;
+  folders: string[];
+  // Git blob hash of each file, by path.
+  files: Record<string, string>;
 };
 export const standards = [
   "c23",
@@ -134,11 +149,12 @@ int main(void) {
 const portable = (name: string) =>
   !/[\x00-\x1f\x7f<>:"/\\|?*]|^[ -]|[ .]$/.test(name);
 
+export const maxName = 94;
 // Clang keeps its own files in __wasm_idle_build.
 export function validName(name: string) {
   return (
     name.length > 0 &&
-    name.length <= 94 &&
+    name.length <= maxName &&
     portable(name) &&
     !/^__wasm_idle_build(\.|$)/i.test(name)
   );
@@ -201,10 +217,7 @@ export function newDoc(name: string, source?: string): Doc {
 }
 // A free path for a new file. A folder can hold the wanted name too.
 export function unique(path: string, files: Doc[], folders: string[] = []) {
-  const name = basename(path);
-  const dot = name.lastIndexOf(".");
-  // "Makefile" and ".gitignore" have no extension.
-  const ext = dot > 0 ? dot : name.length;
+  const [stem, extension] = splitExtension(basename(path));
   const taken = new Set(
     [...files.map((f) => f.name), ...allFolders({ files, folders })].map((p) =>
       p.toLowerCase(),
@@ -216,9 +229,9 @@ export function unique(path: string, files: Doc[], folders: string[] = []) {
     const suffix = "-" + ++i;
     next = join(
       dirname(path),
-      name.slice(0, Math.min(ext, 89 - suffix.length)) +
+      stem.slice(0, maxName - suffix.length - extension.length) +
         suffix +
-        name.slice(ext),
+        extension,
     );
   }
   return next;

@@ -16,6 +16,11 @@ export type News = {
 export const news: News[] = [
   {
     date: "2026-12-22",
+    title: "Sync with GitHub",
+    text: "Keep your workspaces in a private repository on your own GitHub account and open them on any device. Choose File, then Sync with GitHub.",
+  },
+  {
+    date: "2026-12-22",
     title: "Folders in the Explorer",
     text: "Sort files into folders, drag them to move them, and right-click anything for more actions.",
   },

@@ -14,7 +14,7 @@ import {
 import type { Doc, Workspace } from "../model";
 import { err } from "../runtime/protocol";
 import { backup, type Project, type Snapshot } from "../storage";
-import { insertFile } from "../workspace";
+import { freeWorkspaceName, insertFile } from "../workspace";
 import type { Dialog } from "./types";
 
 function openedMessage(files: Doc[]) {
@@ -22,15 +22,6 @@ function openedMessage(files: Doc[]) {
   return damaged
     ? `${damaged.name} is not a valid notebook, so it opened as text`
     : `Opened ${files.length} file(s)`;
-}
-
-// Suggest a workspace name that no existing workspace uses.
-function freeName(name: string, taken: Workspace[]) {
-  const used = new Set(taken.map((w) => w.name.toLowerCase()));
-  let next = name;
-  for (let i = 2; used.has(next.toLowerCase()); i++)
-    next = name.slice(0, 42) + " (" + i + ")";
-  return next;
 }
 
 export function useImports({
@@ -84,9 +75,9 @@ export function useImports({
         blocking ||
         files.some((f, i) => f.name !== batch.files[i].name)
       ) {
-        const name = freeName(batch.name, [
-          current,
-          ...others.map((p) => p.workspace),
+        const name = freeWorkspaceName(batch.name, [
+          current.name,
+          ...others.map((p) => p.workspace.name),
         ]);
         showDialog({ type: "import", batch: { ...batch, name } });
         return;

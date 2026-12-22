@@ -305,8 +305,8 @@ export function AboutDialog({ close }: Close) {
       <p>Version 0.1 · Clang 22.1.8 · wasm32-wasi</p>
       <p>
         Code runs in this browser. The first build downloads about 29 MB. Export
-        your files for a portable backup. Clearing site data removes local work
-        and history.
+        your files for a portable backup, or sync them with your GitHub account.
+        Clearing site data removes local work and history.
       </p>
       <p>
         Choose the execution mode in the notebook toolbar. Ctrl+Enter runs the

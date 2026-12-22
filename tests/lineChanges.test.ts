@@ -24,8 +24,15 @@ test("a rename only touches the changed part of each line", () => {
   assert.deepEqual(apply("same\n", "same\n"), []);
 });
 
-test("added lines and carriage returns replace the whole text", () => {
-  assert.equal(apply("a\nb", "a\nb\nc").length, 1);
+test("added and removed lines leave the text around them alone", () => {
+  assert.deepEqual(apply("a\nb\nc", "a\nx\nb\nc"), [
+    { from: 2, to: 2, insert: "x\n" },
+  ]);
+  assert.equal(apply("a\nb\nc", "a\nc").length, 1);
+  assert.equal(apply("a\na\na", "a\na").length, 1);
+});
+
+test("carriage returns replace the whole text", () => {
   assert.deepEqual(lineChanges("a\nb", "a\r\nb"), [
     { from: 0, to: 3, insert: "a\r\nb" },
   ]);

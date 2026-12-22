@@ -154,7 +154,11 @@ export const guides: Guide[] = [
     steps: [
       <>
         Clover saves as you type, in this browser only. Your files are never
-        sent anywhere.
+        sent anywhere, unless you turn on sync.
+      </>,
+      <>
+        To keep them in a private repository on your own GitHub account and open
+        them on other devices, choose <b>File</b>, then <b>Sync with GitHub</b>.
       </>,
       <>
         Before a big change, choose <b>File</b>, then <b>Save snapshot</b>.{" "}

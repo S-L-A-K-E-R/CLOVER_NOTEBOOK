@@ -10,7 +10,7 @@ import {
   type Doc,
   type Workspace,
 } from "./model.ts";
-import { fileAt } from "./workspace.ts";
+import { fileAt, startFile } from "./workspace.ts";
 
 export type ImportBatch = {
   files: Doc[];
@@ -151,17 +151,14 @@ export function importPlan(
       ? []
       : workspace.tabs.filter((id) => !removed.has(id));
   // ZIP order is incidental. Open the program when data comes last.
-  const program =
-    files.find((f) => f.name === "main.c") ??
-    files.find((f) => basename(f.name) === "main.c") ??
-    files.findLast((f) => f.cells || f.name.endsWith(".c"));
-  const active = program?.id ?? files.at(-1)?.id ?? "";
+  const active = startFile(files)?.id ?? "";
   // A project with folders can hold many files. Open its program, not all tabs.
   const opened =
     files.length > 20 || files.some((f) => dirname(f.name))
       ? [active]
       : files.map((f) => f.id);
   const next: Workspace = {
+    ...(destination === "separate" ? undefined : workspace),
     name: destination === "separate" ? batch.name : workspace.name,
     files: [...original, ...files],
     folders: [

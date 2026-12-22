@@ -1,0 +1,230 @@
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
+import { serialize, type Doc, type Workspace } from "../model";
+import { starter, type Project } from "../storage";
+import { connect, GitHubError, Repository } from "../sync/github";
+import { sync, type SyncReport } from "../sync/sync";
+import type { ConnectionState } from "./useConnection";
+
+// Send soon after the user pauses, and look for other devices' work regularly.
+const pause = 8_000;
+const interval = 60_000;
+const limitPause = 5 * 60_000;
+
+export type SyncStatus =
+  | { state: "off" | "syncing" | "elsewhere" | "reload" }
+  | { state: "synced"; at: number }
+  | { state: "offline" | "failed"; message: string };
+
+// Whether a workspace is still the example that every new browser starts with.
+export function isUntouched(w: Workspace) {
+  const code = (doc: Doc) => serialize(doc, false);
+  const example = starter().files;
+  return (
+    !w.files.length ||
+    (w.files.length === example.length &&
+      example.every((doc) =>
+        w.files.some((f) => f.name === doc.name && code(f) === code(doc)),
+      ))
+  );
+}
+
+export function useSync({
+  connection: { connection, turn, change },
+  workspace,
+  others,
+  setWorkspace,
+  setOthers,
+  onReceive,
+  notify,
+}: {
+  connection: ConnectionState;
+  workspace: Workspace;
+  others: Project[];
+  setWorkspace: Dispatch<SetStateAction<Workspace>>;
+  setOthers: (change: (old: Project[]) => Project[]) => void;
+  // Files of the open workspace changed under the editor.
+  onReceive: () => void;
+  notify: (message: string) => void;
+}) {
+  const [status, setStatus] = useState<SyncStatus>({ state: "off" });
+  const [report, setReport] = useState<SyncReport>();
+  const live = useRef({ workspace, others, onReceive, notify });
+  live.current = { workspace, others, onReceive, notify };
+  const start = useRef<() => void>(() => {});
+  // What the last successful sync saw, to tell whether something is unsent.
+  const seen = useRef<{ workspace: Workspace; others: Project[] }>(undefined);
+
+  const active = !!connection && turn === "ours";
+  useEffect(() => {
+    if (!connection || turn !== "ours") {
+      setStatus({
+        state: !connection
+          ? "off"
+          : turn === "waiting"
+            ? "elsewhere"
+            : "reload",
+      });
+      return;
+    }
+    const repository = new Repository(connection);
+    const abort = new AbortController();
+    repository.withSignal(abort.signal);
+    let running = false,
+      again = false,
+      stopped = false,
+      notBefore = 0;
+
+    async function run(asked = false) {
+      if (running) {
+        again = true;
+        return;
+      }
+      if (!asked && (stopped || Date.now() < notBefore)) return;
+      running = true;
+      stopped = false;
+      setStatus({ state: "syncing" });
+      const { workspace, others } = live.current;
+      try {
+        const next = await sync(
+          repository,
+          [workspace, ...others.map((project) => project.workspace)],
+          {
+            isUntouched,
+            update(index, change) {
+              if (abort.signal.aborted) return;
+              if (index === 0) setWorkspace(change);
+              else
+                setOthers((old) =>
+                  old.map((project, i) => {
+                    if (i !== index - 1) return project;
+                    const next = change(project.workspace);
+                    return next === project.workspace
+                      ? project
+                      : { ...project, workspace: next };
+                  }),
+                );
+            },
+            add(workspaces) {
+              if (abort.signal.aborted) return;
+              setOthers((old) => {
+                const known = new Set(old.map((p) => p.workspace.sync?.id));
+                return [
+                  ...old,
+                  ...workspaces
+                    .filter((w) => !known.has(w.sync?.id))
+                    .map((workspace) => ({ workspace, versions: [] })),
+                ];
+              });
+            },
+          },
+        );
+        if (abort.signal.aborted) return;
+        seen.current = { workspace, others };
+        setStatus({ state: "synced", at: Date.now() });
+        // Keep earlier conflicts listed until the user has dealt with them.
+        setReport((old) => ({
+          ...next,
+          conflicts: [...(old?.conflicts ?? []), ...next.conflicts],
+        }));
+        if (
+          next.received.length ||
+          next.conflicts.length ||
+          next.renamedFiles.length
+        )
+          live.current.onReceive();
+        const message = summary(next);
+        if (message) live.current.notify(message);
+      } catch (error) {
+        if (abort.signal.aborted) return;
+        const failure = error instanceof GitHubError ? error.failure : "other";
+        // Trying again can't fix these. The user has to act first.
+        stopped = ["key", "permission", "missing", "public"].includes(failure);
+        if (failure === "limit") notBefore = Date.now() + limitPause;
+        const message = error instanceof Error ? error.message : String(error);
+        setStatus({
+          state: failure === "offline" ? "offline" : "failed",
+          message,
+        });
+        if (stopped) live.current.notify("Sync stopped · " + message);
+      } finally {
+        running = false;
+        if (again && !abort.signal.aborted) {
+          again = false;
+          // Let React apply what this sync changed before reading it again.
+          setTimeout(() => void run());
+        }
+      }
+    }
+    start.current = () => void run(true);
+    const onVisibility = () => {
+      const { workspace, others } = live.current;
+      const unsent =
+        seen.current?.workspace !== workspace || seen.current.others !== others;
+      if (document.visibilityState === "visible" || unsent) void run();
+    };
+    const onOnline = () => void run();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void run();
+    }, interval);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("online", onOnline);
+    void run();
+    return () => {
+      abort.abort();
+      clearInterval(timer);
+      start.current = () => {};
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("online", onOnline);
+    };
+  }, [connection, turn]);
+
+  const automatic = useRef<() => void>(() => {});
+  automatic.current = () => {
+    if (status.state !== "failed") start.current();
+  };
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setTimeout(() => automatic.current(), pause);
+    return () => clearTimeout(timer);
+  }, [active, workspace, others]);
+
+  return {
+    status,
+    report,
+    connection,
+    syncNow: () => start.current(),
+    async connect(token: string, repository: string) {
+      const remembered = await change(await connect(token, repository));
+      if (!remembered)
+        notify("This browser can't remember the key. Connect again next time.");
+    },
+    async disconnect() {
+      setReport(undefined);
+      if (!(await change()))
+        notify("The key could not be removed. Clear this site's data.");
+    },
+  };
+}
+export type Sync = ReturnType<typeof useSync>;
+
+function summary(report: SyncReport) {
+  const { conflicts, added, received, renamed, renamedFiles } = report;
+  if (conflicts.length === 1)
+    return `Changed on two devices: ${conflicts[0].path}. GitHub's version is in ${conflicts[0].copy}.`;
+  if (conflicts.length)
+    return `${conflicts.length} files changed on two devices. Both versions were kept.`;
+  if (added.length)
+    return `Received ${added.length === 1 ? added[0] : added.length + " workspaces"}. Open File → Switch workspace.`;
+  if (renamed.length)
+    return `Renamed this workspace to ${renamed[0].to}. GitHub already had ${renamed[0].from}.`;
+  if (renamedFiles.length)
+    return `Renamed ${renamedFiles[0].from} to ${renamedFiles[0].to}. The name was already in use.`;
+  if (received.length)
+    return `Received ${received.length === 1 ? received[0] : received.length + " files"} from GitHub`;
+}
