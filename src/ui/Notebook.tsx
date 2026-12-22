@@ -44,6 +44,7 @@ import { IconButton, Modal, TextOnly } from "./common";
 import { fade, pop } from "./motion";
 import { Rearrange } from "./Rearrange";
 import { Plot } from "./Plot";
+import { interfaceScale, rem } from "./scale";
 import type { Runner } from "../runtime/useRunner";
 
 function markdown(text: string) {
@@ -181,7 +182,7 @@ function ModePicker({
           const style = list.current!.style;
           style.top = `${bottom + 5}px`;
           style.maxHeight = `calc(100dvh - ${bottom + 12}px)`;
-          style.right = `clamp(6px, ${innerWidth - right}px, 100vw - 310px)`;
+          style.right = `clamp(6px, ${innerWidth - right}px, 100vw - ${rem(310)})`;
         }}
         disabled={runner.busy}
       >
@@ -592,7 +593,11 @@ export function Notebook({
                       label="Cell options"
                       textLabel="More"
                       onClick={(e) => {
-                        flip(e.clientY > innerHeight - 335 && e.clientY > 390);
+                        const scale = interfaceScale();
+                        flip(
+                          e.clientY > innerHeight - 335 * scale &&
+                            e.clientY > 390 * scale,
+                        );
                         setMenu(c.id);
                       }}
                     >

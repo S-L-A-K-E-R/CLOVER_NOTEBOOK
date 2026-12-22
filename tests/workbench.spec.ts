@@ -36,6 +36,12 @@ async function notebook(p: Page, name: string, sources: string[]) {
     }),
   });
   await expect(p.locator(".tab.current")).toContainText(name);
+  // The notebook moves a few pixels while it opens.
+  await expect
+    .poll(() =>
+      p.locator(".notebook").evaluate((node) => node.getAnimations().length),
+    )
+    .toBe(0);
 }
 async function source(p: Page, text: string, index = 0) {
   const area = p.locator(".cm-content").nth(index);
@@ -1135,15 +1141,18 @@ test("Explorer menus target the checked group or a single unchecked file", async
   await page.getByLabel("Options for signals.ccnb").click();
   await expect(menu).toHaveText([
     "Open",
+    "New file",
+    "New folder",
     "Rename",
     "Copy",
     "Paste",
     "Duplicate",
+    "Copy path",
     "Download",
     "Save snapshot",
     "Delete",
   ]);
-  await expect(menu.locator("svg")).toHaveCount(8);
+  await expect(menu.locator("svg")).toHaveCount(11);
   await expect(menu.first()).toHaveCSS("height", "31px");
   await expect
     .poll(() =>

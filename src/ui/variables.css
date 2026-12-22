@@ -46,7 +46,7 @@
   justify-content: space-between;
 }
 .watch-row code {
-  color: var(--blue);
+  color: var(--type);
   font: 500 12px var(--mono);
 }
 .watch-row .icon {

@@ -8,6 +8,8 @@ import {
   type Settings,
   type Doc,
 } from "./model";
+import { restoreTheme } from "./theme";
+import { restoreZoom } from "./zoom";
 
 export function starter(): Workspace {
   const notebook = newDoc("signals.ccnb", sample);
@@ -72,8 +74,13 @@ export async function restore(): Promise<Saved> {
   });
   if (!result)
     return { workspace: starter(), settings: defaults, versions: [] };
-  const settings = { ...defaults, ...result.settings };
+  const settings = {
+    ...defaults,
+    ...result.settings,
+    ...restoreTheme(result.settings),
+  };
   settings.standard = restoreStandard(settings.standard);
+  settings.zoom = restoreZoom(settings.zoom);
   return { ...result, settings, others: inactive ?? result.others };
 }
 export function persist(data: Saved) {

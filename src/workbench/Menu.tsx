@@ -1,19 +1,31 @@
-import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
 import type { EditorView } from "@codemirror/view";
 import { comingSoon } from "../model";
 import { pop } from "../ui/motion";
+import { interfaceScale } from "../ui/scale";
+import type { ZoomChange } from "../zoom";
+import { ZoomControl } from "./ZoomControl";
 import type { Action } from "./types";
+import "./zoom.css";
 
 type OpenMenu = {
   id: string;
   items: Action[];
   left: number;
   top: number;
+  // The zoom when it opened.
+  zoom: number;
   // Set for the code menu, which returns focus to its editor.
   view?: EditorView;
 };
 
-export function useMenu() {
+export function useMenu(zoom: number) {
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   function openMenu(
     id: string,
@@ -22,13 +34,20 @@ export function useMenu() {
     y: number,
     view?: EditorView,
   ) {
-    const left = Math.max(6, Math.min(innerWidth - 258, x)),
-      top = Math.max(6, Math.min(innerHeight - 48 - items.length * 35, y));
-    setMenu({ id, items, left, top, view });
+    const scale = interfaceScale(),
+      height = (48 + items.length * 35) * scale;
+    const left = Math.max(6, Math.min(innerWidth - 258 * scale, x)),
+      top = Math.max(6, Math.min(innerHeight - height, y));
+    setMenu({ id, items, left, top, zoom, view });
   }
   function menuAt(id: string, items: Action[], e: MouseEvent, right = false) {
     const b = e.currentTarget.getBoundingClientRect();
-    openMenu(id, items, right ? b.right - 246 : b.left, b.bottom + 6);
+    openMenu(
+      id,
+      items,
+      right ? b.right - 246 * interfaceScale() : b.left,
+      b.bottom + 6,
+    );
   }
   return { menu, openMenu, menuAt, closeMenu: () => setMenu(null) };
 }
@@ -36,11 +55,15 @@ export type MenuAt = ReturnType<typeof useMenu>["menuAt"];
 
 export function Menu({
   menu,
+  zoom,
+  changeZoom,
   close,
   onDismiss,
   beforeAction,
 }: {
   menu: OpenMenu;
+  zoom: number;
+  changeZoom: (change: ZoomChange) => void;
   close: () => void;
   onDismiss: () => void;
   beforeAction: () => void;
@@ -51,6 +74,17 @@ export function Menu({
     if (menu.view)
       ref.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus();
   }, [menu]);
+  // Zooming from the menu resizes everything behind it. Keep the menu itself
+  // still, so the button stays under the pointer for the next click.
+  const ratio = menu.zoom / zoom;
+  const keepSize: CSSProperties | undefined =
+    ratio === 1
+      ? undefined
+      : {
+          scale: String(ratio),
+          transformOrigin: "0 0",
+          maxHeight: `${90 / ratio}vh`,
+        };
   return (
     <>
       <div
@@ -99,52 +133,58 @@ export function Menu({
                   enabled.length;
           enabled[next]?.focus();
         }}
-        style={{ top: menu.top, left: menu.left }}
+        style={{ top: menu.top, left: menu.left, ...keepSize }}
       >
-        {menu.items.map((item) => (
-          <button
-            role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
-            aria-checked={item.checked}
-            disabled={item.disabled}
-            className={
-              item.comingSoon
-                ? "pending-standard"
-                : item.divider
-                  ? "menu-divider"
-                  : undefined
-            }
-            aria-label={item.year ? item.label : undefined}
-            aria-describedby={item.comingSoon ? "standard-hint" : undefined}
-            aria-description={
-              item.year ? `Published in ${item.year}` : undefined
-            }
-            key={item.label}
-            onClick={() => {
-              beforeAction();
-              menu.view?.focus();
-              close();
-              item.do();
-            }}
-          >
-            {item.icon}
-            {item.label}
-            {item.comingSoon && (
-              <span className="standard-status">Coming soon</span>
-            )}
-            <span className="fill" />
-            {item.year && (
-              <span className="standard-year" title="ISO publication year">
-                {item.year}
-              </span>
-            )}
-            {item.checked !== undefined && (
-              <span className="view-state" aria-hidden="true">
-                {item.checked ? "On" : "Off"}
-              </span>
-            )}
-            {item.key && <kbd>{item.key}</kbd>}
-          </button>
-        ))}
+        {menu.items.map((item) =>
+          item.zoomRow ? (
+            <ZoomControl key={item.label} zoom={zoom} change={changeZoom} />
+          ) : (
+            <button
+              role={
+                item.checked === undefined ? "menuitem" : "menuitemcheckbox"
+              }
+              aria-checked={item.checked}
+              disabled={item.disabled}
+              className={
+                item.comingSoon
+                  ? "pending-standard"
+                  : item.divider
+                    ? "menu-divider"
+                    : undefined
+              }
+              aria-label={item.year ? item.label : undefined}
+              aria-describedby={item.comingSoon ? "standard-hint" : undefined}
+              aria-description={
+                item.year ? `Published in ${item.year}` : undefined
+              }
+              key={item.label}
+              onClick={() => {
+                beforeAction();
+                menu.view?.focus();
+                close();
+                item.do();
+              }}
+            >
+              {item.icon}
+              {item.label}
+              {item.comingSoon && (
+                <span className="standard-status">Coming soon</span>
+              )}
+              <span className="fill" />
+              {item.year && (
+                <span className="standard-year" title="ISO publication year">
+                  {item.year}
+                </span>
+              )}
+              {item.checked !== undefined && (
+                <span className="view-state" aria-hidden="true">
+                  {item.checked ? "On" : "Off"}
+                </span>
+              )}
+              {item.key && <kbd>{item.key}</kbd>}
+            </button>
+          ),
+        )}
         {menu.items.some((item) => item.comingSoon) && (
           <span id="standard-hint" role="tooltip">
             {comingSoon}

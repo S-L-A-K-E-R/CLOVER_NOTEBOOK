@@ -4,6 +4,7 @@ import { restore, starter } from "./storage";
 import { defaults } from "./model";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-700.css";
+import "./ui/scale.css";
 import "./style.css";
 import "./chrome.css";
 import "./ui/compact.css";

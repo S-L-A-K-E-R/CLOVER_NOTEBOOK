@@ -5,84 +5,9 @@
   font-weight: 100 900;
   font-display: swap;
 }
+/* The colors come from src/theme.ts, set on this element by useTheme. */
 :root {
-  color-scheme: dark;
-  --bg: #111318;
-  --bar: #17191f;
-  --side: #15171d;
-  --rail: #14161b;
-  --panel: #1a1d24;
-  --cell: #191c23;
-  --chart: #16191f;
-  --pop: #20232b;
-  --field: #12151a;
-  --edge: #2b2e37;
-  --line: #343842;
-  --fg: #e8eaf0;
-  --soft: #c3c7d1;
-  --muted: #9299aa;
-  --dull: #80899b;
-  --hint: #6e788a;
-  --hover: #ffffff0b;
-  --pick: #ffffff12;
-  --focus: #3b886c;
-  --shade: #5ee4ad14;
-  --accent: #65e1b0;
-  --solid: #64e3af;
-  --code: #e0e5ef;
-  --punct: #c4cbd7;
-  --pink: #e993b6;
-  --purple: #c7a2ff;
-  --blue: #85bdff;
-  --fn: #84ceff;
-  --string: #9dddb1;
-  --orange: #f7b981;
-  --comment: #8996aa;
-  --doc-comment: #72d6cc;
-  --bad: #ff8b92;
-  --warn: #eeb76e;
-  --select: #36556d;
   --mono: "JetBrains Mono", Consolas, monospace;
-  --shadow: 0 12px 42px #0006, 0 2px 6px #0002;
-}
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #fcfcfe;
-  --bar: #f4f6f8;
-  --rail: #f2f4f7;
-  --side: #f7f8fa;
-  --panel: #fff;
-  --cell: #fff;
-  --chart: #fcfdff;
-  --pop: #fff;
-  --field: #fff;
-  --edge: #e0e4ea;
-  --line: #d5dbe3;
-  --fg: #202735;
-  --soft: #384455;
-  --muted: #5e697c;
-  --dull: #657185;
-  --hint: #778393;
-  --hover: #152a490b;
-  --pick: #152a4914;
-  --focus: #5ea990;
-  --shade: #1ab18019;
-  --accent: #087c58;
-  --solid: #64e3af;
-  --code: #293549;
-  --punct: #4a5362;
-  --pink: #b52465;
-  --purple: #7b3fb3;
-  --blue: #175cb8;
-  --fn: #005da7;
-  --string: #16804b;
-  --orange: #ae5100;
-  --comment: #738194;
-  --doc-comment: #06726e;
-  --bad: #ba2536;
-  --warn: #995700;
-  --select: #cce5ff;
-  --shadow: 0 10px 38px #1e3c5a21, 0 2px 6px #0001;
 }
 * {
   box-sizing: border-box;
@@ -97,6 +22,11 @@ body,
   height: 100dvh;
   width: 100%;
   overflow: hidden;
+}
+/* Layout breakpoints query this width. Unlike media queries, they then follow
+   the interface scale and zoom. */
+#root {
+  container: page / inline-size;
 }
 body {
   font:
@@ -330,7 +260,7 @@ footer {
   display: flex;
   align-items: center;
   overflow: hidden;
-  color: #0b3828;
+  color: var(--on-solid);
   flex: none;
 }
 .run.stop {
@@ -347,8 +277,8 @@ footer {
 }
 .run button:hover:not(:disabled),
 .primary:hover:not(:disabled) {
-  color: #092719;
-  background: #87f3c8;
+  color: var(--on-solid);
+  background: var(--solid-hover);
 }
 .run.stop button:hover {
   background: #ffc9c9;
@@ -626,11 +556,11 @@ footer {
   height: 18px;
 }
 .c-logo {
-  color: var(--blue);
+  color: var(--type);
   font-weight: 850;
 }
 .h-logo {
-  color: var(--purple);
+  color: var(--keyword);
   font-size: 14px;
 }
 .outline-title {
@@ -919,7 +849,7 @@ main {
 }
 .sheet {
   position: relative;
-  max-width: 1270px;
+  max-width: 1480px;
   margin: 0 auto;
   padding: 24px clamp(26px, 3.8vw, 72px) 140px 14px;
   --gutter: 60px;
@@ -953,7 +883,7 @@ main {
 }
 .play-cell:hover:not(:disabled) {
   background: var(--solid);
-  color: #163d31;
+  color: var(--on-solid);
 }
 .execution {
   font: 11px var(--mono);
@@ -979,6 +909,8 @@ main {
   border-radius: 0;
 }
 .prose {
+  /* Long lines of text are hard to read, so only code uses the full width. */
+  max-width: 1120px;
   line-height: 1.65;
   overflow-wrap: anywhere;
   user-select: text;

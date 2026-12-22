@@ -32,18 +32,18 @@ dialog.leaving {
 .file-list {
   position: relative;
 }
-.app-menu,
-.dock-menu {
-  transform-origin: top;
-}
 /* Keep the terminal on its own layer so that it travels to its new position.
    Under an open dialog it must stay part of the page behind it. */
 .app:not(:has(dialog[open])) .terminal {
   view-transition-name: terminal;
 }
-/* The blend already covers every color. Without this, buttons would fade twice. */
-[data-blending] * {
+/* Set by motion.ts while the whole window changes. */
+[data-settling] * {
   transition: none !important;
+}
+/* Capturing the page itself would block clicks until the terminal arrives. */
+:root {
+  view-transition-name: none;
 }
 ::view-transition {
   pointer-events: none;
@@ -69,6 +69,7 @@ dialog.leaving {
   button,
   .tab,
   .file-row,
+  .folder-row,
   .tree-root,
   .file-check,
   .file-check input,
@@ -96,6 +97,7 @@ dialog.leaving {
   .terminal > :not(.term-head, .resizer),
   .stdin,
   .pref,
+  .modal-body > :is(.theme-cards, .accents, .colors-title, .theme-colors),
   .exit-focus,
   .cell .prose,
   .cell .input-summary,
@@ -111,7 +113,7 @@ dialog.leaving {
     animation: grow-wide var(--motion) var(--motion-ease);
   }
 
-  .rail-body:not([data-dragging]) {
+  .rail-body[data-easing]:not([data-dragging]) {
     transition: width var(--motion) var(--motion-ease);
   }
   .rail .icon span {
@@ -121,7 +123,7 @@ dialog.leaving {
   .rail-body:not([data-dragging]) .icon span {
     transition: opacity var(--motion) var(--motion-ease);
   }
-  .sidebar:not([data-resizing]) {
+  .sidebar[data-easing]:not([data-resizing]) {
     transition: width var(--motion) var(--motion-ease);
   }
 

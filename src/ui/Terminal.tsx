@@ -26,11 +26,13 @@ import {
 import type { Runner, Panel } from "../runtime/useRunner";
 import type { Settings, Dock, Doc } from "../model";
 import type { Problem } from "../notebook";
+import { basename } from "../paths";
 import { Plot } from "./Plot";
 import { previewPaste, type Paste } from "../runtime/paste";
 import { PastePreview } from "./PastePreview";
 import { IconButton, download } from "./common";
 import { pop, terminalMotion } from "./motion";
+import { interfaceScale, rem } from "./scale";
 
 export const docks: Dock[] = ["Bottom", "Right", "Floating", "Full screen"];
 export const dockIcons = [PanelBottom, PanelRight, PanelsTopLeft, Maximize2];
@@ -309,20 +311,22 @@ function resizeStart(
   if (e.button !== 0 || !el.current) return;
   const node = el.current,
     parent = node.parentElement!;
-  const bounds = parent.getBoundingClientRect();
+  const bounds = parent.getBoundingClientRect(),
+    scale = interfaceScale();
   const move = (evt: PointerEvent) => {
     const value = side
       ? bounds.right - evt.clientX
       : bounds.bottom - evt.clientY;
-    const px = Math.floor(
+    // Save the design size, so it still fits on another screen.
+    const size = Math.floor(
       Math.max(
         side ? 260 : 115,
-        Math.min(value, (side ? bounds.width : bounds.height) * 0.82),
+        Math.min(value, (side ? bounds.width : bounds.height) * 0.82) / scale,
       ),
     );
-    node.style.setProperty(side ? "--tw" : "--th", px + "px");
+    node.style.setProperty(side ? "--tw" : "--th", rem(size));
     try {
-      localStorage.setItem(side ? "clover.tw" : "clover.th", String(px));
+      localStorage.setItem(side ? "clover.tw" : "clover.th", String(size));
     } catch {}
   };
   window.addEventListener("pointermove", move);
@@ -352,7 +356,7 @@ export function Terminal({
     try {
       for (const key of ["tw", "th"]) {
         const size = Number(localStorage.getItem("clover." + key));
-        if (size > 0) ref.current!.style.setProperty("--" + key, size + "px");
+        if (size > 0) ref.current!.style.setProperty("--" + key, rem(size));
       }
     } catch {}
     return terminalMotion(ref.current!);
@@ -566,7 +570,7 @@ export function Terminal({
       {current === "Files" && (
         <div className="problems">
           {r.artifacts.map((f, i) => (
-            <button key={i} onClick={() => download(f.name, f.data)}>
+            <button key={i} onClick={() => download(basename(f.name), f.data)}>
               <ExternalLink />
               {f.name} · {f.data.length} B
             </button>

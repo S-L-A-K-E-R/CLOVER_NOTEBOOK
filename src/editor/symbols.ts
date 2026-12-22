@@ -2,9 +2,17 @@ import { cppLanguage } from "@codemirror/lang-cpp";
 import type { SyntaxNode } from "@lezer/common";
 import type { Doc } from "../model.ts";
 import { editedCells } from "../notebook.ts";
+import {
+  docWords,
+  findMacro,
+  macroAt,
+  usesOf,
+  words,
+  type DocWord,
+  type Occurrence,
+} from "./preprocessor.ts";
 import { declaredName } from "./signatures.ts";
 
-type Occurrence = { id: string; from: number; to: number };
 export type Binding = {
   ordinal: number;
   name: string;
@@ -42,9 +50,9 @@ export function indexSymbols(doc: Doc) {
   const resolutions: number[] = [];
   const ambiguous = new Set<Binding>();
   const unsupported = new Set<string>();
-  const directives: string[] = [];
+  // Names in the cells or file that contain syntax we could not read.
+  const unread = new Set<string>();
   const invalid = new Set<string>();
-  let incomplete = false;
   const units = doc.cells
     ? [
         ...doc.cells.filter((c) => c.kind === "declarations"),
@@ -59,11 +67,13 @@ export function indexSymbols(doc: Doc) {
     const { source, id } = unit;
     const value = (n: SyntaxNode) => source.slice(n.from, n.to);
     const at = (n: SyntaxNode): Occurrence => ({ id, from: n.from, to: n.to });
-    const tree = cppLanguage.parser.parse(source);
+    // The parser reports an error for a directive that ends without a newline,
+    // which is how most notebook cells end.
+    const tree = cppLanguage.parser.parse(source + "\n");
+    let readable = true;
     tree.iterate({
       enter(n) {
-        if (n.type.isError) incomplete = true;
-        if (n.name === "PreprocDirective") directives.push(value(n.node));
+        if (n.type.isError) readable = false;
         // Typedefs and enumerators share the ordinary identifier namespace.
         if (n.name === "Enumerator" || n.name === "TypeDefinition") {
           const key = declaredName(
@@ -74,6 +84,7 @@ export function indexSymbols(doc: Doc) {
         }
       },
     });
+    if (!readable) for (const word of words(source)) unread.add(word.name);
     const declarations = new Set<number>();
     function define(
       n: SyntaxNode,
@@ -197,8 +208,7 @@ export function indexSymbols(doc: Doc) {
     resolutions,
     unsupported,
     ambiguous,
-    incomplete,
-    directives,
+    unread,
     invalid,
     at(id: string, offset: number) {
       return bindings.find((b) =>
@@ -210,6 +220,58 @@ export function indexSymbols(doc: Doc) {
   };
 }
 
+// What the rename and reference dialogs show for a variable or a macro.
+export type Target = Pick<Binding, "name" | "definition" | "occurrences">;
+
+export function symbolAt(
+  doc: Doc,
+  id: string,
+  offset: number,
+): Target | undefined {
+  return macroAt(doc, id, offset) ?? indexSymbols(doc).at(id, offset);
+}
+
+const validName = /^[a-zA-Z_]\w*$/;
+// Library headers read these names, so a new spelling would switch off the
+// behavior they configure.
+const librarySetting =
+  /^_[_A-Z]|^NDEBUG$|_IMPLEMENTATION$|^(STBDS|CJSON|RAYMATH)_/;
+
+function checkNewName(next: string, target: Target) {
+  if (
+    next.length > 128 ||
+    (next.length - target.name.length) * target.occurrences.length >
+      3 * 1024 * 1024
+  )
+    throw Error("The new name or resulting change is too long.");
+  if (!validName.test(next) || keywords.has(next) || /^_[_A-Z]/.test(next))
+    throw Error("Enter a valid, non-reserved C identifier.");
+}
+
+function replaceNames(doc: Doc, occurrences: Occurrence[], next: string): Doc {
+  const rewrite = <T extends { id: string; source: string }>(unit: T): T => {
+    const edits = occurrences
+      .filter((o) => o.id === unit.id)
+      .sort((a, b) => a.from - b.from);
+    if (!edits.length) return unit;
+    let source = "",
+      cursor = 0;
+    for (const edit of edits) {
+      source += unit.source.slice(cursor, edit.from) + next;
+      cursor = edit.to;
+    }
+    return { ...unit, source: source + unit.source.slice(cursor) };
+  };
+  return doc.cells
+    ? { ...doc, cells: editedCells(doc, doc.cells.map(rewrite)) }
+    : rewrite(doc);
+}
+
+function mentions(file: Doc, name: string) {
+  const pattern = new RegExp("\\b" + name + "\\b");
+  return (file.cells ?? [file]).some((part) => pattern.test(part.source));
+}
+
 export function prepareRename(
   doc: Doc,
   id: string,
@@ -217,96 +279,79 @@ export function prepareRename(
   files: Doc[] = [],
 ) {
   const index = indexSymbols(doc);
-  const target = index.at(id, offset);
-  if (!target)
+  const all = docWords(doc);
+  const macro = macroAt(doc, id, offset);
+  if (macro) return prepareMacroRename(doc, macro, all, files);
+  const binding = index.at(id, offset);
+  if (!binding)
     throw Error(
-      "Place the caret on a declared C variable, parameter or function.",
+      "Place the caret on a variable, parameter, function or #define name from this document.",
     );
-  if (index.incomplete)
+  const { name, ordinal } = binding;
+  if (index.unread.has(name))
     throw Error("Resolve syntax errors or unsupported syntax before renaming.");
-  const name = target.name;
+  if (binding.prototype)
+    throw Error(
+      `${name} is only declared here. Rename it in the file that defines it.`,
+    );
   if (
-    !/^[a-zA-Z_]\w*$/.test(name) ||
+    !validName.test(name) ||
     keywords.has(name) ||
-    (target.global && index.invalid.has(name)) ||
-    index.ambiguous.has(target) ||
-    index.unsupported.has(name) ||
-    target.prototype
+    (binding.global && index.invalid.has(name)) ||
+    index.ambiguous.has(binding) ||
+    index.unsupported.has(name)
   )
-    throw Error("Select an unambiguous definition in this document.");
+    throw Error(
+      `Cannot safely rename ${name}. It is reserved, declared more than once, or also names a type or constant.`,
+    );
+  // Scopes say nothing about a macro body or a conditional block. The rename is
+  // still safe when the whole document uses the name for this one symbol,
+  // because then every mention changes together.
+  const named = usesOf(all, name);
+  const inDirectives = named.filter((w) => w.directive);
+  const lexical =
+    inDirectives.length > 0 ||
+    all.some((w) => /^(if|elif)/.test(w.directive ?? ""));
   if (
-    index.directives.some(
-      (s) =>
-        new RegExp("\\b" + name + "\\b").test(s) ||
-        /^#\s*(if|else|elif|endif)/.test(s),
-    )
+    lexical &&
+    (named.length - inDirectives.length !== binding.occurrences.length ||
+      findMacro(all, name) ||
+      inDirectives.some((w) => w.pasted))
   )
-    throw Error("Cannot safely rename across these preprocessor directives.");
-  if (
-    target.global &&
-    !target.internal &&
-    !doc.cells &&
-    files.some(
-      (f) =>
-        f.id !== doc.id &&
-        /\.[ch]$/.test(f.name) &&
-        new RegExp("\\b" + name + "\\b").test(f.source),
-    )
-  )
+    throw Error(
+      `Cannot safely rename ${name} across these preprocessor directives, because the name has several meanings here.`,
+    );
+  const external = binding.global && !binding.internal && !doc.cells;
+  const otherCode = files.filter(
+    (f) => f.id !== doc.id && /\.[ch]$/.test(f.name),
+  );
+  if (external && otherCode.some((f) => mentions(f, name)))
     throw Error(
       "This name also occurs in another C file or header. Cross-file rename is unavailable.",
     );
-  const { occurrences, ordinal } = target;
-  const external = target.global && !target.internal && !doc.cells;
+  const target: Target = lexical ? { ...binding, occurrences: named } : binding;
   function apply(next: string) {
-    if (
-      next.length > 128 ||
-      (next.length - name.length) * occurrences.length > 3 * 1024 * 1024
-    )
-      throw Error("The new name or resulting change is too long.");
-    if (
-      !/^[a-zA-Z_]\w*$/.test(next) ||
-      keywords.has(next) ||
-      /^_[_A-Z]/.test(next)
-    )
-      throw Error("Enter a valid, non-reserved C identifier.");
+    checkNewName(next, target);
     if (
       next === name ||
       index.unsupported.has(next) ||
-      (external &&
-        files.some(
-          (f) =>
-            f.id !== doc.id &&
-            /\.[ch]$/.test(f.name) &&
-            new RegExp("\\b" + next + "\\b").test(f.source),
-        )) ||
-      index.directives.some((s) => new RegExp("\\b" + next + "\\b").test(s))
+      (external && otherCode.some((f) => mentions(f, next))) ||
+      all.some((w) => w.name === next && (lexical || w.directive))
     )
       throw Error(
         "This name conflicts with another declaration, type or directive.",
       );
-    const rewrite = <T extends { id: string; source: string }>(unit: T): T => {
-      const edits = occurrences
-        .filter((o) => o.id === unit.id)
-        .sort((a, b) => a.from - b.from);
-      if (!edits.length) return unit;
-      let source = "",
-        cursor = 0;
-      for (const edit of edits) {
-        source += unit.source.slice(cursor, edit.from) + next;
-        cursor = edit.to;
-      }
-      return { ...unit, source: source + unit.source.slice(cursor) };
-    };
-    const rewritten = doc.cells
-      ? { ...doc, cells: editedCells(doc, doc.cells.map(rewrite)) }
-      : rewrite(doc);
+    if (index.unread.has(next))
+      throw Error(
+        "This name occurs next to a syntax error. Resolve the error first.",
+      );
+    const rewritten = replaceNames(doc, target.occurrences, next);
     // Compare every use, in both directions. An inner declaration might
     // intercept a renamed use, or the new name might capture an existing use.
     const after = indexSymbols(rewritten);
     const renamed = after.bindings[ordinal];
     if (
-      after.incomplete ||
+      after.unread.has(next) ||
       after.bindings.length !== index.bindings.length ||
       renamed?.name !== next ||
       after.ambiguous.has(renamed) ||
@@ -317,6 +362,47 @@ export function prepareRename(
         "That name would cause a duplicate declaration or change which symbol a reference uses.",
       );
     return rewritten;
+  }
+  return { doc, target, apply };
+}
+
+// Every mention changes together and the new name must be unused, so the
+// compiler sees the same program whatever the macro expands to.
+function prepareMacroRename(
+  doc: Doc,
+  target: Target,
+  all: DocWord[],
+  files: Doc[],
+) {
+  const { name } = target;
+  if (keywords.has(name) || librarySetting.test(name))
+    throw Error(`Cannot rename ${name}. The language or a library reads it.`);
+  if (all.some((w) => w.name === name && w.pasted))
+    throw Error(
+      `Cannot safely rename ${name}. A macro builds other text from it with # or ##.`,
+    );
+  // A header sees the macros of the file that includes it, and the reverse.
+  // Two .c files never see each other's.
+  const connected = files.filter(
+    (f) =>
+      f.id !== doc.id &&
+      (f.name.endsWith(".h") ||
+        (doc.name.endsWith(".h") && /\.(c|ccnb)$/.test(f.name))),
+  );
+  if (connected.some((f) => mentions(f, name)))
+    throw Error(
+      `${name} also occurs in another file or header. Cross-file rename is unavailable.`,
+    );
+  function apply(next: string) {
+    checkNewName(next, target);
+    if (
+      all.some((w) => w.name === next) ||
+      connected.some((f) => mentions(f, next))
+    )
+      throw Error(
+        `${next} is already used here or in a connected file. Choose another name.`,
+      );
+    return replaceNames(doc, target.occurrences, next);
   }
   return { doc, target, apply };
 }

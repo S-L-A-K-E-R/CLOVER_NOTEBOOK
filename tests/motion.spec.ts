@@ -191,13 +191,91 @@ test("a section reopened while it closes is never shown twice", async ({
   await expect(page.locator(".file-row")).toHaveCount(files);
 });
 
-test("changing the theme blends and still accepts clicks", async ({ page }) => {
-  await page.locator(".rail").getByLabel("Toggle theme").click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.keyboard.press("Control+Backquote");
-  await expect(page.locator(".terminal")).toBeVisible();
+test("files below a folder glide when it closes and opens", async ({
+  page,
+}) => {
+  await page.locator('input[type="file"]').setInputFiles(
+    ["a.c", "b.c", "c.c"].map((name) => ({
+      name,
+      mimeType: "text/plain",
+      buffer: Buffer.from("int x;"),
+    })),
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator(".file-name", { hasText: "a.c" }).press("F2");
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("[data-focus]").fill("src/a.c");
+  await dialog.getByRole("button", { name: "Rename" }).click();
+  const folder = page.locator(".folder-row > .file-name");
+  await expect(folder).toBeVisible();
   await settled(page);
-  await expect(page.locator("html")).not.toHaveAttribute("data-blending");
+  const last = () =>
+    [...document.querySelectorAll(".file-row:not(.leaving)")]
+      .at(-1)!
+      .getBoundingClientRect().top;
+  const open = await page.evaluate(last);
+  const closing = await record(page, last, () => folder.click());
+  const closed = closing.at(-1)!;
+  expect(closed).toBeLessThan(open);
+  expect(between(closing, open, closed).length).toBeGreaterThan(1);
+  const opening = await record(page, last, () => folder.click());
+  expect(opening.at(-1)).toBe(open);
+  expect(between(opening, open, closed).length).toBeGreaterThan(1);
+});
+
+test("a menu closed after zooming fades at the size it had", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "View", exact: true }).click();
+  await settled(page);
+  const width = () => {
+    const menu = document.querySelector(".app-menu");
+    return menu && menu.getBoundingClientRect().width;
+  };
+  const before = (await page.evaluate(width))!;
+  await page.getByRole("menuitem", { name: "Zoom in" }).click();
+  await page.getByRole("menuitem", { name: "Zoom in" }).click();
+  await settled(page);
+  expect(await page.evaluate(width)).toBeCloseTo(before, 0);
+  const closing = await record(page, width, () =>
+    page.keyboard.press("Escape"),
+  );
+  for (const size of closing.filter((value) => value !== null)) {
+    expect(size).toBeLessThan(before + 1);
+    expect(size).toBeGreaterThan(before * 0.97);
+  }
+});
+
+test("the theme and the terminal move while the page keeps taking clicks", async ({
+  page,
+}) => {
+  const background = () =>
+    parseInt(
+      getComputedStyle(document.querySelector(".app")!).backgroundColor.match(
+        /[\d.]+/,
+      )![0],
+    );
+  const from = await page.evaluate(background);
+  const blending = await record(page, background, async () => {
+    const theme = page.locator(".rail").getByLabel("Toggle theme");
+    await theme.click();
+    // The first click still blends when this one arrives.
+    await page.locator("footer .term-trigger").click();
+  });
+  expect(between(blending, from, blending.at(-1)!).length).toBeGreaterThan(1);
+  await expect(page.locator(".terminal")).toBeVisible();
+  await page.getByLabel("Terminal position").click();
+  await page.locator(".dock-menu").getByText("Right").click();
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .some((a) =>
+        (a.effect as KeyframeEffect).pseudoElement?.includes("(terminal)"),
+      ),
+  );
+  const box = (await page.locator("footer .term-trigger").boundingBox())!;
+  await page.mouse.click(box.x + 20, box.y + 9);
+  await expect(page.locator(".terminal")).toHaveCount(0);
 });
 
 test("reduced motion makes every change immediate", async ({ page }) => {

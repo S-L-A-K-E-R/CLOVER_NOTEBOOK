@@ -1,6 +1,7 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
 import type { SyntaxNode, Tree } from "@lezer/common";
 import type { Doc } from "../model.ts";
+import { resolveInclude } from "../paths.ts";
 import builtins from "./parameters.generated.json" with { type: "json" };
 
 export function declaratorId(node: SyntaxNode | null): SyntaxNode | null {
@@ -85,13 +86,13 @@ export function signatures(
   const headers = new Map(
     files.filter((f) => f.name.endsWith(".h")).map((f) => [f.name, f]),
   );
-  function visit(part: Source) {
+  function visit(part: Source, path = file.name) {
     if (visited.has(part)) return;
     visited.add(part);
     const entry = index(part, part === live?.part ? live.tree : undefined);
     for (const name of entry.includes) {
-      const header = headers.get(name);
-      if (header) visit(header);
+      const header = resolveInclude(headers, path, name);
+      if (header) visit(header, header.name);
     }
     for (const [name, signature] of entry.functions)
       result.set(name, signature);

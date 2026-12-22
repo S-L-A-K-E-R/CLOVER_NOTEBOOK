@@ -1,0 +1,140 @@
+import { RotateCcw } from "lucide-react";
+import type { Settings } from "../model";
+import {
+  customizable,
+  hardToRead,
+  resolveTheme,
+  themeIds,
+  themes,
+  withColor,
+  type ThemeId,
+} from "../theme";
+import { IconButton } from "./common";
+import "./appearance.css";
+
+const accents = [
+  ["Mint", "#64e3af"],
+  ["Blue", "#6cb2ff"],
+  ["Purple", "#b79bff"],
+  ["Pink", "#ff86ac"],
+  ["Orange", "#ffa657"],
+  ["Yellow", "#e9d66b"],
+] as const;
+
+function Preview({
+  colors,
+}: {
+  colors: ReturnType<typeof resolveTheme>["colors"];
+}) {
+  return (
+    <span
+      className="theme-preview"
+      aria-hidden="true"
+      style={{
+        background: colors.bg,
+        color: colors.code,
+        borderColor: colors.line,
+      }}
+    >
+      <span>
+        <i style={{ color: colors.type }}>int</i>{" "}
+        <i style={{ color: colors.fn }}>main</i>()
+      </span>
+      <span>
+        <i style={{ color: colors.keyword }}>return</i>{" "}
+        <i style={{ color: colors.number }}>0</i>;
+      </span>
+    </span>
+  );
+}
+
+export function Appearance({
+  settings,
+  change,
+}: {
+  settings: Settings;
+  change: (patch: Partial<Settings>) => void;
+}) {
+  const { theme, themeColors } = settings;
+  const custom = themeColors[theme] ?? {};
+  const { colors } = resolveTheme(settings);
+  const unclear = hardToRead(colors);
+  const setColor = (
+    key: (typeof customizable)[number]["key"],
+    color?: string,
+  ) => change({ themeColors: withColor(settings, key, color) });
+  const card = (id: ThemeId) => (
+    <button
+      key={id}
+      aria-pressed={theme === id}
+      className={theme === id ? "picked" : ""}
+      onClick={() => change({ theme: id })}
+    >
+      <Preview colors={resolveTheme({ theme: id, themeColors }).colors} />
+      {themes[id].name}
+    </button>
+  );
+  return (
+    <>
+      <div className="theme-cards" role="group" aria-label="Theme">
+        {themeIds.map(card)}
+      </div>
+      <div className="accents" role="group" aria-label="Accent color">
+        <span>Accent</span>
+        {accents.map(([name, color]) => (
+          <button
+            key={name}
+            title={name}
+            aria-label={name + " accent"}
+            aria-pressed={custom.accent === color}
+            style={{ background: color }}
+            onClick={() => setColor("accent", color)}
+          />
+        ))}
+      </div>
+      <h3 className="colors-title">
+        {themes[theme].name} colors
+        <button
+          disabled={!Object.keys(custom).length}
+          onClick={() =>
+            change({ themeColors: { ...themeColors, [theme]: {} } })
+          }
+        >
+          <RotateCcw />
+          Reset all
+        </button>
+      </h3>
+      <p className="muted">
+        Pick a color to change it. Each theme keeps its own colors.
+      </p>
+      <div className="theme-colors">
+        {customizable.map(({ key, name }) => (
+          <div key={key}>
+            <label>
+              <input
+                type="color"
+                value={custom[key] ?? colors[key]}
+                onChange={(e) => setColor(key, e.target.value)}
+              />
+              {name}
+            </label>
+            {custom[key] && (
+              <IconButton
+                label={`Reset ${name.toLowerCase()} color`}
+                textLabel="Reset"
+                onClick={() => setColor(key)}
+              >
+                <RotateCcw />
+              </IconButton>
+            )}
+          </div>
+        ))}
+      </div>
+      {unclear.length > 0 && (
+        <p className="color-warning" role="status">
+          Hard to read on this background: {unclear.join(", ")}.
+        </p>
+      )}
+    </>
+  );
+}

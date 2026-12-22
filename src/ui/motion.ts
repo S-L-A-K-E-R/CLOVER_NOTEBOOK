@@ -107,15 +107,12 @@ export const fade = asRef((node) => {
   };
 });
 
+// Menus do not grow, so their buttons are where they seem to be from the start.
 function popIn(node: HTMLElement) {
-  enter(node, {
-    opacity: [0, 1],
-    scale: [0.96, 1],
-    translate: ["0 -4px", "0"],
-  });
+  enter(node, { opacity: [0, 1], translate: ["0 -4px", "0"] });
 }
 function popOut(node: HTMLElement) {
-  if (shown(node)) leave(node, { opacity: fadeFrom(node), scale: [1, 0.98] });
+  if (shown(node)) leave(node, { opacity: fadeFrom(node) });
 }
 export const pop = asRef((node) => {
   popIn(node);
@@ -131,8 +128,10 @@ export const rise = asRef((node) => {
 });
 
 export function dialogIn(node: HTMLDialogElement) {
+  // One dialog replaces another without both being on screen.
+  for (const old of document.querySelectorAll("dialog.leaving")) old.remove();
   if (!motionAllowed()) return;
-  popIn(node);
+  enter(node, { opacity: [0, 1], scale: [0.96, 1] });
   node.animate(
     { opacity: [0, 1] },
     { duration: enterTime, easing, pseudoElement: "::backdrop" },
@@ -231,6 +230,19 @@ export function terminalMotion(node: HTMLElement) {
   };
 }
 
+const easingUntil = new WeakMap<HTMLElement, number>();
+
+// Lets the width of a bar ease for the change that is about to happen. At any
+// other time, such as while the window is resized, it has to follow at once.
+export function easeWidth(node: HTMLElement) {
+  clearTimeout(easingUntil.get(node));
+  node.dataset.easing = "";
+  easingUntil.set(
+    node,
+    window.setTimeout(() => delete node.dataset.easing, enterTime + 20),
+  );
+}
+
 // Unrolls a section below its heading, and rolls it up again.
 export function rollDown(node: HTMLElement) {
   if (!shown(node)) return;
@@ -260,21 +272,67 @@ export function rollUp(node: HTMLElement) {
   });
 }
 
-// Blends the whole window from its old look to its new one, for changes such
-// as the theme that touch everything. The terminal moves as its own piece.
-// The page shows the new state once the returned promise resolves.
-export async function blend(update: () => void) {
-  if (!motionAllowed() || !document.startViewTransition)
-    return flushSync(update);
+// Applies a change that resizes the whole window. Everything takes its new size
+// at once, so quick repeated clicks land where the user aims.
+export function resizeAll(update: () => void) {
   const root = document.documentElement;
-  const transition = document.startViewTransition(() => {
-    root.dataset.blending = "";
-    flushSync(update);
-  });
-  void transition.finished.finally(() => delete root.dataset.blending);
+  root.dataset.settling = "";
+  flushSync(update);
+  // Reading a style makes the new sizes final before transitions return.
+  void root.offsetWidth;
+  delete root.dataset.settling;
+}
+
+// The same, softened by a short fade of the new layout.
+export function relayout(update: () => void) {
+  resizeAll(update);
+  const app = document.querySelector<HTMLElement>(".app");
+  if (app) enter(app, { opacity: [0.35, 1] });
+}
+
+// Lets the open terminal travel to its new position.
+export function moveTerminal(update: () => void) {
+  if (
+    !motionAllowed() ||
+    !document.startViewTransition ||
+    !document.querySelector(".app:not(:has(dialog[open])) .terminal")
+  )
+    return update();
+  const transition = document.startViewTransition(() => flushSync(update));
   // A newer transition may skip this one. The update has still been applied.
   transition.ready.catch(() => {});
-  await transition.updateCallbackDone;
+}
+
+const registered = new Set<string>();
+let colors: Animation | undefined;
+
+// Moves the theme's color variables from their current values to `next`. The
+// page stays live, unlike in a view transition, which would swallow clicks.
+export function blendColors(root: HTMLElement, next: Record<string, string>) {
+  const now = getComputedStyle(root);
+  const frames: PropertyIndexedKeyframes = {};
+  for (const [name, value] of Object.entries(next)) {
+    const from = now.getPropertyValue(name);
+    if (from && from !== value && CSS.supports("color", value))
+      frames[name] = [from, value];
+  }
+  colors?.cancel();
+  if (!motionAllowed() || !Object.keys(frames).length) return;
+  for (const name of Object.keys(frames)) {
+    if (registered.has(name)) continue;
+    // Browsers can only blend variables that are known to hold a color.
+    CSS.registerProperty?.({
+      name,
+      syntax: "<color>",
+      inherits: true,
+      initialValue: "transparent",
+    });
+    registered.add(name);
+  }
+  // Buttons would otherwise ease a second time after every step.
+  root.dataset.settling = "";
+  colors = root.animate(frames, { duration: enterTime, easing });
+  colors.onfinish = () => delete root.dataset.settling;
 }
 
 // Fades a copy of an item that React has already removed.

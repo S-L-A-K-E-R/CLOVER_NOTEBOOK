@@ -8,6 +8,7 @@ import {
   X,
 } from "lucide-react";
 import type { Doc, Workspace } from "../model";
+import { basename, dirname } from "../paths";
 import { FileIcon, IconButton, TextOnly } from "../ui/common";
 import { Rearrange } from "../ui/Rearrange";
 import type { MenuAt } from "./Menu";
@@ -32,41 +33,45 @@ export function TabBar({
   commands: Commands;
 }) {
   const textOnly = useContext(TextOnly);
+  const open = w.tabs.flatMap((id) => w.files.find((f) => f.id === id) ?? []);
+  // Show the folder only when two open files share a name.
+  const ambiguous = (f: Doc) =>
+    open.some((g) => g !== f && basename(g.name) === basename(f.name));
   return (
     <div className="tabline">
       <Rearrange className="tabs" order={w.tabs.join()}>
-        {w.tabs
-          .map((id) => w.files.find((f) => f.id === id)!)
-          .filter(Boolean)
-          .map((f) => (
-            <div
-              key={f.id}
-              data-item={f.id}
-              className={"tab " + (f === file ? "current" : "")}
-              onContextMenu={(e) => fileMenu(e, [f])}
-              onAuxClick={(e) => {
-                if (e.button === 1) c.closeTabs([f]);
-              }}
+        {open.map((f) => (
+          <div
+            key={f.id}
+            data-item={f.id}
+            className={"tab " + (f === file ? "current" : "")}
+            onContextMenu={(e) => fileMenu(e, [f])}
+            onAuxClick={(e) => {
+              if (e.button === 1) c.closeTabs([f]);
+            }}
+          >
+            <button title={f.name} onClick={() => c.open({ doc: f })}>
+              <FileIcon name={f.name} />
+              {basename(f.name)}
+              {ambiguous(f) && (
+                <small>{dirname(f.name) || "Workspace root"}</small>
+              )}
+            </button>
+            <IconButton
+              label={"Close " + f.name}
+              textLabel="Close"
+              onClick={() => c.closeTabs([f])}
             >
-              <button onClick={() => c.open({ doc: f })}>
-                <FileIcon name={f.name} />
-                {f.name}
-              </button>
-              <IconButton
-                label={"Close " + f.name}
-                textLabel="Close"
-                onClick={() => c.closeTabs([f])}
-              >
-                <X />
-              </IconButton>
-            </div>
-          ))}
+              <X />
+            </IconButton>
+          </div>
+        ))}
       </Rearrange>
       <IconButton
         label="New…"
         textLabel="New"
         className="add-tab"
-        onClick={(e) => menuAt("add", menus.File.slice(0, 3), e)}
+        onClick={(e) => menuAt("add", menus.File.slice(0, 4), e)}
       >
         <Plus />
       </IconButton>

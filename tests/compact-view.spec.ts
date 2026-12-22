@@ -43,10 +43,10 @@ test("compact view changes controls without losing the editor or rail preference
   await expect(rail.getByLabel("Explorer", { exact: true })).toHaveText(
     "Explorer",
   );
-  await expect(rail).toHaveCSS("width", "200px");
+  await expect(rail).toHaveCSS("width", "165px");
   await toggle(page, "Compact view", true);
   await expect.poll(async () => (await icon.boundingBox())!.width).toBe(normal);
-  await expect(rail).toHaveCSS("width", "200px");
+  await expect(rail).toHaveCSS("width", "165px");
   await expect(code).toContainText("// unsaved edit");
   await code.click();
   await page.keyboard.press("Control+z");

@@ -1,0 +1,87 @@
+/* Folder rows share the look of file rows. A folder's arrow sits where a file
+   has its checkbox, so names line up at every depth. */
+.file-row,
+.folder-row {
+  padding-left: calc(var(--depth, 0) * 14px);
+}
+.folder-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 5px;
+  margin: 0 9px 2px;
+  padding-right: 3px;
+
+  &:hover {
+    background: var(--hover);
+  }
+  & > .file-name {
+    justify-content: flex-start;
+    overflow: hidden;
+    min-width: 0;
+    height: 32px;
+    flex: 1;
+    padding-left: 0;
+    font-size: 13px;
+    gap: 9px;
+    color: inherit;
+    background: none;
+  }
+  & > .file-name > svg {
+    width: 16px;
+    flex: none;
+    color: var(--muted);
+  }
+  & span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .folder-arrow {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    flex: none;
+    margin-right: -7px;
+  }
+  & .folder-arrow svg {
+    width: 14px;
+  }
+  & .icon {
+    opacity: 0;
+    width: 23px;
+  }
+  &:is(:hover, :focus-within) .icon {
+    opacity: 1;
+  }
+}
+.tree-root.drop-target,
+.folder-row.drop-target {
+  background: var(--pick);
+  outline: 1px solid var(--focus);
+}
+.app:is([data-density="compact"], [data-density="text"]) .folder-row > button {
+  height: 26px;
+}
+/* Icons are hidden in this view, so the arrow needs its own exception. */
+.app[data-density="text"] .folder-arrow svg.lucide {
+  display: block;
+}
+@container page (max-width: 800px) {
+  .folder-row .icon {
+    opacity: 1;
+  }
+}
+@media (pointer: coarse) {
+  .app:is([data-density="compact"], [data-density="text"])
+    .folder-row
+    > button {
+    height: 34px;
+  }
+}
+.modal-body form label + label {
+  margin-top: 14px;
+}
+.tab small {
+  color: var(--muted);
+  font-size: 11px;
+}

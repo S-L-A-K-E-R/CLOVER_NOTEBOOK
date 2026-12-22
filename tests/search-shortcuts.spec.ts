@@ -60,3 +60,20 @@ test("moving to another cell never leaves two search panels open", async ({
   await page.keyboard.press("Escape");
   await expect(editors.nth(0)).toBeFocused();
 });
+
+test("shortcuts work from the moment the editor appears", async ({ page }) => {
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector(".cm-content")) return;
+      observer.disconnect();
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: ",", ctrlKey: true }),
+      );
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
+  await page.goto("./");
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible({
+    timeout: 5000,
+  });
+});

@@ -33,8 +33,14 @@ test("dragging the navigation divider reveals every title and preserves the pane
         buttons.map((button) => button.getAttribute("title")!),
       ),
   );
+  // The narrowest open bar must still show every title in full.
+  expect(
+    await labels.evaluateAll((titles) =>
+      titles.every((title) => title.scrollWidth <= title.clientWidth),
+    ),
+  ).toBe(true);
   await expect(search).toHaveValue("malloc");
-  await expect(rail).toHaveCSS("width", "200px");
+  await expect(rail).toHaveCSS("width", "165px");
   const expanded = (await panel.boundingBox())!;
   expect(expanded.width).toBe(initial.width);
   expect(expanded.x).toBeGreaterThan(initial.x);
@@ -72,4 +78,21 @@ test("keyboard and double-click toggle labels, with a temporary overlay on small
   await expect(page.getByLabel("Search libraries")).toBeVisible();
   await page.setViewportSize({ width: 1200, height: 780 });
   await expect(labels.first()).toBeVisible();
+});
+
+test("shortcuts have the same short name in the navigation bar, Help and the dialog", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const dialog = page.getByRole("dialog", { name: "Shortcuts", exact: true });
+  await page
+    .locator(".rail")
+    .getByRole("button", { name: "Shortcuts", exact: true })
+    .click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "Help", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Shortcuts", exact: true }).click();
+  await expect(dialog).toBeVisible();
 });
