@@ -1,6 +1,6 @@
 # CLOVER NOTEBOOK
 
-CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser.
+CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser, unless you connect your GitHub account to [sync your workspaces](#sync-between-devices).
 
 [Open on GitHub Pages](https://clover-notebook.github.io/IDE_website/) · [Build and deployment](https://github.com/clover-notebook/IDE_website/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md)
 
@@ -18,7 +18,7 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Visualize execution** — Open the arrow beside Run and choose **Visualize execution** for a C file or **Visualize all cells** for a notebook. [Try the factorial example](#execution-visualizer).
 - **Input** — `scanf`, `fgets`, and `getchar` wait for input in the terminal. Press Enter to submit a line and Ctrl+D to send EOF. Use Shift+F8 to stop a program.
 - **Files** — Drop files onto the workspace or use **File → Open files**. Press Ctrl+Shift+S to download the current file or choose **File → Export workspace ZIP** for a portable backup. Review ZIP files, skipped paths and naming conflicts before opening them. A new workspace preserves paths and keeps the original files separate. Use **File → Switch workspace** to return. Switching ends live sessions. Editor undo is temporary. Replace overwrites conflicting files. Keep both previews new names but leaves C references unchanged.
-- **Any file type** — Clover opens every file. C files, notebooks and Markdown get their own tools. Makefiles (`Makefile`, `.mk`) and CMake files (`CMakeLists.txt`, `.cmake`) get syntax colors from your theme, but Clover does not run them. Any other text, such as `.gitignore` or `.py`, opens in the plain editor. Line endings and the text encoding stay as they were. A file that is not text shows its size and a download button. Clover keeps it byte for byte, and programs can read it with `fopen`. A damaged notebook opens as text so that you can repair it. Each file can hold up to 4 MiB.
+- **Any file type** — Clover opens every file. C files, notebooks and Markdown get their own tools. Makefiles (`Makefile`, `.mk`) and CMake files (`CMakeLists.txt`, `.cmake`) get syntax colors from your theme, but Clover does not run them. In a Makefile, the Tab key inserts the real tab that `make` needs. Any other text, such as `.gitignore` or `.py`, opens in the plain editor. Line endings and the text encoding stay as they were. A file that is not text shows its size and a download button. Clover keeps it byte for byte, and programs can read it with `fopen`. A damaged notebook opens as text so that you can repair it. Each file can hold up to 4 MiB.
 - **Image viewer** — PNG, JPEG, WebP and BMP images open as pictures, with zoom, fit to window and a checkerboard behind transparent parts. So do PPM, PGM and PBM files, the simplest formats for a C program to write. When one is stored as text, a switch above the picture opens it in the editor. A damaged PPM file says what is wrong with it.
 - **JSON tree** — A `.json` file opens as a tree that you can fold, with numbers and text exactly as written in the file. Switch between **Tree** and **Text** above it. Double-click a value, or press Enter on it, to edit it in the text. If the file is not valid JSON, Clover says what is wrong and takes you to the line. Files with more than 300,000 values or 500 levels open as text only.
 - **Folders** — Choose **New folder** at the top of Explorer, or right-click a folder, a file or the empty space. Typing `src/list.c` as a new file name creates `src` too. Drag files and folders to move them, or use **Move to…**. A ZIP keeps its folders in both directions.
@@ -34,6 +34,22 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Extensions** — Open the blocks icon on the left. Choose **Download example**, then **Load extension** and pick the downloaded file. Select a few lines and click **Run extension** to preview a change. [Write a local extension](docs/extensions.md)
 
 CLOVER autosaves to IndexedDB in the current browser profile. If another tab saves newer work, export your pending changes before reloading. Save a snapshot before a major edit. History keeps the last 20 snapshots and deletions. Restore opens a separate copy. Clearing site data removes local work. For a shared computer, download your work and clear the site data when finished.
+
+## Sync between devices
+
+Choose **File → Sync with GitHub** or click **GitHub** in the status bar. Clover saves your workspaces in a private repository on your own GitHub account, and your other devices load them from there. There is no Clover server: the browser talks to GitHub directly.
+
+1. **Create the repository.** The link fills in the name `clover-workspaces` and makes it private. You do this once.
+2. **Create a key.** The link fills in everything except the repository. Under **Repository access**, choose **Only select repositories** and pick `clover-workspaces`, so the key opens nothing else. Choose **Generate token** and copy it.
+3. **Paste the key into Clover** and choose **Connect**. On your other devices, only this step is needed, with the same key or a new one.
+
+- **When it syncs** — A few seconds after you stop typing, every minute, and when you return to the tab. The status bar shows the state. Without a connection you keep working, and Clover sends the changes later. Only one tab syncs at a time.
+- **On a new device** — If you have not changed the example workspace, one of your workspaces replaces it. Find the others in **File → Switch workspace**.
+- **If two devices change the same file** — Both versions are kept. Yours keeps its name and GitHub’s version is added next to it, as `main-github.c`. If one device deletes a file that the other edits, the edit is kept. The repository’s commits keep every earlier version.
+- **Which files** — Every type, including images and other files that are not text, byte for byte. Files on GitHub larger than 4 MiB, or with a name that Clover can’t use, stay there untouched and are listed in the sync window. If one device has a file where another has a folder of the same name, the file gets a new name.
+- **On GitHub** — Each workspace is a folder of ordinary files. You can edit them there too. Clover leaves everything else in the repository alone. Deleting a workspace’s folder on GitHub does not delete the workspace: a connected device saves it again.
+- **What stays on the device** — Notebook outputs, History and settings.
+- **Privacy** — Clover refuses a public repository and checks again before every save. The key is stored in this browser until you choose **Disconnect**, so do that on a shared computer. Other sites published under the same `github.io` address could read it.
 
 ## Workspace
 

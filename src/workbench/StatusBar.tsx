@@ -3,6 +3,9 @@ import { gotoLine } from "@codemirror/search";
 import {
   BookOpen,
   CircleX,
+  Cloud,
+  CloudCheck,
+  CloudOff,
   Hash,
   LoaderCircle,
   PanelBottom,
@@ -17,6 +20,23 @@ import { encodingName } from "../textFormat";
 import { IconButton, TextOnly } from "../ui/common";
 import { isRunnable } from "../workspace";
 import type { Commands } from "./types";
+import type { SyncStatus } from "./useSync";
+
+const syncLabels: Record<SyncStatus["state"], string> = {
+  off: "GitHub",
+  syncing: "Syncing…",
+  synced: "Synced",
+  offline: "Offline",
+  failed: "Sync failed",
+  elsewhere: "Sync paused",
+  reload: "Sync paused",
+};
+function syncIcon({ state }: SyncStatus) {
+  if (state === "syncing") return <LoaderCircle className="spin" />;
+  if (state === "synced") return <CloudCheck />;
+  if (state === "failed") return <TriangleAlert />;
+  return state === "off" ? <Cloud /> : <CloudOff />;
+}
 
 // "TOML", or "Text" for names such as LICENSE and .gitignore.
 function typeLabel(file: Doc) {
@@ -34,6 +54,7 @@ export function StatusBar({
   settings: s,
   runner: r,
   position,
+  sync,
   commands: c,
 }: {
   file?: Doc;
@@ -41,6 +62,7 @@ export function StatusBar({
   settings: Settings;
   runner: Runner;
   position: number[];
+  sync: SyncStatus;
   commands: Commands;
 }) {
   const textOnly = useContext(TextOnly);
@@ -67,6 +89,16 @@ export function StatusBar({
         {r.busy ? r.status : "Clang 22"}
         <span className="platform">{!r.busy && "· WebAssembly"}</span>
       </button>
+      <button
+        className={
+          sync.state === "failed" ? "sync-status error" : "sync-status"
+        }
+        title="Sync with GitHub"
+        onClick={() => c.showDialog({ type: "sync" })}
+      >
+        {syncIcon(sync)}
+        {syncLabels[sync.state]}
+      </button>
       <span className="fill" />
       {editing && (
         <>
@@ -74,7 +106,8 @@ export function StatusBar({
             Ln {position[0]}, Col {position[1]}
           </button>
           <button className="spaces" onClick={() => c.showSettings()}>
-            Spaces: {s.indent}
+            {file && buildFile(file.name)?.tabs ? "Tab size" : "Spaces"}:{" "}
+            {s.indent}
           </button>
           <span className="utf">
             {file?.format?.eol && "CRLF · "}

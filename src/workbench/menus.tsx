@@ -5,6 +5,7 @@ import {
   Camera,
   ClipboardCopy,
   ClipboardPaste,
+  Cloud,
   Copy,
   CopyPlus,
   Download,
@@ -106,6 +107,11 @@ export function applicationMenus(
         label: "Export workspace ZIP",
         do: c.exportWorkspace,
         disabled: !w.files.length && !w.folders?.length,
+      },
+      {
+        label: "Sync with GitHub…",
+        icon: <Cloud />,
+        do: () => c.showDialog({ type: "sync" }),
       },
       {
         label: "Save snapshot",

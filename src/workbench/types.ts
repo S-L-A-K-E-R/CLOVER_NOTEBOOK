@@ -42,6 +42,7 @@ export type Dialog =
         | "keys"
         | "news"
         | "palette"
+        | "sync"
         | "workspaces";
     }
   | { type: "guide"; id: string }
