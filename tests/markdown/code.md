@@ -41,3 +41,19 @@ set(X "y ${Z}")
 all: main.o
 	cc -o $@ $< # c
 ```
+```makefile
+CC := clang
+CFLAGS = -Wall $(EXTRA) # c
+SRC = $(wildcard src/*.c)
+ifeq ($(DEBUG),1)
+CFLAGS += -g
+endif
+-include deps.mk
+.PHONY: all clean
+all: app
+%.o: %.c list.h
+	$(CC) $(CFLAGS) -c $< -o $@
+	@echo "done $(CC)"
+clean:
+	rm -f *.o
+```

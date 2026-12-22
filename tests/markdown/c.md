@@ -34,7 +34,7 @@ int main(int argc, char **argv) {
     MAX(1, 2);
     printf("%s\n", argv[0]);
     struct point p = { .x = 1, .y = 2 };
-    int y = (int)f, z = ~x;
+    int y = (int)f, z = 1; x = ~x;
     fprintf(stderr, "%d", EOF);
 end:
     return a ? b : c;
