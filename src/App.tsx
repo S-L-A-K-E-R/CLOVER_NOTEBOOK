@@ -74,6 +74,7 @@ import { useNotice } from "./workbench/useNotice";
 import { useShortcuts } from "./workbench/useShortcuts";
 import { useSync } from "./workbench/useSync";
 import { useSymbolCommands } from "./workbench/useSymbolCommands";
+import { useZoom } from "./workbench/useZoom";
 import {
   closeTabs,
   insertFile,
@@ -85,6 +86,7 @@ import {
   sameSource,
   withCells,
 } from "./workspace";
+import { changeZoom } from "./zoom";
 
 const emptyProblems: Problem[] = [];
 const noProjects: Project[] = [];
@@ -130,10 +132,11 @@ function Workbench({
   // Stays undefined until it changes, so that opening Clover saves nothing.
   const [savedOthers, setOthers] = useState(initial.others);
   const others = savedOthers ?? noProjects;
-  const narrow = useNarrow();
   const [w, setWorkspace] = useState(initial.workspace),
     [s, setSettings] = useState(initial.settings),
     [versions, setVersions] = useState(initial.versions);
+  useZoom(s.zoom);
+  const narrow = useNarrow();
   const file = w.files.find((f) => f.id === w.active);
   const liveWorkspace = useRef(w);
   liveWorkspace.current = w;
@@ -151,7 +154,7 @@ function Workbench({
     if (narrow) setSide(null);
   };
   const [dialog, showDialog] = useState<Dialog | null>(null);
-  const { menu, openMenu, menuAt, closeMenu } = useMenu();
+  const { menu, openMenu, menuAt, closeMenu } = useMenu(s.zoom);
   const { notice, notify, dismissNotice } = useNotice();
   const [dragging, setDragging] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -384,6 +387,11 @@ function Workbench({
     togglePanel: () => r.setPanel(r.panel ? null : "Terminal"),
     toggleFocus,
     changeSettings,
+    zoom: (step) => {
+      const zoom = changeZoom(s.zoom, step);
+      changeSettings({ zoom });
+      notify(`Zoom ${zoom}%`);
+    },
   };
   const menus = applicationMenus(commands, {
     workspace: w,
@@ -740,6 +748,10 @@ function Workbench({
       {menu && (
         <Menu
           menu={menu}
+          zoom={s.zoom}
+          changeZoom={(step) =>
+            changeSettings({ zoom: changeZoom(s.zoom, step) })
+          }
           close={closeMenu}
           onDismiss={() => {
             if (selection.selecting) selection.selectAll(false);
@@ -860,7 +872,9 @@ function Workbench({
               do: () => open({ doc: f }),
               icon: <FileIcon name={f.name} />,
             })),
-            ...Object.values(menus).flat(),
+            ...Object.values(menus)
+              .flat()
+              .filter((action) => !action.zoomRow),
             ...paletteActions(commands, s),
           ]}
           close={close}

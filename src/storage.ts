@@ -10,6 +10,7 @@ import {
 } from "./model";
 import type { Connection } from "./sync/github";
 import { restoreTheme } from "./theme";
+import { restoreZoom } from "./zoom";
 
 export function starter(): Workspace {
   const notebook = newDoc("signals.ccnb", sample);
@@ -81,6 +82,7 @@ export async function restore(): Promise<Saved> {
     ...restoreTheme(result.settings),
   };
   settings.standard = restoreStandard(settings.standard);
+  settings.zoom = restoreZoom(settings.zoom);
   return { ...result, settings, others: inactive ?? result.others };
 }
 // The GitHub key has a record of its own, so it never travels with a workspace.

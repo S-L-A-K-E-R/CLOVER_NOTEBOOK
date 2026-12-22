@@ -1,4 +1,5 @@
 import { useLayoutEffect } from "react";
+import { zoomShortcut } from "../zoom";
 import type { Commands } from "./types";
 
 const inEditor = (e: KeyboardEvent) =>
@@ -35,6 +36,11 @@ export function useShortcuts({
         onDownload(e.target as Node);
         closeMenu();
         return;
+      }
+      const zoom = zoomShortcut(e);
+      if (zoom) {
+        e.preventDefault();
+        return commands.zoom(zoom);
       }
       if (dialogOpen) return;
       if (e.key === "F2" && inEditor(e)) commands.renameSymbol();
