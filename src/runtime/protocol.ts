@@ -30,6 +30,7 @@ export type Execute = {
   bytes: Uint8Array<ArrayBuffer>;
   args: string[];
   files: Source[];
+  folders?: string[];
   bridge: string;
   visualize?: boolean;
   coverage?: number;

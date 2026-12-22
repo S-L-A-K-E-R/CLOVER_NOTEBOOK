@@ -1,45 +1,82 @@
 import { useState } from "react";
 import type { Target } from "../editor/symbols";
 import type { Doc, Workspace } from "../model";
+import { basename, dirname } from "../paths";
 import { historyLimit, type Project } from "../storage";
 import { Modal } from "../ui/common";
 import { SymbolSites } from "../ui/RenameSymbol";
 import type { Location } from "../ui/Sidebar";
 import { shortcuts } from "./shortcuts";
-import type { NamePurpose } from "./types";
+import type { Entry, NamePurpose } from "./types";
 
 type Close = { close: () => void };
+
+function LocationSelect({
+  label,
+  folders,
+  value,
+  change,
+}: {
+  label: string;
+  folders: string[];
+  value: string;
+  change: (folder: string) => void;
+}) {
+  return (
+    <label>
+      {label}
+      <select value={value} onChange={(e) => change(e.target.value)}>
+        <option value="">Workspace root</option>
+        {folders.map((folder) => (
+          <option key={folder}>{folder}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 export function NameDialog({
   purpose,
   initial,
+  folder = "",
+  folders,
   submit,
   close,
 }: Close & {
   purpose: NamePurpose;
   initial: string;
+  folder?: string;
+  folders: string[];
   // Returns the problem to show, or undefined once the name is accepted.
-  submit: (name: string) => string | undefined;
+  submit: (name: string, folder: string) => string | undefined;
 }) {
   const [name, setName] = useState(initial);
+  const [location, setLocation] = useState(folder);
+  const kind = purpose.endsWith("workspace")
+    ? "Workspace"
+    : purpose.endsWith("folder")
+      ? "Folder"
+      : "File";
   const [error, setError] = useState<string>();
   return (
     <Modal title={purpose} close={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          setError(submit(name));
+          setError(submit(name, location));
         }}
       >
         <label>
-          {purpose === "Rename workspace" ? "Workspace name" : "File name"}
+          {kind} name
           <input
             data-focus
             value={name}
             onFocus={(e) =>
               e.target.setSelectionRange(
                 0,
-                name.lastIndexOf(".") > 0 ? name.lastIndexOf(".") : name.length,
+                kind === "File" && name.lastIndexOf(".") > 0
+                  ? name.lastIndexOf(".")
+                  : name.length,
               )
             }
             onChange={(e) => {
@@ -48,7 +85,18 @@ export function NameDialog({
             }}
           />
         </label>
-        {purpose !== "Rename workspace" && (
+        {purpose.startsWith("New") && folders.length > 0 && (
+          <LocationSelect
+            label="Location"
+            folders={folders}
+            value={location}
+            change={(next) => {
+              setLocation(next);
+              setError(undefined);
+            }}
+          />
+        )}
+        {kind === "File" && (
           <p className="muted">
             .c &nbsp; .h &nbsp; .ccnb &nbsp; .txt &nbsp; .md &nbsp; .json &nbsp;
             .csv &nbsp; .dat
@@ -68,21 +116,78 @@ export function NameDialog({
   );
 }
 
+export function MoveDialog({
+  entry,
+  folders,
+  submit,
+  close,
+}: Close & {
+  entry: Entry;
+  folders: string[];
+  submit: (folder: string) => string | undefined;
+}) {
+  const [current, name] =
+    "folder" in entry
+      ? [dirname(entry.folder), entry.folder]
+      : [
+          dirname(entry.files[0].name),
+          entry.files.length === 1
+            ? basename(entry.files[0].name)
+            : `${entry.files.length} files`,
+        ];
+  const [location, setLocation] = useState(current);
+  const [error, setError] = useState<string>();
+  return (
+    <Modal title={"Move " + name} close={close}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setError(submit(location));
+        }}
+      >
+        <LocationSelect
+          label="Move to"
+          folders={folders}
+          value={location}
+          change={(next) => {
+            setLocation(next);
+            setError(undefined);
+          }}
+        />
+        <p className="muted">
+          Moving does not edit your code. Check the #include lines that use the
+          old location.
+        </p>
+        {error && <p className="error">{error}</p>}
+        <div className="actions">
+          <button type="button" onClick={close}>
+            Cancel
+          </button>
+          <button className="primary">Move</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 export function DeleteDialog({
   files,
+  folder,
   confirm,
   close,
-}: Close & { files: Doc[]; confirm: () => void }) {
+}: Close & { files: Doc[]; folder?: string; confirm: () => void }) {
   return (
     <Modal
       title={
-        files.length === 1
-          ? `Delete ${files[0].name}?`
-          : `Delete ${files.length} files?`
+        folder !== undefined
+          ? `Delete folder ${folder}?`
+          : files.length === 1
+            ? `Delete ${files[0].name}?`
+            : `Delete ${files.length} files?`
       }
       close={close}
     >
-      {files.length > 1 && (
+      {(files.length > 1 || (folder && files.length > 0)) && (
         <ul className="delete-files">
           {files.map((f) => (
             <li key={f.id}>{f.name}</li>
@@ -90,11 +195,13 @@ export function DeleteDialog({
         </ul>
       )}
       <p>
-        {files.length > historyLimit
-          ? `Only the last ${historyLimit} files in this list will be recoverable from History. Download a ZIP first to keep them all.`
-          : files.length === 1
-            ? "A copy will stay in History until cleared or replaced by newer snapshots."
-            : "Copies will stay in History until cleared or replaced by newer snapshots."}
+        {!files.length
+          ? "This folder has no files."
+          : files.length > historyLimit
+            ? `Only the last ${historyLimit} files in this list will be recoverable from History. Download a ZIP first to keep them all.`
+            : files.length === 1
+              ? "A copy will stay in History until cleared or replaced by newer snapshots."
+              : "Copies will stay in History until cleared or replaced by newer snapshots."}
       </p>
       <div className="actions">
         <button onClick={close}>Cancel</button>

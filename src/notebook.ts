@@ -1,3 +1,4 @@
+import { resolvePath } from "./paths.ts";
 import { staleCell, type Cell, type Doc, type ExecutionMode } from "./model.ts";
 
 // Capture the source as it ran. Never include a cell's mutable output or
@@ -146,7 +147,8 @@ export function diagnostics(raw: string) {
     );
     if (match)
       problems.push({
-        file: match[1],
+        // Headers arrive as "./list.h" or "src/../include/list.h".
+        file: resolvePath(match[1]),
         line: +match[2],
         col: +match[3],
         severity: match[4] as Problem["severity"],

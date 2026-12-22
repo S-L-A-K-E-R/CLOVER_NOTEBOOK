@@ -1,0 +1,242 @@
+import { useRef, useState, type DragEvent, type MouseEvent } from "react";
+import {
+  ChevronDown,
+  ChevronRight,
+  ClipboardPaste,
+  Folder,
+  FolderOpen,
+  Folders,
+  MoreHorizontal,
+} from "lucide-react";
+import type { Doc, Workspace } from "../model";
+import { basename, dirname, isInside } from "../paths";
+import { FileIcon, IconButton } from "./common";
+import type { useFileSelection, useFileTree } from "./useFileTree";
+import "./tree.css";
+
+type Dragged = { files: Doc[] } | { folder: string };
+export type ExplorerCommands = {
+  workspaceMenu: (e: MouseEvent) => void;
+  folderMenu: (e: MouseEvent, folder: string) => void;
+  renameFile: (file: Doc) => void;
+  renameFolder: (folder: string) => void;
+  move: (entry: Dragged, folder: string) => void;
+};
+
+const indent = (depth: number) => ({ "--depth": depth }) as React.CSSProperties;
+
+export function FileTree({
+  workspace: w,
+  tree,
+  selection,
+  commands: c,
+  open,
+  fileMenu,
+  paste,
+  switchWorkspace,
+  renameWorkspace,
+}: {
+  workspace: Workspace;
+  tree: ReturnType<typeof useFileTree>;
+  selection: ReturnType<typeof useFileSelection>;
+  commands: ExplorerCommands;
+  open: (file: Doc) => void;
+  fileMenu: (e: MouseEvent, files: Doc[]) => void;
+  paste?: () => void;
+  switchWorkspace?: () => void;
+  renameWorkspace: () => void;
+}) {
+  const { checked, toggle, selecting } = selection;
+  const dragged = useRef<Dragged | null>(null);
+  // The folder under the pointer during a drag. "" is the workspace root.
+  const [target, setTarget] = useState<string>();
+  const group = (f: Doc) => (checked.has(f.id) ? selection.files : [f]);
+
+  function drag(e: DragEvent, entry: Dragged) {
+    dragged.current = entry;
+    e.dataTransfer.effectAllowed = "move";
+    // Firefox starts a drag only when it carries data.
+    e.dataTransfer.setData("text/plain", "");
+  }
+  const canDrop = (folder: string) => {
+    const entry = dragged.current;
+    if (!entry) return false;
+    if ("files" in entry)
+      return entry.files.some((f) => dirname(f.name) !== folder);
+    return (
+      dirname(entry.folder) !== folder &&
+      entry.folder !== folder &&
+      !isInside(folder, entry.folder)
+    );
+  };
+  // Files dragged from the computer keep going to the window's own handler.
+  const dropInto = (folder: string) => ({
+    onDragOver: (e: DragEvent) => {
+      if (!dragged.current) return;
+      e.stopPropagation();
+      setTarget(canDrop(folder) ? folder : undefined);
+      if (canDrop(folder)) e.preventDefault();
+    },
+    onDrop: (e: DragEvent) => {
+      if (!dragged.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (canDrop(folder)) c.move(dragged.current, folder);
+      endDrag();
+    },
+  });
+  function endDrag() {
+    dragged.current = null;
+    setTarget(undefined);
+  }
+
+  return (
+    <>
+      <div
+        className={target === "" ? "tree-root drop-target" : "tree-root"}
+        onContextMenu={c.workspaceMenu}
+        {...dropInto("")}
+      >
+        <button
+          onClick={() => tree.setOpen(!tree.open)}
+          aria-expanded={tree.open}
+        >
+          {tree.open ? <ChevronDown /> : <ChevronRight />}
+          <Folder />
+          {w.name}
+        </button>
+        {paste && (
+          <IconButton label="Paste files" textLabel="Paste" onClick={paste}>
+            <ClipboardPaste />
+          </IconButton>
+        )}
+        {switchWorkspace && (
+          <IconButton
+            label="Switch workspace"
+            textLabel="Switch"
+            onClick={switchWorkspace}
+          >
+            <Folders />
+          </IconButton>
+        )}
+        <IconButton
+          label="Rename workspace"
+          textLabel="Rename"
+          onClick={renameWorkspace}
+        >
+          <MoreHorizontal />
+        </IconButton>
+      </div>
+      <div
+        className={selecting ? "files-scroll selecting" : "files-scroll"}
+        onContextMenu={c.workspaceMenu}
+        onDragEnd={endDrag}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+            setTarget(undefined);
+        }}
+        {...dropInto("")}
+      >
+        {tree.open &&
+          tree.rows.map((row) => {
+            if (row.type === "folder") {
+              const { path } = row;
+              const name = basename(path);
+              return (
+                <div
+                  key={path + "/"}
+                  className={
+                    target === path ? "folder-row drop-target" : "folder-row"
+                  }
+                  style={indent(row.depth)}
+                  draggable
+                  onDragStart={(e) => drag(e, { folder: path })}
+                  onContextMenu={(e) => c.folderMenu(e, path)}
+                  {...dropInto(path)}
+                >
+                  <button
+                    className="file-name"
+                    title={path}
+                    aria-expanded={row.open}
+                    onClick={() => tree.setFolder(path, !row.open)}
+                    onKeyDown={(e) => {
+                      if (e.key === "F2") c.renameFolder(path);
+                      else if (e.key === "ArrowRight")
+                        tree.setFolder(path, true);
+                      else if (e.key === "ArrowLeft")
+                        tree.setFolder(path, false);
+                      else return;
+                      e.preventDefault();
+                    }}
+                  >
+                    <span className="folder-arrow">
+                      {row.open ? <ChevronDown /> : <ChevronRight />}
+                    </span>
+                    {row.open ? <FolderOpen /> : <Folder />}
+                    <span>{name}</span>
+                  </button>
+                  <IconButton
+                    label={"Options for " + path}
+                    textLabel="More"
+                    onClick={(e) => c.folderMenu(e, path)}
+                  >
+                    <MoreHorizontal />
+                  </IconButton>
+                </div>
+              );
+            }
+            const f = row.doc;
+            return (
+              <div
+                key={f.id}
+                className={"file-row " + (w.active === f.id ? "current" : "")}
+                style={indent(row.depth)}
+                draggable
+                onDragStart={(e) => drag(e, { files: group(f) })}
+                onContextMenu={(e) => fileMenu(e, group(f))}
+                {...dropInto(dirname(f.name))}
+              >
+                <label
+                  className="file-check"
+                  title="Select file · Shift+click for a range"
+                >
+                  <input
+                    type="checkbox"
+                    aria-label={"Select " + f.name}
+                    checked={checked.has(f.id)}
+                    onChange={(e) =>
+                      toggle(f.id, (e.nativeEvent as PointerEvent).shiftKey)
+                    }
+                  />
+                </label>
+                <button
+                  className="file-name"
+                  title={f.name}
+                  onClick={(e) => {
+                    if (e.shiftKey || e.ctrlKey || e.metaKey)
+                      toggle(f.id, e.shiftKey);
+                    else open(f);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== "F2") return;
+                    e.preventDefault();
+                    c.renameFile(f);
+                  }}
+                >
+                  <FileIcon name={f.name} />
+                  <span>{basename(f.name)}</span>
+                </button>
+                <IconButton
+                  label={"Options for " + f.name}
+                  textLabel="More"
+                  onClick={(e) => fileMenu(e, group(f))}
+                >
+                  <MoreHorizontal />
+                </IconButton>
+              </div>
+            );
+          })}
+      </div>
+    </>
+  );
+}

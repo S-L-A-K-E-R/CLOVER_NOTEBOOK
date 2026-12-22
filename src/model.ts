@@ -1,3 +1,4 @@
+import { basename, dirname, join, parents } from "./paths.ts";
 import type { ThemeSettings } from "./theme.ts";
 import { defaultZoom } from "./zoom.ts";
 
@@ -13,6 +14,7 @@ export type Cell = { id: string; kind: Kind; source: string; output?: Output };
 export type ExecutionMode = "free" | "top-to-bottom";
 export type Doc = {
   id: string;
+  // Path from the workspace root, such as "main.c" or "src/list.c".
   name: string;
   source: string;
   cells?: Cell[];
@@ -23,6 +25,9 @@ export type Workspace = {
   tabs: string[];
   active: string;
   name: string;
+  // Folders to keep even when empty. Those that hold files may be missing here:
+  // use allFolders to list every folder.
+  folders?: string[];
 };
 export const standards = [
   "c23",
@@ -122,8 +127,36 @@ export function validName(name: string) {
     ) && !name.startsWith("__wasm_idle_build.")
   );
 }
+// A folder can never share its name with a file, because it cannot end in a file
+// extension. Clang keeps its own files in __wasm_idle_build.
+export function validFolder(path: string) {
+  return (
+    path.length <= 180 &&
+    path
+      .split("/")
+      .every(
+        (part) =>
+          /^[a-zA-Z0-9_]([a-zA-Z0-9_. -]{0,62}[a-zA-Z0-9_-])?$/.test(part) &&
+          !/\.(c|h|ccnb|txt|md|csv|json|dat)$/i.test(part) &&
+          part.toLowerCase() !== "__wasm_idle_build",
+      )
+  );
+}
+export function validPath(path: string) {
+  const folder = dirname(path);
+  if (path.startsWith("/")) return false;
+  return (!folder || validFolder(folder)) && validName(basename(path));
+}
+export function allFolders(w: { files: Doc[]; folders?: string[] }) {
+  return [
+    ...new Set([
+      ...(w.folders ?? []).flatMap((path) => [...parents(path), path]),
+      ...w.files.flatMap((f) => parents(f.name)),
+    ]),
+  ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
 export function newDoc(name: string, source?: string): Doc {
-  if (!validName(name))
+  if (!validPath(name))
     throw Error(
       "Use a simple filename ending in .c, .h, .ccnb, .md, .txt, .csv, .dat or .json.",
     );
@@ -139,16 +172,19 @@ export function newDoc(name: string, source?: string): Doc {
     };
   return { id, name, source: source ?? (name.endsWith(".c") ? hello : "") };
 }
-export function unique(name: string, files: Doc[]) {
+export function unique(path: string, files: Doc[]) {
+  const name = basename(path);
   const ext = name.lastIndexOf(".");
-  let next = name,
+  let next = path,
     i = 1;
   while (files.some((f) => f.name.toLowerCase() === next.toLowerCase())) {
     const suffix = "-" + ++i;
-    next =
+    next = join(
+      dirname(path),
       name.slice(0, Math.min(ext, 89 - suffix.length)) +
-      suffix +
-      name.slice(ext);
+        suffix +
+        name.slice(ext),
+    );
   }
   return next;
 }

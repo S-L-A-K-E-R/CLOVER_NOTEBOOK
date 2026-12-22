@@ -57,7 +57,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
 | `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |
 | `src/libraries.ts`, `src/catalog.ts` | Library examples and the library picker's data                                            |
-| `src/workspace.ts`                   | Workspace rules without React: tabs, deleting files, name checks, inserting includes      |
+| `src/workspace.ts`                   | Workspace rules without React: tabs, files, folders, name checks, inserting includes      |
+| `src/paths.ts`, `src/explorer.ts`    | Paths and include lookup, the Explorer's visible rows                                     |
 | `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
 | `src/workbench/`                     | The window around the editor: bars, menus, dialogs, shortcuts, autosave, file commands    |
 | `src/ui/`                            | React components, each with its own CSS file where needed                                 |
@@ -83,6 +84,7 @@ Breaking one of these can pass a quick check and still harm users.
 ### User data
 
 - **Existing workspaces must keep opening.** Do not rename the IndexedDB database, store or keys. If you change a stored shape, load the old one too and add a test for it.
+- **A file's `name` is its path** from the workspace root, such as `src/list.c`. Use `basename` for display and `allFolders` to list folders: `Workspace.folders` is optional and only has to name the empty ones.
 - **A new setting needs a default** in `defaults` in `model.ts`. `restore()` uses it for people who saved before the setting existed. If you remove an allowed value, convert it on load, as `restoreStandard` does.
 - **`.ccnb` version 1 files must keep opening.** New fields must be optional. Update `docs/ccnb.md` with any format change.
 - **Keep the revision check in `persist()`.** It stops an old tab from overwriting newer work.
@@ -95,6 +97,7 @@ Breaking one of these can pass a quick check and still harm users.
 - **Free mode replays earlier cells.** Anything the host gives a C program that can differ between runs, such as input, time or random numbers, must be recorded as an `Observation` and replayed by `SessionRun`. Otherwise old cells change their results.
 - **Input has two routes:** JSPI, and a service worker for browsers without it. Anything that makes a program wait for the page must work through both.
 - **Coverage, profiling, variables and the visualizer compile a private copy.** They must not alter the user's source, saved outputs or line numbers. Build new analysis on `probes.ts`.
+- **Relative paths work in three places.** Clang resolves includes (`parentPaths.ts` adds the `..` that its file system lacks), the editor follows them with `resolveInclude`, and programs open files through `fileTree.ts`. Keep them consistent.
 - **There are no threads.** The static host does not provide what `SharedArrayBuffer` needs.
 - **Keep the limits** on output, memory, time and recordings. They stop a runaway program from freezing the page.
 - **Keep Clang flags consistent.** They appear in `compiler.worker.ts` (once for builds, once for completion), `scripts/example.mjs`, `scripts/parameters.mjs` and, for C23, `scripts/prepare.mjs`.
