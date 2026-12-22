@@ -29,6 +29,8 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run e2e
+      # Runs every tests/checks/*.check.ts, so a new check needs no change here.
+      - run: npm run checks
       - name: Save browser failure evidence
         if: failure()
         uses: actions/upload-artifact@v7
