@@ -14,5 +14,11 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["src", "tests", "vite.config.ts", "playwright*.ts"]
+  "include": [
+    "src",
+    "tests",
+    "vite.config.ts",
+    "scripts/*.ts",
+    "playwright*.ts"
+  ]
 }

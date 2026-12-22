@@ -23,6 +23,7 @@ import type { Doc, Workspace } from "../model";
 import type { Snapshot } from "../storage";
 import { Libraries } from "./Libraries";
 import { FileIcon, IconButton } from "./common";
+import { interfaceScale, rem } from "./scale";
 export type Side =
   | "Explorer"
   | "Search"
@@ -439,14 +440,18 @@ export function Sidebar(p: Props) {
         className="side-size"
         onPointerDown={(e) => {
           const start = e.clientX,
-            width = el.current!.clientWidth;
+            width = el.current!.clientWidth,
+            scale = interfaceScale();
           const resize = (ev: PointerEvent) =>
             el.current?.style.setProperty(
               "--sw",
-              Math.max(
-                188,
-                Math.min(innerWidth * 0.45, width + ev.clientX - start),
-              ) + "px",
+              rem(
+                Math.max(
+                  188,
+                  Math.min(innerWidth * 0.45, width + ev.clientX - start) /
+                    scale,
+                ),
+              ),
             );
           window.addEventListener("pointermove", resize);
           window.addEventListener(

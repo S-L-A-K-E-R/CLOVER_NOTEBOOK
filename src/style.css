@@ -838,7 +838,7 @@ main {
   overscroll-behavior: contain;
 }
 .sheet {
-  max-width: 1270px;
+  max-width: 1480px;
   margin: 0 auto;
   padding: 24px clamp(26px, 3.8vw, 72px) 140px 14px;
   --gutter: 60px;
@@ -898,6 +898,8 @@ main {
   border-radius: 0;
 }
 .prose {
+  /* Long lines of text are hard to read, so only code uses the full width. */
+  max-width: 1120px;
   line-height: 1.65;
   overflow-wrap: anywhere;
   user-select: text;
