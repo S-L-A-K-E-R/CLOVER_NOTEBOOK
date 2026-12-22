@@ -1,10 +1,6 @@
 import { createContext, useLayoutEffect, useMemo } from "react";
-import {
-  resolveTheme,
-  themes,
-  type Palette,
-  type ThemeSettings,
-} from "../theme";
+import { resolveTheme, type ThemeSettings } from "../theme";
+import { themes, type Palette } from "../themes";
 
 // For drawing on a canvas, which cannot use CSS variables.
 export const ThemePalette = createContext<Palette>(themes.dark.colors);

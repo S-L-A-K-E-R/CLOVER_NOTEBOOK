@@ -1,142 +1,14 @@
-// Themes and the colors people can change. Everything here is plain data and
-// functions; src/ui/useTheme.ts applies the result to the page.
-
-// Every key becomes a CSS variable of the same name, such as var(--accent).
-const dark = {
-  bg: "#111318",
-  bar: "#17191f",
-  side: "#15171d",
-  rail: "#14161b",
-  panel: "#1a1d24",
-  cell: "#191c23",
-  chart: "#16191f",
-  pop: "#20232b",
-  field: "#12151a",
-  edge: "#2b2e37",
-  line: "#343842",
-  fg: "#e8eaf0",
-  soft: "#c3c7d1",
-  muted: "#9299aa",
-  dull: "#80899b",
-  hint: "#6e788a",
-  hover: "#ffffff0b",
-  pick: "#ffffff12",
-  focus: "#3b886c",
-  shade: "#5ee4ad14",
-  accent: "#65e1b0",
-  solid: "#64e3af",
-  "solid-hover": "#87f3c8",
-  "on-solid": "#0b3828",
-  code: "#e0e5ef",
-  punct: "#c4cbd7",
-  meta: "#e993b6",
-  keyword: "#c7a2ff",
-  type: "#85bdff",
-  fn: "#84ceff",
-  string: "#9dddb1",
-  number: "#f7b981",
-  comment: "#8996aa",
-  "doc-comment": "#72d6cc",
-  bad: "#ff8b92",
-  warn: "#eeb76e",
-  select: "#36556d",
-  shadow: "0 12px 42px #0006, 0 2px 6px #0002",
-};
-export type Palette = Record<keyof typeof dark, string>;
-
-const light: Palette = {
-  bg: "#fcfcfe",
-  bar: "#f4f6f8",
-  side: "#f7f8fa",
-  rail: "#f2f4f7",
-  panel: "#ffffff",
-  cell: "#ffffff",
-  chart: "#fcfdff",
-  pop: "#ffffff",
-  field: "#ffffff",
-  edge: "#e0e4ea",
-  line: "#d5dbe3",
-  fg: "#202735",
-  soft: "#384455",
-  muted: "#5e697c",
-  dull: "#657185",
-  hint: "#778393",
-  hover: "#152a490b",
-  pick: "#152a4914",
-  focus: "#5ea990",
-  shade: "#1ab18019",
-  accent: "#087c58",
-  solid: "#64e3af",
-  "solid-hover": "#87f3c8",
-  "on-solid": "#0b3828",
-  code: "#293549",
-  punct: "#4a5362",
-  meta: "#b52465",
-  keyword: "#7b3fb3",
-  type: "#175cb8",
-  fn: "#005da7",
-  string: "#16804b",
-  number: "#ae5100",
-  comment: "#738194",
-  "doc-comment": "#06726e",
-  bad: "#ba2536",
-  warn: "#995700",
-  select: "#cce5ff",
-  shadow: "0 10px 38px #1e3c5a21, 0 2px 6px #0001",
-};
-
-// Monokai's warm hues on a lighter gray. The pink and purple are softened too,
-// because the originals are hard to read once the background is lighter.
-const monokai: Palette = {
-  bg: "#34352f",
-  bar: "#3b3c35",
-  side: "#383932",
-  rail: "#35362f",
-  panel: "#3e3f38",
-  cell: "#3b3c35",
-  chart: "#373831",
-  pop: "#45463e",
-  field: "#2f302a",
-  edge: "#4b4c43",
-  line: "#58594f",
-  fg: "#f8f8f2",
-  soft: "#dcdcd2",
-  muted: "#b8b8aa",
-  dull: "#aaaa9c",
-  hint: "#9a9a8c",
-  hover: "#ffffff0d",
-  pick: "#ffffff17",
-  focus: "#87a83f",
-  shade: "#a6e22e1c",
-  accent: "#b5e655",
-  solid: "#a6e22e",
-  "solid-hover": "#bdf04f",
-  "on-solid": "#232a0c",
-  code: "#f8f8f2",
-  punct: "#dfdfd6",
-  meta: "#ff9dbb",
-  keyword: "#ff86ac",
-  type: "#78dff2",
-  fn: "#b4e85a",
-  string: "#efe18a",
-  number: "#c9a9ff",
-  comment: "#a9a690",
-  "doc-comment": "#8fd9c0",
-  bad: "#ff9a9a",
-  warn: "#ffb86b",
-  select: "#5b5c50",
-  shadow: "0 12px 42px #0005, 0 2px 6px #0002",
-};
-
-export type Scheme = "dark" | "light";
-type Theme = { name: string; scheme: Scheme; colors: Palette };
-export const themes = {
-  light: { name: "Light", scheme: "light", colors: light },
-  dark: { name: "Dark", scheme: "dark", colors: dark },
-  monokai: { name: "Monokai Soft", scheme: "dark", colors: monokai },
-} satisfies Record<string, Theme>;
-export type ThemeId = keyof typeof themes;
-export const themeIds = Object.keys(themes) as ThemeId[];
+// Which theme is used and the colors people change in it. Everything here is
+// plain functions; src/themes.ts holds the themes and src/ui/useTheme.ts applies
+// the result to the page.
+import {
+  themeIds,
+  themes,
+  type Palette,
+  type Scheme,
+  type Theme,
+  type ThemeId,
+} from "./themes.ts";
 
 export const customizable = [
   { key: "bg", name: "Background" },
@@ -154,11 +26,21 @@ export const customizable = [
 export type ColorKey = (typeof customizable)[number]["key"];
 export type CustomColors = Partial<Record<ColorKey, string>>;
 export type ThemeColors = Partial<Record<ThemeId, CustomColors>>;
-export type ThemeSettings = { theme: ThemeId; themeColors: ThemeColors };
+export type ThemeSettings = {
+  theme: ThemeId;
+  // The last theme used on the other side, light or dark. The theme button
+  // switches to it, so it goes back and forth between two favorites.
+  otherTheme: ThemeId;
+  themeColors: ThemeColors;
+};
+type ThemeChoice = Pick<ThemeSettings, "theme" | "otherTheme">;
 
-export function nextTheme(theme: ThemeId): ThemeId {
-  const order: ThemeId[] = ["dark", "light", "monokai"];
-  return order[(order.indexOf(theme) + 1) % order.length];
+export function chooseTheme(
+  { theme, otherTheme }: ThemeChoice,
+  chosen: ThemeId,
+): ThemeChoice {
+  const crosses = themes[chosen].scheme !== themes[theme].scheme;
+  return { theme: chosen, otherTheme: crosses ? theme : otherTheme };
 }
 
 type Rgb = [number, number, number];
@@ -207,7 +89,10 @@ const surfaces = [
   "line",
 ] as const satisfies (keyof Palette)[];
 
-export function resolveTheme({ theme, themeColors }: ThemeSettings): {
+export function resolveTheme({
+  theme,
+  themeColors,
+}: Pick<ThemeSettings, "theme" | "themeColors">): {
   scheme: Scheme;
   colors: Palette;
 } {
@@ -278,7 +163,7 @@ export function hardToRead(colors: Palette) {
 
 // Returns the settings with one color changed, or back to the theme's own.
 export function withColor(
-  { theme, themeColors }: ThemeSettings,
+  { theme, themeColors }: Pick<ThemeSettings, "theme" | "themeColors">,
   key: ColorKey,
   color?: string,
 ): ThemeColors {
@@ -292,9 +177,15 @@ export function withColor(
 // Saved settings can come from another version, so keep only what this one knows.
 export function restoreTheme(saved: {
   theme?: unknown;
+  otherTheme?: unknown;
   themeColors?: unknown;
 }): ThemeSettings {
   const theme = themeIds.find((id) => id === saved.theme) ?? "dark";
+  const { scheme } = themes[theme];
+  const otherTheme =
+    themeIds.find(
+      (id) => id === saved.otherTheme && themes[id].scheme !== scheme,
+    ) ?? (scheme === "dark" ? "light" : "dark");
   const themeColors: ThemeColors = {};
   for (const id of themeIds) {
     const colors = (saved.themeColors as ThemeColors | undefined)?.[id];
@@ -307,5 +198,5 @@ export function restoreTheme(saved: {
     });
     if (valid.length) themeColors[id] = Object.fromEntries(valid);
   }
-  return { theme, themeColors };
+  return { theme, otherTheme, themeColors };
 }

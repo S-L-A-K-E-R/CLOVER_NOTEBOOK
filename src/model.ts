@@ -93,6 +93,7 @@ export const defaults: Settings = {
   args: "",
   limit: 30,
   theme: "dark",
+  otherTheme: "light",
   themeColors: {},
   density: "default",
   zoom: defaultZoom,

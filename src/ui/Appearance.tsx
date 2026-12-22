@@ -1,14 +1,13 @@
 import { RotateCcw } from "lucide-react";
 import type { Settings } from "../model";
 import {
+  chooseTheme,
   customizable,
   hardToRead,
   resolveTheme,
-  themeIds,
-  themes,
   withColor,
-  type ThemeId,
 } from "../theme";
+import { themeIds, themes, type ThemeId } from "../themes";
 import { IconButton } from "./common";
 import "./appearance.css";
 
@@ -68,7 +67,7 @@ export function Appearance({
       key={id}
       aria-pressed={theme === id}
       className={theme === id ? "picked" : ""}
-      onClick={() => change({ theme: id })}
+      onClick={() => change(chooseTheme(settings, id))}
     >
       <Preview colors={resolveTheme({ theme: id, themeColors }).colors} />
       {themes[id].name}

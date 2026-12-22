@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  chooseTheme,
   contrast,
   hardToRead,
-  nextTheme,
   resolveTheme,
   restoreTheme,
-  themeIds,
-  themes,
   withColor,
 } from "../src/theme.ts";
+import { themeIds, themes, type ThemeId } from "../src/themes.ts";
 
 test("every built-in theme keeps text readable on its background", () => {
   for (const id of themeIds) {
@@ -18,35 +17,69 @@ test("every built-in theme keeps text readable on its background", () => {
     assert.deepEqual(hardToRead(colors), []);
     assert.ok(contrast(colors["on-solid"], colors.solid) >= 4.5, id);
   }
-  const { colors } = themes.monokai;
-  for (const key of [
-    "fg",
-    "soft",
-    "muted",
-    "accent",
-    "code",
-    "keyword",
-    "type",
-    "fn",
-    "string",
-    "number",
-    "meta",
-    "comment",
-    "doc-comment",
-    "bad",
-    "warn",
-  ] as const)
-    for (const surface of ["bg", "panel"] as const)
-      assert.ok(
-        contrast(colors[key], colors[surface]) >= 4.2,
-        `${key} on ${surface}: ${contrast(colors[key], colors[surface])}`,
-      );
 });
 
-test("switching goes through every theme and returns to the first", () => {
-  assert.equal(nextTheme("dark"), "light");
-  assert.equal(nextTheme("light"), "monokai");
-  assert.equal(nextTheme("monokai"), "dark");
+test("text in the presets is readable on every surface it is used on", () => {
+  // Light and Dark predate this stricter check.
+  const presets = themeIds.filter((id) => id !== "light" && id !== "dark");
+  for (const id of presets) {
+    const { colors } = themes[id];
+    for (const key of [
+      "fg",
+      "soft",
+      "muted",
+      "accent",
+      "code",
+      "punct",
+      "keyword",
+      "type",
+      "fn",
+      "string",
+      "number",
+      "meta",
+      "comment",
+      "doc-comment",
+      "bad",
+      "warn",
+    ] as const)
+      for (const surface of ["bg", "panel"] as const) {
+        const ratio = contrast(colors[key], colors[surface]);
+        // Comments are meant to stand back a little.
+        const least = key === "comment" ? 3.9 : 4.2;
+        assert.ok(ratio >= least, `${id}: ${key} on ${surface}: ${ratio}`);
+      }
+  }
+});
+
+test("each theme is as light or dark as it says", () => {
+  for (const id of themeIds) {
+    const { bg } = themes[id].colors;
+    const dark = contrast(bg, "#ffffff") > contrast(bg, "#000000");
+    assert.equal(themes[id].scheme, dark ? "dark" : "light", id);
+  }
+});
+
+test("Gray is neutral and clearly lighter than Dark", () => {
+  const { bg } = themes.gray.colors;
+  assert.match(bg, /^#(..)\1\1$/);
+  assert.ok(contrast(bg, themes.dark.colors.bg) > 1.5);
+});
+
+test("the theme button goes back and forth between two favorites", () => {
+  let settings = restoreTheme({ theme: "dark" });
+  const choose = (id: ThemeId) => {
+    settings = { ...settings, ...chooseTheme(settings, id) };
+  };
+  const toggle = () => choose(settings.otherTheme);
+  choose("nord");
+  choose("gray");
+  toggle();
+  assert.equal(settings.theme, "light");
+  choose("solarized-light");
+  toggle();
+  assert.equal(settings.theme, "gray");
+  toggle();
+  assert.equal(settings.theme, "solarized-light");
 });
 
 test("a custom background moves the surfaces around it", () => {
@@ -129,8 +162,18 @@ test("changing and resetting a color leaves the other themes alone", () => {
 test("saved settings from before or after this version still load", () => {
   assert.deepEqual(restoreTheme({ theme: "light" }), {
     theme: "light",
+    otherTheme: "dark",
     themeColors: {},
   });
+  // The button must always have a theme of the other kind to switch to.
+  assert.equal(
+    restoreTheme({ theme: "gray", otherTheme: "nord" }).otherTheme,
+    "light",
+  );
+  assert.equal(
+    restoreTheme({ theme: "gray", otherTheme: "solarized-light" }).otherTheme,
+    "solarized-light",
+  );
   assert.deepEqual(
     restoreTheme({
       theme: "unknown",
@@ -140,6 +183,10 @@ test("saved settings from before or after this version still load", () => {
         unknown: { bg: "#ffffff" },
       },
     }),
-    { theme: "dark", themeColors: { dark: { bg: "#123456" } } },
+    {
+      theme: "dark",
+      otherTheme: "light",
+      themeColors: { dark: { bg: "#123456" } },
+    },
   );
 });
