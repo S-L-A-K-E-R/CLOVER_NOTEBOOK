@@ -1,34 +1,11 @@
-import {
-  decodeNotebook,
-  uid,
-  type SyncState,
-  type Workspace,
-} from "../model.ts";
-import { basename } from "../paths.ts";
+import type { SyncState, Workspace } from "../model.ts";
 import { freeWorkspaceName, startFile } from "../workspace.ts";
-import { blobSha } from "./blob.ts";
-import {
-  GitHubError,
-  type FileChange,
-  type Repository,
-  type TreeEntry,
-} from "./github.ts";
-import {
-  applyMerge,
-  planMerge,
-  readContents,
-  type Incoming,
-  type Merged,
-} from "./merge.ts";
-import {
-  describe,
-  description,
-  newRemote,
-  readWorkspaces,
-  type RemoteWorkspace,
-} from "./remote.ts";
+import { readContents, type Content } from "./content.ts";
+import { newRemote, type Gists, type Remote } from "./gists.ts";
+import { GitHubError } from "./github.ts";
+import { applyMerge, planMerge, type Merged } from "./merge.ts";
 
-// One sync: read GitHub, bring its changes here, then send ours as one commit.
+// One sync: read the account's Gists, bring their changes here, then send ours.
 // Stopping at any point is safe. What was already done shows up as "both sides
 // agree" the next time.
 
@@ -44,18 +21,24 @@ export type Host = {
 };
 export type SyncReport = {
   received: string[];
+  // How many workspaces were saved to GitHub.
   sent: number;
   conflicts: Merged["conflicts"];
   added: string[];
   renamed: { from: string; to: string }[];
-  // Files or folders on GitHub that Clover could not open.
+  // Files on GitHub that Clover can't open.
   skipped: string[];
 };
+type Link = {
+  index: number;
+  w: Workspace;
+  remote: Remote;
+  base?: SyncState;
+};
 const attempts = 4;
-const parallelDownloads = 6;
 
 export async function sync(
-  repository: Repository,
+  gists: Gists,
   workspaces: Workspace[],
   host: Host,
 ): Promise<SyncReport> {
@@ -67,289 +50,157 @@ export async function sync(
     renamed: [],
     skipped: [],
   };
+  // Keep our own copy in step with the host, for another attempt.
   let current = workspaces;
+  const update: Host["update"] = (index, change) => {
+    current = current.with(index, change(current[index]));
+    host.update(index, change);
+  };
   for (let attempt = 1; ; attempt++) {
-    try {
-      await syncOnce(
-        repository,
-        current,
-        {
-          ...host,
-          // Keep our own copy in step, for another attempt.
-          update(index, change) {
-            current = current.with(index, change(current[index]));
-            host.update(index, change);
-          },
-          add(added) {
-            current = [...current, ...added];
-            host.add(added);
-          },
-        },
-        report,
-      );
-      return report;
-    } catch (error) {
-      const moved = error instanceof GitHubError && error.failure === "moved";
-      if (!moved || attempt === attempts) throw error;
+    const remotes = await gists.list(
+      current.flatMap((w) => w.sync?.gist ?? []),
+    );
+    const { links, unclaimed } = await match(
+      current,
+      remotes,
+      {
+        ...host,
+        update,
+      },
+      report,
+    );
+    report.skipped = remotes.flatMap((remote) => remote.blocked);
+    if (unclaimed.length) {
+      const added = unclaimed.map(receive);
+      report.added.push(...added.map((w) => w.name));
+      current = [...current, ...added];
+      host.add(added);
     }
+    // One workspace that can't be saved must not hold up the others.
+    let problem: GitHubError | undefined;
+    for (const link of links)
+      try {
+        await syncWorkspace(gists, link, update, report);
+      } catch (error) {
+        const own =
+          error instanceof GitHubError &&
+          ["moved", "other", "missing"].includes(error.failure);
+        if (!own) throw error;
+        problem = error;
+      }
+    if (!problem) return report;
+    if (problem.failure !== "moved" || attempt === attempts) throw problem;
   }
 }
 
-type Link = {
-  index: number;
-  w: Workspace;
-  remote: RemoteWorkspace;
-  base?: SyncState;
-};
-
-async function syncOnce(
-  repository: Repository,
-  workspaces: Workspace[],
-  host: Host,
+async function syncWorkspace(
+  gists: Gists,
+  { index, w, remote, base }: Link,
+  update: Host["update"],
   report: SyncReport,
 ) {
-  const id = repository.connection.repository;
-  const head = await repository.head();
-  const { workspaces: remotes, copies } = await readWorkspaces(
-    repository,
-    head.entries,
-  );
-  report.skipped = [...copies];
-  const { links, unclaimed } = await match(
-    workspaces,
-    remotes,
-    head.entries,
-    id,
-    host,
-    report,
-  );
+  const steps = planMerge(await readContents(w), base?.files ?? {}, remote);
+  const merged = applyMerge(w, { steps, remote, base });
+  if (merged.workspace !== w)
+    update(index, (old) => applyMerge(old, { steps, remote, base }).workspace);
+  report.received.push(...merged.received);
+  report.conflicts.push(...merged.conflicts);
 
-  // Decide everything first, then download everything, so that a failed
-  // download changes nothing.
-  const plans = [];
-  for (const link of links) {
-    const local = await readContents(link.w);
-    plans.push({
-      ...link,
-      steps: planMerge(local, link.base?.files ?? {}, link.remote),
-    });
-  }
-  const wanted = new Map<string, string>();
-  // The same content can have two names. Check it as a notebook if one is.
-  const want = (path: string, sha: string) => {
-    if (!wanted.has(sha) || path.endsWith(".ccnb")) wanted.set(sha, path);
-  };
-  for (const { steps } of plans)
-    for (const step of steps)
-      if (step.action !== "settle" && step.sha !== undefined)
-        want(step.path, step.sha);
-  for (const remote of unclaimed)
-    for (const [path, sha] of remote.files) want(path, sha);
-  const incoming = await download(repository, wanted);
-
-  const changes: FileChange[] = [];
-  const sent: { index: number; state: SyncState; paths: string[] }[] = [];
-  for (const { index, w, remote, base, steps } of plans) {
-    const options = { steps, remote, incoming, base, repository: id };
-    const merged = applyMerge(w, options);
-    if (merged.workspace !== w)
-      host.update(index, (old) => applyMerge(old, options).workspace);
-    report.received.push(...merged.received);
-    report.conflicts.push(...merged.conflicts);
-
-    const unopened = new Set(
-      steps
-        .filter(
-          (step) =>
-            step.action !== "settle" &&
-            step.sha !== undefined &&
-            !incoming.has(step.sha),
-        )
-        .map((step) => step.path),
-    );
-    report.skipped.push(...unopened, ...remote.blocked);
-    const mine = await readContents(merged.workspace);
-    const files: Record<string, string> = {};
-    const paths: string[] = [];
-    const put = (path: string, content?: string) =>
-      changes.push({ path: remote.folder + "/" + path, content });
-    for (const [path, { sha, text }] of mine) {
-      if (unopened.has(path) || remote.blocked.has(path)) continue;
-      files[path] = sha;
-      if (remote.files.get(path) === sha) continue;
-      paths.push(path);
-      put(path, text);
-    }
-    for (const path of remote.files.keys())
-      if (!mine.has(path) && !unopened.has(path)) {
-        paths.push(path);
-        put(path);
-      }
-    const text = describe(remote.id, merged.workspace.name, merged.workspace);
-    if ((await blobSha(text)) !== remote.descriptionSha) put(description, text);
-    sent.push({
-      index,
-      paths,
-      state: {
-        ...merged.workspace.sync!,
-        name: merged.workspace.name,
-        folders: merged.workspace.folders ?? [],
-        files,
-      },
-    });
-  }
-
-  if (unclaimed.length) {
-    const added = unclaimed.map((remote) => receive(remote, incoming, id));
-    for (const remote of unclaimed)
-      for (const [path, sha] of remote.files)
-        if (!incoming.has(sha)) report.skipped.push(path);
-    report.added.push(...added.map((w) => w.name));
-    host.add(added);
-  }
-
-  if (!changes.length) return;
-  await repository.commit(head, changes, message(changes));
-  report.sent += changes.length;
-  for (const { index, state, paths } of sent)
-    host.update(index, (old) => {
-      const files = { ...old.sync?.files };
-      for (const path of paths)
-        if (Object.hasOwn(state.files, path)) files[path] = state.files[path];
-        else delete files[path];
-      return {
-        ...old,
-        sync: { ...state, files },
-      };
-    });
+  const mine = await readContents(merged.workspace);
+  const saved = await gists.save(remote, merged.workspace, mine);
+  if (!saved?.id) return;
+  report.sent++;
+  const gist = saved.id;
+  update(index, (old) => noteSaved(old, gist, merged.workspace, mine, remote));
 }
 
-// Pair each local workspace with its counterpart on GitHub, or give it one.
+// Remember what was sent. The workspace may have changed again meanwhile, which
+// the next sync then sees as a new edit.
+function noteSaved(
+  old: Workspace,
+  gist: string,
+  sent: Workspace,
+  mine: Map<string, Content>,
+  remote: Remote,
+): Workspace {
+  // A deleted Gist gets a successor, which starts from nothing.
+  const files = old.sync?.gist === gist ? { ...old.sync.files } : {};
+  for (const path of remote.files.keys())
+    if (!mine.has(path)) delete files[path];
+  for (const [path, { hash }] of mine)
+    if (!remote.blocked.includes(path) && remote.files.get(path)?.hash !== hash)
+      files[path] = hash;
+  return {
+    ...old,
+    sync: { gist, name: sent.name, folders: sent.folders ?? [], files },
+  };
+}
+
+// Pair each local workspace with its Gist, or prepare a new one.
 async function match(
   workspaces: Workspace[],
-  remotes: RemoteWorkspace[],
-  entries: TreeEntry[],
-  repository: number,
+  remotes: Remote[],
   host: Host,
   report: SyncReport,
 ) {
   const unclaimed = [...remotes];
-  const links: Link[] = [];
-  const claim = (remote?: RemoteWorkspace) => {
+  const claim = (remote?: Remote) => {
     if (remote) unclaimed.splice(unclaimed.indexOf(remote), 1);
     return remote;
   };
   const known = workspaces.map((w) =>
-    claim(unclaimed.find((remote) => remote.id === w.sync?.id)),
+    claim(unclaimed.find((remote) => remote.id === w.sync?.gist)),
   );
+  const links: Link[] = [];
   for (const [index, w] of workspaces.entries()) {
-    let remote = known[index];
-    // The last sync only says something about the repository it happened with.
-    let base = w.sync?.repository === repository ? w.sync : undefined;
-    if (!remote && !w.sync && host.isUntouched(w)) {
-      remote = claim(
-        unclaimed.find((other) => other.name === w.name) ?? unclaimed[0],
-      );
-      // A new device: treat its example as already synced, so that the user's
-      // real code replaces it instead of being stored next to it.
-      if (remote)
-        base = {
-          id: remote.id,
-          repository,
-          name: w.name,
-          folders: [],
-          files: Object.fromEntries(
-            [...(await readContents(w))].map(([path, { sha }]) => [path, sha]),
-          ),
-        };
+    const linked = known[index];
+    if (linked) {
+      links.push({ index, w, remote: linked, base: w.sync });
+      continue;
     }
+    const mine = await readContents(w);
+    // A new device: treat its example as already synced, so that the user's real
+    // code replaces it instead of being stored next to it.
+    const example = !w.sync && host.isUntouched(w);
+    const remote = claim(
+      unclaimed.find((other) => other.name === w.name && equal(mine, other)) ??
+        (example
+          ? (unclaimed.find((other) => other.name === w.name) ?? unclaimed[0])
+          : undefined),
+    );
     if (remote) {
+      const files = Object.fromEntries(
+        [...mine].map(([path, { hash }]) => [path, hash]),
+      );
+      const base = { gist: remote.id!, name: w.name, folders: [], files };
       links.push({ index, w, remote, base });
       continue;
     }
-    // New to this repository, or its folder was removed there. Upload it: a
-    // missing folder never deletes a whole workspace from the device.
-    const name = w.sync
-      ? w.name
-      : freeWorkspaceName(
-          w.name,
-          remotes.map((other) => other.name),
-        );
+    // New, or its Gist was deleted. Upload it: a missing Gist never deletes work
+    // from the device.
+    const name = freeWorkspaceName(
+      w.name,
+      remotes.map((other) => other.name),
+    );
     if (name !== w.name) {
       report.renamed.push({ from: w.name, to: name });
       host.update(index, (old) => ({ ...old, name }));
     }
-    const renamed = name === w.name ? w : { ...w, name };
-    const id = links.some((link) => link.remote.id === w.sync?.id)
-      ? uid()
-      : w.sync?.id;
-    links.push({
-      index,
-      w: renamed,
-      remote: newRemote(
-        renamed,
-        id,
-        entries,
-        links.map((link) => link.remote.folder),
-      ),
-    });
+    links.push({ index, w: { ...w, name }, remote: newRemote(name) });
   }
   return { links, unclaimed };
 }
 
-async function download(repository: Repository, wanted: Map<string, string>) {
-  const incoming = new Map<string, Incoming>();
-  const queue = [...wanted];
-  async function work() {
-    for (let next = queue.pop(); next; next = queue.pop()) {
-      const [sha, path] = next;
-      let text;
-      try {
-        text = await repository.read(sha);
-        if (path.endsWith(".ccnb")) decodeNotebook(text);
-      } catch (error) {
-        // Not text, or not a notebook: leave it on GitHub. Anything else, such as
-        // a lost connection, stops the sync.
-        if (
-          error instanceof GitHubError ||
-          (error as Error).name === "AbortError"
-        )
-          throw error;
-        continue;
-      }
-      incoming.set(sha, { sha, text });
-    }
-  }
-  await Promise.all(Array.from({ length: parallelDownloads }, work));
-  return incoming;
-}
+const equal = (mine: Map<string, Content>, { files }: Remote) =>
+  mine.size === files.size &&
+  [...mine].every(([path, { hash }]) => files.get(path)?.hash === hash);
 
-function receive(
-  remote: RemoteWorkspace,
-  incoming: Map<string, Incoming>,
-  repository: number,
-): Workspace {
+function receive(remote: Remote): Workspace {
   const empty = { name: remote.name, files: [], tabs: [], active: "" };
-  const { workspace } = applyMerge(empty, {
-    steps: planMerge(new Map(), {}, remote),
-    remote,
-    incoming,
-    base: undefined,
-    repository,
-  });
+  const steps = planMerge(new Map(), {}, remote);
+  const { workspace } = applyMerge(empty, { steps, remote, base: undefined });
   const start = startFile(workspace.files);
   return start
     ? { ...workspace, active: start.id, tabs: [start.id] }
     : workspace;
-}
-
-function message(changes: FileChange[]) {
-  const names = changes
-    .map(({ path }) => basename(path))
-    .filter((name) => name !== description);
-  if (!names.length) return "Update workspace details from Clover";
-  const [first] = names;
-  return names.length === 1
-    ? `Update ${first} from Clover`
-    : `Update ${first} and ${names.length - 1} more from Clover`;
 }

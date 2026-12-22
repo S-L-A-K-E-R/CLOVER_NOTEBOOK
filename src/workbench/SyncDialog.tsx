@@ -3,19 +3,12 @@ import { Modal } from "../ui/common";
 import "./sync.css";
 import type { Sync, SyncStatus } from "./useSync";
 
-const newRepository =
-  "https://github.com/new?" +
-  new URLSearchParams({
-    name: "clover-workspaces",
-    description: "My Clover workspaces",
-    visibility: "private",
-  });
 const newKey =
   "https://github.com/settings/personal-access-tokens/new?" +
   new URLSearchParams({
     name: "Clover",
-    description: "Lets Clover save my workspaces to one repository",
-    contents: "write",
+    description: "Lets Clover save my workspaces as secret Gists",
+    gists: "write",
     expires_in: "366",
   });
 
@@ -28,34 +21,26 @@ export function SyncDialog({ sync, close }: { sync: Sync; close: () => void }) {
 }
 
 function Connect({ sync }: { sync: Sync }) {
-  const [repository, setRepository] = useState("clover-workspaces");
   const [key, setKey] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return (
     <>
       <p>
-        Keep your code in a private repository on your own GitHub account, and
-        open it on any device. All your workspaces are included.
+        Open your workspaces on any device. Each one is saved as a secret Gist
+        on your own GitHub account.
       </p>
       <ol className="sync-steps">
         <li>
-          <a href={newRepository} target="_blank" rel="noreferrer">
-            Create the repository
-          </a>{" "}
-          and keep it private. Skip this if you already did it on another
-          device.
+          <a href={newKey} target="_blank" rel="noreferrer">
+            Create a key on GitHub
+          </a>
+          . Everything is filled in: choose <b>Generate token</b> and copy it.
         </li>
         <li>
-          <a href={newKey} target="_blank" rel="noreferrer">
-            Create a key
-          </a>
-          . Under <b>Repository access</b>, choose{" "}
-          <b>Only select repositories</b> and pick that repository. GitHub shows
-          the key once. Save it in your password manager to use it on your other
-          devices.
+          Paste it below. Let your password manager save it, and your other
+          devices can fill it in.
         </li>
-        <li>Paste the key here.</li>
       </ol>
       <form
         onSubmit={async (e) => {
@@ -63,7 +48,7 @@ function Connect({ sync }: { sync: Sync }) {
           setBusy(true);
           setError("");
           try {
-            await sync.connect(key.trim(), repository);
+            await sync.connect(key.trim());
           } catch (problem) {
             setError(
               problem instanceof Error ? problem.message : String(problem),
@@ -73,19 +58,15 @@ function Connect({ sync }: { sync: Sync }) {
           }
         }}
       >
-        <label>
-          Repository
-          {/* Named like a sign-in form, so password managers can fill it. */}
-          <input
-            name="username"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-            value={repository}
-            onChange={(e) => setRepository(e.target.value)}
-          />
-        </label>
+        {/* Password managers look for an account name to save the key under. */}
+        <input
+          type="text"
+          name="username"
+          autoComplete="username"
+          value="Clover sync"
+          readOnly
+          style={{ display: "none" }}
+        />
         <label>
           Key
           <input
@@ -100,8 +81,8 @@ function Connect({ sync }: { sync: Sync }) {
           />
         </label>
         <p className="muted">
-          The key is stored in this browser and sent only to GitHub. On a shared
-          computer, disconnect when you finish.
+          The key stays in this browser and is sent only to GitHub. A secret
+          Gist is not listed publicly, but anyone who gets its link can read it.
         </p>
         {error && (
           <p className="error" role="alert">
@@ -123,15 +104,15 @@ function Connected({ sync }: { sync: Sync }) {
   return (
     <>
       <p>
-        Syncing with{" "}
+        Your workspaces are saved as{" "}
         <a
-          href={"https://github.com/" + connection!.path}
+          href={`https://gist.github.com/${connection!.login}/secret`}
           target="_blank"
           rel="noreferrer"
         >
-          {connection!.path}
-        </a>
-        .
+          secret Gists
+        </a>{" "}
+        of <b>{connection!.login}</b>.
       </p>
       <p
         role="status"

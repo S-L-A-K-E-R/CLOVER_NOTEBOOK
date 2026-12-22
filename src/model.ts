@@ -33,13 +33,11 @@ export type Workspace = {
 // the workspace it describes: a newer or older copy would make a sync mistake old
 // code for an edit.
 export type SyncState = {
-  // The same on every device, whatever the workspace is called.
-  id: string;
-  // GitHub's number for the repository, which survives renaming it.
-  repository: number;
+  // The Gist that holds this workspace.
+  gist: string;
   name: string;
   folders: string[];
-  // Git blob hash of each file, by path.
+  // Content hash of each file, by path.
   files: Record<string, string>;
 };
 export const standards = [

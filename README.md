@@ -1,6 +1,6 @@
 # CLOVER NOTEBOOK
 
-CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser.
+CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser, unless you connect your GitHub account to [sync your workspaces](#sync-between-devices).
 
 [Open on GitHub Pages](https://s-l-a-k-e-r.github.io/CLOVER_NOTEBOOK/) · [Build and deployment](https://github.com/S-L-A-K-E-R/CLOVER_NOTEBOOK/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md)
 
@@ -24,6 +24,20 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Extensions** — Open the blocks icon on the left. Choose **Download example**, then **Load extension** and pick the downloaded file. Select a few lines and click **Run extension** to preview a change. [Write a local extension](docs/extensions.md)
 
 CLOVER autosaves to IndexedDB in the current browser profile. If another tab saves newer work, export your pending changes before reloading. Save a snapshot before a major edit. History keeps the last 20 snapshots and deletions. Restore opens a separate copy. Clearing site data removes local work. For a shared computer, download your work and clear the site data when finished.
+
+## Sync between devices
+
+Choose **File → Sync with GitHub** or click **GitHub** in the status bar. Clover saves each workspace as a secret Gist on your own GitHub account, and your other devices load it from there. There is no Clover server: the browser talks to GitHub directly.
+
+1. Open the link to create a key on GitHub. It can only change Gists. Choose **Generate token** and copy it.
+2. Paste the key into Clover and choose **Connect**. Do the same on your other devices, with the same key or a new one.
+
+- **When it syncs** — A few seconds after you stop typing, every minute, and when you return to the tab. The status bar shows the state. Without a connection you keep working, and Clover sends the changes later. Only one tab syncs at a time.
+- **On a new device** — If you have not changed the example workspace, your most recent workspace replaces it. Find the others in **File → Switch workspace**.
+- **If two devices change the same file** — Both versions are kept. Yours keeps its name and GitHub’s version is added next to it, as `main-github.c`. If one device deletes a file that the other edits, the edit is kept. Gists also keep every earlier version under **Revisions**.
+- **What stays on the device** — Notebook outputs, History and settings.
+- **Privacy** — A secret Gist is not listed publicly, but anyone who gets its link can read it. The key is stored in this browser until you choose **Disconnect**, so do that on a shared computer. Other sites published under the same `github.io` address could read it.
+- **Limits** — A workspace can sync up to 299 files. Deleting a Gist on GitHub does not delete the workspace: a connected device saves it again. A Gist has no folders, so `src/list.c` appears there as `src%2Flist.c`.
 
 ## Workspace
 

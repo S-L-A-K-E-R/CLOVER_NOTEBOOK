@@ -16,14 +16,14 @@ Celeste owns the project and makes the product decisions. If Celeste's request c
 
 Clover is a free, open source (MIT) IDE for C that runs entirely in the browser. It should feel like CLion or VS Code with everything already bundled: open the page, write C, run it. It also has notebooks (`.ccnb`).
 
-| Decision                                    | What it means for your work                                                                                            |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| For people building real, larger C projects | Prefer features that hold up with many files and long sources.                                                         |
-| **Not a learning tool**                     | Do not add lessons, exercises or tutorials, or write interface text for students. Learning will be a separate product. |
-| C only for now                              | Do not add C++ support until Celeste says C is finished. `cppLanguage` in the code is only the parser used to read C.  |
-| C23 is on hold                              | It exists only in a developer preview build. Do not expose it in the normal build.                                     |
-| Everything is bundled                       | No server, no account, no CDN and no request to another site at run time. Source code never leaves the browser.        |
-| A desktop app in Rust comes later           | Do not start it. Keep logic separate from React and browser APIs where that is natural, so it can be reused.           |
+| Decision                                    | What it means for your work                                                                                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| For people building real, larger C projects | Prefer features that hold up with many files and long sources.                                                                                                                             |
+| **Not a learning tool**                     | Do not add lessons, exercises or tutorials, or write interface text for students. Learning will be a separate product.                                                                     |
+| C only for now                              | Do not add C++ support until Celeste says C is finished. `cppLanguage` in the code is only the parser used to read C.                                                                      |
+| C23 is on hold                              | It exists only in a developer preview build. Do not expose it in the normal build.                                                                                                         |
+| Everything is bundled                       | No server, no Clover account and no CDN. The only request to another site is to GitHub, after the user connects their own account to sync. Otherwise source code never leaves the browser. |
+| A desktop app in Rust comes later           | Do not start it. Keep logic separate from React and browser APIs where that is natural, so it can be reused.                                                                               |
 
 ## Set up and check your work
 
@@ -63,6 +63,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/ui/`                            | React components, each with its own CSS file where needed                                 |
 | `src/editor/`                        | Code intelligence and CodeMirror extensions: symbols, completion, signatures, diagnostics |
 | `src/runtime/`                       | Compiling, running, sessions, coverage, profiler, variables, visualizer                   |
+| `src/sync/`                          | Syncing workspaces with Gists: GitHub calls, storage format, three-way merge              |
 | `src/extensions/`                    | Sandbox for user extensions                                                               |
 | `src/headers/`                       | C headers written for Clover                                                              |
 | `src/vendor/`                        | Third-party C code. Keep upstream notices and avoid editing it.                           |
@@ -89,6 +90,13 @@ Breaking one of these can pass a quick check and still harm users.
 - **Keep the revision check in `persist()`.** It stops an old tab from overwriting newer work.
 - **Dialogs and background work must not write back an old copy.** A file can change while a dialog is open or a program runs. Look it up again by `id` and change only the fields you mean to change.
 - **Treat imported files, notebooks and extensions as untrusted.** Validate them, sanitize rendered HTML and keep extensions in their sandbox.
+
+### Sync
+
+- **`Workspace.sync` describes the workspace it is stored in.** Always save both together. If one is newer than the other, sync mistakes old code for an edit. Copy it with `...workspace` when you build a changed workspace, and leave it out of a new one.
+- **Never drop a version.** When both sides changed a file, keep both. An edit wins over a deletion. Anything missing or unreadable on GitHub must not delete local work.
+- **Send the key only to `api.github.com`.** It has its own record in storage and must never enter a workspace, an export or a log.
+- **Keep `src/sync/` free of React.** `tests/fakeGitHub.ts` stands in for GitHub in both kinds of test.
 
 ### Running C code
 

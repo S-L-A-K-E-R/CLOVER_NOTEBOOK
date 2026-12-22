@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { allFolders, newDoc, serialize, type Workspace } from "../src/model.ts";
-import { blobSha } from "../src/sync/blob.ts";
-import { connect, GitHubError, Repository } from "../src/sync/github.ts";
+import { Gists } from "../src/sync/gists.ts";
+import { connect, GitHub, GitHubError } from "../src/sync/github.ts";
 import { sync } from "../src/sync/sync.ts";
 import {
   addFolder,
@@ -25,9 +25,23 @@ const workspace = (name: string, files: Record<string, string>): Workspace => {
 };
 const example = { "main.c": "int main(void) {}\n", "utils.h": "#define A 1\n" };
 
+const notebook = serialize(
+  newDoc(
+    "n.ccnb",
+    JSON.stringify({
+      format: "clover-c-notebook",
+      version: 1,
+      cells: [
+        { kind: "code", source: "int a;" },
+        { kind: "code", source: "int b;" },
+      ],
+    }),
+  ),
+);
+
 class Device {
   workspaces: Workspace[];
-  repository?: Repository;
+  gists?: Gists;
   github: FakeGitHub;
   // Edits the user makes while a sync is on its way.
   typing?: () => void;
@@ -36,13 +50,14 @@ class Device {
     this.workspaces = workspaces;
   }
   async sync() {
-    this.repository ??= new Repository(
-      await connect(this.github.token, "", this.github.fetch),
-      this.github.fetch,
+    const { fetch, token } = this.github;
+    this.gists ??= new Gists(
+      new GitHub(token, undefined, fetch),
+      (await connect(token, fetch)).login,
     );
     const typing = this.typing;
     this.typing = undefined;
-    const running = sync(this.repository, this.workspaces, {
+    const running = sync(this.gists, this.workspaces, {
       isUntouched: (w) =>
         w.files.length === 2 &&
         w.files.every(
@@ -99,43 +114,30 @@ async function pair(
   return { github, phone, laptop };
 }
 
-test("hashes content like Git does", async () => {
-  // From `printf 'hello\n' | git hash-object --stdin`.
-  assert.equal(
-    await blobSha("hello\n"),
-    "ce013625030ba8dba906f756967f9e9ca394464a",
-  );
-  assert.equal(await blobSha(""), "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391");
-});
-
-test("the first sync fills an empty repository with readable files", async () => {
+test("each workspace becomes a readable secret Gist", async () => {
   const github = new FakeGitHub();
   const device = new Device(
     github,
-    workspace("My game: two/three", { "src/main.c": "int x;\n" }),
+    workspace("My game", { "src/main.c": "int x;\n" }),
     workspace("Notes", { "todo.md": "- ship\n" }),
   );
   await device.sync();
-  const files = github.list();
-  assert.deepEqual(Object.keys(files), [
-    "My game- two-three/.clover.json",
-    "My game- two-three/src/main.c",
-    "Notes/.clover.json",
-    "Notes/todo.md",
-    "README.md",
-  ]);
-  assert.equal(files["My game- two-three/src/main.c"], "int x;\n");
-  const before = github.head;
+  assert.deepEqual(github.names(), ["My game", "Notes"]);
+  assert.equal(github.find("Notes").public, false);
+  assert.equal(github.files("Notes")["todo.md"], "- ship\n");
+  assert.equal(github.files("My game")["src%2Fmain.c"], "int x;\n");
+  const before = structuredClone([...github.gists]);
   const { sent, received } = await device.sync();
-  assert.deepEqual([sent, received, github.head], [0, [], before]);
+  assert.deepEqual([sent, received], [0, []]);
+  assert.deepEqual([...github.gists], before);
 });
 
-test("a new device swaps its example for the real code and lists the rest", async () => {
+test("a new device swaps its example for the latest code and lists the rest", async () => {
   const github = new FakeGitHub();
   await new Device(
     github,
-    workspace("Game", { "game.c": "int main(void) {}\n" }),
     workspace("Notes", { "todo.md": "- ship\n" }),
+    workspace("Game", { "game.c": "int main(void) {}\n" }),
   ).sync();
   const phone = new Device(github, workspace("My workspace", example));
   const report = await phone.sync();
@@ -164,8 +166,52 @@ test("a device with work of its own keeps it next to a workspace of the same nam
       ["Work", "phone"],
     ],
   );
-  assert.equal(github.list()["Work/a.c"], "phone");
-  assert.equal(github.list()["Work (2)/a.c"], "laptop");
+  assert.equal(github.files("Work")["a.c"], "phone");
+  assert.equal(github.files("Work (2)")["a.c"], "laptop");
+});
+
+test("an identical workspace that was never linked is not stored twice", async () => {
+  const { github, phone } = await pair();
+  phone.change(({ sync: _, ...w }) => w);
+  phone.gists = undefined;
+  await phone.sync();
+  assert.deepEqual(github.names(), ["Game"]);
+  assert.equal(phone.workspaces.length, 1);
+});
+
+test("empty files, blank files and folders survive the trip", async () => {
+  const github = new FakeGitHub();
+  const phone = new Device(
+    github,
+    addFolder(
+      workspace("Game", { "a.c": "x", "src/empty.h": "", "blank.txt": "\n\n" }),
+      "assets/raw",
+    ),
+  );
+  await phone.sync();
+  const laptop = new Device(github, workspace("My workspace", example));
+  await laptop.sync();
+  assert.deepEqual(laptop.files(), phone.files());
+  assert.deepEqual(allFolders(laptop.workspaces[0]), [
+    "assets",
+    "assets/raw",
+    "src",
+  ]);
+  laptop.write("src/empty.h", "#define FULL");
+  laptop.write("a.c", "");
+  await laptop.sync();
+  await phone.sync();
+  assert.deepEqual(phone.files(), {
+    "a.c": "",
+    "blank.txt": "\n\n",
+    "src/empty.h": "#define FULL",
+  });
+});
+
+test("a file over 1 MB arrives whole", async () => {
+  const big = "1234567\n".repeat(200_000);
+  const { laptop } = await pair({ "big.csv": big });
+  assert.equal(laptop.files()["big.csv"], big);
 });
 
 test("edits to different files on two devices both arrive", async () => {
@@ -193,7 +239,7 @@ test("the same file edited on two devices keeps both versions everywhere", async
   const expected = { "a-github.c": "phone", "a.c": "laptop", "b.c": "1" };
   assert.deepEqual(laptop.files(), expected);
   assert.deepEqual(phone.files(), expected);
-  assert.equal(github.list()["Game/a-github.c"], "phone");
+  assert.equal(github.files("Game")["a-github.c"], "phone");
   // And it is over: no further changes.
   assert.equal((await laptop.sync()).sent, 0);
 });
@@ -257,28 +303,66 @@ test("typing during a sync is never replaced", async () => {
   });
 });
 
-test("when another device saves first, sync merges and tries again", async () => {
-  const { github, phone, laptop } = await pair();
-  laptop.write("b.c", "laptop");
+test("a save by another device at the same moment is not lost", async () => {
+  const { github, phone, laptop } = await pair({
+    "a.c": "1",
+    "b.c": "1",
+    "c.c": "1",
+  });
+  // The laptop edits one file and deletes another. Before its save lands, the
+  // phone saves changes to both of them and to a third.
+  laptop.write("a.c", "laptop");
+  laptop.change((w) =>
+    deleteFiles(
+      w,
+      w.files.filter((f) => f.name === "b.c"),
+    ),
+  );
   phone.write("a.c", "phone");
-  github.beforeUpdate = async () => {
+  phone.write("b.c", "phone");
+  phone.write("c.c", "phone");
+  github.beforeSave = async () => {
     await phone.sync();
   };
-  await laptop.sync();
-  assert.deepEqual(laptop.files(), { "a.c": "phone", "b.c": "laptop" });
-  assert.equal(github.list()["Game/a.c"], "phone");
-  assert.equal(github.list()["Game/b.c"], "laptop");
+  const { conflicts } = await laptop.sync();
+  assert.deepEqual(conflicts, [{ path: "a.c", copy: "a-github.c" }]);
+  const expected = {
+    "a-github.c": "phone",
+    "a.c": "laptop",
+    "b.c": "phone",
+    "c.c": "phone",
+  };
+  assert.deepEqual(laptop.files(), expected);
+  for (let i = 0; i < 2; i++) {
+    await phone.sync();
+    await laptop.sync();
+  }
+  assert.deepEqual(phone.files(), expected);
+  assert.deepEqual(laptop.files(), expected);
 });
 
-test("an outdated answer right after a save does not undo it", async () => {
+test("a save within the same second is still noticed", async () => {
+  const { github, phone, laptop } = await pair();
+  github.frozen = true;
+  phone.write("a.c", "phone");
+  await phone.sync();
+  await laptop.sync();
+  laptop.write("b.c", "laptop");
+  await laptop.sync();
+  await phone.sync();
+  assert.equal(phone.files()["b.c"], "laptop");
+});
+
+test("an outdated list right after a save does not undo it", async () => {
   const { github, phone } = await pair();
-  const before = github.head;
+  const gist = github.find("Game");
+  const { updated } = gist;
   phone.write("a.c", "new");
   await phone.sync();
-  github.stale = before;
+  gist.updated = updated;
   await phone.sync();
   assert.equal(phone.files()["a.c"], "new");
-  assert.equal(github.list()["Game/a.c"], "new");
+  assert.equal(github.files("Game")["a.c"], "new");
 });
 
 test("a sync stopped after sending causes no conflict later", async () => {
@@ -288,7 +372,7 @@ test("a sync stopped after sending causes no conflict later", async () => {
   await phone.sync();
   // The page closed before it could note that the file was sent.
   phone.workspaces = unsaved;
-  phone.repository = undefined;
+  phone.gists = undefined;
   const { conflicts, sent } = await phone.sync();
   assert.deepEqual([conflicts, sent], [[], 0]);
   await laptop.sync();
@@ -296,64 +380,77 @@ test("a sync stopped after sending causes no conflict later", async () => {
 });
 
 test("files Clover can't open stay on GitHub untouched", async () => {
-  const { github, phone } = await pair({
-    "a.c": "1",
-    "data.txt": "1",
-  });
-  const binary = new Uint8Array([0xff, 0xfe, 0x00]);
-  await github.edit({
-    "Game/logo.png": binary,
-    "Game/data.txt": binary,
-    "Game/broken.ccnb": "{",
-    "other/readme.md": "mine",
-  });
+  const { github, phone } = await pair({ "a.c": "1", "n.ccnb": notebook });
+  github.edit("Game", { "bad:name.c": "?", "n.ccnb": "{", "A.C": "again" });
   const { skipped } = await phone.sync();
-  assert.deepEqual(skipped.sort(), ["broken.ccnb", "data.txt"]);
-  assert.deepEqual(phone.files(), { "a.c": "1", "data.txt": "1" });
-  phone.write("data.txt", "local edit");
+  assert.deepEqual(skipped.sort(), ["A.C", "bad:name.c", "n.ccnb"]);
+  assert.deepEqual(phone.files(), { "a.c": "1", "n.ccnb": notebook });
   phone.write("a.c", "2");
   await phone.sync();
-  assert.equal(github.list()["Game/a.c"], "2");
-  assert.deepEqual(github.blobs.get(await blobSha(binary)), binary);
-  assert.equal(
-    github.list()["Game/data.txt"],
-    new TextDecoder().decode(binary),
+  const files = github.files("Game");
+  assert.deepEqual(
+    [files["a.c"], files["bad:name.c"], files["n.ccnb"], files["A.C"]],
+    ["2", "?", "{", "again"],
   );
-  assert.equal(github.list()["other/readme.md"], "mine");
 });
 
-test("removing a workspace's folder on GitHub never empties the device", async () => {
+test("deleting a Gist never deletes the work on a device", async () => {
   const { github, phone } = await pair();
-  await github.edit({
-    "Game/a.c": null,
-    "Game/b.c": null,
-    "Game/.clover.json": null,
-  });
+  const old = github.find("Game").id;
+  phone.change((w) => deleteFiles(w, [w.files[0]]));
+  github.gists.clear();
   await phone.sync();
-  assert.deepEqual(phone.files(), { "a.c": "1", "b.c": "1" });
-  assert.equal(github.list()["Game/a.c"], "1");
+  assert.deepEqual(phone.files(), { "b.c": "1" });
+  assert.equal(github.files("Game")["b.c"], "1");
+  const { gist, files } = phone.workspaces[0].sync!;
+  assert.notEqual(gist, old);
+  assert.deepEqual(Object.keys(files), ["b.c"]);
+  assert.equal((await phone.sync()).sent, 0);
+});
+
+test("another account gets its own Gists", async () => {
+  const { github, phone } = await pair();
+  // Anyone who has the address of a Gist can read it.
+  github.login = "grace";
+  phone.gists = undefined;
+  phone.write("a.c", "grace");
+  await phone.sync();
+  assert.deepEqual(
+    [...github.gists.values()].map((g) => [
+      g.owner,
+      g.versions[0].files["a.c"],
+    ]),
+    [
+      ["ada", "1"],
+      ["grace", "grace"],
+    ],
+  );
 });
 
 test("a damaged description stops the sync instead of duplicating the workspace", async () => {
   const { github, phone } = await pair();
-  await github.edit({ "Game/.clover.json": '{"version":2}' });
-  const before = github.head;
-  await assert.rejects(phone.sync(), /can't read Game\/\.clover\.json/);
-  assert.equal(github.head, before);
+  github.edit("Game", { ".clover.json": '{"version":2}' });
+  await assert.rejects(phone.sync(), /can't read \.clover\.json/);
+  assert.equal(github.gists.size, 1);
+  assert.deepEqual(phone.files(), { "a.c": "1", "b.c": "1" });
+});
+
+test("a workspace too large for a Gist does not hold up the others", async () => {
+  const github = new FakeGitHub();
+  const many = Object.fromEntries(
+    Array.from({ length: 300 }, (_, i) => [`f${i}.c`, "x"]),
+  );
+  const device = new Device(
+    github,
+    workspace("Huge", many),
+    workspace("Small", { "a.c": "1" }),
+  );
+  await assert.rejects(device.sync(), /Huge: a Gist holds up to 299 files/);
+  assert.deepEqual(github.names(), ["Small"]);
 });
 
 test("notebook outputs stay on the device and never conflict", async () => {
-  const book = JSON.stringify({
-    format: "clover-c-notebook",
-    version: 1,
-    cells: [
-      { kind: "code", source: "int a;" },
-      { kind: "code", source: "int b;" },
-    ],
-  });
-  const { github, phone, laptop } = await pair({
-    "n.ccnb": serialize(newDoc("n.ccnb", book)),
-  });
+  const { github, phone, laptop } = await pair({ "n.ccnb": notebook });
   const run = (device: Device, text: string) =>
     device.change((w) => ({
       ...w,
@@ -385,48 +482,23 @@ test("notebook outputs stay on the device and never conflict", async () => {
     ],
   );
   assert.equal(cells[0].id, first.id);
-  assert.doesNotMatch(github.list()["Game/n.ccnb"], /laptop|phone/);
+  assert.doesNotMatch(github.files("Game")["n.ccnb"], /laptop|phone/);
 });
 
-test("reconnecting to a different repository keeps every version", async () => {
-  const { phone } = await pair();
-  const other = new FakeGitHub();
-  await other.edit({
-    ...Object.fromEntries(Object.entries(phone.github.list())),
-    "Game/a.c": "elsewhere",
-  });
-  phone.change((w) => ({ ...w, sync: { ...w.sync!, repository: 8 } }));
-  phone.github = other;
-  phone.repository = undefined;
-  await phone.sync();
-  assert.deepEqual(phone.files(), {
-    "a-github.c": "elsewhere",
-    "a.c": "1",
-    "b.c": "1",
-  });
-});
-
-test("explains problems with the key, the repository and the connection", async () => {
+test("explains problems with the key and the connection", async () => {
   const github = new FakeGitHub();
   const failure = (name: string) => (error: unknown) =>
     error instanceof GitHubError && error.failure === name;
-  await assert.rejects(connect("wrong", "", github.fetch), failure("key"));
-  await assert.rejects(
-    connect(github.token, "ada/nothing", github.fetch),
-    failure("missing"),
-  );
-  github.isPrivate = false;
-  await assert.rejects(
-    connect(github.token, "", github.fetch),
-    failure("public"),
-  );
-  github.isPrivate = true;
+  await assert.rejects(connect("wrong", github.fetch), failure("key"));
   const device = new Device(github, workspace("Game", { "a.c": "1" }));
+  github.canWrite = false;
+  await assert.rejects(device.sync(), failure("permission"));
+  github.canWrite = true;
   await device.sync();
   github.online = false;
   device.write("a.c", "offline edit");
   await assert.rejects(device.sync(), failure("offline"));
   github.online = true;
   await device.sync();
-  assert.equal(github.list()["Game/a.c"], "offline edit");
+  assert.equal(github.files("Game")["a.c"], "offline edit");
 });
