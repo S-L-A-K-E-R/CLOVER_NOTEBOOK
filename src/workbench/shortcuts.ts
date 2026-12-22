@@ -1,4 +1,4 @@
-// Shown in Help, Keyboard shortcuts.
+// Shown in Help, Shortcuts.
 export const shortcuts = [
   ["Run file or all cells", "F5"],
   ["Run current cell", "Ctrl + Enter"],
@@ -30,5 +30,7 @@ export const shortcuts = [
   ["Complete", "Ctrl + Space"],
   ["Parameter hints · hover or place caret inside a call", "Hold Alt"],
   ["Show function parameters", "Ctrl + Shift + Space"],
+  ["Zoom in / out", "Alt + Shift + = / −"],
+  ["Reset zoom", "Alt + Shift + 0"],
   ["Settings", "Ctrl + ,"],
 ];

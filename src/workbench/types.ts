@@ -4,6 +4,7 @@ import type { Binding, prepareRename } from "../editor/symbols";
 import type { ImportBatch } from "../imports";
 import type { Doc, Settings } from "../model";
 import type { Location, Side } from "../ui/Sidebar";
+import type { ZoomChange } from "../zoom";
 
 export type Action = {
   label: string;
@@ -15,6 +16,8 @@ export type Action = {
   divider?: boolean;
   comingSoon?: boolean;
   year?: number;
+  // Drawn as the zoom row instead of a button.
+  zoomRow?: boolean;
 };
 export type MenuName = "File" | "Edit" | "View" | "Run" | "Help";
 export type Menus = Record<MenuName, Action[]>;
@@ -89,4 +92,5 @@ export type Commands = {
   togglePanel: () => void;
   toggleFocus: () => void;
   changeSettings: (patch: Partial<Settings>) => void;
+  zoom: (change: ZoomChange) => void;
 };

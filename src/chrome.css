@@ -8,7 +8,7 @@
   position: relative;
   z-index: 6;
   border-top: 1px solid var(--line);
-  height: min(80%, var(--th, 245px));
+  height: min(80%, var(--th, min(245px, 45%)));
 }
 .terminal.right {
   width: min(78%, var(--tw, 395px));
@@ -140,7 +140,7 @@
   font-size: 12px;
 }
 .console .in {
-  color: var(--blue);
+  color: var(--type);
 }
 .ready-line {
   color: var(--muted);
@@ -462,7 +462,7 @@ dialog h2 {
 }
 .primary {
   background: var(--solid);
-  color: #163d31;
+  color: var(--on-solid);
 }
 .danger {
   background: #aa3e48;
@@ -472,9 +472,9 @@ dialog h2 {
   background: #b84952;
   color: white;
 }
-.pref-tabs,
-.themes {
+.pref-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
   align-items: center;
 }
@@ -482,8 +482,7 @@ dialog h2 {
   margin-bottom: 12px;
   color: var(--muted);
 }
-.pref-tabs .picked,
-.themes .picked {
+.pref-tabs .picked {
   color: var(--accent);
   background: var(--shade);
 }
@@ -583,7 +582,7 @@ dialog h2 {
     transform: rotate(360deg);
   }
 }
-@media (min-width: 1650px) {
+@container page (min-width: 1650px) {
   .sidebar {
     width: var(--sw, 254px);
   }
@@ -591,7 +590,7 @@ dialog h2 {
     padding-top: 38px;
   }
 }
-@media (max-width: 1300px) {
+@container page (max-width: 1300px) {
   .quick {
     left: 56%;
     width: 23vw;
@@ -611,7 +610,7 @@ dialog h2 {
     padding-right: 30px;
   }
 }
-@media (max-width: 1100px) {
+@container page (max-width: 1100px) {
   .quick {
     display: none;
   }
@@ -640,7 +639,7 @@ dialog h2 {
     width: 23px;
   }
 }
-@media (max-width: 915px) {
+@container page (max-width: 915px) {
   .layout-btns,
   .top > .separator,
   .nb-bar .minor,
@@ -671,7 +670,7 @@ dialog h2 {
     display: none;
   }
 }
-@media (max-width: 800px) {
+@container page (max-width: 800px) {
   .rail {
     width: var(--compact-width);
   }
@@ -732,7 +731,7 @@ dialog h2 {
     flex-direction: column;
   }
   .terminal.right {
-    height: var(--th, 240px);
+    height: min(80%, var(--th, min(240px, 45%)));
     width: 100%;
     border-top: 1px solid var(--line);
     border-left: none;
@@ -745,7 +744,7 @@ dialog h2 {
     display: none;
   }
 }
-@media (max-width: 680px) {
+@container page (max-width: 680px) {
   .menubar {
     display: none;
   }
@@ -894,7 +893,7 @@ dialog h2 {
     padding: 14px;
   }
 }
-@media (max-width: 480px) {
+@container page (max-width: 480px) {
   .pref {
     padding: 9px 0;
   }

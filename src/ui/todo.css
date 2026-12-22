@@ -11,7 +11,7 @@
   margin: 10px 0 14px;
 }
 .task-list [data-tag] {
-  color: var(--blue);
+  color: var(--type);
   font-size: 10px;
   font-weight: 650;
 }

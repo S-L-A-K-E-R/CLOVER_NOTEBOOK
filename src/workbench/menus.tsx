@@ -22,12 +22,14 @@ import {
 } from "lucide-react";
 import { serialize, type Doc, type Settings, type Workspace } from "../model";
 import type { Runner } from "../runtime/useRunner";
+import { nextTheme } from "../theme";
 import { download } from "../ui/common";
 import { basename, dirname } from "../paths";
 import { isRunnable } from "../workspace";
 import type { Action, Commands, Entry, Menus } from "./types";
 
-// The menu bar. The command palette offers the same actions.
+// The menu bar. The command palette offers these actions and paletteActions.
+// View holds only display options that have no button or Settings row.
 export function applicationMenus(
   c: Commands,
   {
@@ -168,41 +170,12 @@ export function applicationMenus(
         checked: textOnly,
         do: () => c.changeSettings({ density: textOnly ? "compact" : "text" }),
       },
+      { label: "Zoom", zoomRow: true, do: () => {} },
       {
         label: focused ? "Exit focus view" : "Focus view",
         icon: focused ? <Minimize /> : <Maximize />,
         do: c.toggleFocus,
         disabled: !hasCode || r.busy,
-      },
-      {
-        label: "Command palette",
-        key: "Ctrl K",
-        do: () => c.showDialog({ type: "palette" }),
-      },
-      {
-        label: "Toggle sidebar",
-        key: "Ctrl B",
-        do: c.toggleSidebar,
-      },
-      { label: "Toggle terminal", key: "Ctrl `", do: c.togglePanel },
-      {
-        label: "Search workspace",
-        key: "Ctrl Shift F",
-        do: c.searchWorkspace,
-      },
-      { label: "Variables", do: () => c.showSide("Variables") },
-      { label: "TODO Explorer", do: () => c.showSide("TODO Explorer") },
-      { label: "Libraries", do: () => c.showSide("Libraries") },
-      { label: "History", do: () => c.showSide("History") },
-      { label: "Extensions", do: () => c.showSide("Extensions") },
-      {
-        label: "Toggle theme",
-        do: () =>
-          c.changeSettings({ theme: s.theme === "dark" ? "light" : "dark" }),
-      },
-      {
-        label: "Toggle word wrap",
-        do: () => c.changeSettings({ wrap: !s.wrap }),
       },
     ],
     Run: [
@@ -275,10 +248,41 @@ export function applicationMenus(
       },
     ],
     Help: [
-      { label: "Keyboard shortcuts", do: () => c.showDialog({ type: "keys" }) },
+      { label: "Shortcuts", do: () => c.showDialog({ type: "keys" }) },
       { label: "About CLOVER", do: () => c.showDialog({ type: "about" }) },
     ],
   };
+}
+
+// Commands that already have a button or a Settings row. The palette lists them
+// so they stay searchable, and the menu bar leaves them out. The zoom steps
+// replace the menu's zoom row, since the palette runs one command at a time.
+export function paletteActions(c: Commands, s: Settings): Action[] {
+  return [
+    { label: "Zoom in", key: "Alt Shift =", do: () => c.zoom("in") },
+    { label: "Zoom out", key: "Alt Shift −", do: () => c.zoom("out") },
+    { label: "Reset zoom", key: "Alt Shift 0", do: () => c.zoom("reset") },
+    { label: "Toggle sidebar", key: "Ctrl B", do: c.toggleSidebar },
+    { label: "Toggle terminal", key: "Ctrl `", do: c.togglePanel },
+    {
+      label: "Search workspace",
+      key: "Ctrl Shift F",
+      do: c.searchWorkspace,
+    },
+    { label: "Variables", do: () => c.showSide("Variables") },
+    { label: "TODO Explorer", do: () => c.showSide("TODO Explorer") },
+    { label: "Libraries", do: () => c.showSide("Libraries") },
+    { label: "History", do: () => c.showSide("History") },
+    { label: "Extensions", do: () => c.showSide("Extensions") },
+    {
+      label: "Toggle theme",
+      do: () => c.changeSettings({ theme: nextTheme(s.theme) }),
+    },
+    {
+      label: "Toggle word wrap",
+      do: () => c.changeSettings({ wrap: !s.wrap }),
+    },
+  ];
 }
 
 type ExplorerState = {

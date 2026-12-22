@@ -1,4 +1,6 @@
 import { basename, dirname, join, parents } from "./paths.ts";
+import type { ThemeSettings } from "./theme.ts";
+import { defaultZoom } from "./zoom.ts";
 
 export type Kind = "code" | "markdown" | "declarations";
 export type Series = { name: string; points: [number, number][] };
@@ -63,15 +65,16 @@ export function restoreStandard(value: unknown): Standard {
   return value === "gnu23" ? "gnu17" : "c17";
 }
 export type Dock = "Bottom" | "Right" | "Floating" | "Full screen";
-export type Settings = {
+export type Settings = ThemeSettings & {
   standard: Standard;
   optimization: "0" | "1" | "2" | "3" | "s";
   warnings: boolean;
   project: boolean;
   args: string;
   limit: number;
-  theme: "dark" | "light";
   density: "default" | "compact" | "text";
+  // Percent of the automatic interface size. One of zoomLevels in zoom.ts.
+  zoom: number;
   font: number;
   indent: number;
   parameterHelp: "Hold Alt" | "Automatic" | "Off";
@@ -90,7 +93,9 @@ export const defaults: Settings = {
   args: "",
   limit: 30,
   theme: "dark",
+  themeColors: {},
   density: "default",
+  zoom: defaultZoom,
   font: 14,
   indent: 4,
   parameterHelp: "Hold Alt",
