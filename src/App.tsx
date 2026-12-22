@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, CloudCheck, LoaderCircle, Minimize } from "lucide-react";
 import { included, includeLine } from "./catalog";
 import { clangFormat } from "./editor/clangFormat";
+import { macroAt } from "./editor/preprocessor";
 import type { Extension } from "./extensions/host";
 import {
   availableStandard,
@@ -453,6 +454,7 @@ function Workbench({
           find: () => searchEditor(view),
           format: () => format(id),
           busy: r.busy,
+          macro: !!macroAt(f, id, offset),
           notify,
         });
         openMenu("code", items, x, y, view);

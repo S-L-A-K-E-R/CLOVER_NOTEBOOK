@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Location } from "./Sidebar";
-import type { Binding, prepareRename } from "../editor/symbols";
+import type { prepareRename, Target } from "../editor/symbols";
 import type { Doc } from "../model";
 import { Modal } from "./common";
 
@@ -76,7 +76,7 @@ export function SymbolSites({
   jumpTo,
 }: {
   doc: Doc;
-  target: Binding;
+  target: Target;
   next?: string;
   jumpTo?: (location: Location) => void;
 }) {
