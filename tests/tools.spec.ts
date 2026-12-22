@@ -149,6 +149,45 @@ test("a #define in a notebook can be renamed from its definition or a use, by me
   await expect(editors).toHaveText(cells);
 });
 
+test("a structure field is renamed in a notebook and its header, then navigated and restored", async ({
+  page,
+}) => {
+  await load(page, "point.h", "struct point { int size; };");
+  await load(page, "alone.c", "struct point { int size; };");
+  await load(page, "field.ccnb", [
+    '#include "point.h"',
+    "struct point p = { .size = 1 }; struct { int size; } q = { 2 };",
+    "p.size += q.size;",
+  ]);
+  const editors = page.locator(".cm-content");
+  await editors.last().click();
+  await page.keyboard.press("Home");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("F2");
+  const modal = page.getByRole("dialog", { name: "Rename symbol" });
+  await expect(modal).toContainText("3 occurrences in 2 files");
+  await expect(modal.locator("li")).toContainText([
+    "field.ccnb · Cell 2 · L1",
+    "field.ccnb · Cell 3 · L1",
+    "point.h · L1",
+  ]);
+  await modal.getByRole("textbox").fill("count");
+  await page.keyboard.press("Enter");
+  await expect(modal).toHaveCount(0);
+  await expect(editors).toHaveText([
+    '#include "point.h"',
+    "struct point p = { .count = 1 }; struct { int size; } q = { 2 };",
+    "p.count += q.size;",
+  ]);
+  await page.keyboard.press("Shift+F12");
+  const references = page.getByRole("dialog", { name: "Find references" });
+  await references.getByRole("button", { name: /point\.h/ }).click();
+  await expect(page.locator(".tab.current")).toContainText("point.h");
+  await expect(editors).toHaveText(["struct point { int count; };"]);
+  await page.locator(".tab", { hasText: "alone.c" }).click();
+  await expect(editors).toHaveText(["struct point { int size; };"]);
+});
+
 test("F12 navigates across notebook cells and Ctrl-click opens a workspace definition", async ({
   page,
 }) => {

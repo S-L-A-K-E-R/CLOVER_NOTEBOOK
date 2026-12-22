@@ -39,8 +39,8 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Hold Alt | See the signature and inline argument names while hovering over a call or placing the caret inside it. |
 | Ctrl+Shift+Space | Show the current signature and highlight the active argument. Settings → Editor → Function parameters offers Hold Alt (default), Automatic and Off. |
 | Right-click / Shift+F10 | Open code actions in a C file, header or notebook code cell. Shift+right-click keeps the browser menu. |
-| Shift+F12 | Find references to the selected declaration in this document. Choose a result to jump to it. |
-| F2 | Preview a scope-aware rename in this file or notebook, with a History snapshot on apply. Uses static document order. Run All afterwards. |
+| Shift+F12 | Find references to the selected name, in every connected file and notebook. Choose a result to jump to it. |
+| F2 | Preview a rename of any C name, in every connected file and notebook, with History snapshots on apply. Notebooks use document order. Run All afterwards. |
 | F12 / Ctrl or Cmd + click | Go to the C definition, including other cells and workspace globals. Uses a unique declaration if no implementation is available. |
 | Ctrl+K | Search files and commands |
 | Ctrl+Shift+F | Find text across the workspace |
@@ -61,7 +61,9 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Alt+Shift+= / Alt+Shift+− / Alt+Shift+0 | Zoom the interface in / out / back to 100% |
 | Ctrl+, | Open settings |
 
-Right-click a variable, parameter, function or `#define` name and choose **Rename symbol**. For example, renaming a loop variable called `data` leaves `data_format`, a different function’s `data`, comments, strings and struct fields alone. The preview lists each affected line. You can reuse a name in a separate scope. Clover checks for duplicate declarations and changes to what existing references mean before applying the edit. A `#define` is renamed everywhere in the file or notebook, including other macros and `#if` lines, and the new name must be unused. A variable that a macro mentions can be renamed when its name has only one meaning in the document. Ambiguous syntax, types, struct fields and cross-file changes can prevent a rename.
+Right-click a name and choose **Rename symbol**. It works on variables, parameters, functions, structures, unions, enums and their values, typedefs, fields, labels, `#define` names and macro parameters. For example, renaming the `size` field of one structure leaves the `size` fields of others alone, along with variables called `size`, comments and strings. A structure and its typedef change together when they share a name.
+
+The rename covers every file that shares the name: a header and the files that include it, or a function and the files that declare it. Separate programs in the same workspace are not affected. The preview lists each line, and Clover refuses a new name that would clash or change what other code means. It also refuses names that come from a library, names built with `##`, and fields it cannot trace to one structure. Text made with `#`, such as `#x` in a macro, prints the new name.
 
 **Compiler settings** offer C90, C99, C11, C17 and their GNU variants. The default is C17. Workspaces share the same compiler and interface settings. The C menu shows the ISO publication year beside each standard. In Compiler settings, select an optimization level to see how it affects build time, speed or file size. You can also set extra warnings, arguments and a run timeout. Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
 
