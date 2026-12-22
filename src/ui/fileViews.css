@@ -42,33 +42,3 @@
   gap: 4px;
   min-width: 0;
 }
-.file-view {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-width: 0;
-  min-height: 0;
-  padding: 24px;
-  overflow: auto;
-  color: var(--muted);
-  text-align: center;
-
-  & > svg {
-    width: 36px;
-    height: 36px;
-  }
-  & h2 {
-    max-width: 100%;
-    margin: 0;
-    font-size: 16px;
-    overflow-wrap: anywhere;
-  }
-  & p {
-    max-width: 44ch;
-    margin: 0;
-    line-height: 1.5;
-  }
-}

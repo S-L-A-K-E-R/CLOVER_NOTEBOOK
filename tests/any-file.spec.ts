@@ -67,11 +67,13 @@ test("open every file of a project, run it and export it unchanged", async ({
 
   await row(page, "assets/data.bin").click();
   const view = page.getByRole("region", { name: "assets/data.bin" });
-  await expect(view).toContainText("256 bytes");
+  await expect(view).toBeVisible();
+  const contents = page.locator(".file-contents");
+  await expect(contents).toContainText("256 bytes");
   await expect(page.locator(".cm-content")).toHaveCount(0);
   expect(
     await downloaded(page, () =>
-      view.getByRole("button", { name: "Download" }).click(),
+      contents.getByRole("button", { name: "Download" }).click(),
     ),
   ).toEqual(binary);
 
