@@ -12,6 +12,7 @@ export function declaratorId(node: SyntaxNode | null): SyntaxNode | null {
 type Slot = [display: string, label: string];
 export type Signature = [result: string, parameters: Slot[]];
 const standard = new Map(Object.entries(builtins) as [string, Signature][]);
+export const isLibraryFunction = (name: string) => standard.has(name);
 type Source = { source: string };
 type Index = { includes: string[]; functions: Map<string, Signature> };
 const cached = new WeakMap<Source, Index>();

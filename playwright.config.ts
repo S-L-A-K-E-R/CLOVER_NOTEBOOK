@@ -3,13 +3,15 @@ const base = "/IDE_website/";
 const baseURL = "http://127.0.0.1:4173" + base;
 export function preview(outDir = "dist") {
   return {
-    command: `npm run preview -- --outDir ${outDir} --base ${base} --port 4173 --host 127.0.0.1 --strictPort`,
+    // Vite's lock outlives a run for a moment, which stops a run that follows
+    // directly, as in CI. --strictPort still refuses two servers at once.
+    command: `npm run preview -- --outDir ${outDir} --base ${base} --port 4173 --host 127.0.0.1 --strictPort --bypass-lock`,
     url: baseURL,
   };
 }
 
 export default defineConfig({
-  grepInvert: /@c23-preview|@all-libraries/,
+  grepInvert: /@c23-preview/,
   testDir: "./tests",
   testMatch: "*.spec.ts",
   timeout: 60000,

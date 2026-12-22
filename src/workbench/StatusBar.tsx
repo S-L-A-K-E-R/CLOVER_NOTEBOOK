@@ -10,9 +10,20 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import type { Doc, Settings } from "../model";
+import { basename } from "../paths";
 import type { Runner } from "../runtime/useRunner";
+import { encodingName } from "../textFormat";
 import { IconButton, TextOnly } from "../ui/common";
+import { isRunnable } from "../workspace";
 import type { Commands } from "./types";
+
+// "TOML", or "Text" for names such as Makefile and .gitignore.
+function typeLabel(file: Doc) {
+  const name = basename(file.name);
+  const dot = name.lastIndexOf(".");
+  if (dot > 0) return name.slice(dot + 1).toUpperCase();
+  return file.bytes ? "Binary" : "Text";
+}
 
 export function StatusBar({
   file,
@@ -52,24 +63,31 @@ export function StatusBar({
         <span className="platform">{!r.busy && "· WebAssembly"}</span>
       </button>
       <span className="fill" />
-      <button className="location" onClick={c.editAction(gotoLine)}>
-        Ln {position[0]}, Col {position[1]}
-      </button>
-      <button className="spaces" onClick={() => c.showSettings()}>
-        Spaces: {s.indent}
-      </button>
-      <span className="utf">UTF-8</span>
+      {!file?.bytes && (
+        <>
+          <button className="location" onClick={c.editAction(gotoLine)}>
+            Ln {position[0]}, Col {position[1]}
+          </button>
+          <button className="spaces" onClick={() => c.showSettings()}>
+            Spaces: {s.indent}
+          </button>
+          <span className="utf">
+            {file?.format?.eol && "CRLF · "}
+            {file ? encodingName(file) : "UTF-8"}
+          </span>
+        </>
+      )}
       <button onClick={() => c.showSettings(1)}>
         {file?.cells ? (
           <>
             <BookOpen />C Notebook
           </>
-        ) : file?.name.endsWith(".c") ? (
+        ) : isRunnable(file) ? (
           <>
             <Hash />C
           </>
         ) : (
-          file?.name.split(".").at(-1)?.toUpperCase()
+          file && typeLabel(file)
         )}
       </button>
       <IconButton

@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, CloudCheck, LoaderCircle, Minimize } from "lucide-react";
 import { included, includeLine } from "./catalog";
 import { clangFormat } from "./editor/clangFormat";
-import { macroAt } from "./editor/preprocessor";
+import { onSymbol } from "./editor/symbols";
 import type { Extension } from "./extensions/host";
 import {
   allFolders,
@@ -23,7 +23,7 @@ import {
 import type { Problem } from "./notebook";
 import { err } from "./runtime/protocol";
 import { useRunner } from "./runtime/useRunner";
-import type { Project, Saved } from "./storage";
+import { historyLimit, type Project, type Saved } from "./storage";
 import { chooseTheme } from "./theme";
 import { themes } from "./themes";
 import { codeActions } from "./ui/codeMenu";
@@ -31,6 +31,7 @@ import { rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
 import { Editor, type EditorProps } from "./ui/Editor";
 import { Extensions } from "./ui/Extensions";
+import { viewFor } from "./ui/fileViews";
 import { NavigationRail } from "./ui/NavigationRail";
 import { ExecutionModeDialog, Notebook } from "./ui/Notebook";
 import { Preferences } from "./ui/Preferences";
@@ -385,7 +386,7 @@ function Workbench({
     hasOthers: others.length > 0,
     hasCode: file?.cells
       ? file.cells.some((c) => c.kind !== "markdown")
-      : !!file,
+      : !!file && !file.bytes,
     focused,
   });
   const folders = allFolders(w);
@@ -449,7 +450,7 @@ function Workbench({
           find: () => searchEditor(view),
           format: () => format(id),
           busy: r.busy,
-          macro: !!macroAt(f, id, offset),
+          symbol: onSymbol(c?.source ?? f.source, offset),
           notify,
         });
         openMenu("code", items, x, y, view);
@@ -497,6 +498,7 @@ function Workbench({
       .querySelector(".tab.current")
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [file?.name, w.active]);
+  const FileView = file && viewFor(file);
   const layout = (
     <div
       data-density={s.density}
@@ -540,7 +542,6 @@ function Workbench({
         multiple
         hidden
         ref={filePicker}
-        accept=".ccnb,.c,.h,.txt,.csv,.json,.md,.dat,.zip"
         onChange={(e) => {
           void importFiles([...(e.target.files ?? [])]);
           e.target.value = "";
@@ -642,7 +643,7 @@ function Workbench({
             }
             example={(name, text) => {
               setWorkspace((old) =>
-                insertFile(old, newDoc(unique(name, w.files), text)),
+                insertFile(old, newDoc(unique(name, w.files, w.folders), text)),
               );
               hideOverlay();
             }}
@@ -701,6 +702,12 @@ function Workbench({
                   focusCell={navigation.focusCell}
                   notify={notify}
                 />
+              ) : FileView ? (
+                <FileView
+                  key={file.id}
+                  file={file}
+                  download={() => commands.exportFile()}
+                />
               ) : (
                 <Editor key={file.id} {...editor()} />
               )
@@ -750,13 +757,13 @@ function Workbench({
       )}
       {dialog?.type === "references" && (
         <ReferencesDialog
-          doc={dialog.doc}
+          files={dialog.files}
           target={dialog.target}
           close={close}
           jumpTo={(location) => {
             close();
-            if (file !== dialog.doc)
-              return notify("The document changed. Find references again.");
+            if (!dialog.files.every((f) => w.files.includes(f)))
+              return notify("A file changed. Find references again.");
             open(location);
           }}
         />
@@ -765,13 +772,21 @@ function Workbench({
         <RenameSymbol
           plan={dialog.plan}
           close={close}
-          commit={(next) => {
-            if (file !== dialog.plan.doc || r.busy)
+          commit={(changed) => {
+            const current = w.files.filter(isCSource);
+            if (
+              r.busy ||
+              current.length !== dialog.plan.files.length ||
+              !current.every((f) => dialog.plan.files.includes(f))
+            )
+              throw Error("A file changed. Close this preview and try again.");
+            if (changed.length > historyLimit)
               throw Error(
-                "The document changed. Close this preview and try again.",
+                `This changes ${changed.length} files, and History can only keep ${historyLimit} of them.`,
               );
-            fileCommands.snapshot([file]);
-            update(next);
+            const ids = changed.map((f) => f.id);
+            fileCommands.snapshot(current.filter((f) => ids.includes(f.id)));
+            changed.forEach(update);
             close();
           }}
         />

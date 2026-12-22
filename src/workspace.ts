@@ -1,8 +1,7 @@
+import { copyDoc } from "./contents.ts";
 import {
   allFolders,
   cell,
-  newDoc,
-  serialize,
   validFolder,
   validPath,
   type Cell,
@@ -10,7 +9,7 @@ import {
   type Workspace,
 } from "./model.ts";
 import { editedCells } from "./notebook.ts";
-import { basename, dirname, isInside, join } from "./paths.ts";
+import { basename, dirname, isInside, join, parents } from "./paths.ts";
 
 // Pure workspace updates. Keep React and the DOM out of this module so that
 // every rule here stays testable with plain `node --test`.
@@ -141,7 +140,10 @@ export function moveFiles(w: Workspace, docs: Doc[], folder: string) {
 export function moveFilesProblem(w: Workspace, docs: Doc[], folder: string) {
   const ids = new Set(docs.map((f) => f.id));
   const taken = new Set(
-    w.files.filter((f) => !ids.has(f.id)).map((f) => f.name.toLowerCase()),
+    [
+      ...w.files.filter((f) => !ids.has(f.id)).map((f) => f.name),
+      ...allFolders(w),
+    ].map((path) => path.toLowerCase()),
   );
   for (const doc of docs) {
     const path = join(folder, basename(doc.name));
@@ -158,7 +160,7 @@ export function copyFolder(
   folder: string,
   parent: string,
 ) {
-  const existing = allFolders(w);
+  const existing = [...allFolders(w), ...w.files.map((f) => f.name)];
   const wanted = join(parent, basename(folder));
   let target = wanted;
   for (let i = 2; existing.some((path) => sameName(path, target)); i++)
@@ -167,7 +169,7 @@ export function copyFolder(
     throw Error("The copied folder's name is too long.");
   const files = source.files
     .filter((f) => isInside(f.name, folder))
-    .map((f) => newDoc(movedPath(f.name, folder, target), serialize(f)));
+    .map((f) => copyDoc(f, movedPath(f.name, folder, target)));
   const folders = allFolders(source)
     .filter((path) => path === folder || isInside(path, folder))
     .map((path) => movedPath(path, folder, target));
@@ -191,14 +193,22 @@ export function matchFolders(path: string, w: Workspace) {
   }, "");
 }
 
+// A file with one of these paths, which leaves no room for a folder there.
+export const fileAt = (paths: string[], files: Doc[]) => {
+  const wanted = new Set(paths.map((path) => path.toLowerCase()));
+  return files.find((f) => wanted.has(f.name.toLowerCase()));
+};
+
 // `from` is the folder being renamed or moved, or undefined for a new one.
 export function folderProblem(path: string, w: Workspace, from?: string) {
   if (!validFolder(path))
-    return "Use letters, numbers, spaces, dots, _ or -. A folder name can't end in a file extension such as .c.";
+    return `Avoid < > : " \\ | ? * and a dot or space at the end. A folder name can't end in a file extension such as .c.`;
   if (from !== undefined && isInside(path, from))
     return "A folder can't be moved into itself.";
   if (allFolders(w).some((folder) => folder !== from && sameName(folder, path)))
     return "This folder already exists.";
+  const blocking = fileAt([...parents(path), path], w.files);
+  if (blocking) return `${blocking.name} is a file. Choose another name.`;
   if (
     from !== undefined &&
     ![
@@ -217,24 +227,30 @@ export function workspaceNameProblem(name: string, others: Workspace[]) {
 }
 
 // `target` is the file being renamed, or undefined for a new file.
-export function fileNameProblem(name: string, files: Doc[], target?: Doc) {
+export function fileNameProblem(name: string, w: Workspace, target?: Doc) {
   if (!validPath(name))
-    return "Use letters, numbers, spaces, _ or - and a supported extension. Separate folders with /.";
-  if (files.some((f) => f.id !== target?.id && sameName(f.name, name)))
-    return "This filename is already in use.";
-  if (target && !!target.cells !== name.endsWith(".ccnb"))
+    return 'Choose a shorter name without < > : " \\ | ? * or a dot or space at the end. Separate folders with /.';
+  const others = w.files.filter((f) => f.id !== target?.id);
+  if (fileAt([name], others)) return "This filename is already in use.";
+  if (allFolders(w).some((folder) => sameName(folder, name)))
+    return "A folder already uses this name.";
+  const blocking = fileAt(parents(name), w.files);
+  if (blocking) return `${blocking.name} is a file, so it can't hold others.`;
+  if (target?.cells && !name.endsWith(".ccnb"))
     return "Notebook files must keep their .ccnb extension.";
+  if (target && !target.name.endsWith(".ccnb") && name.endsWith(".ccnb"))
+    return "Only a notebook can use the .ccnb extension.";
 }
 
 export const isCSource = (file: Doc) =>
-  !!file.cells || /\.[ch]$/.test(file.name);
+  !!file.cells || (!file.bytes && /\.[ch]$/.test(file.name));
 
 // `id` names the editor: a notebook cell, or the file itself.
 export const isCEditor = (file: Doc, id: string) =>
   isCSource(file) && file.cells?.find((c) => c.id === id)?.kind !== "markdown";
 
 export const isRunnable = (file?: Doc) =>
-  !!(file?.cells || file?.name.endsWith(".c"));
+  !!file?.cells || (!!file?.name.endsWith(".c") && !file.bytes);
 
 // The path a program is compiled as. A notebook builds next to itself, so its
 // includes are relative to its own folder like those of a .c file.

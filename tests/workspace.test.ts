@@ -61,13 +61,15 @@ test("patching a file changes only that file", () => {
 });
 
 test("file names must be valid, unique and keep the notebook extension", () => {
-  const files = [a, b, c];
-  assert.match(fileNameProblem("bad//name.c", files) ?? "", /supported/);
+  const files = { ...workspace(a), files: [a, b, c] };
+  assert.match(fileNameProblem("bad//name.c", files) ?? "", /shorter name/);
   assert.equal(fileNameProblem("folder/a.c", files), undefined);
   assert.match(fileNameProblem("A.C".toLowerCase(), files) ?? "", /in use/);
   assert.equal(fileNameProblem("a.c", files, a), undefined);
   assert.match(fileNameProblem("a.ccnb", files, a) ?? "", /\.ccnb/);
+  assert.match(fileNameProblem("b.ccnb", files, a) ?? "", /Only a notebook/);
   assert.equal(fileNameProblem("new.c", files), undefined);
+  assert.equal(fileNameProblem("Makefile", files), undefined);
 });
 
 test("workspace names are limited and unique without regard to case", () => {
