@@ -144,3 +144,31 @@ Line<br/>break <span class="x" title="t">span</span> <font color="red">f</font> 
 <!-- comment -->
 
 [up](../README.md) [root](/README.md) [mail](mailto:a@b.co) [empty]() [^missing]
+
+> [!TIP]
+> Tip
+
+> [!IMPORTANT]
+> Important
+
+- > [!NOTE]
+  > In a list
+
+:heart: `:heart:` <b>:heart:</b> [link :heart:](https://example.com)
+
+# :sparkles: Emoji first
+# `a_b()` & <b>c</b> -- d
+# [Linked](https://example.com) heading
+
+```
+two  
+lines
+```
+
+- item
+
+  ```c
+  int x;
+  ```
+
+- text ![inline](img/b.png)
