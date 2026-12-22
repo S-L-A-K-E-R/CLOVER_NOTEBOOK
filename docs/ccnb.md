@@ -34,7 +34,7 @@ Choose the mode at the right of the notebook toolbar or under **Run → Notebook
 | **Free** (default) | The selected cell uses the last successful state of this notebook. You can skip cells, go back or repeat a cell. |
 | **Top to bottom** | Each run starts fresh and executes all Code and Declarations cells from the top through the selected cell. Markdown is skipped. Input prompts appear again and later cells stay untouched, with old outputs marked for refresh. |
 
-Switching modes resets variables, input history and execution numbers. Existing outputs remain visible and are marked for refresh. **Run All** (F5) starts fresh in page order in both modes. **Build only** and **Export WebAssembly** also use document order and leave the session alone.
+Switching modes resets variables, input history and execution numbers. Existing outputs remain visible and are marked for refresh. **Run All** (F8) starts fresh in page order in both modes. **Build only** and **Export WebAssembly** also use document order and leave the session alone.
 
 The optional top-level field `"executionMode": "top-to-bottom"` travels with the `.ccnb` file, even without outputs. Files with `"executionMode": "free"` or no mode field open in Free mode. CLOVER omits the field when saving a Free notebook.
 

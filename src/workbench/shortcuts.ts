@@ -1,9 +1,9 @@
 // Shown in Help, Shortcuts.
 export const shortcuts = [
-  ["Run file or all cells", "F5"],
+  ["Run file or all cells", "F8"],
   ["Run current cell", "Ctrl + Enter"],
   ["Run and advance", "Shift + Enter"],
-  ["Stop", "Shift + F5"],
+  ["Stop", "Shift + F8"],
   ["Command palette", "Ctrl + K"],
   ["New file", "Ctrl + Alt + N"],
   ["Open files", "Ctrl + O"],

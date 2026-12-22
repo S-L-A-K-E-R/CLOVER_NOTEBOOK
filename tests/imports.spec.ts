@@ -42,14 +42,14 @@ test("preview skipped paths and conflicts, then isolate both datasets across rel
   await page.getByRole("button", { name: "Open new workspace" }).click();
   await expect(page.locator(".file-row")).toHaveCount(2);
   await expect(page.locator(".tab.current")).toContainText("day2.c");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(page.locator(".console")).toContainText("total=7");
   await expect(page.locator(".saved")).toContainText("Saved locally");
   await page.reload();
   await page.getByRole("button", { name: "Switch workspace" }).click();
   await page.getByRole("button", { name: /My workspace ·/ }).click();
   await expect(page.locator(".tab.current")).toContainText("solve.c");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(page.locator(".console")).toContainText("total=42");
 });
 

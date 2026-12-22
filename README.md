@@ -10,9 +10,9 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Notebook** — Open `signals.ccnb`, change `amplitude`, and press **Run All**. Click a series in the legend to hide it, hover to inspect samples, or download a PNG.
 - **Insert a cell** — Hover between two cells and choose **+ Code** or **+ Markdown**. You can also tab to the buttons. The buttons at the bottom always append a cell.
 - **Execution mode** — Choose **Free** (the default) or **Top to bottom** in the notebook toolbar. Press **Ctrl+Enter** to run just the selected cell in Free mode, or start fresh and run through that cell in Top to bottom mode. **Run All** always starts at the top. The mode is saved with each notebook. [How notebook sessions work](docs/ccnb.md#execution-order)
-- **Program** — Open `main.c` and press **F5**. The first build fetches about 29 MB of toolchain assets. The IDE verifies them against its build manifest, then caches them when storage is available.
+- **Program** — Open `main.c` and press **F8**. The first build fetches about 29 MB of toolchain assets. The IDE verifies them against its build manifest, then caches them when storage is available.
 - **Visualize execution** — Open the arrow beside Run and choose **Visualize execution** for a C file or **Visualize all cells** for a notebook. [Try the factorial example](#execution-visualizer).
-- **Input** — `scanf`, `fgets`, and `getchar` wait for input in the terminal. Press Enter to submit a line and Ctrl+D to send EOF. Use Shift+F5 to stop a program.
+- **Input** — `scanf`, `fgets`, and `getchar` wait for input in the terminal. Press Enter to submit a line and Ctrl+D to send EOF. Use Shift+F8 to stop a program.
 - **Files** — Drop files onto the workspace or use **File → Open files**. Press Ctrl+Shift+S to download the current file or choose **File → Export workspace ZIP** for a portable backup. Review ZIP root files, skipped paths and naming conflicts before opening them. A new workspace preserves paths and keeps the original files separate. Use **File → Switch workspace** to return. Switching ends live sessions. Editor undo is temporary. Replace overwrites conflicting files. Keep both previews new names but leaves C references unchanged.
 - **Select files** — Hover over a row in Explorer or use Tab to reveal its checkbox. On a touchscreen, tap **Select files**. Check one file to reveal all boxes. Shift+click selects a range and Ctrl/Cmd+click toggles individual files. Open a file normally or click elsewhere in the workspace to clear the selection.
 - **Work with a selection** — Right-click a checked row, open its **…** menu or click the selected count to open, copy, duplicate, download, snapshot or delete the group. An unchecked row’s menu acts on that file alone. Paste creates independent copies in the same workspace and selects them. The file clipboard lasts until you reload or close the tab.
@@ -42,6 +42,7 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Ctrl+F / Ctrl+G | Find and replace in an editor / go to line |
 | Ctrl+Space / Ctrl+/ | Complete a word / toggle a comment |
 | Alt+Shift+F | Format the active C file or cell with clang-format |
+| F8 / Shift+F8 | Run the program or all cells / stop |
 | Ctrl+Enter / Shift+Enter | Run the current cell / run it and advance |
 | Ctrl/Cmd+A / Escape in Explorer | Select all files / clear selection |
 | Ctrl/Cmd+C / Ctrl/Cmd+V in Explorer | Copy selected files / paste copies |

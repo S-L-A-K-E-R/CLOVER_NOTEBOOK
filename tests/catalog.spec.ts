@@ -89,7 +89,7 @@ test("the enabled standard C includes compile together under Clover's default C1
       buffer: Buffer.from(source),
     });
   await expect(page.locator(".tab.current")).toContainText("headers.c");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(page.locator(".console")).toContainText("headers ok");
 });
 test("stb_ds and streaming statistics examples run and SDL presents a real frame", async ({
@@ -103,7 +103,7 @@ test("stb_ds and streaming statistics examples run and SDL presents a real frame
     await page.getByRole("button", { name: group }).click();
     await page.getByText(name, { exact: true }).click();
     await page.getByRole("button", { name: "Open example" }).click();
-    await page.keyboard.press("F5");
+    await page.keyboard.press("F8");
     if (output) {
       await expect(page.locator(".console")).toContainText(output);
       await expect(page.locator(".run")).not.toHaveClass(/stop/);

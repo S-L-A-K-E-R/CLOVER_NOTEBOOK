@@ -394,7 +394,7 @@ test("watch arithmetic is distinct from unsigned C and skipped captures stay vis
   const input = panel.getByRole("textbox");
   await input.fill("u - 1");
   await input.press("Enter");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   const watch = panel.locator(".watch-row").filter({ hasText: "u - 1" });
   const variable = panel.locator(".watch-row").filter({ hasText: "value" });
   await expect(variable.locator(".current")).toHaveText("4294967295");
@@ -406,7 +406,7 @@ test("watch arithmetic is distinct from unsigned C and skipped captures stay vis
   await editor.click();
   await page.keyboard.press("Control+Home");
   await page.keyboard.insertText("#define N 1\n");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(panel.locator("p[role=status]")).toContainText(
     "Capture skipped",
   );
@@ -414,7 +414,7 @@ test("watch arithmetic is distinct from unsigned C and skipped captures stay vis
   await expect(variable).toContainText("Previous");
   await expect(watch).toContainText("Previous");
   await page.keyboard.press("Control+z");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(panel).toContainText("Last successful capture · 2");
   await expect(variable).not.toContainText("Previous");
 });

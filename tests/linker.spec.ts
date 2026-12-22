@@ -16,7 +16,7 @@ test("missing helper and two mains can be resolved without deleting any files", 
     })),
   );
   await expect(page.locator(".tab.current")).toContainText("solve.c");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   const problems = page.locator(".problems");
   await expect(problems).toContainText("Possible definition in sum.c");
   await expect(
@@ -26,7 +26,7 @@ test("missing helper and two mains can be resolved without deleting any files", 
   await page.locator(".pref-tabs").getByText("Compiler").click();
   await page.getByLabel(/Link all C files/).check();
   await page.getByText("Done", { exact: true }).click();
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(problems).toContainText("Multiple main functions");
   await expect(problems.locator(".error")).toHaveCount(1);
   await expect(problems.locator(".format-hint")).toContainText("main.c");
@@ -37,11 +37,11 @@ test("missing helper and two mains can be resolved without deleting any files", 
     problems.getByRole("checkbox", { name: /main.c · also/ }),
   ).not.toBeChecked();
   await problems.getByRole("button", { name: "Use selection" }).click();
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(page.locator(".console")).toContainText("total=7");
   await expect(page.locator(".file-row")).toHaveCount(6);
   await page.locator(".term-tabs").getByText("Problems").click();
   await page.getByText("Reset file selection").click();
-  await page.keyboard.press("F5");
+  await page.keyboard.press("F8");
   await expect(problems).toContainText("Multiple main functions");
 });
