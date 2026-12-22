@@ -53,6 +53,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | ------------------------------------ | ----------------------------------------------------------------------------------------- |
 | `src/model.ts`                       | Core types, settings and their defaults, file name rules, reading and writing `.ccnb`     |
 | `src/notebook.ts`                    | Turns notebook cells into one C program, parses Clang diagnostics                         |
+| `src/theme.ts`                       | Theme colors, custom colors and contrast checks                                           |
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
 | `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |
 | `src/libraries.ts`, `src/catalog.ts` | Library examples and the library picker's data                                            |
@@ -100,6 +101,7 @@ Breaking one of these can pass a quick check and still harm users.
 
 ### Site and modules
 
+- **Keep the interface scalable.** `src/ui/scale.css` sets the root font size from the window size, and `scripts/scalable-css.ts` turns px in our stylesheets into rem at build time. Write px in CSS as usual. In TypeScript, use `rem()` for a fixed size and `interfaceScale()` to convert pointer or window pixels, both from `src/ui/scale.ts`. Save panel sizes unscaled.
 - **Use relative URLs.** The site is served from `/CLOVER_NOTEBOOK/`, not from the root of a domain.
 - **Code used by unit tests must run in plain Node.** Node only strips the types, so use the `.ts` extension in relative imports and avoid enums, constructor parameter properties, JSX and Vite-only imports such as `?raw`.
 - **Logic does not depend on the interface.** Code outside `src/ui/` and the workbench should not import from `src/ui/`. The one existing exception is `download` in `useRunner.ts`.
@@ -129,8 +131,8 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 
 ### Interface
 
-- Reuse the components in `src/ui/common.tsx` and the color variables in `src/style.css`.
-- Check dark and light themes, compact view, narrow screens (800 px and below) and keyboard use.
+- Reuse the components in `src/ui/common.tsx` and the color variables defined in `src/theme.ts`, such as `var(--accent)`. Do not write fixed colors for text or surfaces.
+- Check every theme (light, dark and Monokai Soft), compact view, narrow screens (800 px and below) and keyboard use.
 - Cover the empty, loading, error and success states.
 - For a new shortcut, check for conflicts with the browser and the editor, then add it to the in-app list (`src/workbench/shortcuts.ts`) and the README table.
 

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Appearance } from "./Appearance";
 import { Modal } from "./common";
 import {
   standards,
@@ -13,8 +14,7 @@ import {
   CodeXml,
   SquareTerminal,
   SlidersHorizontal,
-  Sun,
-  Moon,
+  Palette,
 } from "lucide-react";
 const optimizationDetails: Record<Settings["optimization"], string> = {
   "0": "Clang can make your program faster or smaller. Leave this off for quick builds and easier debugging.",
@@ -83,33 +83,21 @@ export function Preferences({ s, change, close, start }: Props) {
   return (
     <Modal title="Settings" close={close}>
       <nav className="pref-tabs">
-        {[SlidersHorizontal, CodeXml, SquareTerminal].map((Icon, i) => (
-          <button
-            key={i}
-            className={tab === i ? "picked" : ""}
-            onClick={() => go(i)}
-          >
-            <Icon />
-            {["Editor", "Compiler", "Terminal"][i]}
-          </button>
-        ))}
+        {[SlidersHorizontal, CodeXml, SquareTerminal, Palette].map(
+          (Icon, i) => (
+            <button
+              key={i}
+              className={tab === i ? "picked" : ""}
+              onClick={() => go(i)}
+            >
+              <Icon />
+              {["Editor", "Compiler", "Terminal", "Theme"][i]}
+            </button>
+          ),
+        )}
       </nav>
       {tab === 0 && (
         <>
-          <Row name="Appearance">
-            <span className="themes">
-              {[Sun, Moon].map((Icon, i) => (
-                <button
-                  className={s.theme === (i ? "dark" : "light") ? "picked" : ""}
-                  key={i}
-                  onClick={() => change({ theme: i ? "dark" : "light" })}
-                >
-                  <Icon />
-                  {i ? "Dark" : "Light"}
-                </button>
-              ))}
-            </span>
-          </Row>
           <Row name="Font size" detail="JetBrains Mono">
             {options(
               "font",
@@ -233,6 +221,7 @@ export function Preferences({ s, change, close, start }: Props) {
           </p>
         </>
       )}
+      {tab === 3 && <Appearance settings={s} change={change} />}
       <div className="actions">
         <button className="primary" onClick={close}>
           Done

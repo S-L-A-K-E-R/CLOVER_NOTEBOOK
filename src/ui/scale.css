@@ -1,0 +1,13 @@
+/*
+ * One place decides how large the interface is. The build turns px in our
+ * stylesheets into rem, so 1px in the source is 1/16 of this font size.
+ *
+ * The automatic size is 100% up to 1600px wide, about 125% at 2560px and at
+ * most 150%. The vh limit keeps short, wide windows from losing lines of code.
+ * --zoom is a factor on top of it, where 1 means the automatic size.
+ */
+html {
+  font-size: calc(
+    var(--zoom, 1) * clamp(16px, min(9.3333px + 0.41667vw, 1.9vh), 24px)
+  );
+}
