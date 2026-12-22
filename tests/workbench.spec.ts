@@ -59,6 +59,18 @@ test.beforeEach(async ({ page }) => {
   await page.goto("./");
   await expect(page.locator(".plot canvas")).toBeVisible();
 });
+// The 540 ms highlight can finish before the next browser round trip.
+// Pause only the real badge animation while we inspect its keyframes.
+async function holdSaveHighlight(page: Page) {
+  await page.locator(".saved").evaluate((badge) => {
+    const animate = badge.animate.bind(badge);
+    badge.animate = (...args) => {
+      const animation = animate(...args);
+      animation.pause();
+      return animation;
+    };
+  });
+}
 test("Ctrl+S highlights autosave without exporting or moving focus, Shift downloads", async ({
   page,
 }) => {
@@ -66,6 +78,7 @@ test("Ctrl+S highlights autosave without exporting or moving focus, Shift downlo
   page.on("download", (file) => downloads.push(file.suggestedFilename()));
   const badge = page.locator(".saved");
   await source(page, "int saved = 42;");
+  await holdSaveHighlight(page);
   await page.keyboard.press("Control+s");
   await expect(page.locator(".cm-content").first()).toBeFocused();
   await expect(badge).toHaveText("Saved locally");
@@ -73,9 +86,11 @@ test("Ctrl+S highlights autosave without exporting or moving focus, Shift downlo
   expect(await badge.evaluate((el) => el.getAnimations().length)).toBe(1);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.keyboard.press("Meta+s");
-  const frames = await badge.evaluate((el) =>
-    (el.getAnimations()[0].effect as KeyframeEffect).getKeyframes(),
-  );
+  const frames = await badge.evaluate((el) => {
+    const [animation] = el.getAnimations();
+    animation.play();
+    return (animation.effect as KeyframeEffect).getKeyframes();
+  });
   expect(frames.some((frame) => frame.transform)).toBe(false);
   await expect
     .poll(() => badge.evaluate((el) => el.getAnimations().length))
@@ -101,6 +116,7 @@ test("Explorer keeps checked files on Ctrl+S and downloads a single checked file
   const downloads: string[] = [];
   page.on("download", (file) => downloads.push(file.suggestedFilename()));
   await box.check();
+  await holdSaveHighlight(page);
   await page.keyboard.press("Control+s");
   await expect(box).toBeChecked();
   await expect(box).toBeFocused();
