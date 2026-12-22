@@ -82,3 +82,30 @@ CHECK("Color, LIGHTGRAY, GRAY, DARKGRAY, YELLOW, GOLD, ORANGE, PINK, RED, MAROON
            IS(DARKBROWN, 76, 63, 47, 255) && IS(WHITE, 255, 255, 255, 255) && IS(BLACK, 0, 0, 0, 255) && IS(BLANK, 0, 0, 0, 0) &&
            IS(MAGENTA, 255, 0, 255, 255) && IS(RAYWHITE, 245, 245, 245, 255);
 }
+CHECK("BeginScissorMode, EndScissorMode") {
+    // draws: [[5,1,2,30,40,"00000000",""],[6,0,0,0,0,"00000000",""]]
+    BeginScissorMode(1, 2, 30, 40);
+    EndScissorMode();
+    EndDrawing();
+    return 1;
+}
+CHECK("MeasureText") {
+    int one = MeasureText("Clover", 20);
+    return one > 20 && one < 200 && MeasureText("Clover Clover", 20) > 2 * one - 5 && MeasureText("Clover", 40) > one && MeasureText("", 20) == 0;
+}
+CHECK("GetMouseWheelMove") {
+    // controls: {"x":0,"y":0,"keys":[],"buttons":0,"wheel":-2}
+    EndDrawing();
+    return GetMouseWheelMove() == -2;
+}
+CHECK("GetCharPressed") {
+    // controls: {"x":0,"y":0,"keys":[],"buttons":0,"typed":"A\u00e9"}
+    int before = GetCharPressed();
+    EndDrawing();
+    return !before && GetCharPressed() == 'A' && GetCharPressed() == 0xE9 && !GetCharPressed();
+}
+CHECK("KEY_BACKSPACE, KEY_LEFT_SHIFT, KEY_LEFT_CONTROL, KEY_LEFT_ALT") {
+    // controls: {"x":0,"y":0,"keys":[259,340,341],"buttons":0}
+    EndDrawing();
+    return IsKeyDown(KEY_BACKSPACE) && IsKeyDown(KEY_LEFT_SHIFT) && IsKeyDown(KEY_LEFT_CONTROL) && !IsKeyDown(KEY_LEFT_ALT);
+}

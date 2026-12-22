@@ -9,6 +9,8 @@ export const groups = [
   "Data science",
   "Mathematics",
   "Visuals & games",
+  "Sound & music",
+  "Testing",
 ] as const;
 type Group = (typeof groups)[number];
 export type Entry = {
@@ -147,8 +149,57 @@ const extras: [string, Group, string, string?][] = [
     "sdl sdl3 sdl_init sdl_renderpresent",
     "Canvas subset",
   ],
+  [
+    "picture.h",
+    "Visuals & games",
+    "show_picture image pixels bitmap png photo draw",
+  ],
+  [
+    "stb_image.h",
+    "Visuals & games",
+    "stbi_load image picture photo png jpeg jpg gif bmp decode",
+  ],
+  [
+    "stb_image_write.h",
+    "Visuals & games",
+    "stbi_write_png image picture save png jpeg jpg bmp encode",
+  ],
+  [
+    "stb_image_resize2.h",
+    "Visuals & games",
+    "stbir_resize image picture scale shrink enlarge filter",
+  ],
+  [
+    "microui.h",
+    "Visuals & games",
+    "mu_button mu_slider gui ui interface window button checkbox textbox",
+  ],
+  [
+    "microui_raylib.h",
+    "Visuals & games",
+    "mu_raylib_draw gui ui interface window button slider",
+  ],
   ["raymath.h", "Mathematics", "vector matrix quaternion"],
-  ["plot.h", "Data science", "chart graph points png"],
+  [
+    "kiss_fft.h",
+    "Mathematics",
+    "fourier transform frequency spectrum signal complex",
+  ],
+  [
+    "kiss_fftr.h",
+    "Mathematics",
+    "fourier transform frequency spectrum signal kiss_fftr",
+  ],
+  [
+    "plot.h",
+    "Data science",
+    "chart graph points png plot_bar plot_histogram plot_heatmap bar line axis title",
+  ],
+  [
+    "kann.h",
+    "Data science",
+    "machine learning neural network ai deep train kautodiff kad",
+  ],
   [
     "stats.h",
     "Data science",
@@ -156,6 +207,33 @@ const extras: [string, Group, string, string?][] = [
   ],
   ["cJSON.h", "Data & formats", "json parse serialize"],
   ["stb_ds.h", "Data & formats", "arrays hashmap arrput hmput"],
+  [
+    "sqlite3.h",
+    "Data & formats",
+    "sql database query table sqlite3_open sqlite3_exec fts5 json",
+  ],
+  ["sound.h", "Sound & music", "play_sound audio samples wav tone"],
+  [
+    "miniaudio.h",
+    "Sound & music",
+    "ma_engine ma_decoder audio mp3 flac wav mix filter echo noise",
+  ],
+  [
+    "soundfont.h",
+    "Sound & music",
+    "tsf_load_clover instruments piano drums notes melody",
+  ],
+  [
+    "tsf.h",
+    "Sound & music",
+    "tsf_note_on tsf_render_float soundfont sf2 instruments midi",
+  ],
+  ["tml.h", "Sound & music", "tml_load midi mid notes song"],
+  [
+    "unity.h",
+    "Testing",
+    "TEST_ASSERT_EQUAL RUN_TEST unit test assert framework",
+  ],
 ];
 export const catalog: Entry[] = [
   ...extras.map(([header, group, keywords, note]) => {
@@ -167,6 +245,7 @@ export const catalog: Entry[] = [
       description: sample.description,
       keywords,
       note,
+      limits: partialLimits(header),
       sample,
     };
   }),

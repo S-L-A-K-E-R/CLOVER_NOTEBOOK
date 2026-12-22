@@ -27,7 +27,9 @@ import type { Runner, Panel } from "../runtime/useRunner";
 import type { Settings, Dock, Doc } from "../model";
 import type { Problem } from "../notebook";
 import { basename } from "../paths";
-import { Plot } from "./Plot";
+import { textFont } from "../runtime/graphics";
+import { Pictures, Sounds } from "./Media";
+import { Plots } from "./Plot";
 import { previewPaste, type Paste } from "../runtime/paste";
 import { PastePreview } from "./PastePreview";
 import { IconButton, download } from "./common";
@@ -45,6 +47,11 @@ function Graphics({ r }: { r: Runner }) {
   }
   useLayoutEffect(() => {
     const c = canvas.current!.getContext("2d")!;
+    let clipped = false;
+    const unclip = () => {
+      if (clipped) c.restore();
+      clipped = false;
+    };
     for (const [op, x, y, a, b, color, label] of frame.draw) {
       c.strokeStyle = c.fillStyle =
         "#" + (color >>> 0).toString(16).padStart(8, "0");
@@ -68,12 +75,24 @@ function Graphics({ r }: { r: Runner }) {
           c.stroke();
           break;
         case 4:
-          c.font = "bold " + Math.max(1, Math.min(500, a)) + "px sans-serif";
+          c.font = textFont(a);
           c.textBaseline = "top";
           c.fillText(label, x, y);
           break;
+        case 5:
+          unclip();
+          c.save();
+          clipped = true;
+          c.beginPath();
+          c.rect(x, y, a, b);
+          c.clip();
+          break;
+        case 6:
+          unclip();
+          break;
       }
     }
+    unclip();
   }, [frame]);
   useEffect(() => {
     canvas.current?.focus();
@@ -86,9 +105,15 @@ function Graphics({ r }: { r: Runner }) {
     ArrowUp: 265,
     Escape: 256,
     Enter: 257,
+    Backspace: 259,
+    Shift: 340,
+    Control: 341,
+    Alt: 342,
   };
+  // Other named keys, such as CapsLock, have no code.
   const key = (value: string) =>
-    codes[value] ?? value.toUpperCase().charCodeAt(0);
+    codes[value] ??
+    (value.length === 1 ? value.toUpperCase().charCodeAt(0) : 0);
   return (
     <div className="game">
       <canvas
@@ -118,6 +143,13 @@ function Graphics({ r }: { r: Runner }) {
           e.preventDefault();
           if (!keys.current.keys.includes(key(e.key)))
             keys.current.keys.push(key(e.key));
+          if ([...e.key].length === 1 && !e.ctrlKey && !e.metaKey)
+            keys.current.typed = (keys.current.typed ?? "") + e.key;
+        }}
+        onWheel={(e) => {
+          // About 100 pixels or 3 lines make one step.
+          const step = e.deltaMode ? 3 : 100;
+          keys.current.wheel = (keys.current.wheel ?? 0) - e.deltaY / step;
         }}
         onKeyUp={(e) => {
           keys.current.keys = keys.current.keys.filter((k) => k !== key(e.key));
@@ -363,7 +395,9 @@ export function Terminal({
   if (r.profile) panels.unshift("Profiler");
   if (r.coverage) panels.unshift("Coverage");
   if (r.visualization) panels.unshift("Visualizer");
-  if (r.plots.length) panels.push("Plot");
+  if (r.plots.length || r.charts.length) panels.push("Plot");
+  if (r.pictures.length) panels.push("Pictures");
+  if (r.sounds.length) panels.push("Sounds");
   if (r.frame) panels.push("Graphics");
   if (r.artifacts.length) panels.push("Files");
   const current = r.panel && panels.includes(r.panel) ? r.panel : "Terminal";
@@ -561,7 +595,17 @@ export function Terminal({
       )}
       {current === "Plot" && (
         <div className="term-plot">
-          <Plot series={r.plots} />
+          <Plots series={r.plots} charts={r.charts} />
+        </div>
+      )}
+      {current === "Pictures" && (
+        <div className="term-media">
+          <Pictures pictures={r.pictures} />
+        </div>
+      )}
+      {current === "Sounds" && (
+        <div className="term-media">
+          <Sounds sounds={r.sounds} />
         </div>
       )}
       {current === "Graphics" && r.frame && <Graphics r={r} />}

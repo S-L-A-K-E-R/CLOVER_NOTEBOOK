@@ -1,172 +1,66 @@
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Download, Expand, RotateCcw } from "lucide-react";
+import { describe, type Chart } from "../charts";
 import type { Series } from "../model";
-import { mix } from "../theme";
 import { download, IconButton, Modal } from "./common";
+import { measure, paint, readAt, seriesColor } from "./paintChart";
 import { interfaceScale, rem } from "./scale";
 import { ThemePalette } from "./useTheme";
-const palette = [
-  "#5bdeb0",
-  "#ab94ff",
-  "#f9af68",
-  "#66bdfa",
-  "#f57fa2",
-  "#e6d764",
-  "#6cdfeb",
-  "#fd886d",
-];
-const pretty = (n: number) => String(Number(n.toPrecision(4)));
-function ticks(min: number, max: number, count: number) {
-  const raw = (max - min) / count,
-    unit = 10 ** Math.floor(Math.log10(raw));
-  const inc = ([1, 2, 2.5, 5, 10].find((n) => n * unit >= raw) ?? 10) * unit;
-  const values = [];
-  for (let i = 0; i < 60; i++) {
-    const n = (Math.ceil(min / inc - 0.002) + i) * inc;
-    if (n > max + inc * 0.002) break;
-    values.push(n);
-  }
-  return values;
-}
-export function Plot({
+
+// Every chart of a cell or program, in the order they were started. Points
+// added without starting a chart come first.
+export function Plots({
   series,
-  large = false,
+  charts = [],
 }: {
   series: Series[];
-  large?: boolean;
+  charts?: Chart[];
 }) {
+  const all = useMemo<Chart[]>(
+    () => (series.length ? [{ kind: "lines", series }, ...charts] : charts),
+    [series, charts],
+  );
+  return all.map((chart, i) => <Plot key={i} chart={chart} />);
+}
+
+function Plot({ chart, large = false }: { chart: Chart; large?: boolean }) {
   const colors = useContext(ThemePalette);
   const ref = useRef<HTMLCanvasElement>(null);
-  const [tooltip, hover] = useState<number | null>(null),
+  const [pointer, point] = useState<{ x: number; y: number }>(),
     [expanded, expand] = useState(false),
     [hidden, hide] = useState<string[]>([]);
-  const [size, resize] = useState([800, 210, 1]);
-  const active = useMemo(
-    () => series.filter((s) => !hidden.includes(s.name) && s.points.length),
-    [series, hidden],
-  );
   // Draw at the design size, then enlarge everything by the interface scale.
-  const [w, h, ui] = size,
-    L = 44,
-    R = 22,
-    T = 14,
-    B = 29;
-  const { x1, x2, y1, y2 } = useMemo(() => {
-    let x1 = Infinity,
-      x2 = -Infinity,
-      y1 = Infinity,
-      y2 = -Infinity;
-    for (const s of active)
-      for (const [x, y] of s.points) {
-        x1 = Math.min(x, x1);
-        x2 = Math.max(x, x2);
-        y1 = Math.min(y, y1);
-        y2 = Math.max(y, y2);
-      }
-    if (x1 === x2) {
-      x1--;
-      x2++;
-    }
-    if (y1 === y2) {
-      y1--;
-      y2++;
-    }
-    return { x1, x2, y1, y2 };
-  }, [active]);
-  const xPos = (x: number) => L + ((x - x1) / (x2 - x1)) * (w - L - R);
-  const yPos = (y: number) => T + ((y2 - y) / (y2 - y1)) * (h - T - B);
-  const dataX = x1 + (((tooltip ?? 0) - L) / (w - L - R)) * (x2 - x1);
-  const at = active.map((s) =>
-    s.points.reduce((a, b) =>
-      Math.abs(a[0] - dataX) < Math.abs(b[0] - dataX) ? a : b,
-    ),
-  );
+  const [size, resize] = useState({ width: 800, height: 210, scale: 1 });
+  const view = useMemo(() => measure(chart, hidden), [chart, hidden]);
+  const reading = pointer && readAt(view, size, pointer);
+  const series = chart.kind === "heatmap" ? [] : chart.series;
+
   useLayoutEffect(() => {
-    const ro = new ResizeObserver(([e]) => {
-      const ui = interfaceScale();
-      resize([e.contentRect.width / ui, e.contentRect.height / ui, ui]);
+    const observer = new ResizeObserver(([entry]) => {
+      const scale = interfaceScale();
+      const { width, height } = entry.contentRect;
+      resize({ width: width / scale, height: height / scale, scale });
     });
-    ro.observe(ref.current!);
-    return () => ro.disconnect();
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
   }, []);
-  function draw(
-    canvas: HTMLCanvasElement,
-    pointer: number | null,
-    scale: number,
-  ) {
-    canvas.width = w * scale;
-    canvas.height = h * scale;
+  function draw(canvas: HTMLCanvasElement, scale: number, inspect = false) {
+    canvas.width = size.width * scale;
+    canvas.height = size.height * scale;
     const c = canvas.getContext("2d")!;
     c.scale(scale, scale);
-    const { edge: grid, muted } = colors;
-    c.font = '11px "JetBrains Mono", monospace';
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    if (!active.length) return;
-    for (const x of ticks(
-      x1,
-      x2,
-      Math.max(2, Math.min(10, Math.floor(w / 82))),
-    )) {
-      const p = Math.round(xPos(x)) + 0.5;
-      c.strokeStyle = grid;
-      c.beginPath();
-      c.moveTo(p, T);
-      c.lineTo(p, h - B);
-      c.stroke();
-      c.fillStyle = muted;
-      c.fillText(pretty(x), p, h - 10, 52);
-    }
-    c.textAlign = "right";
-    for (const y of ticks(y1, y2, Math.max(4, Math.floor(h / 42)))) {
-      const p = Math.round(yPos(y)) + 0.5;
-      c.strokeStyle = y === 0 ? mix(colors.line, muted, 0.3) : grid;
-      c.beginPath();
-      c.moveTo(L, p);
-      c.lineTo(w - R, p);
-      c.stroke();
-      c.fillStyle = muted;
-      c.fillText(pretty(y), L - 11, p, 32);
-    }
-    if (pointer !== null) {
-      c.strokeStyle = muted;
-      c.setLineDash([3, 3]);
-      c.beginPath();
-      c.moveTo(pointer, T);
-      c.lineTo(pointer, h - B);
-      c.stroke();
-      c.setLineDash([]);
-    }
-    active.forEach((s, i) => {
-      const color = palette[series.indexOf(s) % palette.length];
-      c.beginPath();
-      c.lineWidth = 2.35;
-      c.lineJoin = "round";
-      c.lineCap = "round";
-      for (const [x, y] of s.points) c.lineTo(xPos(x), yPos(y));
-      c.strokeStyle = color;
-      c.stroke();
-      if (pointer !== null || s.points.length === 1) {
-        const [x, y] = at[i];
-        c.beginPath();
-        c.arc(xPos(x), yPos(y), 4, 0, Math.PI * 2);
-        c.fillStyle = color;
-        c.fill();
-        c.strokeStyle = colors.cell;
-        c.stroke();
-      }
-    });
+    paint(c, view, size, colors, inspect ? pointer : undefined);
   }
   useLayoutEffect(() => {
-    draw(ref.current!, tooltip, (window.devicePixelRatio || 1) * ui);
+    draw(ref.current!, (window.devicePixelRatio || 1) * size.scale, true);
   });
   function save() {
     const canvas = document.createElement("canvas");
-    draw(canvas, null, 2);
+    draw(canvas, 2);
     const c = canvas.getContext("2d")!;
     c.globalCompositeOperation = "destination-over";
     c.fillStyle = colors.cell;
-    c.fillRect(0, 0, w, h);
+    c.fillRect(0, 0, size.width, size.height);
     canvas.toBlob((b) => {
       if (b) download("plot.png", b);
     });
@@ -188,10 +82,13 @@ export function Plot({
                 )
               }
             >
-              <i style={{ background: palette[i % palette.length] }} />
+              <i style={{ background: seriesColor(i) }} />
               {s.name}
             </button>
           ))}
+          {chart.kind === "heatmap" && (
+            <span className="legend-name">{chart.name}</span>
+          )}
           {hidden.length > 0 && (
             <IconButton
               label="Reset series"
@@ -216,36 +113,38 @@ export function Plot({
         )}
       </div>
       <canvas
-        aria-label={"Line plot of " + series.map((s) => s.name).join(", ")}
+        aria-label={describe(chart)}
         role="img"
         ref={ref}
         onPointerMove={(e) => {
-          const { left } = e.currentTarget.getBoundingClientRect();
-          const x = (e.clientX - left) / ui;
-          hover(x >= L && x <= w - R ? x : null);
+          const { left, top } = e.currentTarget.getBoundingClientRect();
+          point({
+            x: (e.clientX - left) / size.scale,
+            y: (e.clientY - top) / size.scale,
+          });
         }}
-        onPointerLeave={() => hover(null)}
+        onPointerLeave={() => point(undefined)}
       />
-      {tooltip !== null && at.length > 0 && (
+      {reading && (
         <div
           className="probe"
           style={
-            tooltip > w / 2
-              ? { right: rem(w - tooltip + 14) }
-              : { left: rem(tooltip + 14) }
+            pointer.x > size.width / 2
+              ? { right: rem(size.width - pointer.x + 14) }
+              : { left: rem(pointer.x + 14) }
           }
         >
-          x = {pretty(at[0][0])}
-          {active.map((s, i) => (
+          {reading.title}
+          {reading.rows.map((row, i) => (
             <div key={i}>
-              {s.name} &nbsp; {pretty(at[i][1])}
+              {row.name} &nbsp; {row.value}
             </div>
           ))}
         </div>
       )}
       {expanded && (
-        <Modal wide close={() => expand(false)} title="Plot">
-          <Plot series={series} large />
+        <Modal wide close={() => expand(false)} title={chart.title ?? "Plot"}>
+          <Plot chart={chart} large />
         </Modal>
       )}
     </div>

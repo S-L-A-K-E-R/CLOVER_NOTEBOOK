@@ -6,6 +6,7 @@
 //
 // The title names the features it covers. Comments at the top of the body can
 // describe what happens outside the C program, such as `// prints: text`.
+import type { Chart } from "../charts.ts";
 import type { Series } from "../model.ts";
 import type { Controls } from "../runtime/protocol.ts";
 
@@ -33,6 +34,11 @@ export type Expected = {
   traps?: boolean;
   draws?: Shape[];
   plots?: Series[];
+  charts?: Chart[];
+  // Title, width, height and the pixels as hexadecimal bytes
+  pictures?: [string, number, number, string][];
+  // Title, seconds and the first samples, as 16-bit numbers
+  sounds?: [string, number, number[]][];
 };
 export type Check = {
   title: string;
@@ -53,6 +59,9 @@ const keys = {
   traps: "json",
   draws: "json",
   plots: "json",
+  charts: "json",
+  pictures: "json",
+  sounds: "json",
 } as const;
 
 function expectation(line: string): Expected {

@@ -2,6 +2,7 @@
 // as Run. Parameter help stays local and does not start the compiler.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createToolchain } from "@live-codes/clang-wasm/toolchain";
+import { nativeLibraries } from "./native-libraries.mjs";
 
 const standard =
   "assert complex ctype errno fenv float inttypes iso646 limits locale math stdalign stdarg stdatomic stdbool stddef stdint stdio stdlib stdnoreturn string tgmath time uchar wchar wctype"
@@ -15,6 +16,11 @@ const workspaceFiles = ["src/headers", "src/vendor"].flatMap((dir) =>
       content: readFileSync(dir + "/" + name, "utf8"),
     })),
 );
+for (const { headers } of nativeLibraries)
+  for (const [path, content] of Object.entries(headers())) {
+    if (!workspaceFiles.some((file) => file.path === path))
+      workspaceFiles.push({ path, content });
+  }
 const includes = standard.concat(workspaceFiles.map((f) => f.path));
 const code =
   includes.map((name) => `#include <${name}>`).join("\n") +
@@ -180,6 +186,8 @@ for (const row of output.split("\n")) {
   if (
     name.startsWith("__") ||
     name.startsWith("cl_") ||
+    // Internals behind Unity's TEST_ macros
+    /^unity/i.test(name) ||
     (table.has(name) && !ret)
   )
     continue;
@@ -237,6 +245,8 @@ for (const fn of [
   "DrawRectangle",
   "cJSON_Parse",
   "Vector2Normalize",
+  "sqlite3_open",
+  "TEST_ASSERT_EQUAL_INT",
 ])
   if (!table.has(fn)) throw Error("Missing Clang signature for " + fn);
 writeFileSync(

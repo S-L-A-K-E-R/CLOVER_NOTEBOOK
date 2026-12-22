@@ -129,7 +129,7 @@ export const guides: Guide[] = [
   {
     id: "libraries",
     title: "Use the included libraries",
-    summary: "Plots, graphics, JSON and more",
+    summary: "Charts, pictures, sound, SQLite and more",
     icon: Boxes,
     steps: [
       <>

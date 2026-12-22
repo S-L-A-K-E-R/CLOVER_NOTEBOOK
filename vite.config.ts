@@ -54,12 +54,14 @@ export default defineConfig({
           "clover.svg",
           "manifest.webmanifest",
           "toolchain/assets.json",
+          "toolchain/libraries.json",
           ...readdirSync(join(dir, "assets")).map((f) => "assets/" + f),
         ];
         const hash = createHash("sha256")
           .update(JSON.stringify(shell))
           .update(readFileSync(join(dir, "index.html")))
           .update(readFileSync(join(dir, "toolchain/assets.json")))
+          .update(readFileSync(join(dir, "toolchain/libraries.json")))
           .digest("hex")
           .slice(0, 14);
         const worker = readFileSync("public/sw.js", "utf8")

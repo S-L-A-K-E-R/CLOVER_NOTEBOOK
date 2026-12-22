@@ -41,7 +41,8 @@ import {
 import { prefixEnd } from "../notebook";
 import { Editor, type EditorProps } from "./Editor";
 import { IconButton, Modal, TextOnly } from "./common";
-import { Plot } from "./Plot";
+import { Pictures, Sounds } from "./Media";
+import { Plots } from "./Plot";
 import { interfaceScale, rem } from "./scale";
 import type { Runner } from "../runtime/useRunner";
 
@@ -462,7 +463,14 @@ export function Notebook({
                 : undefined;
             const properties = editor(i);
             const folded = hidden.includes(c.id);
-            const canShow = out && (out.text || out.series.length > 0);
+            const sounds = out && r.cellSounds.get(c.id);
+            const canShow =
+              out &&
+              (out.text ||
+                out.series.length ||
+                out.charts?.length ||
+                out.pictures?.length ||
+                sounds);
             const childCount = (ends.get(i) ?? i + 1) - i - 1;
             const collapsed = childCount > 0 && closed.has(c.id);
             const covered = parents.has(c.id);
@@ -778,9 +786,11 @@ export function Notebook({
                               {out.text}
                             </pre>
                           )}
-                          {out.series.length > 0 && (
-                            <Plot series={out.series} />
+                          <Plots series={out.series} charts={out.charts} />
+                          {!!out.pictures?.length && (
+                            <Pictures pictures={out.pictures} />
                           )}
+                          {sounds && <Sounds sounds={sounds} />}
                         </>
                       )}
                     </div>

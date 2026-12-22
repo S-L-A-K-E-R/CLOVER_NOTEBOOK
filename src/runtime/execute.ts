@@ -9,7 +9,9 @@ import {
   WASI,
   WASIProcExit,
 } from "@bjorn3/browser_wasi_shim";
-import type { Series } from "../model.ts";
+import { chartLimits } from "../charts.ts";
+import { chartRecorder } from "./chartRecorder.ts";
+import { mediaRecorder } from "./mediaRecorder.ts";
 import { SessionRun } from "./session.ts";
 import type {
   Answer,
@@ -24,6 +26,8 @@ type Host = {
   send: (m: Event) => void;
   exchange: (m: Frame | { type: "input" }) => Promise<Answer> | Answer;
   async: boolean;
+  // Width of DrawText output. Only a browser can measure its own fonts.
+  measureText?: (text: string, size: number) => number;
 };
 const encode = new TextEncoder();
 const decode = new TextDecoder();
@@ -48,8 +52,7 @@ export async function execute(job: Execute, host: Host) {
     channel = false,
     total = 0,
     last = 0;
-  let points = 0,
-    series: Series[] = [];
+  const charts = chartRecorder();
   function flush() {
     if (text) send({ type: "output", text, stderr: channel });
     text = "";
@@ -57,8 +60,10 @@ export async function execute(job: Execute, host: Host) {
   }
   function finishCell() {
     flush();
-    if (series.length) send({ type: "series", series });
-    series = [];
+    const drawn = charts.take();
+    if (drawn.series.length) send({ type: "series", series: drawn.series });
+    if (drawn.charts.length) send({ type: "charts", charts: drawn.charts });
+    media.nextCell();
   }
   const stream = (stderr: boolean) => {
     const decoder = new TextDecoder();
@@ -83,6 +88,7 @@ export async function execute(job: Execute, host: Host) {
   );
   const mem = () => wasi.inst.exports.memory.buffer;
   const view = () => new DataView(mem());
+  const media = mediaRecorder(mem);
   if (session) {
     // Both WASI imports write their result into guest memory. Preserve those
     // bytes so a time-based seed or random draw keeps its original value.
@@ -174,6 +180,12 @@ export async function execute(job: Execute, host: Host) {
     closed = false,
     draw: Draw[] = [];
   let controls: Controls = { x: 0, y: 0, keys: [], buttons: 0 };
+  // Characters typed since the previous frame, for GetCharPressed
+  let typed: string[] = [];
+  const control = (next: Controls) => {
+    controls = next;
+    typed = [...(next.typed ?? "")];
+  };
   const started = performance.now();
   let prev = started,
     dt = 1 / 60;
@@ -181,7 +193,7 @@ export async function execute(job: Execute, host: Host) {
     flush();
     const saved = session?.read("frame");
     if (saved) {
-      controls = saved.controls;
+      control(saved.controls);
       dt = saved.dt;
       prev = performance.now();
       return;
@@ -189,7 +201,7 @@ export async function execute(job: Execute, host: Host) {
     profile?.pause();
     const capture = (answer: Answer) => {
       profile?.resume();
-      controls = answer.controls ?? controls;
+      control(answer.controls ?? { ...controls, typed: "", wheel: 0 });
       const now = performance.now();
       dt = (now - prev) / 1000;
       prev = now;
@@ -220,20 +232,79 @@ export async function execute(job: Execute, host: Host) {
         session.enter(index);
         if (!session.silent && !session.complete) send({ type: "cell", index });
       },
-      plot: (ptr: number, x: number, y: number) => {
+      plot: (name: number, x: number, y: number) => {
+        if (!session?.silent) charts.point(str(name, 128) || "Series", x, y);
+      },
+      plot_chart: (title: number, x: number, y: number) => {
         if (session?.silent) return;
-        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-        if (++points > 20000)
-          throw Error("Plot limit reached (20,000 points per run).");
-        const name = str(ptr, 128) || "Series";
-        let s = series.find((s) => s.name === name);
-        if (!s) {
-          if (series.length >= 16)
-            throw Error("A plot can contain up to 16 series.");
-          s = { name, points: [] };
-          series.push(s);
-        }
-        s.points.push([x, y]);
+        const text = (ptr: number) => (ptr ? str(ptr) || undefined : undefined);
+        charts.start({ title: text(title), x: text(x), y: text(y) });
+      },
+      plot_bar: (name: number, label: number, value: number) => {
+        if (session?.silent) return;
+        charts.bar(str(name, 128) || "Series", str(label, 128), value);
+      },
+      plot_histogram: (name: number, value: number) => {
+        if (!session?.silent) charts.sample(str(name, 128) || "Series", value);
+      },
+      plot_bins: (count: number) => {
+        if (!session?.silent) charts.bins(count);
+      },
+      plot_heatmap: (
+        name: number,
+        values: number,
+        rows: number,
+        columns: number,
+      ) => {
+        if (session?.silent) return;
+        const count = rows * columns;
+        if (rows < 1 || columns < 1 || count > chartLimits.cells)
+          throw Error(
+            "plot_heatmap needs at least one row and column, and up to 65,536 values.",
+          );
+        if (!values || values % 8 || values + count * 8 > mem().byteLength)
+          throw Error("plot_heatmap needs a pointer to its double values.");
+        charts.heatmap(
+          str(name, 128) || "Heatmap",
+          [...new Float64Array(mem(), values, count)],
+          columns,
+        );
+      },
+      picture: (
+        title: number,
+        pixels: number,
+        width: number,
+        height: number,
+        channels: number,
+      ) => {
+        if (session?.silent) return;
+        flush();
+        const picture = media.picture(
+          title ? str(title) : "",
+          pixels,
+          width,
+          height,
+          channels,
+        );
+        send({ type: "picture", picture });
+      },
+      sound: (
+        title: number,
+        samples: number,
+        frames: number,
+        channels: number,
+        rate: number,
+      ) => {
+        if (session?.silent) return;
+        flush();
+        const sound = media.sound(
+          title ? str(title) : "",
+          samples,
+          frames,
+          channels,
+          rate,
+        );
+        send({ type: "sound", sound });
       },
       InitWindow: (w: number, h: number, p: number) => {
         if (w <= 0 || h <= 0 || w > 2560 || h > 1600)
@@ -262,6 +333,14 @@ export async function execute(job: Execute, host: Host) {
       GetScreenHeight: () => height,
       GetMouseX: () => controls.x,
       GetMouseY: () => controls.y,
+      GetMouseWheelMove: () => controls.wheel ?? 0,
+      GetCharPressed: () => typed.shift()?.codePointAt(0) ?? 0,
+      MeasureText: (text: number, size: number) => {
+        const line = str(text, 1024);
+        return Math.ceil(
+          host.measureText?.(line, size) ?? line.length * size * 0.6,
+        );
+      },
       IsKeyDown: (key: number) => Number(controls.keys.includes(key)),
       IsMouseButtonDown: (b: number) => Number(!!(controls.buttons & (1 << b))),
       canvas: (

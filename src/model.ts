@@ -1,4 +1,6 @@
 import { basename, dirname, join, parents } from "./paths.ts";
+import { readCharts, readSeries, type Chart } from "./charts.ts";
+import { mediaLimits, readPictures, type Picture } from "./media.ts";
 import { joinFormat, splitFormat, type TextFormat } from "./textFormat.ts";
 import type { ThemeSettings } from "./theme.ts";
 import { defaultZoom } from "./zoom.ts";
@@ -8,6 +10,8 @@ export type Series = { name: string; points: [number, number][] };
 export type Output = {
   text: string;
   series: Series[];
+  charts?: Chart[];
+  pictures?: Picture[];
   stale?: boolean;
   error?: boolean;
 };
@@ -223,9 +227,12 @@ export function unique(path: string, files: Doc[], folders: string[] = []) {
   }
   return next;
 }
+// Importing refuses larger files.
+export const MAX_FILE = 4 * 1024 * 1024;
 export function serialize(file: Doc, includeOutput = true) {
-  if (!file.cells) return joinFormat(file);
-  return (
+  const { cells } = file;
+  if (!cells) return joinFormat(file);
+  const write = (outputs: (Output | undefined)[]) =>
     JSON.stringify(
       {
         format: "clover-c-notebook",
@@ -234,43 +241,55 @@ export function serialize(file: Doc, includeOutput = true) {
           file.executionMode === "top-to-bottom"
             ? file.executionMode
             : undefined,
-        cells: file.cells.map(({ kind, source, output }) => ({
+        cells: cells.map(({ kind, source }, i) => ({
           kind,
           source,
-          output: includeOutput ? output : undefined,
+          output: outputs[i],
         })),
       },
       null,
       2,
-    ) + "\n"
+    )
+      // Keep the values of a chart on one line, not one line for each value.
+      // Text cannot match, because JSON writes its line breaks as \n.
+      .replace(/"values": \[\n[^\]]*\]/g, (list) =>
+        list.replace(/\n\s*/g, ""),
+      ) + "\n";
+  const outputs = cells.map(({ output }) =>
+    includeOutput ? output : undefined,
+  );
+  if (!outputs.some((output) => output?.pictures)) return write(outputs);
+  // Pictures get the space that the rest leaves, so the file can be opened
+  // again. The first ones that fit are kept.
+  const rest = write(outputs.map((o) => o && { ...o, pictures: undefined }));
+  let space = Math.min(
+    mediaLimits.saved,
+    MAX_FILE - new TextEncoder().encode(rest).length,
+  );
+  return write(
+    outputs.map((output) =>
+      output?.pictures
+        ? {
+            ...output,
+            pictures: output.pictures.filter((picture) => {
+              // Its title, size and punctuation take far less than 4 KiB.
+              const size = picture.png.length + 4096;
+              if (size > space) return false;
+              space -= size;
+              return true;
+            }),
+          }
+        : output,
+    ),
   );
 }
-export const MAX_FILE = 4 * 1024 * 1024;
 function readOutput(o: Output): Output {
-  if (
-    !o ||
-    typeof o.text !== "string" ||
-    !Array.isArray(o.series) ||
-    o.series.length > 16
-  )
-    throw Error("Invalid cell output.");
-  const series = o.series.map((s) => {
-    if (
-      !s ||
-      typeof s.name !== "string" ||
-      s.name.length > 512 ||
-      !Array.isArray(s.points) ||
-      s.points.length > 20000 ||
-      !s.points.every(
-        (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite),
-      )
-    )
-      throw Error("Invalid plot data.");
-    return { name: s.name, points: s.points };
-  });
+  if (!o || typeof o.text !== "string") throw Error("Invalid cell output.");
   return {
     text: o.text,
-    series,
+    series: readSeries(o.series),
+    charts: o.charts && readCharts(o.charts),
+    pictures: o.pictures && readPictures(o.pictures),
     stale: o.stale === true || undefined,
     error: o.error === true || undefined,
   };
