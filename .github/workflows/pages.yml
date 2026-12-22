@@ -84,7 +84,14 @@ jobs:
           name: build
           path: dist/
       - run: npm ci
-      - run: npx playwright install --with-deps chromium --only-shell
+      # GitHub's Ubuntu already has the system packages that Chromium needs. The
+      # download can hang, so stop it after a minute and try again.
+      - name: Install Chromium
+        run: |
+          for attempt in 1 2 3; do
+            timeout 60 npx playwright install chromium --only-shell && exit 0
+          done
+          exit 1
       - run: ${{ matrix.run }}
       - name: Save browser failure evidence
         if: failure()
