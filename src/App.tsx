@@ -45,11 +45,7 @@ import {
 } from "./workbench/dialogs";
 import { EmptyWorkspace } from "./workbench/EmptyWorkspace";
 import { Menu, useMenu } from "./workbench/Menu";
-import {
-  applicationMenus,
-  fileActions,
-  paletteActions,
-} from "./workbench/menus";
+import { applicationMenus, fileActions, zoomCommands } from "./workbench/menus";
 import { Palette } from "./workbench/Palette";
 import { StatusBar } from "./workbench/StatusBar";
 import { TabBar } from "./workbench/TabBar";
@@ -812,7 +808,10 @@ function Workbench({
               do: () => open({ doc: f }),
               icon: <FileIcon name={f.name} />,
             })),
-            ...paletteActions(commands, menus),
+            ...Object.values(menus)
+              .flat()
+              .filter((action) => !action.zoomRow),
+            ...zoomCommands(commands),
           ]}
           close={close}
         />

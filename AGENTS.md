@@ -131,7 +131,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 ### Interface
 
 - Reuse the components in `src/ui/common.tsx` and the color variables in `src/style.css`.
-- The interface scales with the window and the **View → Zoom** setting. Write px in stylesheets, since the build turns them into rem. Use `rem()` and `interfaceScale()` from `src/ui/scale.ts` for sizes in TypeScript. For width breakpoints, use `@container page (max-width: …)` instead of `@media`, so they follow the zoom.
+- For width breakpoints, use `@container page (max-width: …)` instead of `@media`, so they follow the zoom.
 - Check dark and light themes, compact view, narrow screens (800 px and below) and keyboard use.
 - Cover the empty, loading, error and success states.
 - For a new shortcut, check for conflicts with the browser and the editor, then add it to the in-app list (`src/workbench/shortcuts.ts`) and the README table.

@@ -273,31 +273,13 @@ export function applicationMenus(
   };
 }
 
-// The palette runs one command at a time, so it lists the zoom steps separately.
-export function paletteActions(c: Commands, menus: Menus): Action[] {
-  return Object.values(menus)
-    .flat()
-    .flatMap((action) =>
-      action.zoomRow
-        ? [
-            {
-              label: "Zoom in",
-              key: "Alt Shift =",
-              do: () => c.zoom("in"),
-            },
-            {
-              label: "Zoom out",
-              key: "Alt Shift −",
-              do: () => c.zoom("out"),
-            },
-            {
-              label: "Reset zoom",
-              key: "Alt Shift 0",
-              do: () => c.zoom("reset"),
-            },
-          ]
-        : [action],
-    );
+// The palette runs one command at a time, so it lists these instead of the row.
+export function zoomCommands(c: Commands): Action[] {
+  return [
+    { label: "Zoom in", key: "Alt Shift =", do: () => c.zoom("in") },
+    { label: "Zoom out", key: "Alt Shift −", do: () => c.zoom("out") },
+    { label: "Reset zoom", key: "Alt Shift 0", do: () => c.zoom("reset") },
+  ];
 }
 
 // The context menu of tabs and Explorer rows.
