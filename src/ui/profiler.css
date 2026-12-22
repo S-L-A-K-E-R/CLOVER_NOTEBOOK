@@ -56,7 +56,7 @@
   padding: 4px;
 }
 .profile-report code {
-  color: var(--blue);
+  color: var(--type);
 }
 .profile-report progress {
   width: clamp(50px, 10vw, 160px);

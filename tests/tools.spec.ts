@@ -119,6 +119,36 @@ test("F2 previews and renames a binding across cells with collision protection",
   ]);
 });
 
+test("a #define in a notebook can be renamed from its definition or a use, by menu or F2", async ({
+  page,
+}) => {
+  const cells = ['#define PATH_INPUT "input.txt"', "puts(PATH_INPUT);"];
+  await load(page, "define.ccnb", cells);
+  const editors = page.locator(".cm-content");
+  const modal = page.getByRole("dialog", { name: "Rename symbol" });
+  await editors
+    .first()
+    .getByText("PATH_INPUT", { exact: false })
+    .first()
+    .click({ button: "right", position: { x: 90, y: 8 } });
+  const menu = page.getByRole("menu", { name: "Code actions" });
+  await menu.getByRole("menuitem", { name: /Rename symbol/ }).click();
+  await expect(modal).toContainText("2 occurrences");
+  await modal.getByRole("textbox").fill("SOURCE");
+  await page.keyboard.press("Enter");
+  await expect(editors).toHaveText([
+    '#define SOURCE "input.txt"',
+    "puts(SOURCE);",
+  ]);
+  await editors.last().click();
+  await page.keyboard.press("Home");
+  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("F2");
+  await modal.getByRole("textbox").fill("PATH_INPUT");
+  await page.keyboard.press("Enter");
+  await expect(editors).toHaveText(cells);
+});
+
 test("F12 navigates across notebook cells and Ctrl-click opens a workspace definition", async ({
   page,
 }) => {

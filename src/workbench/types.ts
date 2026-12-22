@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import type { EditorView } from "@codemirror/view";
-import type { Binding, prepareRename } from "../editor/symbols";
+import type { prepareRename, Target } from "../editor/symbols";
 import type { ImportBatch } from "../imports";
 import type { Doc, Settings } from "../model";
 import type { Location, Side } from "../ui/Sidebar";
+import type { ZoomChange } from "../zoom";
 
 export type Action = {
   label: string;
@@ -15,12 +16,21 @@ export type Action = {
   divider?: boolean;
   comingSoon?: boolean;
   year?: number;
+  // Drawn as the zoom row instead of a button.
+  zoomRow?: boolean;
 };
 export type MenuName = "File" | "Edit" | "View" | "Run" | "Help";
 export type Menus = Record<MenuName, Action[]>;
 
 export type NamePurpose =
-  "New file" | "New notebook" | "Rename file" | "Rename workspace";
+  | "New file"
+  | "New notebook"
+  | "New folder"
+  | "Rename file"
+  | "Rename folder"
+  | "Rename workspace";
+// What an Explorer action applies to: files, or one folder with its contents.
+export type Entry = { files: Doc[] } | { folder: string };
 
 // Each dialog carries the data it needs, so closing it leaves nothing behind.
 export type Dialog =
@@ -28,25 +38,39 @@ export type Dialog =
       type: "about" | "clear" | "execution" | "keys" | "palette" | "workspaces";
     }
   | { type: "settings"; tab: number }
-  | { type: "name"; purpose: NamePurpose; name: string; target?: Doc }
-  | { type: "delete"; files: Doc[] }
+  | {
+      type: "name";
+      purpose: NamePurpose;
+      name: string;
+      target?: Doc;
+      // Where a new item goes, or the folder being renamed.
+      folder?: string;
+    }
+  | { type: "move"; entry: Entry }
+  | { type: "delete"; files: Doc[]; folder?: string }
   | { type: "import"; batch: ImportBatch }
-  | { type: "references"; doc: Doc; target: Binding }
+  | { type: "references"; doc: Doc; target: Target }
   | { type: "rename-symbol"; plan: ReturnType<typeof prepareRename> };
 
 // What menus, shortcuts and toolbar buttons can ask the workbench to do.
 export type Commands = {
-  create: (purpose?: NamePurpose, target?: Doc) => void;
+  create: (purpose?: NamePurpose, target?: Doc, folder?: string) => void;
   pickFiles: () => void;
   open: (location: Location, docs?: Doc[]) => void;
   closeTabs: (files: Doc[]) => void;
   duplicate: (files: Doc[]) => void;
   copyFiles: (files: Doc[]) => void;
-  pasteFiles: () => void;
+  pasteFiles: (folder?: string) => void;
   requestDelete: (files: Doc[]) => void;
+  renameFolder: (folder: string) => void;
+  copyFolder: (folder: string) => void;
+  duplicateFolder: (folder: string) => void;
+  downloadFolder: (folder: string) => void;
+  requestDeleteFolder: (folder: string) => void;
+  copyPath: (path: string) => void;
   snapshot: (files: Doc[]) => void;
   exportFile: () => void;
-  exportZip: (files: Doc[], name: string) => void;
+  exportWorkspace: () => void;
   downloadFiles: (files: Doc[]) => void;
 
   editAction: (run: (view: EditorView) => boolean) => () => void;
@@ -68,4 +92,5 @@ export type Commands = {
   togglePanel: () => void;
   toggleFocus: () => void;
   changeSettings: (patch: Partial<Settings>) => void;
+  zoom: (change: ZoomChange) => void;
 };

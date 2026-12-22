@@ -21,7 +21,7 @@ A notebook is UTF-8 JSON. Importing it never starts execution. Use Run All, the 
 
 ## Cell semantics
 
-- **Code** cells are statements inside a generated `main(int argc, char **argv)`. Use a regular `.c` file for programs that define their own `main`. Standard I/O is included automatically. Ordinary single-line includes in code cells are lifted to the file scope. Keep multi-line or conditional preprocessing in a Declarations cell.
+- **Code** cells are statements inside a generated `main(int argc, char **argv)`. Use a regular `.c` file for programs that define their own `main`. Standard I/O is included automatically. Quoted includes start from the notebook’s own folder, then the workspace root. Ordinary single-line includes in code cells are lifted to the file scope. Keep multi-line or conditional preprocessing in a Declarations cell.
 - **Declarations** cells appear at file scope, in order, before the generated main. Define functions, macros and types here. Put their own includes above their definitions.
 - **Markdown** cells contain formatted text. Double-click to edit, then press Ctrl+Enter to render. Rendered HTML is restricted to text, code, lists, links and tables.
 

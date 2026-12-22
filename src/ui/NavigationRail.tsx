@@ -8,13 +8,23 @@ import {
   Keyboard,
   ListTodo,
   Moon,
+  Palette,
   Search,
   Settings,
   Sun,
   type LucideIcon,
 } from "lucide-react";
 import { IconButton, TextOnly } from "./common";
+import { interfaceScale, rem } from "./scale";
+import type { ThemeId } from "../theme";
 import type { Side } from "./Sidebar";
+
+// The theme button shows the theme it switches to.
+const themeIcons: Record<ThemeId, LucideIcon> = {
+  light: Sun,
+  dark: Moon,
+  monokai: Palette,
+};
 
 const panels: [Side, LucideIcon][] = [
   ["Explorer", Files],
@@ -36,6 +46,7 @@ const captions: Record<Side, string> = {
   Variables: "Vars",
 };
 
+// Widths here are design sizes. The interface scale is applied on display.
 const storageKey = "clover.railWidth";
 const revealAt = 115;
 // Just wide enough for the longest title, "TODO Explorer".
@@ -62,7 +73,7 @@ type Props = {
   side: Side | null;
   select: (side: Side) => void;
   shortcuts: () => void;
-  dark: boolean;
+  nextTheme: ThemeId;
   toggleTheme: () => void;
   settings: () => void;
 };
@@ -137,7 +148,7 @@ export function NavigationRail(p: Props) {
     <nav ref={rail} className="rail" aria-label="Workspace navigation">
       <div
         className="rail-body"
-        style={{ width: size || undefined }}
+        style={{ width: size ? rem(size) : undefined }}
         data-expanded={labels || undefined}
       >
         <div className="rail-items" id="rail-items">
@@ -152,7 +163,12 @@ export function NavigationRail(p: Props) {
           )}
           <span className="fill" />
           {item("Shortcuts", Keyboard, "Shortcuts", p.shortcuts)}
-          {item("Toggle theme", p.dark ? Sun : Moon, "Theme", p.toggleTheme)}
+          {item(
+            "Toggle theme",
+            themeIcons[p.nextTheme],
+            "Theme",
+            p.toggleTheme,
+          )}
           {item("Settings", Settings, "Settings", p.settings)}
         </div>
         <div
@@ -203,10 +219,11 @@ export function NavigationRail(p: Props) {
             if (e.button !== 0 || !e.isPrimary || drag) return;
             e.preventDefault();
             e.currentTarget.setPointerCapture(e.pointerId);
-            const start = e.currentTarget.parentElement!.offsetWidth;
+            const scale = interfaceScale();
+            const start = e.currentTarget.parentElement!.offsetWidth / scale;
             setDrag({
               id: e.pointerId,
-              offset: start - e.clientX,
+              offset: start - e.clientX / scale,
               width: start,
             });
           }}
@@ -216,13 +233,16 @@ export function NavigationRail(p: Props) {
               ...drag,
               width: Math.max(
                 0,
-                Math.min(maxWidth, Math.round(e.clientX + drag.offset)),
+                Math.min(
+                  maxWidth,
+                  Math.round(e.clientX / interfaceScale() + drag.offset),
+                ),
               ),
             });
           }}
           onPointerUp={(e) => {
             if (drag?.id !== e.pointerId) return;
-            commit(e.clientX + drag.offset);
+            commit(e.clientX / interfaceScale() + drag.offset);
             setDrag(undefined);
           }}
           onLostPointerCapture={(e) => {

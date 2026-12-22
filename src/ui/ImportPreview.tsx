@@ -104,8 +104,8 @@ export function ImportPreview({
         </>
       ) : (
         <p>
-          No supported files at the root. Extract the files first and choose
-          them directly.
+          No supported files. Clover opens .c, .h, .ccnb, .txt, .md, .csv, .dat
+          and .json files.
         </p>
       )}
       <div className="actions">

@@ -1,17 +1,14 @@
 import { TodoExplorer } from "./TodoExplorer";
-import { useState, useRef } from "react";
+import { useState } from "react";
 import {
   ChevronRight,
   ChevronDown,
   FilePlus2,
+  FolderPlus,
   ListChecks,
-  ClipboardPaste,
   FolderOpen,
-  Folders,
-  MoreHorizontal,
   Plus,
   Clock3,
-  Folder,
   FileCode2,
   Text,
   Braces,
@@ -22,7 +19,10 @@ import {
 import type { Doc, Workspace } from "../model";
 import type { Snapshot } from "../storage";
 import { Libraries } from "./Libraries";
-import { FileIcon, IconButton } from "./common";
+import { IconButton } from "./common";
+import { FileTree, type ExplorerCommands } from "./FileTree";
+import type { useFileSelection, useFileTree } from "./useFileTree";
+import { interfaceScale, rem } from "./scale";
 export type Side =
   | "Explorer"
   | "Search"
@@ -48,6 +48,9 @@ type Props = {
   close: () => void;
   open: (l: Location) => void;
   create: () => void;
+  createFolder: () => void;
+  tree: ReturnType<typeof useFileTree>;
+  explorer: ExplorerCommands;
   importFiles: () => void;
   fileMenu: (e: React.MouseEvent, files: Doc[]) => void;
   paste?: () => void;
@@ -116,73 +119,16 @@ function Search({ w, open }: { w: Workspace; open: Props["open"] }) {
     </div>
   );
 }
-export function useFileSelection(w: Workspace) {
-  const [checked, setChecked] = useState(new Set<string>());
-  const anchor = useRef<{ id: string; base: Set<string> } | null>(null);
-  const selection = w.files.filter((f) => checked.has(f.id));
-  const [showEmpty, setShowEmpty] = useState(false);
-  function replace(files: Doc[]) {
-    anchor.current = null;
-    setShowEmpty(false);
-    setChecked(new Set(files.map((f) => f.id)));
-  }
-  const all = selection.length === w.files.length;
-  function selectAll(on: boolean) {
-    replace(on ? w.files : []);
-  }
-  function toggle(id: string, shift: boolean) {
-    setShowEmpty(false);
-    // Rebuild a Shift range from its original selection so it can also shrink.
-    const start = anchor.current;
-    if (shift && start) {
-      const a = w.files.findIndex((f) => f.id === start.id);
-      if (a !== -1) {
-        const b = w.files.findIndex((f) => f.id === id);
-        const next = new Set(start.base);
-        for (const f of w.files.slice(Math.min(a, b), Math.max(a, b) + 1))
-          next.add(f.id);
-        setChecked(next);
-        return;
-      }
-    }
-    const next = new Set(selection.map((f) => f.id));
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    anchor.current = next.has(id) ? { id, base: next } : null;
-    setChecked(next);
-  }
-  return {
-    checked,
-    files: selection,
-    all,
-    selectAll,
-    toggle,
-    replace,
-    selecting: showEmpty || selection.length > 0,
-    begin: () => setShowEmpty(true),
-  };
-}
 export function Sidebar(p: Props) {
-  const [tree, setTree] = useState(true),
-    [outline, setOutline] = useState(true);
+  const [outline, setOutline] = useState(true);
   const el = p.sidebarRef;
   const { workspace: w, file, side } = p;
-  const {
-    checked,
-    files: selection,
-    all,
-    toggle,
-    begin,
-    selecting,
-  } = p.selection;
+  const { files: selection, all, begin, selecting } = p.selection;
   const showSelection = side === "Explorer" && selecting;
   function selectAll(on: boolean) {
     // The title controls disappear when selection mode changes.
     if (document.activeElement?.closest(".side-title")) el.current?.focus();
     p.selection.selectAll(on);
-  }
-  function rowMenu(e: React.MouseEvent, f: Doc) {
-    p.fileMenu(e, checked.has(f.id) ? selection : [f]);
   }
   let codeNumber = 0;
   const outlineItems =
@@ -279,6 +225,13 @@ export function Sidebar(p: Props) {
               <FilePlus2 />
             </IconButton>
             <IconButton
+              label="New folder"
+              textLabel="Folder"
+              onClick={p.createFolder}
+            >
+              <FolderPlus />
+            </IconButton>
+            <IconButton
               label="Open files"
               textLabel="Open"
               onClick={p.importFiles}
@@ -295,86 +248,17 @@ export function Sidebar(p: Props) {
       </div>
       {side === "Explorer" && (
         <>
-          <div className="tree-root">
-            <button onClick={() => setTree(!tree)} aria-expanded={tree}>
-              {tree ? <ChevronDown /> : <ChevronRight />}
-              <Folder />
-              {w.name}
-            </button>
-            {p.paste && (
-              <IconButton
-                label="Paste files"
-                textLabel="Paste"
-                onClick={p.paste}
-              >
-                <ClipboardPaste />
-              </IconButton>
-            )}
-            {p.switchWorkspace && (
-              <IconButton
-                label="Switch workspace"
-                textLabel="Switch"
-                onClick={p.switchWorkspace}
-              >
-                <Folders />
-              </IconButton>
-            )}
-            <IconButton
-              label="Rename workspace"
-              textLabel="Rename"
-              onClick={p.renameWorkspace}
-            >
-              <MoreHorizontal />
-            </IconButton>
-          </div>
-          <div
-            className={selecting ? "files-scroll selecting" : "files-scroll"}
-            onContextMenu={(e) => {
-              if (p.paste) p.fileMenu(e, []);
-            }}
-          >
-            {tree &&
-              w.files.map((f) => (
-                <div
-                  key={f.id}
-                  className={"file-row " + (w.active === f.id ? "current" : "")}
-                  onContextMenu={(e) => rowMenu(e, f)}
-                >
-                  <label
-                    className="file-check"
-                    title="Select file · Shift+click for a range"
-                  >
-                    <input
-                      type="checkbox"
-                      aria-label={"Select " + f.name}
-                      checked={checked.has(f.id)}
-                      onChange={(e) =>
-                        toggle(f.id, (e.nativeEvent as MouseEvent).shiftKey)
-                      }
-                    />
-                  </label>
-                  <button
-                    className="file-name"
-                    title={f.name}
-                    onClick={(e) => {
-                      if (e.shiftKey || e.ctrlKey || e.metaKey)
-                        toggle(f.id, e.shiftKey);
-                      else p.open({ doc: f });
-                    }}
-                  >
-                    <FileIcon name={f.name} />
-                    <span>{f.name}</span>
-                  </button>
-                  <IconButton
-                    label={"Options for " + f.name}
-                    textLabel="More"
-                    onClick={(e) => rowMenu(e, f)}
-                  >
-                    <MoreHorizontal />
-                  </IconButton>
-                </div>
-              ))}
-          </div>
+          <FileTree
+            workspace={w}
+            tree={p.tree}
+            selection={p.selection}
+            commands={p.explorer}
+            open={(doc) => p.open({ doc })}
+            fileMenu={p.fileMenu}
+            paste={p.paste}
+            switchWorkspace={p.switchWorkspace}
+            renameWorkspace={p.renameWorkspace}
+          />
           <button
             className="outline-title"
             onClick={() => setOutline(!outline)}
@@ -439,14 +323,18 @@ export function Sidebar(p: Props) {
         className="side-size"
         onPointerDown={(e) => {
           const start = e.clientX,
-            width = el.current!.clientWidth;
+            width = el.current!.clientWidth,
+            scale = interfaceScale();
           const resize = (ev: PointerEvent) =>
             el.current?.style.setProperty(
               "--sw",
-              Math.max(
-                188,
-                Math.min(innerWidth * 0.45, width + ev.clientX - start),
-              ) + "px",
+              rem(
+                Math.max(
+                  188,
+                  Math.min(innerWidth * 0.45, width + ev.clientX - start) /
+                    scale,
+                ),
+              ),
             );
           window.addEventListener("pointermove", resize);
           window.addEventListener(

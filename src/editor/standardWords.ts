@@ -1,6 +1,7 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
 import { restoreStandard, type Doc, type Standard } from "../model.ts";
 import { includeLine } from "../catalog.ts";
+import { resolveInclude } from "../paths.ts";
 import { declaredName } from "./signatures.ts";
 
 type Word = { label: string; type: string; include?: string };
@@ -130,7 +131,7 @@ export function standardWords(
     files.filter((f) => f.name.endsWith(".h")).map((f) => [f.name, f]),
   );
   const visited = new Set<string>();
-  function visit(part: { id: string; source: string }) {
+  function visit(part: { id: string; source: string }, path = file.name) {
     if (visited.has(part.id)) return;
     visited.add(part.id);
     const data = facts(
@@ -139,8 +140,8 @@ export function standardWords(
     for (const name of data.declared) project.add(name);
     for (const name of data.headers) {
       headers.add(name);
-      const header = local.get(name);
-      if (header) visit(header);
+      const header = resolveInclude(local, path, name);
+      if (header) visit(header, header.name);
     }
   }
   if (file.cells) {

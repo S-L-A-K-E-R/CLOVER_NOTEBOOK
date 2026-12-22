@@ -11,7 +11,9 @@ import raymath from "../vendor/raymath.h?raw";
 import raylib from "../headers/raylib.h?raw";
 import plot from "../headers/plot.h?raw";
 import { availableStandard, c23Preview, isC23 } from "../model.ts";
+import { basename } from "../paths.ts";
 import { diagnostics, MAX_STEPS } from "../notebook.ts";
+import { supportParentPaths } from "./parentPaths.ts";
 import {
   err,
   type Build,
@@ -178,6 +180,7 @@ async function load(base: string) {
     },
   });
   await runtime.ready;
+  supportParentPaths(runtime.memfs);
   if (c23Preview) {
     const object = bytes.get(base + formatter);
     if (!object)
@@ -266,8 +269,9 @@ async function build(job: Build) {
     }));
     if (
       usesJSON &&
-      !files.some((f) => f.path === "cJSON.h" || f.path === "cJSON.c") &&
-      fileName !== "cJSON.c"
+      ![fileName, ...files.map((f) => f.path)].some((path) =>
+        ["cJSON.h", "cJSON.c"].includes(basename(path)),
+      )
     )
       workspaceFiles.push({ path: "clover_cjson.c", content: cjson });
     const sources = [code, ...files.map((f) => f.content)];
@@ -276,8 +280,9 @@ async function build(job: Build) {
       !sources.some((t) =>
         /^\s*#\s*define\s+STB_DS_IMPLEMENTATION\b/m.test(t),
       ) &&
-      !files.some((f) => f.path === "stb_ds.h" || f.path === "clover_stb.c") &&
-      fileName !== "clover_stb.c"
+      ![fileName, ...files.map((f) => f.path)].some((path) =>
+        ["stb_ds.h", "clover_stb.c"].includes(basename(path)),
+      )
     )
       workspaceFiles.push({
         path: "clover_stb.c",
