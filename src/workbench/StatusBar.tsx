@@ -74,7 +74,8 @@ export function StatusBar({
             Ln {position[0]}, Col {position[1]}
           </button>
           <button className="spaces" onClick={() => c.showSettings()}>
-            Spaces: {s.indent}
+            {file && buildFile(file.name)?.tabs ? "Tab size" : "Spaces"}:{" "}
+            {s.indent}
           </button>
           <span className="utf">
             {file?.format?.eol && "CRLF · "}
