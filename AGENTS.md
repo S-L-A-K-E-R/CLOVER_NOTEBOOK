@@ -58,6 +58,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/json.ts`                        | Reads JSON with exact values and error positions, and lists the rows of its tree          |
 | `src/notebook.ts`                    | Turns notebook cells into one C program, parses Clang diagnostics                         |
 | `src/charts.ts`, `src/media.ts`      | Charts, pictures and sounds made by programs: types, limits and reading saved ones        |
+| `src/csv.ts`                         | Reads CSV and TSV text, finds its separator, header and mistakes                          |
 | `src/themes.ts`                      | The built-in themes as data. Add a preset here.                                           |
 | `src/theme.ts`                       | Switching themes, custom colors and contrast checks                                       |
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
@@ -73,6 +74,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/ui/views/`                      | One module for each type of file that is not shown as text                                |
 | `src/editor/`                        | Code intelligence and CodeMirror extensions: symbols, completion, signatures, diagnostics |
 | `src/runtime/`                       | Compiling, running, sessions, coverage, profiler, variables, visualizer                   |
+| `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |
 | `src/extensions/`                    | Sandbox for user extensions                                                               |
 | `src/headers/`                       | C headers written for Clover                                                              |
 | `src/vendor/`                        | Third-party C code. Keep upstream notices and avoid editing it.                           |
@@ -170,7 +172,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 ### Add support for a file type
 
 - To show a file differently from text, such as an image preview, add a module to `src/ui/views/` whose default export is a `FileViewType` from `src/ui/fileViews.tsx`. Clover finds it by itself. A file opens with its first matching view, and a bar above it switches to the others and to the text editor. Put a view's own buttons in that bar with `createPortal(…, tools)`.
-- For its icon, extend `FileIcon` in `src/ui/common.tsx`. For syntax colors, add the CodeMirror language in `src/ui/Editor.tsx`.
+- For its icon, extend `FileIcon` in `src/ui/common.tsx`. For syntax colors, add the CodeMirror language in `src/ui/Editor.tsx`, or in `src/editor/buildFiles.ts` for a build tool's files.
 - A file type without any support opens as text, or in the hex viewer (`src/ui/views/hex.tsx`) when it is not text.
 
 ### Add a C library

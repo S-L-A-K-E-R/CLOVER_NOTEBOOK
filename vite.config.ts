@@ -26,7 +26,7 @@ export default defineConfig({
           groups: [
             {
               name: "editor",
-              test: /node_modules[\\/](@codemirror|@lezer)[\\/]/,
+              test: /node_modules[\\/](@codemirror(?![\\/]legacy-modes)|@lezer)[\\/]/,
             },
             {
               name: "react",
