@@ -48,6 +48,10 @@
   width: 14px;
   height: 14px;
 }
+.library-check li > small {
+  flex: none;
+  white-space: nowrap;
+}
 .library-check li > div {
   min-width: 0;
 }

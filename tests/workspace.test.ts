@@ -62,7 +62,8 @@ test("patching a file changes only that file", () => {
 
 test("file names must be valid, unique and keep the notebook extension", () => {
   const files = [a, b, c];
-  assert.match(fileNameProblem("bad/name.c", files) ?? "", /supported/);
+  assert.match(fileNameProblem("bad//name.c", files) ?? "", /supported/);
+  assert.equal(fileNameProblem("folder/a.c", files), undefined);
   assert.match(fileNameProblem("A.C".toLowerCase(), files) ?? "", /in use/);
   assert.equal(fileNameProblem("a.c", files, a), undefined);
   assert.match(fileNameProblem("a.ccnb", files, a) ?? "", /\.ccnb/);

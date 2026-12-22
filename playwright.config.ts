@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-const base = "/CLOVER_NOTEBOOK/";
+const base = "/IDE_website/";
 const baseURL = "http://127.0.0.1:4173" + base;
 export function preview(outDir = "dist") {
   return {

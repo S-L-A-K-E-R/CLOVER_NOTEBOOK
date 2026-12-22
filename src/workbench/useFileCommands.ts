@@ -5,15 +5,33 @@ import {
   type RefObject,
   type SetStateAction,
 } from "react";
-import { newDoc, serialize, unique, type Doc, type Workspace } from "../model";
+import {
+  allFolders,
+  newDoc,
+  serialize,
+  unique,
+  type Doc,
+  type Workspace,
+} from "../model";
+import { basename, dirname, isInside, join } from "../paths";
 import { err } from "../runtime/protocol";
 import { backup, historyLimit, type Snapshot } from "../storage";
 import { download } from "../ui/common";
-import type { useFileSelection } from "../ui/Sidebar";
-import { deleteFiles, insertFile } from "../workspace";
+import type { useFileSelection } from "../ui/useFileTree";
+import {
+  copyFolder as withFolderCopy,
+  deleteFiles,
+  deleteFolder,
+  filesInside,
+  insertFile,
+} from "../workspace";
 import type { Dialog } from "./types";
 
-// Copy, paste, duplicate, delete, snapshot and download, for one file or many.
+type Clipboard =
+  | { files: Doc[] }
+  | { folder: string; source: Pick<Workspace, "files" | "folders"> };
+
+// Copy, paste, duplicate, delete, snapshot and download, for files and folders.
 export function useFileCommands({
   workspace,
   setWorkspace,
@@ -21,6 +39,7 @@ export function useFileCommands({
   file,
   selection,
   sidebarRef,
+  reveal,
   showDialog,
   hideOverlay,
   notify,
@@ -31,11 +50,12 @@ export function useFileCommands({
   file?: Doc;
   selection: ReturnType<typeof useFileSelection>;
   sidebarRef: RefObject<HTMLElement | null>;
+  reveal: (path: string) => void;
   showDialog: (dialog: Dialog) => void;
   hideOverlay: () => void;
   notify: (message: string) => void;
 }) {
-  const [clipboard, setClipboard] = useState<Doc[]>([]);
+  const [clipboard, setClipboard] = useState<Clipboard>();
 
   function snapshot(files: Doc[]) {
     if (files.length > historyLimit)
@@ -49,12 +69,19 @@ export function useFileCommands({
         : `${files.length} snapshots saved in History`,
     );
   }
-  function duplicate(files: Doc[]) {
+  // Copies stay beside their originals unless another folder is given.
+  function duplicate(files: Doc[], folder?: string) {
     try {
       const copies: Doc[] = [];
       for (const f of files)
         copies.push(
-          newDoc(unique(f.name, [...workspace.files, ...copies]), serialize(f)),
+          newDoc(
+            unique(
+              folder === undefined ? f.name : join(folder, basename(f.name)),
+              [...workspace.files, ...copies],
+            ),
+            serialize(f),
+          ),
         );
       setWorkspace((old) => copies.reduce(insertFile, old));
       hideOverlay();
@@ -65,16 +92,41 @@ export function useFileCommands({
   }
   function copyFiles(files: Doc[]) {
     // Capture contents now, even if the originals change or are deleted before paste.
-    setClipboard(structuredClone(files));
+    setClipboard({ files: structuredClone(files) });
     notify(
       files.length === 1
         ? "Copied " + files[0].name
         : `Copied ${files.length} files`,
     );
   }
-  function pasteFiles() {
-    if (!clipboard.length) return;
-    const copies = duplicate(clipboard);
+  function copyFolder(folder: string) {
+    const { files, folders } = workspace;
+    setClipboard({ folder, source: structuredClone({ files, folders }) });
+    notify("Copied " + folder);
+  }
+  function addFolderCopy(
+    source: Pick<Workspace, "files" | "folders">,
+    folder: string,
+    parent: string,
+  ) {
+    try {
+      const { add, target } = withFolderCopy(workspace, source, folder, parent);
+      setWorkspace(add);
+      reveal(target);
+      notify("Added " + target);
+    } catch (e) {
+      notify(err(e));
+    }
+  }
+  function pasteFiles(into?: string) {
+    if (!clipboard) return;
+    if ("folder" in clipboard)
+      return addFolderCopy(
+        clipboard.source,
+        clipboard.folder,
+        into ?? dirname(clipboard.folder),
+      );
+    const copies = duplicate(clipboard.files, into);
     if (!copies) return;
     selection.replace(copies);
     sidebarRef.current?.focus();
@@ -90,29 +142,85 @@ export function useFileCommands({
       sidebarRef.current.focus();
     showDialog({ type: "delete", files });
   }
-  function confirmDelete(files: Doc[]) {
+  function requestDeleteFolder(folder: string) {
+    showDialog({
+      type: "delete",
+      files: filesInside(workspace, folder),
+      folder,
+    });
+  }
+  function confirmDelete(requested: Doc[], folder?: string) {
+    // A run can add output while the dialog is open. Back up what exists now.
+    const ids = new Set(requested.map((f) => f.id));
+    const files =
+      folder === undefined
+        ? workspace.files.filter((f) => ids.has(f.id))
+        : filesInside(workspace, folder);
     setVersions((v) => files.reduce(backup, v));
-    setWorkspace((old) => deleteFiles(old, files));
+    setWorkspace((old) =>
+      folder === undefined
+        ? deleteFiles(old, files)
+        : deleteFolder(old, folder),
+    );
     const removed = new Set(files.map((f) => f.id));
     if (selection.files.some((f) => removed.has(f.id)))
       selection.replace(selection.files.filter((f) => !removed.has(f.id)));
   }
   function exportFile(f = file) {
     if (!f) return;
-    download(f.name, serialize(f));
-    notify("Downloaded " + f.name);
+    download(basename(f.name), serialize(f));
+    notify("Downloaded " + basename(f.name));
   }
-  async function exportZip(files: Doc[], name: string) {
+  // Archive paths are relative to `root`. Folders without files get an entry.
+  async function exportZip(
+    files: Doc[],
+    name: string,
+    folders: string[] = [],
+    root = "",
+  ) {
+    const inArchive = (path: string) => path.slice(root ? root.length + 1 : 0);
+    const empty = folders.filter(
+      (folder) =>
+        ![...files.map((f) => f.name), ...folders].some((path) =>
+          isInside(path, folder),
+        ),
+    );
     try {
       const { zipSync, strToU8 } = await import("fflate");
       download(
         name + ".zip",
         zipSync(
-          Object.fromEntries(files.map((f) => [f.name, strToU8(serialize(f))])),
+          Object.fromEntries([
+            ...empty.map((folder) => [
+              inArchive(folder) + "/",
+              new Uint8Array(),
+            ]),
+            ...files.map((f) => [inArchive(f.name), strToU8(serialize(f))]),
+          ]),
         ),
       );
     } catch (e) {
       notify(err(e));
+    }
+  }
+  const exportWorkspace = () =>
+    void exportZip(workspace.files, workspace.name, allFolders(workspace));
+  function downloadFolder(folder: string) {
+    void exportZip(
+      filesInside(workspace, folder),
+      basename(folder),
+      allFolders(workspace).filter(
+        (path) => path === folder || isInside(path, folder),
+      ),
+      dirname(folder),
+    );
+  }
+  async function copyPath(path: string) {
+    try {
+      await navigator.clipboard.writeText(path);
+      notify("Copied " + path);
+    } catch {
+      notify("Clipboard unavailable. Allow clipboard access and try again.");
     }
   }
   function downloadFiles(files: Doc[]) {
@@ -123,7 +231,7 @@ export function useFileCommands({
     const files = selection.files;
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
-    if (mod && key === "v" && clipboard.length) {
+    if (mod && key === "v" && clipboard) {
       if (!e.repeat) pasteFiles();
     } else if (!files.length) return;
     else if (!mod && key === "delete") requestDelete(files);
@@ -135,15 +243,21 @@ export function useFileCommands({
     e.stopPropagation();
   }
   return {
-    canPaste: clipboard.length > 0,
+    canPaste: !!clipboard,
     snapshot,
     duplicate,
     copyFiles,
+    copyFolder,
+    duplicateFolder: (folder: string) =>
+      addFolderCopy(workspace, folder, dirname(folder)),
+    downloadFolder,
+    copyPath,
     pasteFiles,
     requestDelete,
+    requestDeleteFolder,
     confirmDelete,
     exportFile,
-    exportZip,
+    exportWorkspace,
     downloadFiles,
     onFileKey,
   };

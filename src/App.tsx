@@ -8,8 +8,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, CloudCheck, LoaderCircle, Minimize } from "lucide-react";
 import { included, includeLine } from "./catalog";
 import { clangFormat } from "./editor/clangFormat";
+import { macroAt } from "./editor/preprocessor";
 import type { Extension } from "./extensions/host";
 import {
+  allFolders,
   availableStandard,
   newDoc,
   unique,
@@ -33,14 +35,16 @@ import { ExecutionModeDialog, Notebook } from "./ui/Notebook";
 import { Preferences } from "./ui/Preferences";
 import { LibraryCheck } from "./ui/LibraryCheck";
 import { RenameSymbol } from "./ui/RenameSymbol";
-import { Sidebar, useFileSelection, type Side } from "./ui/Sidebar";
+import { Sidebar, type Side } from "./ui/Sidebar";
 import { Terminal } from "./ui/Terminal";
+import { useFileSelection, useFileTree } from "./ui/useFileTree";
 import { useSearchShortcuts } from "./ui/useSearchShortcuts";
 import { ThemePalette, useTheme } from "./ui/useTheme";
 import {
   AboutDialog,
   ClearHistoryDialog,
   DeleteDialog,
+  MoveDialog,
   NameDialog,
   ReferencesDialog,
   ShortcutsDialog,
@@ -48,23 +52,30 @@ import {
 } from "./workbench/dialogs";
 import { EmptyWorkspace } from "./workbench/EmptyWorkspace";
 import { Menu, useMenu } from "./workbench/Menu";
-import { applicationMenus, fileActions } from "./workbench/menus";
+import {
+  applicationMenus,
+  fileActions,
+  folderActions,
+  workspaceActions,
+  paletteActions,
+} from "./workbench/menus";
 import { Palette } from "./workbench/Palette";
 import { StatusBar } from "./workbench/StatusBar";
 import { TabBar } from "./workbench/TabBar";
 import { TopBar } from "./workbench/TopBar";
-import type { Commands, Dialog, NamePurpose } from "./workbench/types";
+import type { Action, Commands, Dialog } from "./workbench/types";
 import { useAutosave } from "./workbench/useAutosave";
 import { useEditorNavigation } from "./workbench/useEditorNavigation";
 import { useFileCommands } from "./workbench/useFileCommands";
 import { useImports } from "./workbench/useImports";
+import { useNaming } from "./workbench/useNaming";
 import { useNarrow } from "./workbench/useNarrow";
 import { useNotice } from "./workbench/useNotice";
 import { useShortcuts } from "./workbench/useShortcuts";
 import { useSymbolCommands } from "./workbench/useSymbolCommands";
+import { useZoom } from "./workbench/useZoom";
 import {
   closeTabs,
-  fileNameProblem,
   insertFile,
   isCEditor,
   isCSource,
@@ -73,8 +84,8 @@ import {
   patchDoc,
   sameSource,
   withCells,
-  workspaceNameProblem,
 } from "./workspace";
+import { changeZoom } from "./zoom";
 
 const emptyProblems: Problem[] = [];
 
@@ -113,10 +124,11 @@ function Workbench({
   activate: (next: Saved) => void;
 }) {
   const others = initial.others ?? [];
-  const narrow = useNarrow();
   const [w, setWorkspace] = useState(initial.workspace),
     [s, setSettings] = useState(initial.settings),
     [versions, setVersions] = useState(initial.versions);
+  useZoom(s.zoom);
+  const narrow = useNarrow();
   const file = w.files.find((f) => f.id === w.active);
   const liveWorkspace = useRef(w);
   liveWorkspace.current = w;
@@ -134,13 +146,14 @@ function Workbench({
     if (narrow) setSide(null);
   };
   const [dialog, showDialog] = useState<Dialog | null>(null);
-  const { menu, openMenu, menuAt, closeMenu } = useMenu();
+  const { menu, openMenu, menuAt, closeMenu } = useMenu(s.zoom);
   const { notice, notify, dismissNotice } = useNotice();
   const [dragging, setDragging] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
   const filePicker = useRef<HTMLInputElement>(null);
   const addCell = useRef<(kind: Kind) => void>(() => {});
-  const selection = useFileSelection(w);
+  const tree = useFileTree(w);
+  const selection = useFileSelection(w, tree.rows);
   const r = useRunner(w, setWorkspace, s, notify);
   const save = useAutosave({
     data: { workspace: w, settings: s, versions, others: initial.others },
@@ -193,6 +206,7 @@ function Workbench({
     file,
     selection,
     sidebarRef,
+    reveal: tree.reveal,
     showDialog,
     hideOverlay,
     notify,
@@ -273,6 +287,24 @@ function Workbench({
       col: p.col,
     });
   }
+  const naming = useNaming({
+    workspace: w,
+    setWorkspace,
+    others: others.map((p) => p.workspace),
+    file,
+    reveal: tree.reveal,
+    onPathsChange: (renamed) => {
+      if (renamed && r.watches.enabled(renamed.id))
+        r.watches.message(renamed.id, "Source changed. Run to refresh values.");
+      if (r.busy || r.profile || r.coverage || r.problems.length)
+        r.clearProblems();
+    },
+    showDialog,
+    onDone: () => {
+      close();
+      hideOverlay();
+    },
+  });
   const run = () => file && r.run(file);
   const runCurrent = () => {
     if (!file?.cells) return run();
@@ -281,37 +313,6 @@ function Workbench({
       file.cells.findIndex((c) => c.id === currentId()),
     );
   };
-  function create(purpose: NamePurpose = "New file", target?: Doc) {
-    const name =
-      target?.name ??
-      (purpose === "Rename workspace"
-        ? w.name
-        : unique(
-            purpose === "New notebook" ? "untitled.ccnb" : "untitled.c",
-            w.files,
-          ));
-    showDialog({ type: "name", purpose, name, target });
-  }
-  function submitName(
-    purpose: NamePurpose,
-    target: Doc | undefined,
-    name: string,
-  ) {
-    const trimmed = name.trim();
-    const problem =
-      purpose === "Rename workspace"
-        ? workspaceNameProblem(
-            trimmed,
-            others.map((p) => p.workspace),
-          )
-        : fileNameProblem(trimmed, w.files, target);
-    if (problem) return problem;
-    if (purpose === "Rename workspace") setWorkspace({ ...w, name: trimmed });
-    else if (target) patchFile(target.id, (doc) => ({ ...doc, name: trimmed }));
-    else setWorkspace((old) => insertFile(old, newDoc(trimmed)));
-    close();
-    hideOverlay();
-  }
   async function format(id = currentId()) {
     const view = editors.current.get(id);
     if (!view || !file || !isCEditor(file, id))
@@ -342,7 +343,8 @@ function Workbench({
   const commands: Commands = {
     ...fileCommands,
     exportFile: () => fileCommands.exportFile(),
-    create,
+    create: naming.create,
+    renameFolder: naming.renameFolder,
     pickFiles: () => filePicker.current?.click(),
     open,
     closeTabs: (files) => setWorkspace((old) => closeTabs(old, files)),
@@ -368,6 +370,11 @@ function Workbench({
     togglePanel: () => r.setPanel(r.panel ? null : "Terminal"),
     toggleFocus,
     changeSettings,
+    zoom: (step) => {
+      const zoom = changeZoom(s.zoom, step);
+      changeSettings({ zoom });
+      notify(`Zoom ${zoom}%`);
+    },
   };
   const menus = applicationMenus(commands, {
     workspace: w,
@@ -380,23 +387,22 @@ function Workbench({
       : !!file,
     focused,
   });
+  const folders = allFolders(w);
+  const explorerState = {
+    canPaste: fileCommands.canPaste,
+    hasFolders: folders.length > 0,
+  };
   const explorerActions = (files: Doc[]) =>
-    fileActions(commands, files, {
-      explorer: true,
-      canPaste: fileCommands.canPaste,
-    });
-  function fileMenu(e: React.MouseEvent, files: Doc[], explorer = false) {
+    fileActions(commands, files, explorerState);
+  function contextMenu(
+    e: React.MouseEvent,
+    id: "doc" | "explorer",
+    items: Action[],
+  ) {
     e.preventDefault();
     e.stopPropagation();
     const bounds = e.currentTarget.getBoundingClientRect();
-    openMenu(
-      explorer ? "explorer" : "doc",
-      explorer
-        ? explorerActions(files)
-        : fileActions(commands, files, { explorer: false, canPaste: false }),
-      e.clientX || bounds.left,
-      e.clientY || bounds.bottom,
-    );
+    openMenu(id, items, e.clientX || bounds.left, e.clientY || bounds.bottom);
   }
   useShortcuts({
     dialogOpen: !!dialog,
@@ -442,6 +448,7 @@ function Workbench({
           find: () => searchEditor(view),
           format: () => format(id),
           busy: r.busy,
+          macro: !!macroAt(f, id, offset),
           notify,
         });
         openMenu("code", items, x, y, view);
@@ -498,7 +505,11 @@ function Workbench({
         if (!selection.selecting || dialog) return;
         const target = e.target as Element;
         // Leave selection gestures and the Explorer menu in charge of their own state.
-        if (target.closest(".file-check, .selection-menu, .file-row .icon"))
+        if (
+          target.closest(
+            ".file-check, .selection-menu, .file-row .icon, .folder-row",
+          )
+        )
           return;
         if (menu?.id === "explorer" && target.closest('[role="menu"]')) return;
         if (
@@ -579,13 +590,41 @@ function Workbench({
             narrow={narrow}
             close={() => setSide(null)}
             open={open}
-            create={() => create()}
+            create={() => naming.create()}
+            createFolder={() => naming.create("New folder")}
+            tree={tree}
+            explorer={{
+              workspaceMenu: (e) =>
+                contextMenu(
+                  e,
+                  "explorer",
+                  workspaceActions(commands, w, explorerState),
+                ),
+              folderMenu: (e, folder) =>
+                contextMenu(
+                  e,
+                  "explorer",
+                  folderActions(commands, folder, explorerState),
+                ),
+              renameFile: (f) => naming.create("Rename file", f),
+              renameFolder: naming.renameFolder,
+              move: (entry, folder) => {
+                const problem = naming.moveEntry(entry, folder);
+                if (problem) notify(problem);
+              },
+            }}
             importFiles={commands.pickFiles}
             sidebarRef={sidebarRef}
             selection={selection}
             onFileKey={fileCommands.onFileKey}
-            paste={fileCommands.canPaste ? fileCommands.pasteFiles : undefined}
-            fileMenu={(e, files) => fileMenu(e, files, true)}
+            paste={
+              fileCommands.canPaste
+                ? () => fileCommands.pasteFiles()
+                : undefined
+            }
+            fileMenu={(e, files) =>
+              contextMenu(e, "explorer", explorerActions(files))
+            }
             menuOpen={!!menu}
             selectionMenu={(e, files) =>
               menuAt("explorer", explorerActions(files), e)
@@ -595,7 +634,7 @@ function Workbench({
                 ? () => showDialog({ type: "workspaces" })
                 : undefined
             }
-            renameWorkspace={() => create("Rename workspace")}
+            renameWorkspace={() => naming.create("Rename workspace")}
             insert={include}
             checkLibraries={(header) =>
               showDialog({ type: "library-check", header })
@@ -639,7 +678,9 @@ function Workbench({
             save={save}
             menus={menus}
             menuAt={menuAt}
-            fileMenu={fileMenu}
+            fileMenu={(e, files) =>
+              contextMenu(e, "doc", fileActions(commands, files))
+            }
             commands={commands}
           />
           <div className={"content " + (s.dock === "Right" ? "split" : "")}>
@@ -693,6 +734,10 @@ function Workbench({
       {menu && (
         <Menu
           menu={menu}
+          zoom={s.zoom}
+          changeZoom={(step) =>
+            changeSettings({ zoom: changeZoom(s.zoom, step) })
+          }
           close={closeMenu}
           onDismiss={() => {
             if (selection.selecting) selection.selectAll(false);
@@ -752,15 +797,30 @@ function Workbench({
         <NameDialog
           purpose={dialog.purpose}
           initial={dialog.name}
-          submit={(name) => submitName(dialog.purpose, dialog.target, name)}
+          folder={dialog.folder}
+          folders={folders}
+          submit={(name, location) => naming.submitName(dialog, name, location)}
+          close={close}
+        />
+      )}
+      {dialog?.type === "move" && (
+        <MoveDialog
+          entry={dialog.entry}
+          folders={folders}
+          submit={(folder) => {
+            const problem = naming.moveEntry(dialog.entry, folder);
+            if (!problem) close();
+            return problem;
+          }}
           close={close}
         />
       )}
       {dialog?.type === "delete" && (
         <DeleteDialog
           files={dialog.files}
+          folder={dialog.folder}
           confirm={() => {
-            fileCommands.confirmDelete(dialog.files);
+            fileCommands.confirmDelete(dialog.files, dialog.folder);
             close();
           }}
           close={close}
@@ -798,7 +858,10 @@ function Workbench({
               do: () => open({ doc: f }),
               icon: <FileIcon name={f.name} />,
             })),
-            ...Object.values(menus).flat(),
+            ...Object.values(menus)
+              .flat()
+              .filter((action) => !action.zoomRow),
+            ...paletteActions(commands, s),
           ]}
           close={close}
         />

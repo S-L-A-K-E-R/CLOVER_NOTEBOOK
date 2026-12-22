@@ -21,14 +21,23 @@ const marks = {
   broken: [CircleX, "error", "Not working"],
 } as const;
 
-function Mark({ status }: { status: Status }) {
-  const [Icon, color, label] = marks[status];
+function Mark({
+  status,
+  label = marks[status][2],
+}: {
+  status: Status;
+  label?: string;
+}) {
+  const [Icon, color] = marks[status];
   return useContext(TextOnly) ? (
     <small className={color}>{label}</small>
   ) : (
     <Icon className={color} aria-label={label} />
   );
 }
+
+// What needs attention comes first.
+const order: Status[] = ["broken", "unavailable", "works"];
 
 function Library({ header, results }: Report) {
   const counts = count(results);
@@ -40,20 +49,27 @@ function Library({ header, results }: Report) {
   return (
     <details open={status === "broken"}>
       <summary>
-        <Mark status={status} />
+        <Mark
+          status={status}
+          label={
+            status === "unavailable" && counts.works ? "Partial" : undefined
+          }
+        />
         <b>{header}</b>
         <small>{summary(counts)}</small>
       </summary>
       <ul>
-        {results.map(({ title, status, detail }) => (
-          <li key={title}>
-            <Mark status={status} />
-            <div>
-              <code>{title}</code>
-              {detail && <pre className={marks[status][1]}>{detail}</pre>}
-            </div>
-          </li>
-        ))}
+        {results
+          .toSorted((a, b) => order.indexOf(a.status) - order.indexOf(b.status))
+          .map(({ title, status, detail }) => (
+            <li key={title}>
+              <Mark status={status} />
+              <div>
+                <code>{title}</code>
+                {detail && <pre className={marks[status][1]}>{detail}</pre>}
+              </div>
+            </li>
+          ))}
       </ul>
     </details>
   );
