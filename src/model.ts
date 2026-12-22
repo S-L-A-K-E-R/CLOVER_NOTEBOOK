@@ -1,3 +1,5 @@
+import { defaultZoom } from "./zoom.ts";
+
 export type Kind = "code" | "markdown" | "declarations";
 export type Series = { name: string; points: [number, number][] };
 export type Output = {
@@ -66,6 +68,8 @@ export type Settings = {
   limit: number;
   theme: "dark" | "light";
   density: "default" | "compact" | "text";
+  // Percent of the automatic interface size. One of zoomLevels in zoom.ts.
+  zoom: number;
   font: number;
   indent: number;
   parameterHelp: "Hold Alt" | "Automatic" | "Off";
@@ -85,6 +89,7 @@ export const defaults: Settings = {
   limit: 30,
   theme: "dark",
   density: "default",
+  zoom: defaultZoom,
   font: 14,
   indent: 4,
   parameterHelp: "Hold Alt",

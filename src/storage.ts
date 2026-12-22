@@ -8,6 +8,7 @@ import {
   type Settings,
   type Doc,
 } from "./model";
+import { restoreZoom } from "./zoom";
 
 export function starter(): Workspace {
   const notebook = newDoc("signals.ccnb", sample);
@@ -74,6 +75,7 @@ export async function restore(): Promise<Saved> {
     return { workspace: starter(), settings: defaults, versions: [] };
   const settings = { ...defaults, ...result.settings };
   settings.standard = restoreStandard(settings.standard);
+  settings.zoom = restoreZoom(settings.zoom);
   return { ...result, settings, others: inactive ?? result.others };
 }
 export function persist(data: Saved) {

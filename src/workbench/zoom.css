@@ -1,0 +1,22 @@
+.app-menu .zoom-row {
+  display: flex;
+  align-items: center;
+  height: 33px;
+  padding-left: 10px;
+  gap: 2px;
+}
+.app-menu .zoom-row button {
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  justify-content: center;
+}
+.app-menu .zoom-row .zoom-value {
+  width: 46px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+/* Text view hides icons, but these two are the control itself. */
+.app[data-density="text"] .zoom-row svg.lucide {
+  display: block;
+}

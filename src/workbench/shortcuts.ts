@@ -28,5 +28,7 @@ export const shortcuts = [
   ["Complete", "Ctrl + Space"],
   ["Parameter hints · hover or place caret inside a call", "Hold Alt"],
   ["Show function parameters", "Ctrl + Shift + Space"],
+  ["Zoom in / out", "Alt + Shift + = / −"],
+  ["Reset zoom", "Alt + Shift + 0"],
   ["Settings", "Ctrl + ,"],
 ];

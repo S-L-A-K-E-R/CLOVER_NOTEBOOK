@@ -44,7 +44,11 @@ import {
 } from "./workbench/dialogs";
 import { EmptyWorkspace } from "./workbench/EmptyWorkspace";
 import { Menu, useMenu } from "./workbench/Menu";
-import { applicationMenus, fileActions } from "./workbench/menus";
+import {
+  applicationMenus,
+  fileActions,
+  paletteActions,
+} from "./workbench/menus";
 import { Palette } from "./workbench/Palette";
 import { StatusBar } from "./workbench/StatusBar";
 import { TabBar } from "./workbench/TabBar";
@@ -71,6 +75,7 @@ import {
   withCells,
   workspaceNameProblem,
 } from "./workspace";
+import { changeZoom } from "./zoom";
 
 const emptyProblems: Problem[] = [];
 
@@ -130,7 +135,7 @@ function Workbench({
     if (narrow) setSide(null);
   };
   const [dialog, showDialog] = useState<Dialog | null>(null);
-  const { menu, openMenu, menuAt, closeMenu } = useMenu();
+  const { menu, openMenu, menuAt, closeMenu } = useMenu(s.zoom);
   const { notice, notify, dismissNotice } = useNotice();
   const [dragging, setDragging] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -364,6 +369,11 @@ function Workbench({
     togglePanel: () => r.setPanel(r.panel ? null : "Terminal"),
     toggleFocus,
     changeSettings,
+    zoom: (step) => {
+      const zoom = changeZoom(s.zoom, step);
+      changeSettings({ zoom });
+      notify(`Zoom ${zoom}%`);
+    },
   };
   const menus = applicationMenus(commands, {
     workspace: w,
@@ -690,6 +700,10 @@ function Workbench({
       {menu && (
         <Menu
           menu={menu}
+          zoom={s.zoom}
+          changeZoom={(step) =>
+            changeSettings({ zoom: changeZoom(s.zoom, step) })
+          }
           close={closeMenu}
           onDismiss={() => {
             if (selection.selecting) selection.selectAll(false);
@@ -795,7 +809,7 @@ function Workbench({
               do: () => open({ doc: f }),
               icon: <FileIcon name={f.name} />,
             })),
-            ...Object.values(menus).flat(),
+            ...paletteActions(commands, menus),
           ]}
           close={close}
         />
