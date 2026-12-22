@@ -59,7 +59,8 @@ test("closing the dialog stops the check and leaves the workspace alone", async 
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => page.workers().length).toBe(0);
-  await page.keyboard.press("F5");
+  await page.locator(".tab").filter({ hasText: "main.c" }).click();
+  await page.locator(".run").first().click();
   await expect(page.locator(".console")).toContainText("Hello, Clover!");
 });
 
