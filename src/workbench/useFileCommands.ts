@@ -5,14 +5,8 @@ import {
   type RefObject,
   type SetStateAction,
 } from "react";
-import {
-  allFolders,
-  newDoc,
-  serialize,
-  unique,
-  type Doc,
-  type Workspace,
-} from "../model";
+import { copyDoc, fileBytes } from "../contents";
+import { allFolders, unique, type Doc, type Workspace } from "../model";
 import { basename, dirname, isInside, join } from "../paths";
 import { err } from "../runtime/protocol";
 import { backup, historyLimit, type Snapshot } from "../storage";
@@ -75,12 +69,13 @@ export function useFileCommands({
       const copies: Doc[] = [];
       for (const f of files)
         copies.push(
-          newDoc(
+          copyDoc(
+            f,
             unique(
               folder === undefined ? f.name : join(folder, basename(f.name)),
               [...workspace.files, ...copies],
+              workspace.folders,
             ),
-            serialize(f),
           ),
         );
       setWorkspace((old) => copies.reduce(insertFile, old));
@@ -168,7 +163,7 @@ export function useFileCommands({
   }
   function exportFile(f = file) {
     if (!f) return;
-    download(basename(f.name), serialize(f));
+    download(basename(f.name), fileBytes(f));
     notify("Downloaded " + basename(f.name));
   }
   // Archive paths are relative to `root`. Folders without files get an entry.
@@ -186,7 +181,7 @@ export function useFileCommands({
         ),
     );
     try {
-      const { zipSync, strToU8 } = await import("fflate");
+      const { zipSync } = await import("fflate");
       download(
         name + ".zip",
         zipSync(
@@ -195,7 +190,7 @@ export function useFileCommands({
               inArchive(folder) + "/",
               new Uint8Array(),
             ]),
-            ...files.map((f) => [inArchive(f.name), strToU8(serialize(f))]),
+            ...files.map((f) => [inArchive(f.name), fileBytes(f)]),
           ]),
         ),
       );

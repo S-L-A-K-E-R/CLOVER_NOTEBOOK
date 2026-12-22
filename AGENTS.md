@@ -52,6 +52,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | Path                                 | Responsibility                                                                            |
 | ------------------------------------ | ----------------------------------------------------------------------------------------- |
 | `src/model.ts`                       | Core types, settings and their defaults, file name rules, reading and writing `.ccnb`     |
+| `src/contents.ts`                    | Turns real file bytes into workspace files and back, unchanged                            |
+| `src/textFormat.ts`                  | Line endings, byte order mark and encoding of text files                                  |
 | `src/notebook.ts`                    | Turns notebook cells into one C program, parses Clang diagnostics                         |
 | `src/theme.ts`                       | Theme colors, custom colors and contrast checks                                           |
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
@@ -90,6 +92,7 @@ Breaking one of these can pass a quick check and still harm users.
 - **`.ccnb` version 1 files must keep opening.** New fields must be optional. Update `docs/ccnb.md` with any format change.
 - **Keep the revision check in `persist()`.** It stops an old tab from overwriting newer work.
 - **Dialogs and background work must not write back an old copy.** A file can change while a dialog is open or a program runs. Look it up again by `id` and change only the fields you mean to change.
+- **Opening and saving must not change a file.** Read real files with `docFromBytes` and write them with `fileBytes`, both in `contents.ts`. A file's `source` always uses `\n` and has no byte order mark. A file that is not text has `bytes` and an empty `source`, so never save its `source`.
 - **Treat imported files, notebooks and extensions as untrusted.** Validate them, sanitize rendered HTML and keep extensions in their sandbox.
 
 ### Running C code
@@ -147,6 +150,12 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 - In browser tests, find elements by role and accessible name where possible, and wait for a visible result instead of a fixed delay.
 - Never weaken, skip or delete a valid test to get a pass. If a test is wrong, explain why in the pull request.
 - Tests tagged `@c23-preview` need `npm run build:c23` and `npm run e2e:c23`. CI does not run them, so run them when you touch C23 code or the compiler package.
+
+### Add support for a file type
+
+- To show a file differently from text, such as an image preview, add a component to `views` in `src/ui/fileViews.tsx`. The first match wins, so put it above the fallback.
+- For its icon, extend `FileIcon` in `src/ui/common.tsx`. For syntax colors, add the CodeMirror language in `src/ui/Editor.tsx`.
+- A file type without any support opens as text, or as a binary file with a download button.
 
 ### Add a C library
 
