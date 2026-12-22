@@ -1,6 +1,6 @@
 # Local extensions
 
-Open **Extensions** from the left rail, the View menu or the command palette. **Load extension** reads one local JavaScript file into the current tab. **Run extension** executes it once against the editor named in the panel. You can remove a module with the trash icon and load a revised copy. Reloading clears all modules. They stay out of workspace saves, notebooks and ZIP exports.
+Open **Extensions** from the left rail or the command palette. **Load extension** reads one local JavaScript file into the current tab. **Run extension** executes it once against the editor named in the panel. You can remove a module with the trash icon and load a revised copy. Reloading clears all modules. They stay out of workspace saves, notebooks and ZIP exports.
 
 Use **Download example** to try [comment-lines.js](../examples/comment-lines.js) offline. With no selection it counts lines. With text selected it previews a comment. Review the preview before applying it. Ctrl+Z undoes an applied edit.
 

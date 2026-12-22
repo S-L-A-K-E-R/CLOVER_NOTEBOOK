@@ -1,0 +1,97 @@
+.theme-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+  gap: 8px;
+}
+.theme-cards > button {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 7px 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.theme-cards > .picked {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--shade);
+}
+.theme-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 11px;
+  border: 1px solid;
+  border-radius: 5px;
+  font: 11.5px/1.5 var(--mono);
+  text-align: left;
+}
+.theme-preview i {
+  font-style: normal;
+}
+.accents {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+.accents > span {
+  flex: 1;
+}
+.accents button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+}
+.accents button[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--pop),
+    0 0 0 4px var(--fg);
+}
+.colors-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 620;
+}
+.colors-title svg,
+.theme-colors svg {
+  width: 13px;
+  height: 13px;
+}
+.theme-colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 2px 18px;
+}
+.theme-colors > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+}
+.theme-colors label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  cursor: pointer;
+}
+.theme-colors input[type="color"] {
+  flex: none;
+  width: 34px;
+  margin: 0;
+  height: 24px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--field);
+  cursor: pointer;
+}
+.color-warning {
+  margin: 12px 0 0;
+  color: var(--warn);
+}

@@ -1,4 +1,4 @@
-// Shown in Help, Keyboard shortcuts.
+// Shown in Help, Shortcuts.
 export const shortcuts = [
   ["Run file or all cells", "F5"],
   ["Run current cell", "Ctrl + Enter"],

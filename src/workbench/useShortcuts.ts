@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { zoomShortcut } from "../zoom";
 import type { Commands } from "./types";
 
@@ -22,7 +22,8 @@ export function useShortcuts({
   onDownload: (target: Node) => void;
   closeMenu: () => void;
 }) {
-  useEffect(() => {
+  // A layout effect, so shortcuts already work when the editor first appears.
+  useLayoutEffect(() => {
     const handle = (e: KeyboardEvent) => {
       if (e.key === "Escape") return onEscape(e);
       const mod = e.ctrlKey || e.metaKey,

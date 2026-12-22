@@ -140,7 +140,7 @@
   font-size: 12px;
 }
 .console .in {
-  color: var(--blue);
+  color: var(--type);
 }
 .ready-line {
   color: var(--muted);
@@ -462,7 +462,7 @@ dialog h2 {
 }
 .primary {
   background: var(--solid);
-  color: #163d31;
+  color: var(--on-solid);
 }
 .danger {
   background: #aa3e48;
@@ -472,9 +472,9 @@ dialog h2 {
   background: #b84952;
   color: white;
 }
-.pref-tabs,
-.themes {
+.pref-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
   align-items: center;
 }
@@ -482,8 +482,7 @@ dialog h2 {
   margin-bottom: 12px;
   color: var(--muted);
 }
-.pref-tabs .picked,
-.themes .picked {
+.pref-tabs .picked {
   color: var(--accent);
   background: var(--shade);
 }
