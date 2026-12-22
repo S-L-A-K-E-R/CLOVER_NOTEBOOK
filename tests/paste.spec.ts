@@ -12,13 +12,11 @@ int main(void){
   puts("end of input");
   return 0;
 }`;
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({
-      name: "paste.c",
-      mimeType: "text/plain",
-      buffer: Buffer.from(program),
-    });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "paste.c",
+    mimeType: "text/plain",
+    buffer: Buffer.from(program),
+  });
   await expect(page.locator(".tab.current")).toContainText("paste.c");
   await page.keyboard.press("F5");
   const input = page.getByLabel("Program input");
@@ -51,4 +49,35 @@ int main(void){
   await expect(terminal).not.toContainText("end of input");
   await input.press("Control+d");
   await expect(terminal).toContainText("end of input");
+});
+
+test("an early exit discards queued lines and the unfinished draft before the next run", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("./");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "single.c",
+    mimeType: "text/plain",
+    buffer: Buffer.from(
+      '#include <stdio.h>\nint main(void){int n; if(scanf("%d",&n)==1)printf("read=%d",n); return 0;}',
+    ),
+  });
+  await expect(page.locator(".tab.current")).toContainText("single.c");
+  const input = page.getByLabel("Program input");
+  const terminal = page.locator(".console");
+  await page.keyboard.press("F5");
+  await expect(input).toBeVisible();
+  await page.evaluate(() => navigator.clipboard.writeText("7\n19\npartial"));
+  await input.press("Control+v");
+  await page.getByRole("button", { name: "Send 2 lines" }).click();
+  await expect(terminal).toContainText("read=7");
+  await expect(terminal).toContainText("exited with code 0");
+  await page.keyboard.press("F5");
+  await expect(input).toHaveValue("");
+  await input.fill("42");
+  await input.press("Enter");
+  await expect(terminal).toContainText("read=42");
+  await expect(terminal).not.toContainText("read=19");
 });
