@@ -22,7 +22,7 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Work with a selection** — Right-click a checked row, open its **…** menu or click the selected count to open, copy, duplicate, download, snapshot or delete the group. An unchecked row’s menu acts on that file alone. Paste creates independent copies in the same workspace and selects them. The file clipboard lasts until you reload or close the tab.
 - **Documentation comments** — Use `///` for one line or `/** … */` for a block. Clover shows these comments in bold teal in C files, headers and notebook code cells.
 - **Libraries** — The boxes icon opens the library picker. Insert a header or open a standalone example. The example runs when you press Run.
-- **TODO Explorer** — Open the checklist in the left rail or View → TODO Explorer. Browse TODO, FIXME and BUG comments grouped by file, filter by tag or text, and click a task to jump to the marker. Only C comments in files, headers and notebook code are indexed.
+- **TODO Explorer** — Open the checklist in the left rail. Browse TODO, FIXME and BUG comments grouped by file, filter by tag or text, and click a task to jump to the marker. Only C comments in files, headers and notebook code are indexed.
 - **Extensions** — Open the blocks icon on the left. Choose **Download example**, then **Load extension** and pick the downloaded file. Select a few lines and click **Run extension** to preview a change. [Write a local extension](docs/extensions.md)
 
 CLOVER autosaves to IndexedDB in the current browser profile. If another tab saves newer work, export your pending changes before reloading. Save a snapshot before a major edit. History keeps the last 20 snapshots and deletions. Restore opens a separate copy. Clearing site data removes local work. For a shared computer, download your work and clear the site data when finished.
@@ -87,7 +87,7 @@ A program uses the active `.c` and workspace headers. Turn on **Link all C files
 
 ## Variables and expression watches
 
-Open **View → Variables** or click the eye in the left rail. Enable **Capture on Run**, then run a file or a cell. Pin a variable or enter an expression such as `sum / n`, `a[i] + 1` or `count >= 5`. Adding a watch enables capture for this document. Changed values show the previous and current result.
+Click the eye in the left rail. Enable **Capture on Run**, then run a file or a cell. Pin a variable or enter an expression such as `sum / n`, `a[i] + 1` or `count >= 5`. Adding a watch enables capture for this document. Changed values show the previous and current result.
 
 - A successful normal run refreshes the panel from the scope at the end of the last requested notebook step or immediately before returning from `main`. Free mode follows actual execution order. Restarting clears values. Expressions and captures are local to the current tab and close with it.
 - Up to 64 visible initialized numeric variables and 32 elements per initialized one-dimensional array are displayed. Pointers, structures and volatile data are skipped. Initialize variables explicitly before using `scanf` to make them eligible.

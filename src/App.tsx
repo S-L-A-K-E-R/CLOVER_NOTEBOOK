@@ -54,6 +54,7 @@ import {
   applicationMenus,
   fileActions,
   folderActions,
+  paletteActions,
   workspaceActions,
 } from "./workbench/menus";
 import { Palette } from "./workbench/Palette";
@@ -860,6 +861,7 @@ function Workbench({
               icon: <FileIcon name={f.name} />,
             })),
             ...Object.values(menus).flat(),
+            ...paletteActions(commands, s),
           ]}
           close={close}
         />
