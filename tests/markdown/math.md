@@ -95,7 +95,7 @@ $unclosed and more
 
 $$unclosed
 
-In a line: $a \\ b$ and $a^*b^*$ and $a$b$ and $x$$ and $$y$ and $\$$ and $``p`q``$ and x$`r`$x.
+In a line: $a \\ b$ and $a^*b^*$ and $a$b$ and $x$$ and $a\\$ y$ and $$y$ and $\$$ and $``p`q``$ and x$`r`$x.
 
 $$a \\ b \{c\} \$ d$$
 
@@ -124,9 +124,11 @@ b$$
 
   $$a$$
 
-- ```math
-  a < b
-  ```
+1. one
+
+   ```math
+   a < b
+   ```
 
 > $$a$$
 
@@ -137,6 +139,7 @@ b$$
 > $$
 
 <details>
+<summary>More</summary>
 
 $$
 a
