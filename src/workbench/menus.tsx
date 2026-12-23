@@ -292,7 +292,7 @@ export function paletteActions(c: Commands, s: Settings): Action[] {
     { label: "Zoom out", key: "Alt Shift −", do: () => c.zoom("out") },
     { label: "Reset zoom", key: "Alt Shift 0", do: () => c.zoom("reset") },
     { label: "Toggle sidebar", key: "Ctrl B", do: c.toggleSidebar },
-    { label: "Toggle terminal", key: "Ctrl `", do: c.togglePanel },
+    { label: "Toggle terminal", key: "Ctrl `", do: () => c.togglePanel() },
     ...(c.detachTerminal
       ? [{ label: "Open terminal in new window", do: c.detachTerminal }]
       : []),

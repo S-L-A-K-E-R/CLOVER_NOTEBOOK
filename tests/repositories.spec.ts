@@ -326,6 +326,40 @@ test("a public repository opens from its link, and commits need a key", async ({
   expect(github.list()["src/main.c"]).toBe("// mine\n" + main);
 });
 
+test("a second click in the status bar closes what the first one opened", async ({
+  page,
+}) => {
+  const github = await engine();
+  github.isPrivate = false;
+  await start(page, github);
+  const panel = await openPanel(page);
+  await panel.getByLabel("Find a repository").fill("ada/engine");
+  await page.keyboard.press("Enter");
+  await expect(editor(page)).toContainText("int main(void)");
+  const branch = page.getByTitle("Changes to commit");
+  const message = page.getByLabel("Commit message");
+  const sidebar = page.getByRole("complementary");
+  await branch.click();
+  await expect(message).toBeVisible();
+  await branch.click();
+  await expect(sidebar).toBeHidden();
+  // The same from another panel.
+  await rail(page, "GitHub").click();
+  await expect(panel).toBeVisible();
+  await branch.click();
+  await expect(panel).toBeHidden();
+  await expect(message).toBeVisible();
+  await branch.click();
+  await expect(sidebar).toBeHidden();
+
+  const problems = page.locator("footer").getByTitle("Problems");
+  const terminal = page.locator(".terminal");
+  await problems.click();
+  await expect(terminal).toBeVisible();
+  await problems.click();
+  await expect(terminal).toBeHidden();
+});
+
 test("get changes from GitHub and solve a conflict in the editor", async ({
   page,
 }) => {
