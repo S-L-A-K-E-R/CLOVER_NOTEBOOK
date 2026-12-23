@@ -424,7 +424,7 @@ test("the animation speed applies to every kind of movement and is kept", async 
   await chooseSpeed(page, "ArrowLeft", "Slow");
   expect(await lengths()).toEqual(
     Object.fromEntries(
-      Object.entries(normal).map(([name, time]) => [name, time * 2]),
+      Object.entries(normal).map(([name, time]) => [name, time * 3]),
     ),
   );
 
@@ -433,6 +433,29 @@ test("the animation speed applies to every kind of movement and is kept", async 
   await page.reload();
   await expect(page.locator(".plot canvas")).toBeVisible();
   expect(Math.max(...Object.values(await lengths()))).toBe(0);
+});
+
+test("changing the speed turns the sample switch on and off at that speed", async ({
+  page,
+}) => {
+  await page.keyboard.press("Control+,");
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  await settled(page);
+  const knob = () =>
+    document.querySelector(".motion-sample > i")!.getBoundingClientRect().left;
+  const off = await page.evaluate(knob);
+  const slider = page.getByRole("slider", { name: "Animation speed" });
+
+  const slow = await record(page, knob, () => slider.press("Home"));
+  const on = Math.max(...slow.map(Number));
+  expect(on).toBeGreaterThan(off + 10);
+  expect(slow.at(-1)).toBe(off);
+  // Moving there and back takes most of the time, and is easy to follow.
+  expect(between(slow, off, on).length).toBeGreaterThan(20);
+
+  const instant = await record(page, knob, () => slider.press("End"));
+  expect(new Set(instant)).toEqual(new Set([off, on]));
+  expect(instant.at(-1)).toBe(off);
 });
 
 test("a theme blend cut short by Instant does not switch off transitions", async ({
