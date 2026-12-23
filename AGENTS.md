@@ -70,6 +70,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/checks/`, `src/webLimits.ts`    | Checks for every library feature, and what the web build cannot offer                     |
 | `src/workspace.ts`                   | Workspace rules without React: tabs, files, folders, name checks, inserting includes      |
 | `src/minimap.ts`                     | The minimap's layout and colored words. `src/ui/Minimap.ts` draws them.                   |
+| `src/tutorial/`                      | The notebook tutorial, written as one Markdown file, and what turns it into cells         |
 | `src/workbench/news/`                | The updates under "What’s new", one file each in `entries/`, and their window             |
 | `src/paths.ts`, `src/explorer.ts`    | Paths and include lookup, the Explorer's visible rows                                     |
 | `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
@@ -110,6 +111,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **How the PDF viewer stays light:** `src/pdf/document.ts` is the only module that loads PDF.js. Import it only with `import()`, once a PDF is opened. PDF.js reads and draws in two workers, and `views/pdf.tsx` keeps only the pages near the visible one.
 
+**How function parameters are found:** `signatures.ts` combines three sources: the libraries that Clover includes (`parameters.generated.json`), lists for libraries that it cannot compile, and the headers of the project, which win. The lists come from `signatures/` in web-ide-libraries, whose README says how to add one. `librarySignatures.ts` downloads a list once a file includes its header, so they add nothing to the start.
+
 **How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
 
 Keep `src/App.tsx` for shared state and connections. Do not add new features inside it: put them in their own module and connect them there. For a new menu item, shortcut or toolbar button, add the action to `Commands` in `src/workbench/types.ts`, then offer it from `menus.tsx` or `useShortcuts.ts`.
@@ -119,6 +122,8 @@ User-facing behavior is described in [README.md](README.md), the notebook format
 **How the loading screen works:** `scripts/loading-screen.ts` builds `src/loading/start.ts` on its own and writes it into `index.html`, so it runs before the app is downloaded. Keep it small and never import app code there. After one second it draws a random scene from `src/loading/scenes/`, and it leaves when `#root` gets its first content. Open `?loading` to see it on purpose, or `?loading=meadow` for one scene. To add a scene, write a module there and list it in `scenes.ts`. The pictures of a download (`src/downloads/designs/`, shown by `src/ui/DownloadBar.tsx`) are drawn with the same grid and painter, and are added the same way in `designs.ts`.
 
 The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add an update as described below, and correct any guide it makes wrong.
+
+The **Notebook tutorial** there opens a notebook made from `src/tutorial/getting-started.md`. It explains how notebooks work, not the C language. Blocks that start with ` ```c cell ` or ` ```c declarations ` become cells that run, and other blocks stay in the notes. `tests/tutorial.spec.ts` runs all of it, so update its expected results with it.
 
 **Announce an update** with one new file in `src/workbench/news/entries/`, named like `2026-12-23-0143-glass.tsx` after the date, time and feature. Copy a recent one. There is no shared list to edit, so updates in different pull requests do not conflict. Keep it clear, concise and visual:
 
@@ -208,7 +213,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 - Check every theme (at least Light, Dark and Gray), compact view, narrow screens (800 px and below) and keyboard use.
 - Cover the empty, loading, error and success states.
 - Animate what opens, closes or moves with the shared helpers: `src/ui/motion.ts` and `motion.css`, `Fold` for sections and `Rearrange` for lists. State changes at once and only the picture follows, so never delay an action until an animation ends. Keep it under 200 ms at normal speed and still with reduced motion. Users choose the speed in Settings, so never write a fixed duration: use `var(--motion)` or `var(--motion-quick)` in CSS, `motionTime()` in TypeScript and `reveal()` instead of the browser's smooth scrolling. Large artwork beside a sliding panel may move but not change size, because drawing it again is slow. See `.start-waves` in `start.css`.
-- Something new that floats over the page, such as a menu, joins the list in `src/ui/glass.css` for the slight glass look. The optional liquid glass of menus lives in `src/ui/liquidGlass/`. Dialogs and docked panels stay solid.
+- Something new that floats over the page, such as a menu, joins the list in `src/ui/glass.css` for the slight glass look. The liquid glass of menus, on by default and optional, lives in `src/ui/liquidGlass/`. Dialogs and docked panels stay solid.
 - For a new shortcut, check for conflicts with the browser and the editor, then add it to the in-app list (`src/workbench/shortcuts.ts`) and the README table.
 
 ### Tests

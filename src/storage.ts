@@ -3,6 +3,7 @@ import type { HistoryStep } from "./history";
 import sample from "./signals.ccnb?raw";
 import {
   defaults,
+  restoreParameterHelp,
   restoreStandard,
   newDoc,
   uid,
@@ -14,7 +15,8 @@ import type { SignIn } from "./sync/signIn";
 import { restoreGlassTransparency } from "./glassTransparency";
 import { restoreMinimapLook } from "./minimap";
 import { restoreMotionSpeed } from "./motionSpeed";
-import { restoreTheme } from "./theme";
+import { systemScheme } from "./systemScheme";
+import { defaultTheme, restoreTheme } from "./theme";
 import { restoreZoom } from "./zoom";
 
 // What a new browser starts with: example files in the Explorer and nothing
@@ -41,6 +43,11 @@ static inline double clamp(double x, double min, double max) {
     name: "My workspace",
   };
 }
+/** The settings of a first visit. */
+export const firstSettings = (): Settings => ({
+  ...defaults,
+  ...defaultTheme(systemScheme()),
+});
 export type Project = { workspace: Workspace; versions: HistoryStep[] };
 export type Saved = Project & {
   settings: Settings;
@@ -84,13 +91,14 @@ export async function restore(): Promise<Saved> {
     req.onerror = () => reject(req.error);
   });
   if (!result)
-    return { workspace: starter(), settings: defaults, versions: [] };
+    return { workspace: starter(), settings: firstSettings(), versions: [] };
   const settings = {
     ...defaults,
     ...result.settings,
-    ...restoreTheme(result.settings),
+    ...restoreTheme(result.settings, systemScheme()),
   };
   settings.standard = restoreStandard(settings.standard);
+  settings.parameterHelp = restoreParameterHelp(settings.parameterHelp);
   settings.zoom = restoreZoom(settings.zoom);
   settings.motionSpeed = restoreMotionSpeed(settings.motionSpeed);
   settings.glassTransparency = restoreGlassTransparency(

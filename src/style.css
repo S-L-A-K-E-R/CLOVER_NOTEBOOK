@@ -9,6 +9,10 @@
 :root {
   --mono: "JetBrains Mono", Consolas, monospace;
 }
+/* For every element, because each `font` shorthand turns ligatures on again. */
+[data-ligatures="off"] * {
+  font-variant-ligatures: none !important;
+}
 * {
   box-sizing: border-box;
   scrollbar-color: var(--line) transparent;
@@ -1153,9 +1157,15 @@ main {
   opacity: 1;
 }
 .editor {
+  /* The color behind the code. Line numbers need it to cover the code that
+     scrolls under them. */
+  --surface: var(--bg);
   min-width: 0;
   font: var(--font)/1.65 var(--mono);
   color: var(--code);
+}
+.block .editor {
+  --surface: var(--cell);
 }
 .editor.full {
   min-height: 0;
@@ -1175,7 +1185,7 @@ main {
 }
 .editor .cm-gutters {
   border: none;
-  background: none;
+  background: var(--surface);
   color: var(--hint);
   font-size: calc(var(--font) - 1px);
   line-height: calc(var(--font) * 1.65);
@@ -1184,6 +1194,10 @@ main {
 .editor .cm-lineNumbers .cm-gutterElement {
   min-width: 46px;
   padding: 0 15px 0 6px;
+}
+/* Stays inside the rounded corners of the cell. */
+.block .editor .cm-gutters {
+  border-radius: 9px;
 }
 .editor.full .cm-foldGutter {
   width: 20px;
@@ -1201,13 +1215,14 @@ main {
   font-weight: 700;
 }
 /* Colors the background instead of the word. The shadow widens it without moving
-   the code. */
+   the code. The word is upright, because slanted letters lean out of it. */
 .editor .cm-task {
   --tint: color-mix(in srgb, var(--tag) 30%, transparent);
   border-radius: 2px;
   background: var(--tint);
   box-shadow: 0 0 0 2px var(--tint);
   color: var(--fg);
+  font-style: normal;
   font-weight: 700;
 }
 /* A tag has the same color in the code and in the TODO Explorer. */

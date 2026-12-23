@@ -112,6 +112,8 @@ import {
   type Dialog,
   type MenuName,
 } from "./workbench/types";
+import tutorial from "./tutorial/getting-started.md?raw";
+import { newTutorial, tutorialName } from "./tutorial/tutorial";
 import { useAutosave } from "./workbench/useAutosave";
 import { useConnection, type ConnectionState } from "./workbench/useConnection";
 import { useEditorNavigation } from "./workbench/useEditorNavigation";
@@ -490,6 +492,7 @@ function Workbench({
     others: others.map((p) => p.workspace),
     file,
     reveal: tree.reveal,
+    moveFolder: tree.moveFolder,
     onPathsChange: (renamed) => {
       if (renamed && r.watches.enabled(renamed.id))
         r.watches.message(renamed.id, "Source changed. Run to refresh values.");
@@ -564,6 +567,15 @@ function Workbench({
     ...markdownExport,
     exportFile: () => fileCommands.exportFile(),
     create: naming.create,
+    openTutorial() {
+      const existing = w.files.find((f) => f.name === tutorialName);
+      if (existing) open({ doc: existing });
+      else
+        setWorkspace((old) =>
+          insertFile(old, newTutorial(tutorialName, tutorial)),
+        );
+      hideOverlay();
+    },
     renameFolder: naming.renameFolder,
     setAllFolders: tree.setAllFolders,
     pickFiles: () => filePicker.current?.click(),
@@ -649,12 +661,13 @@ function Workbench({
     await sync.stopUsingSignIn();
     await signIn.signOut();
   }
-  function accountMenu(e: React.MouseEvent, beside: "right" | "below") {
+  function accountMenu(e: React.MouseEvent, from: "bar" | "panel") {
     if (!account) return;
     const box = e.currentTarget.getBoundingClientRect();
     const actions = accountActions(
       commands,
       account,
+      from,
       signIn.signedIn
         ? {
             chooseRepositories: () =>
@@ -663,8 +676,7 @@ function Workbench({
           }
         : undefined,
     );
-    if (beside === "right")
-      openMenu("account", actions, box.right + 6, box.top);
+    if (from === "bar") openMenu("account", actions, box.right + 6, box.top);
     else openMenu("account", actions, box.left, box.bottom + 6);
   }
   const explorerActions = (files: Doc[]) =>
@@ -809,6 +821,7 @@ function Workbench({
   );
   const appearance = {
     "data-density": s.density,
+    "data-ligatures": s.ligatures ? undefined : "off",
     "data-glass": s.liquidGlass ? "liquid" : undefined,
     style: {
       "--font": rem(s.font),
@@ -900,7 +913,7 @@ function Workbench({
             account && {
               login: account.login,
               picture: <AccountPicture account={account} />,
-              open: (e) => accountMenu(e, "right"),
+              open: (e) => accountMenu(e, "bar"),
             }
           }
         />
@@ -987,7 +1000,7 @@ function Workbench({
                 keys={repositoryKeys}
                 signIn={signIn}
                 account={account}
-                accountMenu={(e) => accountMenu(e, "below")}
+                accountMenu={(e) => accountMenu(e, "panel")}
                 signOut={signOut}
                 newRepository={() => showDialog({ type: "new-repository" })}
                 repository={repository}
@@ -1312,6 +1325,12 @@ function Workbench({
             // It must be there to click on if it can't be opened yet.
             repositoryList.load();
           }}
+          onGoToGitHub={() =>
+            // Back from there, the new one should be in the list.
+            addEventListener("focus", () => repositoryList.load(), {
+              once: true,
+            })
+          }
           close={close}
         />
       )}

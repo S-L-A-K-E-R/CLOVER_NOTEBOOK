@@ -839,8 +839,9 @@ test("an older tab cannot overwrite a newer local workspace", async ({
   page,
   context,
 }) => {
+  await expect(page.locator(".saved")).toHaveText("Saved locally");
   const second = await context.newPage();
-  await openExamples(second);
+  await second.goto("./");
   await expect(second.locator(".tab.current")).toContainText("signals.ccnb");
   await main(page);
   await source(page, "int main(void){return 21;}");
@@ -1000,6 +1001,8 @@ test("saved C23 settings fall back without losing code or preferences", async ({
             const saved = current.result;
             saved.settings.standard = standard;
             saved.settings.theme = "light";
+            // Clover did not save this at the time.
+            delete saved.settings.themeFromSystem;
             store.put(saved, "current");
           };
           tx.oncomplete = () => {

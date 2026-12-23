@@ -119,9 +119,20 @@ test("the connected account shows with its picture, and can sign out", async ({
     await picture.evaluate((img: HTMLImageElement) => img.naturalWidth),
   ).toBeGreaterThan(0);
 
-  await account.click();
   const menu = page.getByRole("menu");
+  const repositories = menu.getByRole("menuitem", {
+    name: "Your repositories",
+  });
+  // The panel shows them already.
+  await panel.getByRole("button", { name: "Account options" }).click();
   await expect(menu).toContainText("Connected as" + "ada");
+  await expect(repositories).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+
+  await account.click();
+  await expect(menu).toContainText("Connected as" + "ada");
+  await expect(repositories).toBeVisible();
   await expect(
     menu.getByRole("menuitem", { name: "View profile on GitHub" }),
   ).toBeVisible();
@@ -151,7 +162,13 @@ test("create a repository without typing anything", async ({ page }) => {
     page.getByRole("heading", { name: "my-project-2" }),
   ).toBeVisible();
   expect(github.created).toEqual([
-    { name: "my-project-2", description: "", private: true, auto_init: true },
+    {
+      name: "my-project-2",
+      description: "",
+      private: true,
+      auto_init: true,
+      hash_algorithm: "sha1",
+    },
   ]);
 
   // Everything else is there for those who want it.
@@ -169,10 +186,11 @@ test("create a repository without typing anything", async ({ page }) => {
   // Until the user accepts the permission, GitHub's own page does it.
   github.canCreate = false;
   await dialog.getByRole("button", { name: "Create and open" }).click();
-  const alert = dialog.getByRole("alert");
-  await expect(alert).toContainText("may not create repositories in engines");
-  const link = await alert
-    .getByRole("link", { name: "create it on GitHub" })
+  await expect(dialog.getByRole("alert")).toContainText(
+    "may not create repositories in engines",
+  );
+  const link = await dialog
+    .getByRole("link", { name: "Create it on GitHub" })
     .getAttribute("href");
   expect(Object.fromEntries(new URL(link!).searchParams)).toEqual({
     owner: "engines",
@@ -187,6 +205,62 @@ test("create a repository without typing anything", async ({ page }) => {
   ).toBeVisible();
   expect(github.path).toBe("engines/steam-engine");
   expect(github.isPrivate).toBe(false);
+});
+
+test("choose what a new repository starts with", async ({ page }) => {
+  const github = new FakeGitHub();
+  await start(page, new FakeSignIn(github));
+  const panel = page.locator(".github-panel");
+  const dialog = page.getByRole("dialog", { name: "New repository" });
+  const openDialog = async () => {
+    await panel.getByRole("button", { name: "New repository" }).click();
+    await dialog.getByRole("button", { name: "Advanced options" }).click();
+  };
+  await openRepositories(page);
+  await panel.getByRole("button", { name: "Sign in with GitHub" }).click();
+  await openDialog();
+  await dialog.getByLabel("Hash").selectOption("sha256");
+  await dialog.getByLabel(".gitignore").selectOption("C");
+  await dialog.getByLabel("License").selectOption("The Unlicense");
+  await dialog.getByRole("button", { name: "Create and open" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(panel).toBeHidden();
+  expect(github.created[0]).toMatchObject({
+    auto_init: true,
+    gitignore_template: "C",
+    license_template: "unlicense",
+    hash_algorithm: "sha256",
+  });
+  expect(github.head).toHaveLength(64);
+
+  // Without any file there would be nothing to open.
+  await openRepositories(page);
+  await openDialog();
+  await dialog.getByLabel("Name").fill("bare");
+  await dialog.getByLabel("Add a README").uncheck();
+  await dialog.getByRole("button", { name: "Create and open" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(panel).toBeHidden();
+  expect(Object.keys(github.list())).toEqual([".gitattributes"]);
+
+  // One made on github.com is in the list when the user returns.
+  await openRepositories(page);
+  await openDialog();
+  await page
+    .context()
+    .route("https://github.com/new?**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "GitHub" }),
+    );
+  const opened = page.waitForEvent("popup");
+  await dialog.getByRole("link", { name: "Create it on GitHub" }).click();
+  await (await opened).close();
+  await expect(dialog).toBeHidden();
+  github.path = "ada/from-github";
+  github.id++;
+  await page.evaluate(() => dispatchEvent(new Event("focus")));
+  await expect(
+    panel.getByRole("button", { name: /^from-github/ }),
+  ).toBeVisible();
 });
 
 test("sync with a sign-in, and sign in again when it ends", async ({

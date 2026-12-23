@@ -183,6 +183,7 @@ test("follow links, show images of the workspace and copy code", async ({
     "src/a.c": strToU8("int a;\nint b;\nint c;\n"),
     "img/dot.png": pixel,
   });
+  await page.getByRole("button", { name: "Expand all folders" }).click();
   await page.getByTitle("docs/guide.md", { exact: true }).click();
   const guide = preview(page, "docs/guide.md");
 

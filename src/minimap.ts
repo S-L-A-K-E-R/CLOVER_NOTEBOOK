@@ -1,9 +1,9 @@
 // Where things go in the minimap, the small preview beside the scrollbar.
 // Everything here is plain numbers and text. src/ui/Minimap.ts draws it.
 
-// Both in percent. No transparency and a size of 100 are the usual look.
+// Both in percent.
 export type MinimapLook = { transparency: number; size: number };
-export const defaultMinimapLook: MinimapLook = { transparency: 0, size: 100 };
+export const defaultMinimapLook: MinimapLook = { transparency: 20, size: 100 };
 export const minimapRanges = {
   // Fully transparent would only waste the room. View > Minimap hides it.
   transparency: { min: 0, max: 90, step: 10 },

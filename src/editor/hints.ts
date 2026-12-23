@@ -7,6 +7,7 @@ import {
   type Tooltip,
 } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
+import { libraryFunctions } from "./librarySignatures";
 import { callAt, signatures, type Call } from "./signatures";
 import type { Settings, Workspace } from "../model";
 import "./hints.css";
@@ -81,7 +82,11 @@ export const parameterHints = StateField.define<typeof empty>({
 });
 
 // One listener set for the whole notebook. Automatic mode follows the caret.
-// Holding Alt also reveals inline labels and lets the pointer take priority.
+// Holding Ctrl also reveals inline labels and lets the pointer take priority.
+// It waits a moment first, so that shortcuts such as Ctrl+C show nothing.
+const holdDelay = 250;
+const isHoldKey = (key: string) => key === "Control" || key === "Meta";
+
 export function listenForHints(
   workspace: () => Workspace,
   mode: Settings["parameterHelp"],
@@ -89,6 +94,7 @@ export function listenForHints(
   if (mode === "Off") return;
   let pointer: { x: number; y: number } | undefined,
     held = false,
+    holding = 0,
     manual = false,
     frame = 0;
   let active: EditorView | undefined,
@@ -127,10 +133,21 @@ export function listenForHints(
     if (lastFile !== file || !names) {
       const cell = v.dom.closest<HTMLElement>("[data-cell]")?.dataset.cell;
       const part = file.cells?.find((c) => c.id === cell) ?? file;
-      names = signatures(file, w.files, { part, tree });
+      names = signatures(file, w.files, { part, tree }, (header) =>
+        libraryFunctions(header, () => {
+          names = undefined;
+          refresh();
+        }),
+      );
       lastFile = file;
     }
-    const call = callAt(tree, (a, b) => v.state.sliceDoc(a, b), pos, names);
+    const call = callAt(
+      tree,
+      (a, b) => v.state.sliceDoc(a, b),
+      pos,
+      names,
+      hover,
+    );
     if (!call) return false;
     if (!held) call.labels = [];
     paint(v, call);
@@ -153,10 +170,16 @@ export function listenForHints(
       }
     });
   }
+  function release() {
+    clearTimeout(holding);
+    holding = 0;
+    held = false;
+  }
   function reset() {
+    release();
     cancelAnimationFrame(frame);
     frame = 0;
-    held = manual = false;
+    manual = false;
     paint();
   }
   function down(e: KeyboardEvent) {
@@ -164,9 +187,13 @@ export function listenForHints(
     if (e.key === "Escape" && active) {
       e.preventDefault();
       reset();
-    } else if (e.key === "Alt" && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
-      held = true;
-      refresh();
+    } else if (isHoldKey(e.key)) {
+      if (e.repeat || e.altKey || e.shiftKey) return;
+      clearTimeout(holding);
+      holding = window.setTimeout(() => {
+        held = true;
+        refresh();
+      }, holdDelay);
     } else if (
       (e.ctrlKey || e.metaKey) &&
       e.shiftKey &&
@@ -175,12 +202,18 @@ export function listenForHints(
       (e.target as HTMLElement)?.closest(".cm-editor")
     ) {
       e.preventDefault();
+      release();
       manual = true;
       refresh();
-    } else if (held && e.key !== "Alt") reset();
+    } else if (held) reset();
+    else release();
   }
   function up(e: KeyboardEvent) {
-    if (e.key === "Alt") reset();
+    if (isHoldKey(e.key)) {
+      // What Ctrl+Shift+Space opened stays until the caret leaves the call.
+      if (manual) release();
+      else reset();
+    }
     if (e.key !== "Escape") refresh();
   }
   const events = new AbortController();
@@ -196,7 +229,9 @@ export function listenForHints(
     },
     options,
   );
-  window.addEventListener("pointerdown", reset, options);
+  // Not on pointerdown: hiding the labels moves the code, and Ctrl+click still
+  // has to find the word under the pointer.
+  window.addEventListener("mousedown", reset, options);
   document.addEventListener(
     "pointerleave",
     () => {

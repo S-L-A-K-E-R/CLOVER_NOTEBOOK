@@ -1,5 +1,15 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openExamples } from "./examples";
+
+// Clover starts with liquid glass. Without it, menus are slightly see-through.
+async function setLiquidGlass(page: Page, on: boolean) {
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  await page
+    .getByRole("checkbox", { name: "Liquid glass menus" })
+    .setChecked(on);
+  await page.keyboard.press("Escape");
+}
 
 const look = (surface: Locator) =>
   surface.evaluate((node) => {
@@ -13,6 +23,7 @@ test("menus are slightly see-through in dark and light themes", async ({
   page,
 }) => {
   await openExamples(page);
+  await setLiquidGlass(page, false);
   for (const scheme of ["dark", "light"]) {
     await expect(page.locator("html")).toHaveAttribute("data-scheme", scheme);
     await page.getByRole("button", { name: "File", exact: true }).click();
@@ -30,6 +41,7 @@ test("menus are solid for people who ask for more contrast", async ({
 }) => {
   await page.emulateMedia({ contrast: "more" });
   await openExamples(page);
+  await setLiquidGlass(page, false);
   await page.getByRole("button", { name: "File", exact: true }).click();
   expect(await look(page.getByRole("menu"))).toEqual({
     opacity: 1,
@@ -45,6 +57,7 @@ test("menus are solid for people who ask for less transparency", async ({
     features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
   });
   await openExamples(page);
+  await setLiquidGlass(page, false);
   await page.getByRole("button", { name: "File", exact: true }).click();
   expect(await look(page.getByRole("menu"))).toEqual({
     opacity: 1,
@@ -64,6 +77,7 @@ test("the position menu of the terminal stays solid", async ({ page }) => {
 
 test("the description beside a suggestion stays solid", async ({ page }) => {
   await openExamples(page);
+  await setLiquidGlass(page, false);
   await page.locator(".cm-line").nth(3).click();
   await page.keyboard.press("Home");
   await page.keyboard.type("pl", { delay: 60 });
@@ -77,21 +91,14 @@ test("the description beside a suggestion stays solid", async ({ page }) => {
   expect(await look(description)).toEqual({ opacity: 1, blurred: false });
 });
 
-test("liquid glass menus can be turned on and stay on", async ({ page }) => {
+test("liquid glass menus are on at first, and stay off once turned off", async ({
+  page,
+}) => {
   await openExamples(page);
   const file = page.getByRole("button", { name: "File", exact: true });
   const menu = page.getByRole("menu");
   const filter = () =>
     menu.evaluate((node) => getComputedStyle(node).backdropFilter);
-  await file.click();
-  await expect(menu).not.toHaveAttribute("data-lens");
-  expect(await filter()).not.toContain("url");
-  await page.locator(".curtain").click({ position: { x: 5, y: 5 } });
-
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("button", { name: "Theme", exact: true }).click();
-  await page.getByRole("checkbox", { name: "Liquid glass menus" }).check();
-  await page.keyboard.press("Escape");
   await file.click();
   await expect(menu).toHaveAttribute("data-lens", "backdrop");
   expect(await filter()).toContain("#liquid-lens");
@@ -105,11 +112,15 @@ test("liquid glass menus can be turned on and stay on", async ({ page }) => {
   await expect(image).toHaveAttribute("height", String(height));
   await page.getByRole("menuitem", { name: "New file" }).click();
   await expect(menu).toHaveCount(0);
+  await page.keyboard.press("Escape");
 
+  await setLiquidGlass(page, false);
   await expect(page.getByText("Saved locally")).toBeVisible();
   await page.reload();
   await file.click();
-  await expect(menu).toHaveAttribute("data-lens", "backdrop");
+  await expect(menu).toBeVisible();
+  await expect(menu).not.toHaveAttribute("data-lens");
+  expect(await filter()).not.toContain("url");
 });
 
 test("liquid glass gives way to solid menus for more contrast", async ({
@@ -117,10 +128,6 @@ test("liquid glass gives way to solid menus for more contrast", async ({
 }) => {
   await page.emulateMedia({ contrast: "more" });
   await openExamples(page);
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("button", { name: "Theme", exact: true }).click();
-  await page.getByRole("checkbox", { name: "Liquid glass menus" }).check();
-  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "File", exact: true }).click();
   expect(await look(page.getByRole("menu"))).toEqual({
     opacity: 1,
@@ -136,10 +143,6 @@ test("liquid glass gives way to solid menus for less transparency", async ({
     features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
   });
   await openExamples(page);
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("button", { name: "Theme", exact: true }).click();
-  await page.getByRole("checkbox", { name: "Liquid glass menus" }).check();
-  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "File", exact: true }).click();
   expect(await look(page.getByRole("menu"))).toEqual({
     opacity: 1,
@@ -154,9 +157,7 @@ test("a slider sets how transparent liquid glass is, and it is kept", async ({
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Theme", exact: true }).click();
   const slider = page.getByRole("slider", { name: "Glass transparency" });
-  await expect(slider).toHaveCount(0);
-  await page.getByRole("checkbox", { name: "Liquid glass menus" }).check();
-  await expect(slider).toHaveValue("30");
+  await expect(slider).toHaveValue("35");
   const tint = (selector: string) =>
     page.locator(selector).evaluate((node) => {
       const { backgroundColor } = getComputedStyle(node, "::after");
@@ -167,7 +168,7 @@ test("a slider sets how transparent liquid glass is, and it is kept", async ({
     "data-lens",
     "backdrop",
   );
-  expect(await tint(".glass-sample .popover")).toBeCloseTo(0.7);
+  expect(await tint(".glass-sample .popover")).toBeCloseTo(0.65);
   await slider.fill("60");
   expect(await tint(".glass-sample .popover")).toBeCloseTo(0.4);
   await slider.fill("0");

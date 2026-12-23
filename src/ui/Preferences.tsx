@@ -106,6 +106,12 @@ export function Preferences({ s, change, close, start }: Props) {
               (n) => n + " px",
             )}
           </Row>
+          <Row
+            name="Font ligatures"
+            detail="Draw pairs such as != and <= as one symbol."
+          >
+            {check("ligatures")}
+          </Row>
           <Row name="Indentation">
             {options("indent", [2, 3, 4, 8], (n) => n + " spaces")}
           </Row>
@@ -117,10 +123,10 @@ export function Preferences({ s, change, close, start }: Props) {
           </Row>
           <Row
             name="Function parameters"
-            detail="Show the argument list while typing or hold Alt over a call. Ctrl+Shift+Space opens it on demand."
+            detail="Show the argument list while typing or hold Ctrl over a call. Ctrl+Shift+Space opens it on demand."
           >
             {options("parameterHelp", [
-              "Hold Alt",
+              "Hold Ctrl",
               "Automatic",
               "Off",
             ] as const)}

@@ -63,6 +63,8 @@ test("moving to another cell never leaves two search panels open", async ({
 });
 
 test("shortcuts work from the moment the editor appears", async ({ page }) => {
+  await openExamples(page);
+  await expect(page.locator(".saved")).toHaveText("Saved locally");
   await page.addInitScript(() => {
     const observer = new MutationObserver(() => {
       if (!document.querySelector(".cm-content")) return;
@@ -73,7 +75,7 @@ test("shortcuts work from the moment the editor appears", async ({ page }) => {
     });
     observer.observe(document, { childList: true, subtree: true });
   });
-  await openExamples(page);
+  await page.reload();
   await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible({
     timeout: 5000,
   });
