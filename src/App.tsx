@@ -673,6 +673,7 @@ function Workbench({
   );
   const appearance = {
     "data-density": s.density,
+    "data-glass": s.liquidGlass ? "liquid" : undefined,
     style: { "--font": rem(s.font) } as React.CSSProperties,
   };
   const layout = (

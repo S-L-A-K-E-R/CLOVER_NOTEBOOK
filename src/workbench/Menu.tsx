@@ -7,7 +7,7 @@ import {
 } from "react";
 import type { EditorView } from "@codemirror/view";
 import { comingSoon } from "../model";
-import { pop } from "../ui/motion";
+import { popGlass } from "../ui/liquidGlass/liquidGlass";
 import { interfaceScale } from "../ui/scale";
 import type { ZoomChange } from "../zoom";
 import { ZoomControl } from "./ZoomControl";
@@ -73,7 +73,7 @@ export function Menu({
   beforeAction: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => pop(ref.current!), []);
+  useLayoutEffect(() => popGlass(ref.current), []);
   useLayoutEffect(() => {
     if (menu.view)
       ref.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus();
