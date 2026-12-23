@@ -292,7 +292,7 @@ test("only the tag of a task is colored in the code, as in the TODO Explorer", a
   await expect(marks).toHaveText(["BUG"]);
 });
 
-test("the TODO hint moves below the tasks, folds and stays folded", async ({
+test("the TODO hint moves below the tasks, folded until opened, and remembers it", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 500 });
@@ -309,6 +309,9 @@ test("the TODO hint moves below the tasks, folds and stays folded", async ({
   await page.keyboard.press("Control+Home");
   await page.keyboard.insertText("// TODO: many\n".repeat(40));
   await expect(panel.locator(".task-item")).toHaveCount(40);
+  await expect(heading).toHaveAttribute("aria-expanded", "false");
+  await expect(examples).toHaveCount(0);
+  await heading.click();
   await expect(heading).toHaveAttribute("aria-expanded", "true");
   await expect(examples).toHaveCount(3);
   // A long list scrolls behind the hint instead of pushing it away.
@@ -317,18 +320,15 @@ test("the TODO hint moves below the tasks, folds and stays folded", async ({
   await expect(panel.locator(".task-item").last()).toBeInViewport();
   await expect(heading).toBeInViewport({ ratio: 1 });
 
-  await heading.click();
-  await expect(heading).toHaveAttribute("aria-expanded", "false");
-  await expect(examples).toHaveCount(0);
   await rail.click();
   await expect(panel).toHaveCount(0);
   await rail.click();
-  await expect(heading).toHaveAttribute("aria-expanded", "false");
+  await expect(heading).toHaveAttribute("aria-expanded", "true");
   await heading.press("Enter");
-  await expect(examples).toHaveCount(3);
+  await expect(heading).toHaveAttribute("aria-expanded", "false");
+  await expect(examples).toHaveCount(0);
 
   // Without tasks, the examples return to their place even when folded.
-  await heading.click();
   await page.locator(".cm-content").click();
   await page.keyboard.press("Control+a");
   await page.keyboard.insertText("int x;");
