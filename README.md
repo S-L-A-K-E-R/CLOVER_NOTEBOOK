@@ -73,7 +73,7 @@ Open **GitHub** in the bar on the left and sign in. The panel lists your reposit
 
 - **In Clover and On GitHub** — **In Clover** holds the repositories you opened, with the number of changes you have not committed. Click one to switch to it. The Explorer only shows the workspace you are in. **On GitHub** lists the others, and nothing of them is downloaded until you open one.
 - **Removing one** — Choose **Remove from Clover** in the menu beside a repository. This deletes its workspace from this browser, with its History and notebook outputs, and changes nothing on GitHub. If you have changes that are not committed, Clover lists them first.
-- **New repository** — It has a name already and is private, so **Create and open** is enough. Under **Advanced options** you can add a description or choose an organization as the owner. If GitHub says that Clover may not create repositories yet, follow the link to accept the new permission.
+- **New repository** — It has a name already and is private, so **Create and open** is enough. Under **Advanced options** are a description, the owner, a README, a `.gitignore`, a license and the hash, SHA-1 or SHA-256. For a template or other settings, **Create it on GitHub** opens GitHub’s own page with what you already filled in. If GitHub says that Clover may not create repositories yet, follow the link to accept the new permission.
 - **Without an account** — Any public repository opens from its link, under **Advanced options**. GitHub allows about 60 requests an hour from one internet connection, and opening a repository takes a few. You can edit and run the code, but not commit it.
 - **Your account** — The panel shows the name and picture of the GitHub account you are connected with. The same picture appears above **Settings** in the bar on the left, with a menu to open your profile, choose repositories or sign out.
 - **Choosing repositories** — Clover lists those you let it use on GitHub. Choose **Choose repositories** to add more, also for an organization. Its owner may have to approve this.
@@ -92,8 +92,8 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 
 | Control | What it does |
 | --- | --- |
-| Hold Alt | See the signature and inline argument names while hovering over a call or placing the caret inside it. |
-| Ctrl+Shift+Space | Show the current signature and highlight the active argument. Settings → Editor → Function parameters offers Hold Alt (default), Automatic and Off. |
+| Hold Ctrl | See the signature and inline argument names while hovering over a function call or placing the caret inside it. |
+| Ctrl+Shift+Space | Show the current signature and highlight the active argument. Settings → Editor → Function parameters offers Hold Ctrl (default), Automatic and Off. |
 | Right-click / Shift+F10 | Open code actions in a C file, header or notebook code cell. Shift+right-click keeps the browser menu. |
 | Shift+F12 | Find references to the selected name, in every connected file and notebook. Choose a result to jump to it. |
 | F2 | Preview a rename of any C name, in every connected file and notebook, with History snapshots on apply. Notebooks use document order. Run All afterwards. |

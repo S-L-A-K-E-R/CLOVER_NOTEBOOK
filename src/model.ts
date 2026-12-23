@@ -116,6 +116,10 @@ export function restoreStandard(value: unknown): Standard {
   if (availableStandard(value)) return value;
   return value === "gnu23" ? "gnu17" : "c17";
 }
+export type ParameterHelp = "Hold Ctrl" | "Automatic" | "Off";
+// It was Alt before, which also opens the menu bar in Firefox.
+export const restoreParameterHelp = (value: unknown): ParameterHelp =>
+  value === "Automatic" || value === "Off" ? value : "Hold Ctrl";
 export type Dock = "Bottom" | "Right" | "Floating" | "Full screen";
 export type Settings = ThemeSettings & {
   standard: Standard;
@@ -133,7 +137,7 @@ export type Settings = ThemeSettings & {
   glassTransparency: number;
   font: number;
   indent: number;
-  parameterHelp: "Hold Alt" | "Automatic" | "Off";
+  parameterHelp: ParameterHelp;
   wrap: boolean;
   minimap: boolean;
   minimapLook: MinimapLook;
@@ -160,7 +164,7 @@ export const defaults: Settings = {
   glassTransparency: defaultGlassTransparency,
   font: 14,
   indent: 4,
-  parameterHelp: "Hold Alt",
+  parameterHelp: "Hold Ctrl",
   wrap: false,
   minimap: true,
   minimapLook: defaultMinimapLook,

@@ -198,6 +198,30 @@
 .new-repository .advanced-options > div {
   padding-top: 8px;
 }
+.new-repository .option-pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  column-gap: 14px;
+}
+/* Beside each other, not below, as in other windows. */
+.modal-body .new-repository .option-pairs label {
+  margin-top: 0;
+}
+.new-repository select {
+  width: 100%;
+  min-width: 0;
+}
+.new-repository .on-github {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.new-repository .on-github svg {
+  width: 12px;
+  height: 12px;
+  margin-left: 4px;
+  vertical-align: -2px;
+}
 @container page (max-width: 800px) {
   .github-lists .file-row .icon {
     opacity: 1;

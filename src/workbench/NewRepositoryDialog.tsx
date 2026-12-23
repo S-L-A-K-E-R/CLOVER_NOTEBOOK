@@ -1,17 +1,29 @@
 import { useEffect, useState } from "react";
+import { ExternalLink } from "lucide-react";
 import { withKeys } from "../repositories/keys";
 import { err } from "../runtime/protocol";
 import {
   createRepository,
   GitHubError,
+  listGitignores,
+  listLicenses,
   listOrganizations,
   repositoryName,
   type Fetch,
+  type License,
   type NewRepository,
   type RepositoryInfo,
 } from "../sync/github";
 import { Modal } from "../ui/common";
 import { AdvancedOptions } from "./AdvancedOptions";
+
+// Enough to choose from if GitHub's own lists can't be loaded.
+const commonGitignores = ["C", "C++", "CMake"];
+const commonLicenses: License[] = [
+  { key: "mit", name: "MIT License" },
+  { key: "apache-2.0", name: "Apache License 2.0" },
+  { key: "gpl-3.0", name: "GNU General Public License v3.0" },
+];
 
 const acceptPermission = "https://github.com/settings/installations";
 
@@ -31,6 +43,7 @@ export function NewRepositoryDialog({
   taken,
   fetcher,
   onCreate,
+  onGoToGitHub,
   close,
 }: {
   keys: string[];
@@ -40,6 +53,8 @@ export function NewRepositoryDialog({
   taken: string[];
   fetcher: Fetch;
   onCreate: (repository: RepositoryInfo) => void;
+  // The user creates it on github.com instead.
+  onGoToGitHub: () => void;
   close: () => void;
 }) {
   const [typed, setTyped] = useState(() => freeName(taken));
@@ -47,6 +62,12 @@ export function NewRepositoryDialog({
   const [isPrivate, setPrivate] = useState(true);
   const [organization, setOrganization] = useState("");
   const [organizations, setOrganizations] = useState<string[]>([]);
+  const [readme, setReadme] = useState(true);
+  const [gitignore, setGitignore] = useState("");
+  const [gitignores, setGitignores] = useState(commonGitignores);
+  const [license, setLicense] = useState("");
+  const [licenses, setLicenses] = useState(commonLicenses);
+  const [hash, setHash] = useState<NewRepository["hash"]>("sha1");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<{ text: string; refused: boolean }>();
   useEffect(() => {
@@ -59,6 +80,24 @@ export function NewRepositoryDialog({
     );
     return () => abort.abort();
   }, [signedIn, fetcher]);
+  const allKeys = keys.join("\n");
+  useEffect(() => {
+    const abort = new AbortController();
+    const load = <T,>(
+      list: (key: string, fetcher: Fetch, signal: AbortSignal) => Promise<T[]>,
+      show: (found: T[]) => void,
+    ) =>
+      withKeys(allKeys.split("\n"), (key) =>
+        list(key, fetcher, abort.signal),
+      ).then(
+        (found) => !abort.signal.aborted && found.length && show(found),
+        // The common ones remain.
+        () => {},
+      );
+    void load(listGitignores, setGitignores);
+    void load(listLicenses, setLicenses);
+    return () => abort.abort();
+  }, [allKeys, fetcher]);
 
   const name = repositoryName(typed);
   const wanted: NewRepository = {
@@ -66,6 +105,10 @@ export function NewRepositoryDialog({
     description: description.trim(),
     isPrivate,
     organization: organization || undefined,
+    readme,
+    gitignore: gitignore || undefined,
+    license: license || undefined,
+    hash,
   };
   const onGitHub =
     "https://github.com/new?" +
@@ -142,7 +185,7 @@ export function NewRepositoryDialog({
               onChange={(e) => setDescription(e.target.value)}
             />
           </label>
-          {organizations.length > 0 && (
+          <div className="option-pairs">
             <label>
               Owner
               <select
@@ -155,7 +198,72 @@ export function NewRepositoryDialog({
                 ))}
               </select>
             </label>
-          )}
+            <label>
+              Hash
+              <select
+                value={hash}
+                title="How Git identifies commits. It can't change later."
+                onChange={(e) =>
+                  setHash(e.target.value as NewRepository["hash"])
+                }
+              >
+                <option value="sha1">SHA-1 (works everywhere)</option>
+                <option value="sha256">SHA-256 (newer, in preview)</option>
+              </select>
+            </label>
+            <label>
+              .gitignore
+              <select
+                value={gitignore}
+                title="Files that Git leaves out, such as compiled ones"
+                onChange={(e) => setGitignore(e.target.value)}
+              >
+                <option value="">None</option>
+                <optgroup label="For C">
+                  {commonGitignores.map((template) => (
+                    <option key={template}>{template}</option>
+                  ))}
+                </optgroup>
+                {gitignores.length > commonGitignores.length && (
+                  <optgroup label="Others">
+                    {gitignores
+                      .filter(
+                        (template) => !commonGitignores.includes(template),
+                      )
+                      .map((template) => (
+                        <option key={template}>{template}</option>
+                      ))}
+                  </optgroup>
+                )}
+              </select>
+            </label>
+            <label>
+              License
+              <select
+                value={license}
+                title="What others may do with your code"
+                onChange={(e) => setLicense(e.target.value)}
+              >
+                <option value="">None</option>
+                {licenses.map(({ key, name }) => (
+                  <option key={key} value={key}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={readme}
+              onChange={(e) => setReadme(e.target.checked)}
+            />
+            <span>
+              Add a README
+              <small>A page that describes your project.</small>
+            </span>
+          </label>
         </AdvancedOptions>
         {error && (
           <p className="error" role="alert">
@@ -167,17 +275,30 @@ export function NewRepositoryDialog({
                     <a href={acceptPermission} target="_blank" rel="noreferrer">
                       Accept the new permission
                     </a>{" "}
-                    and try again, or{" "}
+                    and try again, or create{" "}
                   </>
                 )}
-                <a href={onGitHub} target="_blank" rel="noreferrer">
-                  {signedIn ? "create it on GitHub" : "Create it on GitHub"}
-                </a>{" "}
-                with a README.
+                {!signedIn && "Create "}
+                it on GitHub with the link below.
               </>
             )}
           </p>
         )}
+        <p className="on-github">
+          Need a template or more settings?{" "}
+          <a
+            href={onGitHub}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => {
+              close();
+              onGoToGitHub();
+            }}
+          >
+            Create it on GitHub
+            <ExternalLink />
+          </a>
+        </p>
         <div className="actions">
           <button type="button" onClick={close}>
             Cancel
