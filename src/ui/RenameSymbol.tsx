@@ -10,7 +10,7 @@ export function RenameSymbol({
   close,
 }: {
   plan: RenamePlan;
-  commit: (changed: Doc[]) => void;
+  commit: (changed: Doc[], name: string) => void;
   close: () => void;
 }) {
   const { files, target } = plan;
@@ -23,7 +23,7 @@ export function RenameSymbol({
         onSubmit={(e) => {
           e.preventDefault();
           try {
-            commit(plan.apply(next));
+            commit(plan.apply(next), next);
           } catch (e) {
             fail((e as Error).message);
           }
@@ -43,7 +43,7 @@ export function RenameSymbol({
         </label>
         <p>
           {count} {count === 1 ? "occurrence" : "occurrences"} in{" "}
-          {filesOf(files, target)} · Snapshot saved on rename
+          {filesOf(files, target)} · History keeps the version before
         </p>
         <SymbolSites files={files} target={target} next={next} />
         {sites(files, target).some((site) => site.doc.cells) && (

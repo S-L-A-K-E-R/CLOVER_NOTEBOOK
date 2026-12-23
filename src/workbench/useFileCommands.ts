@@ -6,10 +6,17 @@ import {
   type SetStateAction,
 } from "react";
 import { copyDoc, fileBytes } from "../contents";
+import {
+  goBack as earlierVersion,
+  historyLimit,
+  sameContents,
+  stepTarget,
+  type Cause,
+  type HistoryStep,
+} from "../history";
 import { allFolders, unique, type Doc, type Workspace } from "../model";
 import { basename, dirname, isInside, join } from "../paths";
 import { err } from "../runtime/protocol";
-import { backup, historyLimit, type Snapshot } from "../storage";
 import { download } from "../ui/common";
 import type { useFileSelection } from "../ui/useFileTree";
 import {
@@ -20,16 +27,20 @@ import {
   insertFile,
 } from "../workspace";
 import type { Dialog } from "./types";
+import type { History } from "./useHistory";
 
 type Clipboard =
   | { files: Doc[] }
   | { folder: string; source: Pick<Workspace, "files" | "folders"> };
 
-// Copy, paste, duplicate, delete, snapshot and download, for files and folders.
+// Copy, paste, duplicate, delete, snapshot, go back and download, for files and
+// folders.
 export function useFileCommands({
   workspace,
   setWorkspace,
-  setVersions,
+  history,
+  patchFile,
+  open,
   file,
   selection,
   sidebarRef,
@@ -40,7 +51,9 @@ export function useFileCommands({
 }: {
   workspace: Workspace;
   setWorkspace: Dispatch<SetStateAction<Workspace>>;
-  setVersions: Dispatch<SetStateAction<Snapshot[]>>;
+  history: History;
+  patchFile: (id: string, patch: (current: Doc) => Doc, cause?: Cause) => void;
+  open: (location: { doc: Doc }) => void;
   file?: Doc;
   selection: ReturnType<typeof useFileSelection>;
   sidebarRef: RefObject<HTMLElement | null>;
@@ -56,12 +69,40 @@ export function useFileCommands({
       return notify(
         `History holds up to ${historyLimit} files. Download a ZIP for larger selections.`,
       );
-    setVersions((v) => files.reduce(backup, v));
+    history.snapshot(files);
     notify(
       files.length === 1
         ? "Snapshot saved in History"
         : `${files.length} snapshots saved in History`,
     );
+  }
+  // Going back changes a file in place. The version it had stays in History.
+  function goBack(step: HistoryStep) {
+    history.flush();
+    const target = stepTarget(workspace.files, step);
+    if (!target) {
+      const { id, name, executionMode } = step.file;
+      const free = unique(name, workspace.files, workspace.folders);
+      const restored = earlierVersion(
+        { id, name: free, source: "", executionMode },
+        step,
+      );
+      history.because({ kind: "restored", back: step.when })((old) =>
+        insertFile(old, restored),
+      );
+      notify("Restored " + free);
+    } else if (sameContents(target, step.file)) {
+      open({ doc: target });
+      notify(target.name + " already looks like this");
+    } else {
+      open({ doc: target });
+      patchFile(target.id, (now) => earlierVersion(now, step), {
+        kind: "restored",
+        back: step.when,
+      });
+      notify("Restored " + target.name);
+    }
+    hideOverlay();
   }
   // Copies stay beside their originals unless another folder is given.
   function duplicate(files: Doc[], folder?: string) {
@@ -78,7 +119,9 @@ export function useFileCommands({
             ),
           ),
         );
-      setWorkspace((old) => copies.reduce(insertFile, old));
+      history.because({ kind: "copied" })((old) =>
+        copies.reduce(insertFile, old),
+      );
       hideOverlay();
       return copies;
     } catch (e) {
@@ -106,7 +149,7 @@ export function useFileCommands({
   ) {
     try {
       const { add, target } = withFolderCopy(workspace, source, folder, parent);
-      setWorkspace(add);
+      history.because({ kind: "copied" })(add);
       reveal(target);
       notify("Added " + target);
     } catch (e) {
@@ -145,13 +188,12 @@ export function useFileCommands({
     });
   }
   function confirmDelete(requested: Doc[], folder?: string) {
-    // A run can add output while the dialog is open. Back up what exists now.
+    // A run can add output while the dialog is open. Delete what exists now.
     const ids = new Set(requested.map((f) => f.id));
     const files =
       folder === undefined
         ? workspace.files.filter((f) => ids.has(f.id))
         : filesInside(workspace, folder);
-    setVersions((v) => files.reduce(backup, v));
     setWorkspace((old) =>
       folder === undefined
         ? deleteFiles(old, files)
@@ -240,6 +282,7 @@ export function useFileCommands({
   return {
     canPaste: !!clipboard,
     snapshot,
+    goBack,
     duplicate,
     copyFiles,
     copyFolder,

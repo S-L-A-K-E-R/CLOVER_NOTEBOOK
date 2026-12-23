@@ -7,21 +7,18 @@ import {
   FolderPlus,
   ListChecks,
   FolderOpen,
-  Plus,
-  Clock3,
   FileCode2,
   Text,
   Braces,
-  RotateCcw,
   PanelLeftClose,
   X,
 } from "lucide-react";
 import type { Doc, Workspace } from "../model";
-import type { Snapshot } from "../storage";
 import { Libraries } from "./Libraries";
 import { IconButton } from "./common";
 import { FileTree, type ExplorerCommands } from "./FileTree";
 import { Fold } from "./Fold";
+import { HistoryPanel, type HistoryCommands } from "./History";
 import { easeWidth, sidebarMotion } from "./motion";
 import type { useFileSelection, useFileTree } from "./useFileTree";
 import { interfaceScale, rem } from "./scale";
@@ -46,7 +43,7 @@ type Props = {
   children?: React.ReactNode;
   workspace: Workspace;
   file?: Doc;
-  versions: Snapshot[];
+  history: HistoryCommands;
   narrow: boolean;
   close: () => void;
   open: (l: Location) => void;
@@ -67,9 +64,6 @@ type Props = {
   insert: (name: string) => void;
   example: (name: string, text: string) => void;
   checkLibraries: (header?: string) => void;
-  saveVersion: () => void;
-  restore: (snapshot: Snapshot) => void;
-  clear: () => void;
 };
 function Search({ w, open }: { w: Workspace; open: Props["open"] }) {
   const [q, set] = useState("");
@@ -305,33 +299,7 @@ export function Sidebar(p: Props) {
           check={p.checkLibraries}
         />
       )}
-      {side === "History" && (
-        <div className="side-body">
-          <button className="border" disabled={!file} onClick={p.saveVersion}>
-            <Plus />
-            Save snapshot
-          </button>
-          <p>
-            The last 20 snapshots and deleted files are stored here. Restore
-            opens a new copy.
-          </p>
-          {p.versions.map((v) => (
-            <button className="match" key={v.id} onClick={() => p.restore(v)}>
-              <b>
-                <Clock3 />
-                {v.file.name}
-                <RotateCcw />
-              </b>
-              <small>{new Date(v.when).toLocaleString()}</small>
-            </button>
-          ))}
-          {p.versions.length > 0 && (
-            <button className="link" onClick={p.clear}>
-              Clear history
-            </button>
-          )}
-        </div>
-      )}
+      {side === "History" && <HistoryPanel file={file} {...p.history} />}
       {p.children}
       <div
         className="side-size"

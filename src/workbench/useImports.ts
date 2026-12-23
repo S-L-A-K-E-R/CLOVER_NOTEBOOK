@@ -1,9 +1,4 @@
-import {
-  useRef,
-  type Dispatch,
-  type RefObject,
-  type SetStateAction,
-} from "react";
+import { useRef, type RefObject } from "react";
 import { isDamagedNotebook } from "../contents";
 import {
   importPlan,
@@ -13,9 +8,10 @@ import {
 } from "../imports";
 import type { Doc, Workspace } from "../model";
 import { err } from "../runtime/protocol";
-import { backup, type Project, type Snapshot } from "../storage";
+import type { Project } from "../storage";
 import { freeWorkspaceName, insertFile } from "../workspace";
 import type { Dialog } from "./types";
+import type { History } from "./useHistory";
 
 function openedMessage(files: Doc[]) {
   const damaged = files.find(isDamagedNotebook);
@@ -28,8 +24,7 @@ export function useImports({
   workspace,
   liveWorkspace,
   others,
-  setWorkspace,
-  setVersions,
+  history,
   busy,
   clearProblems,
   switchTo,
@@ -43,8 +38,7 @@ export function useImports({
   // Reading files is asynchronous, so compare them with the latest workspace.
   liveWorkspace: RefObject<Workspace>;
   others: Project[];
-  setWorkspace: Dispatch<SetStateAction<Workspace>>;
-  setVersions: Dispatch<SetStateAction<Snapshot[]>>;
+  history: History;
   busy: boolean;
   clearProblems: () => void;
   switchTo: (project: Project) => void;
@@ -55,6 +49,7 @@ export function useImports({
   notify: (message: string) => void;
 }) {
   const importing = useRef(false);
+  const change = history.because({ kind: "imported" });
 
   async function importFiles(input: File[]) {
     if (!input.length || dialogOpen || importing.current) return;
@@ -82,7 +77,7 @@ export function useImports({
         showDialog({ type: "import", batch: { ...batch, name } });
         return;
       }
-      setWorkspace((old) => batch.files.reduce(insertFile, old));
+      change((old) => batch.files.reduce(insertFile, old));
       notify(openedMessage(batch.files));
       hideOverlay();
     } catch (e) {
@@ -93,17 +88,11 @@ export function useImports({
   }
   function applyImport(batch: ImportBatch, destination: Destination) {
     if (busy) return;
-    const { next, conflicts, blocking } = importPlan(
-      workspace,
-      batch,
-      destination,
-    );
+    const { next, blocking } = importPlan(workspace, batch, destination);
     if (destination === "separate")
       return switchTo({ workspace: next, versions: [] });
     if (blocking) return;
-    if (destination === "replace")
-      setVersions((v) => conflicts.reduce(backup, v));
-    setWorkspace(next);
+    change(next);
     clearProblems();
     closeDialog();
     notify(openedMessage(batch.files));

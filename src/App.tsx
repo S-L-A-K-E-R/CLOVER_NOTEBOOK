@@ -12,6 +12,7 @@ import { included, includeLine } from "./catalog";
 import { clangFormat } from "./editor/clangFormat";
 import { onSymbol } from "./editor/symbols";
 import type { Extension } from "./extensions/host";
+import { historyLimit, type Cause } from "./history";
 import {
   allFolders,
   availableStandard,
@@ -25,7 +26,7 @@ import {
 import type { Problem } from "./notebook";
 import { err } from "./runtime/protocol";
 import { useRunner } from "./runtime/useRunner";
-import { historyLimit, type Project, type Saved } from "./storage";
+import type { Project, Saved } from "./storage";
 import { chooseTheme } from "./theme";
 import { themes } from "./themes";
 import { codeActions } from "./ui/codeMenu";
@@ -91,6 +92,7 @@ import { useAutosave } from "./workbench/useAutosave";
 import { useConnection, type ConnectionState } from "./workbench/useConnection";
 import { useEditorNavigation } from "./workbench/useEditorNavigation";
 import { useFileCommands } from "./workbench/useFileCommands";
+import { useHistory } from "./workbench/useHistory";
 import { useImports } from "./workbench/useImports";
 import { useNaming } from "./workbench/useNaming";
 import { useNarrow } from "./workbench/useNarrow";
@@ -186,8 +188,8 @@ function Workbench({
   const [savedOthers, setOthers] = useState(initial.others);
   const others = savedOthers ?? noProjects;
   const [w, setWorkspace] = useState(initial.workspace),
-    [s, setSettings] = useState(initial.settings),
-    [versions, setVersions] = useState(initial.versions);
+    [s, setSettings] = useState(initial.settings);
+  const history = useHistory(w, setWorkspace, initial.versions);
   useZoom(s.zoom);
   const narrow = useNarrow();
   const file = w.files.find((f) => f.id === w.active);
@@ -230,7 +232,12 @@ function Workbench({
     if (!terminalView) r.setPanel(null);
   };
   const save = useAutosave({
-    data: { workspace: w, settings: s, versions, others: savedOthers },
+    data: {
+      workspace: w,
+      settings: s,
+      versions: history.steps,
+      others: savedOthers,
+    },
     initial: switched ? undefined : initial,
     writable,
     notify,
@@ -250,7 +257,7 @@ function Workbench({
     fetcher: signIn.fetcher,
     workspace: w,
     others,
-    setWorkspace,
+    setWorkspace: history.because({ kind: "received" }),
     setOthers: (change) => setOthers((old) => change(old ?? noProjects)),
     onReceive: r.clearProblems,
     notify,
@@ -300,7 +307,9 @@ function Workbench({
   const fileCommands = useFileCommands({
     workspace: w,
     setWorkspace,
-    setVersions,
+    history,
+    patchFile,
+    open,
     file,
     selection,
     sidebarRef,
@@ -315,7 +324,7 @@ function Workbench({
       ...project,
       settings: s,
       others: [
-        { workspace: w, versions },
+        { workspace: w, versions: history.flush() },
         ...others.filter((p) => p !== project),
       ],
     });
@@ -333,8 +342,7 @@ function Workbench({
     workspace: w,
     liveWorkspace,
     others,
-    setWorkspace,
-    setVersions,
+    history,
     busy: r.busy,
     clearProblems: r.clearProblems,
     switchTo,
@@ -362,12 +370,19 @@ function Workbench({
     view?.focus();
   }
 
+  // Set while a command edits through the editor, which can only report text.
+  const editCause = useRef<Cause>(undefined);
   // Patch the current document. A dialog can stay open while a run delivers
   // outputs, so writing back the copy it opened with would discard them.
-  function patchFile(id: string, patch: (current: Doc) => Doc) {
+  function patchFile(
+    id: string,
+    patch: (current: Doc) => Doc,
+    cause = editCause.current,
+  ) {
     if (r.watches.enabled(id))
       r.watches.message(id, "Source changed. Run to refresh values.");
-    setWorkspace((old) => patchDoc(old, id, patch));
+    const change = cause ? history.because(cause) : setWorkspace;
+    change((old) => patchDoc(old, id, patch));
     if (r.busy || r.profile || r.coverage || r.problems.length)
       r.clearProblems();
   }
@@ -427,6 +442,11 @@ function Workbench({
       const formatted = await clangFormat(view, {
         indent: s.indent,
         finalNewline: !file.cells,
+        apply: (change) => {
+          editCause.current = { kind: "formatted" };
+          view.dispatch(change);
+          editCause.current = undefined;
+        },
       });
       notify(
         formatted
@@ -809,10 +829,13 @@ function Workbench({
               );
               hideOverlay();
             }}
-            versions={versions}
-            restore={(v) => fileCommands.duplicate([v.file])}
-            saveVersion={() => file && fileCommands.snapshot([file])}
-            clear={() => showDialog({ type: "clear" })}
+            history={{
+              steps: history.steps,
+              saveSnapshot: () => file && fileCommands.snapshot([file]),
+              goBack: fileCommands.goBack,
+              openCopy: (step) => fileCommands.duplicate([step.file]),
+              clear: () => showDialog({ type: "clear" }),
+            }}
           >
             {side === "Commit" && (
               <CommitPanel
@@ -942,7 +965,7 @@ function Workbench({
         <RenameSymbol
           plan={dialog.plan}
           close={close}
-          commit={(changed) => {
+          commit={(changed, name) => {
             const current = w.files.filter(isCSource);
             if (
               r.busy ||
@@ -954,9 +977,12 @@ function Workbench({
               throw Error(
                 `This changes ${changed.length} files, and History can only keep ${historyLimit} of them.`,
               );
-            const ids = changed.map((f) => f.id);
-            fileCommands.snapshot(current.filter((f) => ids.includes(f.id)));
-            changed.forEach(update);
+            const cause: Cause = {
+              kind: "symbol",
+              detail: `${dialog.plan.target.name} → ${name}`,
+              keep: true,
+            };
+            for (const f of changed) patchFile(f.id, () => f, cause);
             close();
           }}
         />
@@ -1015,7 +1041,7 @@ function Workbench({
       {dialog?.type === "clear" && (
         <ClearHistoryDialog
           confirm={() => {
-            setVersions([]);
+            history.clear();
             close();
           }}
           close={close}

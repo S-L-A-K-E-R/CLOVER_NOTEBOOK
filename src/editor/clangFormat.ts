@@ -1,9 +1,18 @@
+import type { TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
 // Returns false when the code changed while the formatter was loading.
 export async function clangFormat(
   view: EditorView,
-  { indent, finalNewline }: { indent: number; finalNewline: boolean },
+  {
+    indent,
+    finalNewline,
+    apply,
+  }: {
+    indent: number;
+    finalNewline: boolean;
+    apply: (change: TransactionSpec) => void;
+  },
 ) {
   const before = view.state.doc;
   // Load the WebAssembly formatter only when someone formats code.
@@ -15,7 +24,7 @@ export async function clangFormat(
     "code.c",
     `{BasedOnStyle: LLVM, IndentWidth: ${indent}, ColumnLimit: 100}`,
   );
-  view.dispatch({
+  apply({
     changes: {
       from: 0,
       to: before.length,

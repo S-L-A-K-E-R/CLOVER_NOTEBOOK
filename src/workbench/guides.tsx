@@ -162,7 +162,8 @@ export const guides: Guide[] = [
       </>,
       <>
         Before a big change, choose <b>File</b>, then <b>Save snapshot</b>.{" "}
-        <b>History</b> keeps the last 20 snapshots and deleted files.
+        <b>History</b> lists what you did to your files, and a click on a line
+        goes back to it.
       </>,
       <>
         Clearing the site’s data in your browser also deletes your files, so

@@ -1,4 +1,5 @@
 import { upgradeDoc } from "./contents";
+import type { HistoryStep } from "./history";
 import sample from "./signals.ccnb?raw";
 import {
   defaults,
@@ -7,7 +8,6 @@ import {
   uid,
   type Workspace,
   type Settings,
-  type Doc,
 } from "./model";
 import type { Connection } from "./sync/github";
 import type { SignIn } from "./sync/signIn";
@@ -36,17 +36,11 @@ static inline double clamp(double x, double min, double max) {
     name: "My workspace",
   };
 }
-export type Snapshot = { when: number; file: Doc; id: string };
-export type Project = { workspace: Workspace; versions: Snapshot[] };
+export type Project = { workspace: Workspace; versions: HistoryStep[] };
 export type Saved = Project & {
   settings: Settings;
   others?: Project[];
 };
-export const historyLimit = 20;
-export function backup(versions: Snapshot[], file: Doc) {
-  const copy = { id: uid(), when: Date.now(), file };
-  return [copy, ...versions].slice(0, historyLimit);
-}
 const upgradeProject = <T extends Project>(project: T): T => ({
   ...project,
   workspace: {

@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { Target } from "../editor/symbols";
 import type { Doc, Workspace } from "../model";
 import { basename, dirname } from "../paths";
-import { historyLimit, type Project } from "../storage";
+import { historyLimit } from "../history";
+import type { Project } from "../storage";
 import { BrandTitle } from "../ui/Brand";
 import { Modal } from "../ui/common";
 import { filesOf, SymbolSites } from "../ui/RenameSymbol";
@@ -222,7 +223,10 @@ export function ClearHistoryDialog({
 }: Close & { confirm: () => void }) {
   return (
     <Modal title="Clear local history?" close={close}>
-      <p>This permanently removes all saved snapshots and deleted files.</p>
+      <p>
+        This permanently removes every earlier version, snapshot and deleted
+        file. The files in your workspace stay as they are.
+      </p>
       <div className="actions">
         <button data-focus onClick={close}>
           Cancel
