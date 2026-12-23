@@ -139,6 +139,9 @@ function glow(badge: HTMLElement) {
         ]
       : [lit],
     // The glow also confirms a save when nothing may move.
-    { duration: moving ? motionTime(540) : 540, easing: "ease-out" },
+    {
+      duration: moving ? Math.min(motionTime(540), 1500) : 540,
+      easing: "ease-out",
+    },
   );
 }

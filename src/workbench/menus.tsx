@@ -11,6 +11,7 @@ import {
   CopyPlus,
   Download,
   FilePlus2,
+  ExternalLink,
   FolderGit2,
   FolderInput,
   FolderOpen,
@@ -123,8 +124,7 @@ export function applicationMenus(
       {
         label: "Open GitHub repository…",
         icon: <FolderGit2 />,
-        do: () => c.showDialog({ type: "open-repository" }),
-        disabled: r.busy,
+        do: c.showRepositories,
       },
       {
         label: "Sync with GitHub…",
@@ -319,6 +319,7 @@ export function paletteActions(c: Commands, s: Settings): Action[] {
       key: "Ctrl Shift F",
       do: c.searchWorkspace,
     },
+    { label: "GitHub", do: c.showRepositories },
     { label: "Commit", do: () => c.showSide("Commit") },
     { label: "Variables", do: () => c.showSide("Variables") },
     { label: "TODO Explorer", do: () => c.showSide("TODO Explorer") },
@@ -429,6 +430,55 @@ export function folderActions(
       label: "Delete",
       icon: <Trash2 />,
       do: () => c.requestDeleteFolder(folder),
+    },
+  ];
+}
+
+// The menu of a repository that is in Clover.
+export function repositoryActions(
+  c: Commands,
+  w: Workspace,
+  {
+    current,
+    blocked,
+    show,
+    openCopy,
+  }: {
+    current: boolean;
+    // Another workspace can't open now.
+    blocked: boolean;
+    show: () => void;
+    openCopy: () => void;
+  },
+): Action[] {
+  return [
+    {
+      label: "Open",
+      icon: <FolderOpen />,
+      do: show,
+      disabled: blocked && !current,
+    },
+    {
+      label: "Open a new copy",
+      icon: <CopyPlus />,
+      do: openCopy,
+      disabled: blocked,
+    },
+    {
+      label: "View on GitHub",
+      icon: <ExternalLink />,
+      do: () =>
+        window.open(
+          `https://github.com/${w.repository!.path}`,
+          "_blank",
+          "noopener",
+        ),
+    },
+    {
+      label: "Remove from Clover…",
+      icon: <Trash2 />,
+      do: () => c.showDialog({ type: "remove-repository", workspace: w }),
+      disabled: blocked && current,
     },
   ];
 }
