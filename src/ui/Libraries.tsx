@@ -137,25 +137,27 @@ export function Libraries({
                       <button
                         className="catalog-name"
                         data-included={added || undefined}
+                        data-unavailable={!!e.blocked || undefined}
                         aria-expanded={selected}
                         onClick={() => expand(selected ? "" : e.header)}
                         title={e.description}
                       >
                         <span>{e.name}</span>
+                        {e.blocked ? (
+                          <small className="unavailable">Unavailable</small>
+                        ) : e.limits?.length ? (
+                          <small className="warning">Partial</small>
+                        ) : null}
                         {added ? (
                           textOnly ? (
                             <small className="mint">Included</small>
                           ) : (
                             <Check aria-label="Included" className="mint" />
                           )
-                        ) : e.blocked ? (
-                          <small className="warning">Unavailable</small>
-                        ) : e.limits?.length ? (
-                          <small className="warning">Partial</small>
-                        ) : e.note ? (
-                          <small>Subset</small>
-                        ) : e.edition ? (
+                        ) : e.blocked ? null : e.edition ? (
                           <small>{e.edition}</small>
+                        ) : e.note && !e.limits?.length ? (
+                          <small>Subset</small>
                         ) : null}
                       </button>
                       <Fold open={selected} className="catalog-detail">
@@ -164,7 +166,9 @@ export function Libraries({
                         {e.edition && (
                           <p className="catalog-symbols">{e.keywords}</p>
                         )}
-                        {e.blocked && <p className="warning">{e.blocked}</p>}
+                        {e.blocked && (
+                          <p className="unavailable">{e.blocked}</p>
+                        )}
                         {e.limits?.map((limit) => (
                           <p className="warning" key={limit.reason}>
                             <TriangleAlert />
