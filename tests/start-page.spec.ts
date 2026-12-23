@@ -65,6 +65,46 @@ test("the start page creates files and opens guides, news and credits", async ({
   await expect(page.getByLabel("File name")).toBeVisible();
 });
 
+test("See more opens the article of an update, and pictures load only then", async ({
+  page,
+}) => {
+  const pictures: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith(".webp")) pictures.push(request.url());
+  });
+  await page.goto("./");
+  await closeAllTabs(page);
+  const cards = section(page, "What’s new").getByRole("article");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.locator(".news-banner")).toHaveCount(3);
+  const title = await cards.last().getByRole("heading").innerText();
+  expect(pictures).toEqual([]);
+
+  await cards.last().getByRole("button", { name: "See more" }).click();
+  const news = page.getByRole("dialog", { name: "What’s new" });
+  const article = (name: string) =>
+    news.getByRole("article", { name, exact: true });
+  await expect(article(title).getByRole("heading")).toBeInViewport();
+  await expect(article(title).locator(".news-banner")).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(article(title).getByRole("listitem").first()).toBeVisible();
+
+  await news
+    .getByRole("navigation", { name: "Updates" })
+    .getByRole("button", { name: "Folders in the Explorer" })
+    .click();
+  const folders = article("Folders in the Explorer");
+  await expect(folders.getByRole("heading")).toBeInViewport();
+  const picture = folders.getByRole("img");
+  await expect
+    .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(1200);
+  // The title of the window stays in reach while its articles scroll.
+  await news.getByRole("button", { name: "Close" }).click();
+  await expect(news).toBeHidden();
+});
+
 test("the start page fits small windows and scrolls to both ends", async ({
   page,
 }) => {

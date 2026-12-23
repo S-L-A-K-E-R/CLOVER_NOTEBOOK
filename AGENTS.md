@@ -66,7 +66,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/libraries.ts`, `src/catalog.ts` | Library examples and the library picker's data                                            |
 | `src/checks/`, `src/webLimits.ts`    | Checks for every library feature, and what the web build cannot offer                     |
 | `src/workspace.ts`                   | Workspace rules without React: tabs, files, folders, name checks, inserting includes      |
-| `src/news.ts`                        | The updates listed under "What’s new" on the start page                                   |
+| `src/workbench/news/`                | The updates under "What’s new", one file each in `entries/`, and their window             |
 | `src/paths.ts`, `src/explorer.ts`    | Paths and include lookup, the Explorer's visible rows                                     |
 | `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
 | `src/workbench/`                     | The window around the editor: bars, menus, dialogs, shortcuts, autosave, file commands    |
@@ -101,7 +101,13 @@ Keep `src/App.tsx` for shared state and connections. Do not add new features ins
 
 User-facing behavior is described in [README.md](README.md), the notebook format in [docs/ccnb.md](docs/ccnb.md) and extensions in [docs/extensions.md](docs/extensions.md).
 
-The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add a short entry at the top of `src/news.ts`, and correct any guide it makes wrong.
+The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add an update as described below, and correct any guide it makes wrong.
+
+**Announce an update** with one new file in `src/workbench/news/entries/`, named like `2026-12-23-0143-glass.tsx` after the date, time and feature. Copy a recent one. There is no shared list to edit, so updates in different pull requests do not conflict. Keep it clear, concise and visual:
+
+- A title, one or two sentences for the start page, and up to three short details for its article.
+- Its own small banner, drawn with `<Banner>` and `<Lines>` in one color of the theme. Make it unlike the recent ones.
+- If it helps, a screenshot of the published look: a WebP file of 1200 × 750 pixels and at most 80 KB beside the entry. It loads only when someone scrolls to it, and is left out of the offline cache.
 
 ## Rules the code depends on
 

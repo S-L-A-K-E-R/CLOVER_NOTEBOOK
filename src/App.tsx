@@ -72,7 +72,8 @@ import {
 import { CommitPanel } from "./workbench/CommitPanel";
 import { OpenRepositoryDialog } from "./workbench/OpenRepositoryDialog";
 import { Palette } from "./workbench/Palette";
-import { GuideDialog, NewsDialog } from "./workbench/StartDialogs";
+import { NewsDialog } from "./workbench/news/NewsDialog";
+import { GuideDialog } from "./workbench/StartDialogs";
 import { StartPage } from "./workbench/StartPage";
 import { StatusBar } from "./workbench/StatusBar";
 import { SyncDialog } from "./workbench/SyncDialog";
@@ -987,7 +988,7 @@ function Workbench({
       )}
       {dialog?.type === "keys" && <ShortcutsDialog close={close} />}
       {dialog?.type === "about" && <AboutDialog close={close} />}
-      {dialog?.type === "news" && <NewsDialog close={close} />}
+      {dialog?.type === "news" && <NewsDialog id={dialog.id} close={close} />}
       {dialog?.type === "guide" && (
         <GuideDialog id={dialog.id} commands={commands} close={close} />
       )}

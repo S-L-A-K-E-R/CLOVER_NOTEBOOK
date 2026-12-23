@@ -1,4 +1,3 @@
-import { formatNewsDate, news } from "../news";
 import { Modal } from "../ui/common";
 import { guides } from "./guides";
 import type { Commands } from "./types";
@@ -41,25 +40,6 @@ export function GuideDialog({
           </button>
         )}
       </div>
-    </Modal>
-  );
-}
-
-export function NewsDialog({ close }: { close: () => void }) {
-  return (
-    <Modal title="What’s new" close={close}>
-      {news.map((entry) => (
-        <article className="news-entry" key={entry.title}>
-          <time dateTime={entry.date}>{formatNewsDate(entry.date)}</time>
-          <h3>{entry.title}</h3>
-          <p>{entry.text}</p>
-          {entry.link && (
-            <a href={entry.link.url} target="_blank" rel="noreferrer">
-              {entry.link.label}
-            </a>
-          )}
-        </article>
-      ))}
     </Modal>
   );
 }
