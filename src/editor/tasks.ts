@@ -2,12 +2,22 @@ import { cppLanguage } from "@codemirror/lang-cpp";
 import type { Doc } from "../model.ts";
 
 export const tags = ["TODO", "FIXME", "BUG"] as const;
+export type Tag = (typeof tags)[number];
 type Task = {
-  tag: (typeof tags)[number];
+  tag: Tag;
   line: number;
   col: number;
   detail: string;
 };
+
+// Finds the tags in the text of a comment, for the list and for the editor.
+export function findTags(comment: string) {
+  return [...comment.matchAll(/\b(TODO|FIXME|BUG)\b/gi)].map((match) => ({
+    tag: match[0].toUpperCase() as Tag,
+    index: match.index,
+  }));
+}
+
 const cache = new WeakMap<{ source: string }, Task[]>();
 
 function comments(unit: { source: string }) {
@@ -16,7 +26,7 @@ function comments(unit: { source: string }) {
   const { source } = unit;
   const result: Task[] = [];
   cache.set(unit, result);
-  if (!/\b(TODO|FIXME|BUG)\b/i.test(source)) return result;
+  if (!findTags(source).length) return result;
   let start = 0,
     line = 1,
     newline = source.indexOf("\n");
@@ -24,21 +34,21 @@ function comments(unit: { source: string }) {
     enter({ name, from, to }) {
       if (name !== "LineComment" && name !== "BlockComment") return;
       const text = source.slice(from, to).replace(/\*\/$/, "");
-      const matches = [...text.matchAll(/\b(TODO|FIXME|BUG)\b/gi)];
-      for (const [i, m] of matches.entries()) {
-        const pos = from + m.index;
+      const found = findTags(text);
+      for (const [i, { tag, index }] of found.entries()) {
+        const pos = from + index;
         while (newline >= 0 && newline < pos) {
           start = newline + 1;
           line++;
           newline = source.indexOf("\n", start);
         }
         const detail = text
-          .slice(m.index + m[0].length, matches[i + 1]?.index)
+          .slice(index + tag.length, found[i + 1]?.index)
           .split("\n", 1)[0]
           .replace(/^\s*[:\-]?\s*/, "")
           .trim();
         result.push({
-          tag: m[0].toUpperCase() as Task["tag"],
+          tag,
           line,
           col: pos - start + 1,
           detail,
