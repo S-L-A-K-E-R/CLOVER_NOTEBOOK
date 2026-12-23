@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { FakeGitHub } from "./fakeGitHub";
 import { FakeSignIn } from "./fakeSignIn";
+import { keysOnly } from "./keysOnly";
 
 const main = "int main(void) { return 0; }\n";
 const cors = {
@@ -136,15 +137,27 @@ test("a sign-in that nobody started here is refused", async ({ page }) => {
 });
 
 test("without a published setup there are only keys", async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.assign(globalThis, {
-      cloverSignIn: { clientId: "", app: "", helper: "" },
-    });
-  });
+  await keysOnly(page);
   await page.goto("./");
   await openRepositories(page);
   await expect(page.getByRole("button", { name: "Add a key" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Sign in with GitHub" }),
   ).toBeHidden();
+});
+
+test("the published site signs in with Clover's own GitHub app", async ({
+  page,
+}) => {
+  await page.route("https://github.com/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "GitHub" }),
+  );
+  await page.goto("./");
+  await openRepositories(page);
+  await page.getByRole("button", { name: "Sign in with GitHub" }).click();
+  await page.waitForURL("https://github.com/login/oauth/authorize?**");
+  const asked = new URL(page.url()).searchParams;
+  expect(asked.get("client_id")).toBe("Iv23liIUYR1vMo8GryI5");
+  expect(asked.get("state")).toBeTruthy();
+  expect(asked.get("code_challenge_method")).toBe("S256");
 });

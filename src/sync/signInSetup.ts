@@ -4,9 +4,9 @@ import type { SignInSetup } from "./signIn.ts";
 // None of this is secret: the app's secret is stored at Cloudflare only. While
 // one is empty, Clover offers keys and no sign-in. See docs/github-sign-in.md.
 const published: SignInSetup = {
-  clientId: "",
+  clientId: "Iv23liIUYR1vMo8GryI5",
   // The last part of the app's address, github.com/apps/<app>.
-  app: "",
+  app: "clover-notebook",
   helper: "https://clover-sign-in.slaker.workers.dev",
 };
 

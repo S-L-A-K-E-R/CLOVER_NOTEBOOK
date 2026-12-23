@@ -1,6 +1,6 @@
 # Set up “Sign in with GitHub”
 
-The button stays hidden until these steps are done. They take about 15 minutes, once. Everything is free.
+These steps were done on 2026-12-23, and the button is on the live site. They are kept here for moving or repeating the setup. They take about 15 minutes, once. Everything is free. While a value in `signInSetup.ts` is empty, the button stays hidden.
 
 There are two parts. The **GitHub app** is Clover’s name badge at GitHub. The **helper** is a tiny program at Cloudflare that finishes a sign-in, because GitHub asks for a secret that a public website can’t hide. The helper stores nothing, and code never passes through it.
 
