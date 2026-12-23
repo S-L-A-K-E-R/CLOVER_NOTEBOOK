@@ -490,6 +490,7 @@ function Workbench({
     others: others.map((p) => p.workspace),
     file,
     reveal: tree.reveal,
+    moveFolder: tree.moveFolder,
     onPathsChange: (renamed) => {
       if (renamed && r.watches.enabled(renamed.id))
         r.watches.message(renamed.id, "Source changed. Run to refresh values.");
