@@ -111,7 +111,7 @@ The rename covers every file that shares the name: a header and the files that i
 
 C23 and GNU23 are marked **Coming soon** until the full library is ready. Workspaces previously set to C23 open in C17, and GNU23 workspaces open in GNU17. Files are unchanged. In C17, include `<stdbool.h>` for `bool`, `true` and `false`, and use `printf("%d", hey)` for a boolean’s numeric value.
 
-A program uses the active `.c` and workspace headers. Turn on **Link all C files** to build multiple translation units with one `main`. Notebooks build independently. The Run menu also supports building without execution and downloading the linked WebAssembly module. Programs using CLOVER imports need a matching host.
+Run the `.c` file that contains `main`. When a function or global variable is defined in another `.c` file, Clover links that file too and lists it in the terminal under **Linked automatically**. **Choose C files** below the output lets you pick the files yourself, until you reload. Clover does not guess when two files define the same name, and never adds a file that has its own `main`. Turn on **Link all C files** to build every `.c` file together instead. Notebooks build independently. The Run menu also supports building without execution and downloading the linked WebAssembly module. Programs using CLOVER imports need a matching host.
 
 **Terminal settings** control when the panel opens and whether it sits below the editor, docks on the right, floats, or fills the workbench. Drag a dock divider to resize. In manual mode use the status bar to answer an input request. On narrow screens the right panel stacks below the editor.
 

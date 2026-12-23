@@ -89,7 +89,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `tests/*.spec.ts`                    | Browser tests, run by Playwright                                                          |
 | `tests/checks/*.check.ts`            | Full checks of one whole area, run by Playwright with `npm run checks`                    |
 
-**What happens on Run:** `useRunner.ts` prepares the source (`planNotebook` for a notebook) and sends it to `compiler.worker.ts`, which runs Clang and returns WebAssembly. A new `run.worker.ts` then executes it through `execute.ts`, and events come back to `useRunner.ts` for the interface. The message types are all in `runtime/protocol.ts`.
+**What happens on Run:** `useRunner.ts` prepares the source (`planNotebook` for a notebook) and sends it to `compiler.worker.ts`, which runs Clang and returns WebAssembly. A new `run.worker.ts` then executes it through `execute.ts`, and events come back to `useRunner.ts` for the interface. The message types are all in `runtime/protocol.ts`. When only definitions are missing, `linker.ts` names the `.c` files that have them and `useRunner.ts` builds again with those.
 
 **How large libraries work:** `scripts/native-libraries.mjs` compiles them once, before a build, into `public/toolchain/lib/`. `nativeLibraries.ts` decides which ones a program includes, and the compiler worker downloads and links only those. The compiled files stay in `.cache/`, so only a library that changed is compiled again.
 

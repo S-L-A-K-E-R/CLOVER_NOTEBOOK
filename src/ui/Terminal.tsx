@@ -293,6 +293,11 @@ function Console({ r }: { r: Runner }) {
           <button className="rerun" onClick={() => r.rerun()}>
             {r.repeatLabel}
           </button>
+          {r.linkReport?.automatic && (
+            <button className="rerun" onClick={() => r.show("Problems")}>
+              Choose C files
+            </button>
+          )}
           <small>Uses the latest edits and settings</small>
         </div>
       )}
