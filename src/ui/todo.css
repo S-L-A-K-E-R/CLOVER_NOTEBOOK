@@ -19,6 +19,7 @@
   margin: 10px 0 14px;
 }
 .tasks [data-tag] {
+  color: var(--tag);
   font-size: 10px;
   font-weight: 650;
 }

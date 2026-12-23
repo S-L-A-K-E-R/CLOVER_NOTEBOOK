@@ -1190,18 +1190,25 @@ main {
   color: var(--doc-comment);
   font-weight: 700;
 }
+/* Colors the background instead of the word. The shadow widens it without moving
+   the code. */
 .editor .cm-task {
+  --tint: color-mix(in srgb, var(--tag) 30%, transparent);
+  border-radius: 2px;
+  background: var(--tint);
+  box-shadow: 0 0 0 2px var(--tint);
+  color: var(--fg);
   font-weight: 700;
 }
 /* A tag has the same color in the code and in the TODO Explorer. */
-:is(.editor, .tasks) [data-tag="TODO"] {
-  color: var(--task-todo);
+[data-tag="TODO"] {
+  --tag: var(--task-todo);
 }
-:is(.editor, .tasks) [data-tag="FIXME"] {
-  color: var(--task-fixme);
+[data-tag="FIXME"] {
+  --tag: var(--task-fixme);
 }
-:is(.editor, .tasks) [data-tag="BUG"] {
-  color: var(--task-bug);
+[data-tag="BUG"] {
+  --tag: var(--task-bug);
 }
 .editor .cm-cursor {
   border-left: 2px solid var(--accent);
