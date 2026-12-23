@@ -63,7 +63,11 @@ export function Appearance({
   const setColor = (
     key: (typeof customizable)[number]["key"],
     color?: string,
-  ) => change({ themeColors: withColor(settings, key, color) });
+  ) =>
+    change({
+      themeColors: withColor(settings, key, color),
+      themeFromSystem: false,
+    });
   const card = (id: ThemeId) => (
     <button
       key={id}

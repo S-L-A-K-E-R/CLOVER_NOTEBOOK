@@ -32,15 +32,30 @@ export type ThemeSettings = {
   // switches to it, so it goes back and forth between two favorites.
   otherTheme: ThemeId;
   themeColors: ThemeColors;
+  // Nobody has chosen a theme or a color yet, so each start picks the default
+  // that fits the computer. Settings from before this existed count as chosen.
+  themeFromSystem: boolean;
 };
 type ThemeChoice = Pick<ThemeSettings, "theme" | "otherTheme">;
+
+export function defaultTheme(system: Scheme): ThemeSettings {
+  const [theme, otherTheme] =
+    system === "dark"
+      ? (["gray", "light"] as const)
+      : (["light", "gray"] as const);
+  return { theme, otherTheme, themeColors: {}, themeFromSystem: true };
+}
 
 export function chooseTheme(
   { theme, otherTheme }: ThemeChoice,
   chosen: ThemeId,
-): ThemeChoice {
+): ThemeChoice & { themeFromSystem: false } {
   const crosses = themes[chosen].scheme !== themes[theme].scheme;
-  return { theme: chosen, otherTheme: crosses ? theme : otherTheme };
+  return {
+    theme: chosen,
+    otherTheme: crosses ? theme : otherTheme,
+    themeFromSystem: false,
+  };
 }
 
 type Rgb = [number, number, number];
@@ -175,11 +190,11 @@ export function withColor(
 }
 
 // Saved settings can come from another version, so keep only what this one knows.
-export function restoreTheme(saved: {
-  theme?: unknown;
-  otherTheme?: unknown;
-  themeColors?: unknown;
-}): ThemeSettings {
+export function restoreTheme(
+  saved: { [key in keyof ThemeSettings]?: unknown },
+  system: Scheme,
+): ThemeSettings {
+  if (saved.themeFromSystem === true) return defaultTheme(system);
   const theme = themeIds.find((id) => id === saved.theme) ?? "dark";
   const { scheme } = themes[theme];
   const otherTheme =
@@ -198,5 +213,5 @@ export function restoreTheme(saved: {
     });
     if (valid.length) themeColors[id] = Object.fromEntries(valid);
   }
-  return { theme, otherTheme, themeColors };
+  return { theme, otherTheme, themeColors, themeFromSystem: false };
 }

@@ -6,7 +6,7 @@ import { defaultCodeFont, type CodeFont } from "./codeFonts.ts";
 import { defaultGlassTransparency } from "./glassTransparency.ts";
 import { defaultMinimapLook, type MinimapLook } from "./minimap.ts";
 import { defaultMotionSpeed, type MotionSpeed } from "./motionSpeed.ts";
-import type { ThemeSettings } from "./theme.ts";
+import { defaultTheme, type ThemeSettings } from "./theme.ts";
 import { defaultZoom } from "./zoom.ts";
 
 export type Kind = "code" | "markdown" | "declarations";
@@ -138,6 +138,8 @@ export type Settings = ThemeSettings & {
   glassTransparency: number;
   codeFont: CodeFont;
   font: number;
+  // Draw pairs such as != as one symbol.
+  ligatures: boolean;
   indent: number;
   parameterHelp: ParameterHelp;
   wrap: boolean;
@@ -156,16 +158,15 @@ export const defaults: Settings = {
   project: false,
   args: "",
   limit: 30,
-  theme: "dark",
-  otherTheme: "light",
-  themeColors: {},
+  ...defaultTheme("dark"),
   density: "default",
   zoom: defaultZoom,
   motionSpeed: defaultMotionSpeed,
-  liquidGlass: false,
+  liquidGlass: true,
   glassTransparency: defaultGlassTransparency,
   codeFont: defaultCodeFont,
   font: 14,
+  ligatures: false,
   indent: 4,
   parameterHelp: "Hold Ctrl",
   wrap: false,

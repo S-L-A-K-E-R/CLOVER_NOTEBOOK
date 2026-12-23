@@ -999,6 +999,8 @@ test("saved C23 settings fall back without losing code or preferences", async ({
             const saved = current.result;
             saved.settings.standard = standard;
             saved.settings.theme = "light";
+            // Clover did not save this at the time.
+            delete saved.settings.themeFromSystem;
             store.put(saved, "current");
           };
           tx.oncomplete = () => {

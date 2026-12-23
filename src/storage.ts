@@ -16,7 +16,8 @@ import { restoreCodeFont } from "./codeFonts";
 import { restoreGlassTransparency } from "./glassTransparency";
 import { restoreMinimapLook } from "./minimap";
 import { restoreMotionSpeed } from "./motionSpeed";
-import { restoreTheme } from "./theme";
+import { systemScheme } from "./systemScheme";
+import { defaultTheme, restoreTheme } from "./theme";
 import { restoreZoom } from "./zoom";
 
 export function starter(): Workspace {
@@ -41,6 +42,11 @@ static inline double clamp(double x, double min, double max) {
     name: "My workspace",
   };
 }
+/** The settings of a first visit. */
+export const firstSettings = (): Settings => ({
+  ...defaults,
+  ...defaultTheme(systemScheme()),
+});
 export type Project = { workspace: Workspace; versions: HistoryStep[] };
 export type Saved = Project & {
   settings: Settings;
@@ -84,11 +90,11 @@ export async function restore(): Promise<Saved> {
     req.onerror = () => reject(req.error);
   });
   if (!result)
-    return { workspace: starter(), settings: defaults, versions: [] };
+    return { workspace: starter(), settings: firstSettings(), versions: [] };
   const settings = {
     ...defaults,
     ...result.settings,
-    ...restoreTheme(result.settings),
+    ...restoreTheme(result.settings, systemScheme()),
   };
   settings.standard = restoreStandard(settings.standard);
   settings.parameterHelp = restoreParameterHelp(settings.parameterHelp);

@@ -88,3 +88,19 @@ test("the loading screen uses the theme of the last visit", async ({
     "rgb(252, 253, 254)",
   );
 });
+
+test("a first visit loads as light or dark as the computer", async ({
+  page,
+}) => {
+  await page.goto("./?loading");
+  await expect(page.locator(screen)).toHaveCSS(
+    "background-color",
+    "rgb(34, 34, 34)",
+  );
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.reload();
+  await expect(page.locator(screen)).toHaveCSS(
+    "background-color",
+    "rgb(252, 253, 254)",
+  );
+});
