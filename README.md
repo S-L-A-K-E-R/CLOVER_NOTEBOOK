@@ -7,7 +7,7 @@
 
 CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser, unless you connect your GitHub account to [sync your workspaces](#sync-between-devices) or [commit to a repository](#open-a-github-repository).
 
-[Open on GitHub Pages](https://clover-notebook.github.io/IDE_website/) · [Build and deployment](https://github.com/clover-notebook/IDE_website/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md) · [Releases](https://github.com/clover-notebook/IDE_website/releases)
+[Open Clover](https://clover-notebook.net/) · [Build and deployment](https://github.com/clover-notebook/IDE_website/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md) · [Releases](https://github.com/clover-notebook/IDE_website/releases)
 
 ## Try it
 
@@ -63,7 +63,7 @@ Choose **File → Sync with GitHub** or click **GitHub** in the status bar. Clov
 - **Which files** — Every type, including images and other files that are not text, byte for byte. Files on GitHub larger than 4 MiB, or with a name that Clover can’t use, stay there untouched and are listed in the sync window. If one device has a file where another has a folder of the same name, the file gets a new name.
 - **On GitHub** — Each workspace is a folder of ordinary files. You can edit them there too. Clover leaves everything else in the repository alone. Deleting a workspace’s folder on GitHub does not delete the workspace: a connected device saves it again.
 - **What stays on the device** — Notebook outputs, History and settings.
-- **Privacy** — Clover refuses a public repository and checks again before every save. Clover can only read and write files, and only in the repositories you chose. A small [helper](helper/sign-in.js) completes the sign-in. It stores nothing and never receives your code. The sign-in is kept in this browser until you choose **Sign out**, so do that on a shared computer. Other sites published under the same `github.io` address could read it. To end it everywhere, remove Clover under [Applications](https://github.com/settings/installations) on GitHub.
+- **Privacy** — Clover refuses a public repository and checks again before every save. Clover can only read and write files, and only in the repositories you chose. A small [helper](helper/sign-in.js) completes the sign-in. It stores nothing and never receives your code. The sign-in is kept in this browser until you choose **Sign out**, so do that on a shared computer. To end it everywhere, remove Clover under [Applications](https://github.com/settings/installations) on GitHub.
 - **With a key instead** — If you can’t or don’t want to sign in, choose **Use a key instead** and follow the steps in the window.
 
 ## Open a GitHub repository
@@ -253,7 +253,7 @@ npm run e2e
 npm run checks            # full checks, such as every feature of every library
 ```
 
-The Playwright tests open a production build under `/IDE_website/`. To use a locally installed Chromium, set `CHROMIUM_PATH` to the executable. Run `npm run example` to regenerate the bundled notebook with real output.
+The Playwright tests open a production build at the root of a local address, like the live site. To use a locally installed Chromium, set `CHROMIUM_PATH` to the executable. Run `npm run example` to regenerate the bundled notebook with real output.
 
 ### Developer-only C23 preview
 
@@ -261,7 +261,9 @@ Run `npm run build:c23` and `npm run e2e:c23` to test experimental C23 and GNU23
 
 ## Hosting
 
-The site moved from `s-l-a-k-e-r.github.io/CLOVER_NOTEBOOK/` to [clover-notebook.github.io/IDE_website](https://clover-notebook.github.io/IDE_website/). Browsers keep files separately for each site, so files saved at the old address do not appear at the new one. If the old address still opens in your browser, choose **File → Export workspace ZIP** there, then import the ZIP at the new address with **Open files**. Do not clear the old site's data before you have checked the imported files.
+Clover is published with GitHub Pages at [clover-notebook.net](https://clover-notebook.net/). The domain is registered at OVHcloud, whose DNS zone points it to GitHub. The custom domain is set under **Settings → Pages** of this repository, so no `CNAME` file is needed.
+
+Clover was at `clover-notebook.github.io/IDE_website/` before, and that address now leads to the new one. A browser that used Clover there can keep opening its offline copy, which no longer gets updates. Browsers keep files separately for each site, so files saved at the old address do not appear at the new one. If Clover still opens at the old address from the browser's offline copy, choose **File → Export workspace ZIP** there, then import the ZIP at the new address with **Open files**. Do not clear the old site's data before you have checked the imported files.
 
 Deploy the contents of `dist/` to a static HTTPS origin, or serve them locally with `npm run preview`. Open the HTTP URL. Workers and offline storage require a web origin. The build uses relative paths and hosts the compiler, JavaScript and fonts together.
 

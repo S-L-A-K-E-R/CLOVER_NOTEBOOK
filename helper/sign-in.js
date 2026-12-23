@@ -5,7 +5,7 @@
 // It stores nothing, logs nothing and never sees a file. Requests carry only a
 // sign-in code or a refresh token. How to set it up: docs/github-sign-in.md.
 
-const site = "https://clover-notebook.github.io";
+const site = "https://clover-notebook.net";
 const maxLength = 2000;
 
 const headers = {
