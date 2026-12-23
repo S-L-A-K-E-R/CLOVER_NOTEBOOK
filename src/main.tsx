@@ -8,6 +8,7 @@ import "./ui/scale.css";
 import "./style.css";
 import "./chrome.css";
 import "./ui/compact.css";
+import "./ui/motion.css";
 
 const root = createRoot(document.getElementById("root")!);
 restore().then(

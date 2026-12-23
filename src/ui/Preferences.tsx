@@ -81,7 +81,7 @@ export function Preferences({ s, change, close, start }: Props) {
     );
   }
   return (
-    <Modal title="Settings" close={close}>
+    <Modal title="Settings" close={close} page={tab}>
       <nav className="pref-tabs">
         {[SlidersHorizontal, CodeXml, SquareTerminal, Palette].map(
           (Icon, i) => (

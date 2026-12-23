@@ -75,6 +75,15 @@
 .commit-files [data-kind="deleted"] {
   color: var(--bad);
 }
-.commit-panel details {
+.commit-files {
+  position: relative;
+  margin-bottom: 14px;
+}
+.commit-skipped {
+  padding-inline: 0;
+  font-size: 12px;
+  text-align: left;
+}
+.commit-panel li {
   font-size: 12px;
 }

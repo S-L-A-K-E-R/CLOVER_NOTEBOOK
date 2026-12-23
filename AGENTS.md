@@ -166,6 +166,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 - Do not leave dead code, unused imports or temporary workarounds.
 - Refactor when it helps the task. Put a large refactor in its own pull request, with no change in behavior.
 - Add a dependency only when it clearly beats writing the code. Check its size, maintenance and license, which must be permissive enough for an MIT project. Pin the exact version.
+- Keep large files that we never edit out of this repository, roughly from 100 KB. Third-party C libraries go in [web-ide-libraries](https://github.com/clover-notebook/web-ide-libraries). JavaScript packages, the compiler and fonts come from npm. For anything else, agree with Celeste on a place first. Always use a fixed version, and check a checksum for downloads outside npm.
 - Never commit passwords, tokens or personal data.
 
 ### Interface
@@ -174,6 +175,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 - For width breakpoints, use `@container page (max-width: …)` instead of `@media`, so they follow the zoom.
 - Check every theme (at least Light, Dark and Gray), compact view, narrow screens (800 px and below) and keyboard use.
 - Cover the empty, loading, error and success states.
+- Animate what opens, closes or moves with the shared helpers: `src/ui/motion.ts` and `motion.css`, `Fold` for sections and `Rearrange` for lists. State changes at once and only the picture follows, so never delay an action until an animation ends. Keep it under 200 ms and still with reduced motion.
 - For a new shortcut, check for conflicts with the browser and the editor, then add it to the in-app list (`src/workbench/shortcuts.ts`) and the README table.
 
 ### Tests

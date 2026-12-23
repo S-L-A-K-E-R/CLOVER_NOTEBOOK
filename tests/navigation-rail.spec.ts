@@ -22,6 +22,7 @@ test("dragging the navigation divider reveals every title and preserves the pane
   const search = page.getByLabel("Search libraries");
   await search.fill("malloc");
   const panel = page.locator(".sidebar");
+  await expect(panel).toHaveCSS("width", "276px");
   const initial = (await panel.boundingBox())!;
   await expect(labels).toHaveCount(0);
   await dragTo(page, 150);
@@ -32,6 +33,7 @@ test("dragging the navigation divider reveals every title and preserves the pane
         buttons.map((button) => button.getAttribute("title")!),
       ),
   );
+  await expect(rail).toHaveCSS("width", "165px");
   // The narrowest open bar must still show every title in full.
   expect(
     await labels.evaluateAll((titles) =>

@@ -18,6 +18,7 @@ import {
 import { catalog, groups, included, includeLine } from "../catalog";
 import type { Doc } from "../model";
 import { TextOnly } from "./common";
+import { Fold } from "./Fold";
 import "./libraries.css";
 
 const icons = {
@@ -122,8 +123,8 @@ export function Libraries({
                   <ChevronRight />
                 )}
               </button>
-              {open &&
-                entries.map((e) => {
+              <Fold open={open}>
+                {entries.map((e) => {
                   const added = headers.has(e.header),
                     selected = active === e.header;
                   return (
@@ -157,59 +158,58 @@ export function Libraries({
                           <small>{e.edition}</small>
                         ) : null}
                       </button>
-                      {selected && (
-                        <div className="catalog-detail">
-                          <code>{includeLine(e.header)}</code>
-                          <p>{e.description}</p>
-                          {e.edition && (
-                            <p className="catalog-symbols">{e.keywords}</p>
-                          )}
-                          {e.blocked && <p className="warning">{e.blocked}</p>}
-                          {e.limits?.map((limit) => (
-                            <p className="warning" key={limit.reason}>
-                              <TriangleAlert />
-                              <code>{limit.names!.join(", ")}</code>{" "}
-                              {limit.reason}
-                            </p>
-                          ))}
-                          {!e.blocked && (
-                            <div className="catalog-actions">
-                              <button
-                                className="border"
-                                disabled={added || !canInsert}
-                                title={
-                                  !canInsert
-                                    ? "Open a C file, header or notebook"
-                                    : undefined
-                                }
-                                onClick={() => insert(e.header)}
-                              >
-                                {added ? <Check /> : <Plus />}
-                                {added ? "Included" : "Add include"}
-                              </button>
-                              {e.sample && (
-                                <button
-                                  className="link"
-                                  onClick={() =>
-                                    example(e.sample!.file, e.sample!.example)
-                                  }
-                                >
-                                  Open example
-                                </button>
-                              )}
+                      <Fold open={selected} className="catalog-detail">
+                        <code>{includeLine(e.header)}</code>
+                        <p>{e.description}</p>
+                        {e.edition && (
+                          <p className="catalog-symbols">{e.keywords}</p>
+                        )}
+                        {e.blocked && <p className="warning">{e.blocked}</p>}
+                        {e.limits?.map((limit) => (
+                          <p className="warning" key={limit.reason}>
+                            <TriangleAlert />
+                            <code>{limit.names!.join(", ")}</code>{" "}
+                            {limit.reason}
+                          </p>
+                        ))}
+                        {!e.blocked && (
+                          <div className="catalog-actions">
+                            <button
+                              className="border"
+                              disabled={added || !canInsert}
+                              title={
+                                !canInsert
+                                  ? "Open a C file, header or notebook"
+                                  : undefined
+                              }
+                              onClick={() => insert(e.header)}
+                            >
+                              {added ? <Check /> : <Plus />}
+                              {added ? "Included" : "Add include"}
+                            </button>
+                            {e.sample && (
                               <button
                                 className="link"
-                                onClick={() => check(e.header)}
+                                onClick={() =>
+                                  example(e.sample!.file, e.sample!.example)
+                                }
                               >
-                                Check
+                                Open example
                               </button>
-                            </div>
-                          )}
-                        </div>
-                      )}
+                            )}
+                            <button
+                              className="link"
+                              onClick={() => check(e.header)}
+                            >
+                              Check
+                            </button>
+                          </div>
+                        )}
+                      </Fold>
                     </div>
                   );
                 })}
+              </Fold>
             </section>
           );
         })}

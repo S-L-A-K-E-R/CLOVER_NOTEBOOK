@@ -1,6 +1,10 @@
+import { useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import type { Change } from "../repositories/commit";
 import { basename, dirname } from "../paths";
 import { FileIcon } from "../ui/common";
+import { Fold } from "../ui/Fold";
+import { Rearrange } from "../ui/Rearrange";
 import "./repository.css";
 import type { RepositoryState } from "./useRepository";
 
@@ -20,6 +24,7 @@ export function CommitPanel({
   open: (path: string) => void;
   chooseRepository: () => void;
 }) {
+  const [showSkipped, setShowSkipped] = useState(false);
   const { opened, changes } = r;
   if (!opened)
     return (
@@ -86,44 +91,56 @@ export function CommitPanel({
         <p>This repository is public. Anyone can read what you commit.</p>
       )}
       {changes.length ? (
-        <ul className="commit-files" aria-label="Changed files">
-          {changes.map(({ path, kind, from }) => (
-            <li key={path}>
-              <button
-                disabled={kind === "deleted"}
-                title={from ? `${from} → ${path}` : path}
-                onClick={() => open(path)}
-              >
-                <FileIcon name={path} />
-                <span>{basename(path)}</span>
-                <small>{dirname(path)}</small>
-                <b data-kind={kind} aria-label={kind} title={kind}>
-                  {marks[kind]}
-                </b>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div role="list" aria-label="Changed files">
+          <Rearrange
+            className="commit-files"
+            order={changes.map(({ path }) => path).join("\n")}
+          >
+            {changes.map(({ path, kind, from }) => (
+              <div role="listitem" key={path} data-item={path}>
+                <button
+                  disabled={kind === "deleted"}
+                  title={from ? `${from} → ${path}` : path}
+                  onClick={() => open(path)}
+                >
+                  <FileIcon name={path} />
+                  <span>{basename(path)}</span>
+                  <small>{dirname(path)}</small>
+                  <b data-kind={kind} aria-label={kind} title={kind}>
+                    {marks[kind]}
+                  </b>
+                </button>
+              </div>
+            ))}
+          </Rearrange>
+        </div>
       ) : (
         <p>No changes since the last commit.</p>
       )}
       {opened.skipped.length > 0 && (
-        <details>
-          <summary>
+        <>
+          <button
+            className="commit-skipped"
+            aria-expanded={showSkipped}
+            onClick={() => setShowSkipped(!showSkipped)}
+          >
+            {showSkipped ? <ChevronDown /> : <ChevronRight />}
             {opened.skipped.length === 1
               ? "1 file is only on GitHub"
               : `${opened.skipped.length} files are only on GitHub`}
-          </summary>
-          <p>
-            Clover can’t open these because of their size, name or type. Commits
-            leave them as they are.
-          </p>
-          <ul>
-            {opened.skipped.map((path) => (
-              <li key={path}>{path}</li>
-            ))}
-          </ul>
-        </details>
+          </button>
+          <Fold open={showSkipped}>
+            <p>
+              Clover can’t open these because of their size, name or type.
+              Commits leave them as they are.
+            </p>
+            <ul>
+              {opened.skipped.map((path) => (
+                <li key={path}>{path}</li>
+              ))}
+            </ul>
+          </Fold>
+        </>
       )}
     </div>
   );

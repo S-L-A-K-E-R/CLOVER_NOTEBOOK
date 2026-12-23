@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { isCsv } from "../csv";
 import { isImage } from "../images";
+import { SmoothHeight } from "./Rearrange";
+import { dialogIn, dialogOut } from "./motion";
 // Short captions replace icons without changing accessible names or tooltips.
 export const TextOnly = createContext(false);
 
@@ -56,11 +58,14 @@ export function Modal({
   children,
   close,
   wide = false,
+  page,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   wide?: boolean;
+  // Identifies the tab on show, so a change of height can be eased.
+  page?: number;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   // Close while the dialog is still mounted so the browser restores focus.
@@ -68,7 +73,11 @@ export function Modal({
     const d = ref.current!;
     d.showModal();
     d.querySelector<HTMLInputElement>("[data-focus]")?.focus();
-    return () => d.close();
+    dialogIn(d);
+    return () => {
+      dialogOut(d);
+      d.close();
+    };
   }, []);
   return (
     <dialog
@@ -90,7 +99,9 @@ export function Modal({
             <X />
           </IconButton>
         </header>
-        <div className="modal-body">{children}</div>
+        <SmoothHeight className="modal-body" page={page}>
+          {children}
+        </SmoothHeight>
       </div>
     </dialog>
   );

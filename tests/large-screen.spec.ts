@@ -50,6 +50,8 @@ test("resizing panels follows the pointer on a large window", async ({
     Math.abs((await width(page, ".sidebar")) - sidebar - 100),
   ).toBeLessThan(3);
   await drag(".rail-size", 230, 0);
+  // The bar eases to its final width after the drag.
+  await expect(page.locator(".rail-body")).not.toHaveAttribute("data-easing");
   const rail = await width(page, ".rail");
   expect(rail).toBeGreaterThan(280);
   await page.reload();

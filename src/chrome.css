@@ -654,6 +654,7 @@ dialog h2 {
   }
   .rail {
     --compact-width: 46px;
+    --rail-margin: 4px;
   }
   .rail-body:not([data-expanded]) .icon.on:before {
     left: -5px;
@@ -792,6 +793,7 @@ dialog h2 {
   }
   .rail {
     --compact-width: 38px;
+    --rail-padding: 5.5px;
   }
   .rail-items {
     gap: 6px;

@@ -1,5 +1,5 @@
 import { TodoExplorer } from "./TodoExplorer";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   ChevronRight,
   ChevronDown,
@@ -21,6 +21,8 @@ import type { Snapshot } from "../storage";
 import { Libraries } from "./Libraries";
 import { IconButton } from "./common";
 import { FileTree, type ExplorerCommands } from "./FileTree";
+import { Fold } from "./Fold";
+import { easeWidth, sidebarMotion } from "./motion";
 import type { useFileSelection, useFileTree } from "./useFileTree";
 import { interfaceScale, rem } from "./scale";
 export type Side =
@@ -124,7 +126,14 @@ function Search({ w, open }: { w: Workspace; open: Props["open"] }) {
 export function Sidebar(p: Props) {
   const [outline, setOutline] = useState(true);
   const el = p.sidebarRef;
+  useLayoutEffect(() => sidebarMotion(el.current!), []);
   const { workspace: w, file, side } = p;
+  // Some panels are wider than others.
+  const shown = useRef(side);
+  useLayoutEffect(() => {
+    if (shown.current !== side) easeWidth(el.current!);
+    shown.current = side;
+  }, [side]);
   const { files: selection, all, begin, selecting } = p.selection;
   const showSelection = side === "Explorer" && selecting;
   function selectAll(on: boolean) {
@@ -267,23 +276,21 @@ export function Sidebar(p: Props) {
           >
             {outline ? <ChevronDown /> : <ChevronRight />}Outline
           </button>
-          {outline && (
-            <div className="outline">
-              {file && outlineItems.length ? (
-                outlineItems.map(({ label, Icon, line, cell }, i) => (
-                  <button
-                    key={i}
-                    onClick={() => p.open({ doc: file, line, cell })}
-                  >
-                    <Icon />
-                    {label}
-                  </button>
-                ))
-              ) : (
-                <small>No symbols</small>
-              )}
-            </div>
-          )}
+          <Fold open={outline} className="outline">
+            {file && outlineItems.length ? (
+              outlineItems.map(({ label, Icon, line, cell }, i) => (
+                <button
+                  key={i}
+                  onClick={() => p.open({ doc: file, line, cell })}
+                >
+                  <Icon />
+                  {label}
+                </button>
+              ))
+            ) : (
+              <small>No symbols</small>
+            )}
+          </Fold>
         </>
       )}
       {side === "TODO Explorer" && (
@@ -330,8 +337,11 @@ export function Sidebar(p: Props) {
         className="side-size"
         onPointerDown={(e) => {
           const start = e.clientX,
-            width = el.current!.clientWidth,
+            node = el.current!,
+            width = node.clientWidth,
             scale = interfaceScale();
+          // Follow the pointer exactly instead of easing after it.
+          node.dataset.resizing = "";
           const resize = (ev: PointerEvent) =>
             el.current?.style.setProperty(
               "--sw",
@@ -346,7 +356,10 @@ export function Sidebar(p: Props) {
           window.addEventListener("pointermove", resize);
           window.addEventListener(
             "pointerup",
-            () => window.removeEventListener("pointermove", resize),
+            () => {
+              window.removeEventListener("pointermove", resize);
+              delete node.dataset.resizing;
+            },
             { once: true },
           );
         }}

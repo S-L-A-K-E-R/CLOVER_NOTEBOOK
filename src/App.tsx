@@ -32,6 +32,14 @@ import { FileIcon, IconButton, TextOnly } from "./ui/common";
 import { Editor, type EditorProps } from "./ui/Editor";
 import { Extensions } from "./ui/Extensions";
 import { FileContents, useFileViews } from "./ui/fileViews";
+import {
+  fade,
+  motionAllowed,
+  moveTerminal,
+  relayout,
+  resizeAll,
+  rise,
+} from "./ui/motion";
 import { NavigationRail } from "./ui/NavigationRail";
 import { ExecutionModeDialog, Notebook } from "./ui/Notebook";
 import { Preferences } from "./ui/Preferences";
@@ -169,6 +177,11 @@ function Workbench({
   const hideOverlay = () => {
     if (narrow) setSide(null);
   };
+  const root = useRef<HTMLDivElement>(null);
+  // Runs after the first render's own effects, so nothing slides in on load.
+  useLayoutEffect(() => {
+    root.current!.dataset.ready = "";
+  }, []);
   const [dialog, showDialog] = useState<Dialog | null>(null);
   const { menu, openMenu, menuAt, closeMenu } = useMenu(s.zoom);
   const { notice, notify, dismissNotice } = useNotice();
@@ -200,7 +213,11 @@ function Workbench({
   const changeSettings = (patch: Partial<Settings>) => {
     if (patch.standard !== undefined && !availableStandard(patch.standard))
       return;
-    setSettings((prev) => ({ ...prev, ...patch }));
+    const apply = () => setSettings((prev) => ({ ...prev, ...patch }));
+    if ("density" in patch) relayout(apply);
+    else if ("zoom" in patch) resizeAll(apply);
+    else if ("dock" in patch) moveTerminal(apply);
+    else apply();
   };
   const close = () => {
     showDialog(null);
@@ -287,16 +304,15 @@ function Workbench({
     setFocused(false);
   }, [w.active, r.busy, side, r.panel]);
   function toggleFocus() {
-    setFocused(!focused);
-    requestAnimationFrame(() => {
-      const current = currentEditor();
-      const view = current?.dom.getClientRects().length
-        ? current
-        : [...editors.current.values()].find(
-            (v) => v.dom.getClientRects().length,
-          );
-      view?.focus();
-    });
+    // Which editors are visible depends on the new layout.
+    relayout(() => setFocused(!focused));
+    const current = currentEditor();
+    const view = current?.dom.getClientRects().length
+      ? current
+      : [...editors.current.values()].find(
+          (v) => v.dom.getClientRects().length,
+        );
+    view?.focus();
   }
 
   // Patch the current document. A dialog can stay open while a run delivers
@@ -535,12 +551,15 @@ function Workbench({
   const palette = useTheme(s);
   useEffect(() => {
     document.title = (file ? file.name + " · " : "") + "CLOVER NOTEBOOK";
-    document
-      .querySelector(".tab.current")
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    document.querySelector(".tab.current")?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+      behavior: motionAllowed() ? "smooth" : "instant",
+    });
   }, [file?.name, w.active]);
   const layout = (
     <div
+      ref={root}
       data-density={s.density}
       className={focused ? "app focus-view" : "app"}
       style={{ "--font": rem(s.font) } as React.CSSProperties}
@@ -622,7 +641,11 @@ function Workbench({
           settings={() => commands.showSettings()}
         />
         {side && narrow && (
-          <div className="side-shade" onClick={() => setSide(null)} />
+          <div
+            className="side-shade"
+            ref={fade}
+            onClick={() => setSide(null)}
+          />
         )}
         {side && (
           <Sidebar
@@ -960,21 +983,29 @@ function Workbench({
       {dialog?.type === "guide" && (
         <GuideDialog id={dialog.id} commands={commands} close={close} />
       )}
-      {dragging && <div className="drop">Drop files to open</div>}
+      {dragging && (
+        <div className="drop" ref={fade}>
+          Drop files to open
+        </div>
+      )}
       {r.busy && (
-        <button className="progress" onClick={() => r.show("Terminal")}>
+        <button
+          className="progress"
+          ref={rise}
+          onClick={() => r.show("Terminal")}
+        >
           <LoaderCircle className="spin" />
           {r.status}
         </button>
       )}
       {save.showTip && (
-        <div className="toast save-tip" role="status">
+        <div className="toast save-tip" role="status" ref={rise}>
           <CloudCheck /> Clover saves automatically in this browser. You can
           keep typing.
         </div>
       )}
       {notice && (
-        <div role="status" className="toast" onClick={dismissNotice}>
+        <div role="status" className="toast" ref={rise} onClick={dismissNotice}>
           <Check />
           {notice}
         </div>

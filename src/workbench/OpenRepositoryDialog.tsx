@@ -27,9 +27,14 @@ type Props = {
 
 export function OpenRepositoryDialog(p: Props) {
   const [adding, setAdding] = useState(false);
+  const needsKey = adding || !p.keys.all.length;
   return (
-    <Modal title="Open GitHub repository" close={p.close}>
-      {adding || !p.keys.all.length ? (
+    <Modal
+      title="Open GitHub repository"
+      close={p.close}
+      page={needsKey ? 0 : 1}
+    >
+      {needsKey ? (
         <AddKey
           keys={p.keys}
           notify={p.notify}

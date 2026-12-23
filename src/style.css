@@ -304,6 +304,10 @@ footer {
 }
 .rail {
   --compact-width: 53px;
+  /* Icons sit at the same place in the narrow and the wide bar, so they stay
+     still while it changes width. */
+  --rail-margin: 7.5px;
+  --rail-padding: 8px;
   flex: none;
 }
 .rail-body {
@@ -335,9 +339,9 @@ footer {
   width: calc(var(--compact-width) - 1px);
 }
 .rail-body[data-expanded] .icon {
-  width: calc(100% - 15px);
+  width: calc(100% - 2 * var(--rail-margin));
   justify-content: flex-start;
-  padding: 0 8px;
+  padding: 0 var(--rail-padding);
   gap: 11px;
   font-weight: 500;
   color: var(--soft);
@@ -645,6 +649,7 @@ main {
   overflow-x: auto;
   scrollbar-width: none;
   min-width: 30px;
+  position: relative;
 }
 .tab {
   padding: 0 10px 0 15px;
@@ -843,6 +848,7 @@ main {
   overscroll-behavior: contain;
 }
 .sheet {
+  position: relative;
   max-width: 1480px;
   margin: 0 auto;
   padding: 24px clamp(26px, 3.8vw, 72px) 140px 14px;
