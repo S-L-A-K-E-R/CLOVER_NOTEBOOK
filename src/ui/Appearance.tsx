@@ -12,7 +12,7 @@ import { IconButton } from "./common";
 import "./appearance.css";
 
 const accents = [
-  ["Mint", "#64e3af"],
+  ["Mint", "#0ae2a2"],
   ["Blue", "#6cb2ff"],
   ["Purple", "#b79bff"],
   ["Pink", "#ff86ac"],

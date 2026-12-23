@@ -51,7 +51,7 @@ export default defineConfig({
         const shell = [
           "./",
           "index.html",
-          "clover.svg",
+          "icons/favicon.svg",
           "manifest.webmanifest",
           "toolchain/assets.json",
           "toolchain/libraries.json",

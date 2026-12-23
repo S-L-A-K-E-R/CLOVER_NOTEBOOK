@@ -182,29 +182,6 @@ footer {
   background: var(--bar);
   position: relative;
 }
-.brand {
-  font-size: 15px;
-  font-weight: 790;
-  letter-spacing: 1.05px;
-  color: var(--fg);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-right: 15px;
-  flex: none;
-}
-.brand img {
-  width: 27px;
-  height: 27px;
-  margin-right: 4px;
-}
-.brand span {
-  font-size: 12px;
-  letter-spacing: 1.15px;
-  font-weight: 530;
-  color: var(--muted);
-  margin-top: 1px;
-}
 .menubar {
   display: flex;
   color: var(--soft);
@@ -255,7 +232,6 @@ footer {
   height: 14px;
 }
 .run {
-  border-radius: 7px;
   background: var(--solid);
   display: flex;
   align-items: center;
@@ -401,10 +377,6 @@ footer {
 .popover > small {
   display: flex;
   align-items: center;
-  font-size: 11px;
-  letter-spacing: 1.15px;
-  font-weight: 650;
-  text-transform: uppercase;
   flex: none;
   color: var(--muted);
 }

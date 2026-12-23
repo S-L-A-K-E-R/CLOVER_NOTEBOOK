@@ -1,0 +1,51 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const logo = (page: Page) =>
+  page.locator(".top").getByRole("img", { name: "CLOVER NOTEBOOK" });
+
+test("the logo follows light and dark but not the accent", async ({ page }) => {
+  await page.goto("./");
+  const hearts = logo(page).locator(".brand-hearts");
+  await expect(hearts).toHaveCSS("fill", "rgb(10, 226, 162)");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Theme" }).click();
+  await dialog.getByRole("button", { name: "Pink accent" }).click();
+  await expect(hearts).toHaveCSS("fill", "rgb(10, 226, 162)");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Toggle theme" }).click();
+  await expect(hearts).toHaveCSS("fill", "rgb(0, 131, 93)");
+});
+
+test("the logo fits beside the other controls at every width", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const icon = logo(page).locator(".brand-mark");
+  for (const width of [360, 470, 560, 690, 810, 920, 1110, 1310, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(icon).toBeInViewport({ ratio: 1 });
+    const overlaps = await page.locator(".top").evaluate((bar) => {
+      const boxes = [...bar.children]
+        .filter((el) => !el.matches(".fill") && el.getClientRects().length)
+        .map((el) => el.getBoundingClientRect())
+        .sort((a, b) => a.left - b.left);
+      return (
+        boxes.some((box, i) => i > 0 && box.left < boxes[i - 1].right - 1) ||
+        boxes.at(-1)!.right > innerWidth
+      );
+    });
+    expect(overlaps, `${width}px`).toBe(false);
+  }
+});
+
+test("About shows the title and credits", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Help", exact: true }).click();
+  await page.getByRole("button", { name: "About CLOVER" }).click();
+  const about = page.getByRole("dialog", { name: "About Clover" });
+  await expect(
+    about.getByRole("img", { name: "CLOVER NOTEBOOK" }),
+  ).toBeVisible();
+  await expect(about.getByRole("link", { name: /Celeste/ })).toBeVisible();
+});

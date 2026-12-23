@@ -1,4 +1,9 @@
-# CLOVER NOTEBOOK
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/title-on-dark.svg">
+    <img src="docs/brand/title-on-light.svg" alt="CLOVER NOTEBOOK" width="380">
+  </picture>
+</h1>
 
 CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser, unless you connect your GitHub account to [sync your workspaces](#sync-between-devices).
 

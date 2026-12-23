@@ -16,6 +16,11 @@ export type News = {
 export const news: News[] = [
   {
     date: "2026-12-23",
+    title: "A new look",
+    text: "Clover has its own logo and colors. Light and Dark are redrawn around them, and your own color changes stay as they were.",
+  },
+  {
+    date: "2026-12-23",
     title: "Smooth animations",
     text: "Panels, tabs, folders, menus and theme colors now glide into place. To keep everything still, turn on reduced motion in your system settings.",
   },

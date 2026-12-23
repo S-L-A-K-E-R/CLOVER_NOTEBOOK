@@ -1,0 +1,91 @@
+/* The brand colors. The logo keeps them in every theme and with every accent,
+   and only changes between dark and light backgrounds. */
+:root {
+  --brand-ink: #ffffff;
+  --brand-heart: #0ae2a2;
+  --brand-second: #bac4d2;
+  --brand-waves: url("./artwork/waves-on-dark.svg");
+}
+[data-scheme="light"] {
+  --brand-ink: #0e111a;
+  --brand-heart: #00835d;
+  --brand-second: #475366;
+  --brand-waves: url("./artwork/waves-on-light.svg");
+}
+.brand-mark,
+.brand-title,
+.brand-name {
+  fill: var(--brand-ink);
+}
+.brand-hearts {
+  fill: var(--brand-heart);
+}
+.brand-second {
+  fill: var(--brand-second);
+}
+.brand-mark {
+  flex: none;
+}
+
+/* The proportions of the kit's toolbar signature, from the icon's height. */
+.brand {
+  --brand-size: 26px;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--brand-size) * 0.28);
+  margin-right: 15px;
+  flex: none;
+  & .brand-mark {
+    height: var(--brand-size);
+  }
+  & .brand-name {
+    height: calc(var(--brand-size) * 0.66);
+    stroke: var(--brand-ink);
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
+  & > .brand-second {
+    height: calc(var(--brand-size) * 0.483);
+  }
+}
+
+/* A notebook is Clover's own file type, so it carries Clover's icon. */
+.file-mark {
+  display: inline-flex;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  & .brand-mark {
+    height: 16px;
+  }
+}
+
+/* Filled buttons have the cut corners of the C: deep on the left, small on the
+   right. The right edge of a button group is the group's own. */
+.run,
+.primary {
+  --cut: 8px;
+  --notch: 4px;
+  border-radius: 0;
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - var(--notch)) 0,
+    100% var(--notch),
+    100% calc(100% - var(--notch)),
+    calc(100% - var(--notch)) 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut)),
+    0 var(--cut)
+  );
+}
+
+/* Small titles, as the kit labels its artwork. */
+.side-title,
+.outline-title,
+.popover > small,
+.start-page h3,
+.about-list dt {
+  font: 400 11px/1.4 var(--mono);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
