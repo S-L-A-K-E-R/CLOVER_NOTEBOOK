@@ -45,11 +45,14 @@
 }
 .start-actions button {
   padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  clip-path: none;
   font-weight: 550;
 }
 .start-actions button:not(.primary) {
   color: var(--soft);
-  border: 1px solid var(--line);
+  border-color: var(--line);
   background: var(--panel);
 }
 .start-columns {

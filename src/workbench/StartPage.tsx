@@ -45,7 +45,7 @@ export function StartPage({
             <FilePlus2 />
             New C file
           </button>
-          <button onClick={() => c.create("New notebook")}>
+          <button className="primary" onClick={() => c.create("New notebook")}>
             <BookOpen />
             New notebook
           </button>
