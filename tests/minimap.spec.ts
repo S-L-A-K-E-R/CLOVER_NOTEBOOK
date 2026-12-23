@@ -39,7 +39,9 @@ test("the minimap of a file moves the code by click, drag and wheel", async ({
   const slider = page.locator(".minimap-slider");
   const x = box.x + box.width / 2;
 
-  await page.locator(".cm-content").click();
+  // The middle of all the code is far down, and clicking it would scroll there.
+  await page.locator(".cm-line").first().click();
+  expect(await scrollTop(page, ".cm-scroller")).toBeLessThan(100);
   await page.mouse.click(x, box.y + box.height / 2);
   await expect.poll(() => scrollTop(page, ".cm-scroller")).toBeGreaterThan(500);
   await expect(page.locator(".cm-content")).toBeFocused();
