@@ -987,10 +987,7 @@ function Workbench({
             cursor={dialog}
             indent={s.indent}
             busy={r.busy}
-            commit={(doc) => {
-              fileCommands.snapshot([file]);
-              update(doc);
-            }}
+            commit={(patch) => patchFile(file.id, patch, { kind: "visual" })}
             open={open}
             close={close}
           />

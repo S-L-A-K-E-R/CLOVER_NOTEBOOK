@@ -23,12 +23,16 @@ import {
 import type { Doc } from "../../model";
 import type { EditRequest } from "../../codeMap/map.worker";
 import type { readProgram } from "../../visual/read";
-import { applyVisual, visualSource } from "../../visual/document";
+import {
+  applyVisual,
+  sourceDownload,
+  visualSource,
+} from "../../visual/document";
 import { changedLines } from "../../visual/emit";
 import { VisualEditor } from "../visual/VisualEditor";
 import { basename } from "../../paths";
 import { sameSource } from "../../workspace";
-import { FileIcon, Modal } from "../common";
+import { download, FileIcon, Modal } from "../common";
 import type { Location } from "../Sidebar";
 import { Canvas } from "./Canvas";
 import { Details } from "./Details";
@@ -277,7 +281,7 @@ export default function CodeMap({
   close: () => void;
   indent: number;
   busy: boolean;
-  commit: (doc: Doc) => void;
+  commit: (patch: (current: Doc) => Doc) => void;
 }) {
   // A run can still produce new notebook outputs while this dialog is open.
   // Analyze once, then navigate using the current file only if it still matches.
@@ -295,6 +299,12 @@ export default function CodeMap({
   const [stale, markStale] = useState(false);
   const [editing, showEditor] = useState(!!cursor.edit);
   const [dirty, onDirty] = useState(false);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   const [pending, confirm] = useState<"map" | "close">();
   const cells = doc.cells?.filter((c) => c.kind !== "markdown");
   const [unit, choose] = useState(
@@ -345,9 +355,11 @@ export default function CodeMap({
   function apply(source: string) {
     if (busy)
       throw Error("Wait for the current run to finish before applying.");
-    const changed = applyVisual(doc, file, unit, source);
+    const patch = (current: Doc) => applyVisual(doc, current, unit, source);
+    const changed = patch(file);
     const line = changedLines(visualSource(doc, unit), source).start + 1;
-    if (changed !== file) commit(changed);
+    if (changed !== file)
+      commit((current) => (current === file ? changed : patch(current)));
     close();
     open({ doc: changed, cell: doc.cells ? unit : undefined, line });
   }
@@ -424,6 +436,10 @@ export default function CodeMap({
                     busy={busy}
                     onDirty={onDirty}
                     apply={apply}
+                    saveCopy={(source) => {
+                      const { name, bytes } = sourceDownload(doc, unit, source);
+                      download(name, bytes);
+                    }}
                   />
                 )}
               </Analysis>

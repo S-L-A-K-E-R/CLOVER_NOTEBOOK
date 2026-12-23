@@ -334,6 +334,7 @@ test("empty, incomplete and C++ text documents have usable maps on small screens
   );
   await button(page, "View").click();
   await page.getByRole("menuitemcheckbox", { name: "Hide icons" }).click();
+  await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 320, height: 760 });
   await show(page);
   await expect(button(page, "Download SVG")).toBeInViewport({ ratio: 1 });

@@ -1,4 +1,6 @@
-import type { Doc } from "../model.ts";
+import { fileBytes } from "../contents.ts";
+import { MAX_FILE, type Doc } from "../model.ts";
+import { basename } from "../paths.ts";
 import { sameSource, withCells } from "../workspace.ts";
 import { add, indexDraft, type Draft } from "./edit.ts";
 import { bodies, fields, named, validName, type Block } from "./model.ts";
@@ -29,11 +31,31 @@ export function applyVisual(
       "The source changed. Keep a copy of your draft and reopen the editor.",
     );
   if (visualSource(current, unit) === source) return current;
-  if (!current.cells) return { ...current, source };
-  const cells = current.cells.map((cell) =>
-    cell.id === unit ? { ...cell, source } : cell,
-  );
-  return withCells(current, cells);
+  const next = current.cells
+    ? withCells(
+        current,
+        current.cells.map((cell) =>
+          cell.id === unit ? { ...cell, source } : cell,
+        ),
+      )
+    : { ...current, source };
+  if (fileBytes(next).length > MAX_FILE)
+    throw Error(
+      "The updated file would exceed Clover’s 4 MB limit. Download the code or shorten the draft.",
+    );
+  return next;
+}
+
+// A draft can be taken out of the editor even when the file changed or
+// Apply is unavailable. A cell exports its C source, not a whole notebook.
+export function sourceDownload(file: Doc, unit: string, source: string) {
+  const name = basename(file.name);
+  if (!file.cells) return { name, bytes: fileBytes({ ...file, source }) };
+  const cell = file.cells.findIndex((c) => c.id === unit);
+  return {
+    name: name.replace(/\.ccnb$/, "") + ".cell-" + (cell + 1) + ".c",
+    bytes: new TextEncoder().encode(source),
+  };
 }
 
 export function ensureIOHeader(draft: Draft, cpp = false) {

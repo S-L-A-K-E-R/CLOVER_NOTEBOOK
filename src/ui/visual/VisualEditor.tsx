@@ -42,6 +42,7 @@ type Props = {
   busy: boolean;
   onDirty: (dirty: boolean) => void;
   apply: (source: string) => void;
+  saveCopy: (source: string) => void;
 };
 
 function guidance(port?: string) {
@@ -69,12 +70,19 @@ export function VisualEditor({
   busy,
   onDirty,
   apply,
+  saveCopy,
 }: Props) {
   const [frame, setFrame] = useState(() => start(program, line));
   const [pending, choosePort] = useState<string>();
   const [message, tell] = useState("");
   const [layouts] = useState<BoardMemory>(() => new Map());
   const [review, showReview] = useState(false);
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!review && returnFocus.current) reviewButton.current?.focus();
+    returnFocus.current = review;
+  }, [review]);
   const [panel, setPanel] = useState<"blocks" | "properties" | "none">(
     "blocks",
   );
@@ -204,7 +212,7 @@ export function VisualEditor({
   if (review)
     return (
       <Review
-        {...{ source, original, issue, busy, go, apply }}
+        {...{ source, original, issue, busy, go, apply, saveCopy }}
         back={() => showReview(false)}
       />
     );
@@ -303,7 +311,11 @@ export function VisualEditor({
         >
           <Redo2 />
         </IconButton>
-        <button className="primary" onClick={() => showReview(true)}>
+        <button
+          ref={reviewButton}
+          className="primary"
+          onClick={() => showReview(true)}
+        >
           <Braces />
           Review code
         </button>

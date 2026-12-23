@@ -53,6 +53,7 @@ export function emit(node: Block, indent = 4): string {
 // A changed line is shown in context. Keep the two sources separate, so
 // deletions and whitespace-only changes are inspectable too.
 export function changedLines(before: string, after: string) {
+  if (before === after) return { start: 0, oldEnd: 0, newEnd: 0 };
   const old = before.split("\n"),
     next = after.split("\n");
   let start = 0,

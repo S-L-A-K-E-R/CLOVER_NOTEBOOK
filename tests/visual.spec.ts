@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 
 const button = (page: Page, name: string) =>
@@ -50,6 +51,7 @@ test("make an entire program visually, run it and reopen the same blocks for a r
   await field(page, "Right").fill("7");
   await click("Review code");
   await expect(button(page, "Apply to code")).toBeDisabled();
+  await expect(button(page, "Download code")).toBeDisabled();
   await expect(dialog(page).getByRole("alert")).toContainText("Connect");
   await click("Show block");
   await button(page, "Output of Multiply").dragTo(
@@ -85,7 +87,14 @@ test("make an entire program visually, run it and reopen the same blocks for a r
   await page.keyboard.press("Control+z");
   await expect(page.locator(".cm-content")).toContainText("6 * 7");
   await click("History");
-  await expect(page.locator(".match").first()).toContainText("empty.c");
+  const versions = page.locator(".history-steps").getByRole("button", {
+    name: /^Edited visually in empty\.c/,
+  });
+  await expect(versions).toHaveCount(2);
+  await versions.first().click();
+  await expect(page.locator(".cm-content")).toContainText("6 * 8");
+  await versions.last().click();
+  await expect(page.locator(".cm-content")).toContainText("6 * 7");
 });
 
 test("an existing C++ function opens from its map and edits only the chosen operand", async ({
@@ -109,6 +118,14 @@ test("an existing C++ function opens from its map and edits only the chosen oper
   await expect
     .poll(() => generated(page).textContent())
     .toBe(original.replace("* 2", "* 7"));
+  const pending = page.waitForEvent("download");
+  await click("Download code");
+  const copy = await pending;
+  expect(copy.suggestedFilename()).toBe("measure.cpp");
+  expect(await readFile(await copy.path(), "utf8")).toBe(
+    original.replace("* 2", "* 7"),
+  );
+  await expect(page.locator(".cm-content")).toContainText("return n * 2;");
   await click("Apply to code");
   await expect(page.locator(".cm-content")).toContainText("return n * 7;");
   await page.keyboard.press("Control+k");

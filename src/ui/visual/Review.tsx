@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, Download, TriangleAlert } from "lucide-react";
+import { IconButton } from "../common";
 import { changedLines } from "../../visual/emit";
 import type { problem } from "../../visual/document";
 
@@ -16,6 +17,7 @@ function Source({
 }) {
   const ref = useRef<HTMLPreElement>(null);
   const lines = source.split("\n");
+  const count = lines.length - Number(lines.at(-1) === "");
   useLayoutEffect(() => {
     const pre = ref.current!;
     const height = parseFloat(getComputedStyle(pre).lineHeight);
@@ -25,7 +27,9 @@ function Source({
     <section>
       <h3>
         {title}
-        <small>{lines.length} lines</small>
+        <small>
+          {count === 0 ? "Empty" : count === 1 ? "1 line" : count + " lines"}
+        </small>
       </h3>
       <pre ref={ref} aria-label={title} tabIndex={0}>
         {lines.slice(0, start).join("\n")}
@@ -46,6 +50,7 @@ export function Review({
   back,
   go,
   apply,
+  saveCopy,
 }: {
   source: string;
   original: string;
@@ -54,6 +59,7 @@ export function Review({
   back: () => void;
   go: (id: string) => void;
   apply: (source: string) => void;
+  saveCopy: (source: string) => void;
 }) {
   const [error, tell] = useState("");
   const { start, oldEnd, newEnd } = changedLines(original, source);
@@ -65,11 +71,19 @@ export function Review({
   return (
     <div className="visual-editor">
       <div className="visual-toolbar">
-        <button onClick={back}>
+        <button autoFocus onClick={back}>
           <ArrowLeft />
           Back to blocks
         </button>
         <span className="fill" />
+        <IconButton
+          label="Download code"
+          textLabel="Download"
+          disabled={!!issue}
+          onClick={() => saveCopy(source)}
+        >
+          <Download />
+        </IconButton>
         <button
           className="primary"
           disabled={!changed || busy || !!issue}
@@ -112,7 +126,7 @@ export function Review({
       </div>
       <div className="map-summary">
         {changed
-          ? "Applying saves the original in History and updates the editor. Review the highlighted range first."
+          ? "Review the highlighted changes. Apply updates the source and records the edit in History."
           : "No changes to the source."}
       </div>
     </div>

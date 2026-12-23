@@ -13,7 +13,7 @@ import {
   pageSize,
   portKey,
 } from "../src/visual/board.ts";
-import { cell, newDoc } from "../src/model.ts";
+import { cell, MAX_FILE, newDoc } from "../src/model.ts";
 import { docFromBytes, fileBytes } from "../src/contents.ts";
 import { readProgram } from "../src/visual/read.ts";
 import { emit, changedLines } from "../src/visual/emit.ts";
@@ -53,6 +53,7 @@ import {
   applyVisual,
   ensureIOHeader,
   problem,
+  sourceDownload,
 } from "../src/visual/document.ts";
 
 function draft(source: string, cell = false): Draft {
@@ -64,6 +65,35 @@ const find = (d: Draft, kind: Kind, name?: string) =>
     (n) => n.kind === kind && (!name || named(n) === name),
   )!;
 const port = (node: Block, i = 0) => inputs(node)[i].value.id;
+
+test("review exports the exact file encoding or a single C cell, and checks the encoded file size on Apply", () => {
+  const file = docFromBytes(
+    "lib/meter.cpp",
+    new TextEncoder().encode("\ufeffint n;\r\n"),
+  );
+  const copy = sourceDownload(file, file.id, "int n = 7;\n");
+  assert.equal(copy.name, "meter.cpp");
+  assert.deepEqual(
+    copy.bytes,
+    new TextEncoder().encode("\ufeffint n = 7;\r\n"),
+  );
+  assert.equal(file.source, "int n;\n");
+  const notebook = newDoc("lib/run.ccnb");
+  const code = cell("code", "a++;");
+  notebook.cells = [cell("markdown", "# Results"), code];
+  assert.deepEqual(sourceDownload(notebook, code.id, "a--;"), {
+    name: "run.cell-2.c",
+    bytes: new TextEncoder().encode("a--;"),
+  });
+  const wide = "界".repeat(Math.ceil(MAX_FILE / 3));
+  assert.throws(() => applyVisual(file, file, file.id, wide), /limit/);
+  assert.throws(() => applyVisual(notebook, notebook, code.id, wide), /limit/);
+  assert.deepEqual(changedLines("a\nb", "a\nb"), {
+    start: 0,
+    oldEnd: 0,
+    newEnd: 0,
+  });
+});
 
 test("source survives a visual round trip byte for byte, including C++ and unrecognized syntax", () => {
   for (const source of [
