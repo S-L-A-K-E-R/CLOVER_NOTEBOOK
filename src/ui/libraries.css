@@ -136,6 +136,24 @@
   padding: 5px 7px;
   font-size: 11px;
 }
+.catalog-docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 8px;
+  font-size: 11px;
+}
+.catalog-docs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 0;
+  color: var(--accent);
+}
+.catalog-docs svg {
+  width: 11px;
+  height: 11px;
+}
 .catalog-empty {
   margin: 8px;
 }

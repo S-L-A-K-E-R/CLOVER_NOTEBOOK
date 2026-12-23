@@ -173,6 +173,8 @@ Use **Libraries** to filter by header, keyword or common function name. Standard
 
 A yellow **Partial** label marks headers with some features that this web build cannot offer. A red **Unavailable** label marks headers that it cannot offer at all. Open the entry to see which ones. **Check libraries** runs a small C program for each feature of every library in your browser and lists what works. It only runs when you ask for it.
 
+Each entry links to its documentation: a list of all functions and, where there is one, a guide. Standard C headers open [cppreference](https://en.cppreference.com/w/c/header.html). Clover's own libraries are described in the [library documentation](https://github.com/clover-notebook/web-ide-libraries/blob/main/docs/README.md), which also lists the links of all others.
+
 | Header | Available functionality |
 | --- | --- |
 | Standard C | WASI SDK and libm. The runtime lacks signal emulation, non-local jumps and native threads. C23 additions remain on hold. |

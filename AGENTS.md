@@ -64,6 +64,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
 | `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |
 | `src/libraries.ts`, `src/catalog.ts` | Library examples and the library picker's data                                            |
+| `src/documentation.ts`               | Links to the documentation of every library                                               |
 | `src/checks/`, `src/webLimits.ts`    | Checks for every library feature, and what the web build cannot offer                     |
 | `src/workspace.ts`                   | Workspace rules without React: tabs, files, folders, name checks, inserting includes      |
 | `src/workbench/news/`                | The updates under "What’s new", one file each in `entries/`, and their window             |
@@ -208,7 +209,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 
 1. Put the header in `src/headers/` if it is written for Clover, or in [web-ide-libraries](https://github.com/clover-notebook/web-ide-libraries) if it is third-party. Follow the README there, push it first, then update the commit and checksum in `scripts/libraries.mjs`.
 2. Register it in `headers` in `src/runtime/compiler.worker.ts`. If it has a small `.c` implementation, link it there as cJSON does. For a larger one, leave this file alone and add an entry to `scripts/native-libraries.mjs` instead, with its license notice. Skip step 4 then.
-3. Add an example to `src/libraries.ts`, then its entry to `extras` in `src/catalog.ts`.
+3. Add an example to `src/libraries.ts`, then its entry to `extras` in `src/catalog.ts` and its documentation to `src/documentation.ts`. Add the same links to `docs/README.md` in web-ide-libraries. A library written for Clover gets its own page there, in `docs/clover/`. Update that page when you change its header.
 4. For third-party code, add its license notice in `scripts/prepare.mjs`.
 5. Add a check for each feature in `src/checks/c/`, named after the header (`src/checks/plan.ts` lists what a check can expect, such as output or charts), and list its public names in `tests/library-names.ts`. Then run `npm run build` and `npm run check:libraries`. List what cannot work in `src/webLimits.ts`.
 6. Add tests and update the library table in the README.
