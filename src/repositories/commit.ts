@@ -52,6 +52,13 @@ export async function listChanges(
   return changes.sort((a, b) => (a.path < b.path ? -1 : 1));
 }
 
+export type CommitText = { title: string; description: string };
+
+// Git takes the first line as the title and the text after an empty line as the
+// description.
+export const commitMessage = ({ title, description }: CommitText) =>
+  [title.trim(), description.trim()].filter(Boolean).join("\n\n");
+
 // Save every change as one commit on the opened branch. Returns what the
 // workspace is based on from then on.
 export async function commitChanges(

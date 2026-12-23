@@ -68,7 +68,7 @@ Choose **File → Sync with GitHub** or click **GitHub** in the status bar. Clov
 
 ## Open a GitHub repository
 
-Open **GitHub** in the bar on the left and paste the link of any public repository. It opens as a workspace of its own, without an account. To open your own repositories, private ones included, and to commit, sign in with GitHub. The panel then lists all of them. Click one to open it. Edit and run it like any other workspace, then open **Commit** in the bar on the left, describe your changes and commit them to the branch.
+Open **GitHub** in the bar on the left and paste the link of any public repository. It opens as a workspace of its own, without an account. To open your own repositories, private ones included, and to commit, sign in with GitHub. The panel then lists all of them. Click one to open it. Edit and run it like any other workspace, then open **Commit** in the bar on the left, give your changes a title and, if you like, a description, and commit them to the branch. The top of this panel links to the repository on GitHub.
 
 - **In Clover and On GitHub** — **In Clover** holds the repositories you opened, with the number of changes you have not committed. Click one to switch to it. The Explorer only shows the workspace you are in. **On GitHub** lists the others, and nothing of them is downloaded until you open one.
 - **Removing one** — Choose **Remove from Clover** in the menu beside a repository. This deletes its workspace from this browser, with its History and notebook outputs, and changes nothing on GitHub. If you have changes that are not committed, Clover lists them first.

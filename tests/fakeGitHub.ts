@@ -18,6 +18,8 @@ export class FakeGitHub {
   kind: HashKind = "SHA-1";
   online = true;
   requests: string[] = [];
+  // Of the commits that Clover made.
+  messages: string[] = [];
   // Runs before a branch moves, to let another device save first.
   beforeUpdate?: () => Promise<void>;
   // Answer with this older commit, like a GitHub server that lags behind.
@@ -176,11 +178,13 @@ export class FakeGitHub {
         return fail(422, "GitRPC::BadObjectState");
       return Response.json({ sha: this.#tree(files) }, { status: 201 });
     }
-    if (method === "POST" && route === "git/commits")
+    if (method === "POST" && route === "git/commits") {
+      this.messages.push(body.message);
       return Response.json(
         { sha: this.#commit(body.tree, body.parents) },
         { status: 201 },
       );
+    }
     if (method === "PATCH" && route === "git/refs/heads/main") {
       const other = this.beforeUpdate;
       this.beforeUpdate = undefined;
