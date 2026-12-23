@@ -96,7 +96,12 @@ export class FakeGitHub {
       return fail(404, "Not Found");
     if (!anonymous && headers.get("authorization") !== "Bearer " + this.token)
       return fail(401, "Bad credentials");
-    if (path === "/user") return Response.json({ login: "ada" });
+    if (path === "/user")
+      return Response.json({
+        login: "ada",
+        name: "Ada Lovelace",
+        avatar_url: "https://avatars.githubusercontent.com/u/1?v=4",
+      });
     const root = "/repos/" + this.path;
     const info = {
       id: this.id,

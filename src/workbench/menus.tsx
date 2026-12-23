@@ -18,6 +18,8 @@ import {
   FolderPlus,
   Folders,
   Globe,
+  ListChecks,
+  LogOut,
   Maximize,
   Minimize,
   Pencil,
@@ -34,7 +36,9 @@ import { chooseTheme } from "../theme";
 import { download } from "../ui/common";
 import { MinimapControls } from "../ui/MinimapControls";
 import { basename, dirname } from "../paths";
+import type { Account } from "../sync/github";
 import { isMarkdown, isRunnable } from "../workspace";
+import { ConnectedAs } from "./GitHubAccount";
 import type { Action, Commands, Entry, Menus } from "./types";
 
 // The menu bar. The command palette offers these actions and paletteActions.
@@ -469,6 +473,41 @@ export const exportActions = (c: Commands, file: Doc): Action[] => [
     do: () => c.downloadFiles([file]),
   },
   webPageAction(c, file),
+];
+
+// The menu of the GitHub account.
+export const accountActions = (
+  c: Commands,
+  account: Account,
+  // Absent when a key connects Clover instead of a sign-in.
+  signIn?: { chooseRepositories: () => void; signOut: () => void },
+): Action[] => [
+  {
+    label: "Account",
+    do: () => {},
+    content: <ConnectedAs account={account} />,
+  },
+  {
+    label: "Your repositories",
+    icon: <FolderGit2 />,
+    do: c.showRepositories,
+  },
+  {
+    label: "View profile on GitHub",
+    icon: <ExternalLink />,
+    do: () =>
+      window.open("https://github.com/" + account.login, "_blank", "noopener"),
+  },
+  ...(signIn
+    ? [
+        {
+          label: "Choose repositories",
+          icon: <ListChecks />,
+          do: signIn.chooseRepositories,
+        },
+        { label: "Sign out", icon: <LogOut />, do: signIn.signOut },
+      ]
+    : []),
 ];
 
 // The menu of a repository that is in Clover.
