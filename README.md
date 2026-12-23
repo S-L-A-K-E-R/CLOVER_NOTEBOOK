@@ -59,8 +59,9 @@ Choose **File → Sync with GitHub** or click **GitHub** in the status bar. Clov
 
 ## Open a GitHub repository
 
-Choose **File → Open GitHub repository** to open one of your repositories, private or public, as a workspace of its own. Edit and run it like any other workspace, then open **Commit** in the bar on the left, describe your changes and commit them to the branch.
+Choose **File → Open GitHub repository** and paste the link of any public repository. It opens as a workspace of its own, without an account. To open your own repositories, private ones included, and to commit, add a key. Edit and run it like any other workspace, then open **Commit** in the bar on the left, describe your changes and commit them to the branch.
 
+- **Without a key** — GitHub allows about 60 requests an hour from one internet connection, and opening a repository takes a few. You can edit and run the code, but not commit it.
 - **Key** — Create one with the link in the window and choose the repositories you want to edit. A key belongs to one account or organization, chosen under **Resource owner**, so add a second key for a second organization. The key for sync also works for any repository you add to it on GitHub.
 - **What a commit contains** — Every file you added, changed, renamed or deleted since you opened the repository or last committed. Files you did not touch stay byte for byte the same. Notebooks are saved without their outputs once you edit them.
 - **If someone else changed the branch** — Clover commits nothing and tells you which files changed. Your work stays here. Open the repository again to get the new version as a separate workspace. Merging the two in Clover comes later.

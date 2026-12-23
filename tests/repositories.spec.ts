@@ -12,7 +12,8 @@ const rail = (page: Page, name: string) =>
 
 // Several repositories that the same key opens, if `token` is the same.
 async function start(page: Page, ...repositories: FakeGitHub[]) {
-  await page.route("https://api.github.com/**", async (route) => {
+  const github = /^https:\/\/(api\.github|raw\.githubusercontent)\.com\//;
+  await page.route(github, async (route) => {
     const request = route.request();
     const headers = await request.allHeaders();
     const cors = {
@@ -72,6 +73,7 @@ test("open a repository, edit it and commit", async ({ page }) => {
   const github = await engine();
   await start(page, github);
   const dialog = await openDialog(page);
+  await dialog.getByRole("button", { name: "Add a key" }).click();
   await addKey(page, "wrong");
   await expect(dialog.getByRole("alert")).toContainText("does not accept");
   await addKey(page, github.token);
@@ -167,4 +169,38 @@ test("a repository is left out of sync, and a second key can save it", async ({
     .toContain("My workspace");
   const names = Object.keys(workspaces.list()).join("\n");
   expect(names).not.toContain("engine");
+});
+
+test("a public repository opens from its link, and commits need a key", async ({
+  page,
+}) => {
+  const github = await engine();
+  await start(page, github);
+  const dialog = await openDialog(page);
+  const link = dialog.getByLabel("Find a repository");
+  await link.fill("https://github.com/ada/engine/blob/main/src/main.c");
+  await link.press("Enter");
+  await expect(dialog.getByRole("alert")).toContainText("no public repository");
+  github.isPrivate = false;
+  await dialog
+    .getByRole("button", { name: "Open ada/engine Default branch" })
+    .click();
+  await expect(dialog).toBeHidden();
+  await expect(editor(page)).toContainText("int main(void)");
+
+  await write(page, "// mine\n" + main);
+  await rail(page, "Commit").click();
+  await page.getByLabel("Commit message").fill("Try");
+  await page.getByLabel("Commit message").press("Control+Enter");
+  await expect(page.getByRole("alert")).toContainText("Add a GitHub key");
+  await page.getByRole("button", { name: "Connect GitHub" }).click();
+  await dialog.getByRole("button", { name: "Add a key" }).click();
+  await addKey(page, github.token);
+  await expect(dialog.getByRole("button", { name: /^ada/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Commit 1 file to main" }).click();
+  await expect(
+    page.getByText("No changes since the last commit."),
+  ).toBeVisible();
+  expect(github.list()["src/main.c"]).toBe("// mine\n" + main);
 });

@@ -143,7 +143,7 @@ test("without a published setup there are only keys", async ({ page }) => {
   });
   await page.goto("./");
   await openRepositories(page);
-  await expect(page.getByLabel("Key", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add a key" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Sign in with GitHub" }),
   ).toBeHidden();

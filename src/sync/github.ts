@@ -5,7 +5,7 @@ import { blobSha, hashKind } from "./blob.ts";
 
 export type Connection = {
   // A fine-grained personal access token that the user made for one repository,
-  // or `signedInKey`.
+  // `signedInKey` or `noKey`.
   token: string;
   repository: number;
   // "owner/name"
@@ -47,6 +47,12 @@ export class GitHubError extends Error {
 // session in signIn.ts puts the current one in its place, so it is never copied.
 export const signedInKey = "signed-in";
 
+// Reads public repositories, without an account.
+export const noKey = "";
+
+// Serves the files of public repositories. Without an account the API answers only
+// 60 requests an hour, which one repository would use up.
+const publicFiles = "https://raw.githubusercontent.com";
 const api = "https://api.github.com";
 const parallelDownloads = 6;
 const treeBatch = 4 * 1024 * 1024;
@@ -78,7 +84,7 @@ async function send(
         Accept: raw
           ? "application/vnd.github.raw+json"
           : "application/vnd.github+json",
-        Authorization: "Bearer " + token,
+        ...(token === noKey ? {} : { Authorization: "Bearer " + token }),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -92,10 +98,11 @@ async function send(
     (answer) => String(answer?.message ?? ""),
     () => "",
   );
-  throw explain(response, detail, token === signedInKey);
+  throw explain(response, detail, token);
 }
 
-function explain(response: Response, detail: string, signedIn: boolean) {
+function explain(response: Response, detail: string, token: string) {
+  const signedIn = token === signedInKey;
   const { status, headers } = response;
   if (status === 401)
     return new GitHubError(
@@ -112,7 +119,9 @@ function explain(response: Response, detail: string, signedIn: boolean) {
   )
     return new GitHubError(
       "limit",
-      "GitHub asked Clover to slow down for a few minutes.",
+      token === noKey
+        ? "GitHub answers only a few requests an hour without an account. Connect yours, or try again later."
+        : "GitHub asked Clover to slow down for a few minutes.",
     );
   if (status === 403)
     return new GitHubError(
@@ -124,9 +133,11 @@ function explain(response: Response, detail: string, signedIn: boolean) {
   if (status === 404)
     return new GitHubError(
       "missing",
-      signedIn
-        ? "GitHub can't find this repository, or Clover may not use it yet."
-        : "GitHub can't find this repository, or the key has no access to it.",
+      token === noKey
+        ? "GitHub has no public repository with this name. To open a private one, connect your account first."
+        : signedIn
+          ? "GitHub can't find this repository, or Clover may not use it yet."
+          : "GitHub can't find this repository, or the key has no access to it.",
     );
   return new GitHubError(
     "other",
@@ -359,8 +370,28 @@ export class Repository {
     return created.commit.sha;
   }
 
+  async #readPublic(sha: string) {
+    // Not head(), which would ask the API again for each file.
+    const { commit, entries } = this.#head ?? (await this.head());
+    const { path } = entries.find((entry) => entry.sha === sha)!;
+    const file = `${this.connection.path}/${commit}/${path}`;
+    let response: Response;
+    try {
+      response = await this.#fetch(`${publicFiles}/${encodePath(file)}`, {
+        signal: this.#signal,
+      });
+    } catch (error) {
+      if (this.#signal?.aborted) throw error;
+      throw new GitHubError("offline", "GitHub can't be reached.");
+    }
+    if (!response.ok) throw explain(response, "", noKey);
+    return response;
+  }
   async read(sha: string) {
-    const response = await this.#send("git/blobs/" + sha, { raw: true });
+    const response =
+      this.connection.token === noKey
+        ? await this.#readPublic(sha)
+        : await this.#send("git/blobs/" + sha, { raw: true });
     const bytes = new Uint8Array(
       await response.arrayBuffer().catch(() => {
         throw new GitHubError("offline", "The connection to GitHub was lost.");
