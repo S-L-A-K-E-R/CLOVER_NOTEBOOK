@@ -569,10 +569,15 @@ dialog h2 {
   opacity: 0.94;
   pointer-events: none;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
   outline: 2px dashed var(--accent);
   outline-offset: -20px;
   font-size: 22px;
+}
+.drop .brand-mark {
+  height: 96px;
 }
 .spin {
   animation: spin 1s linear infinite;
@@ -707,10 +712,7 @@ dialog h2 {
     padding: 0 10px;
   }
   .brand {
-    font-size: 14px;
-  }
-  .brand span {
-    font-size: 10px;
+    --brand-size: 24px;
   }
   .menubar button {
     font-size: 12px;
@@ -755,13 +757,8 @@ dialog h2 {
   .layout-btns .icon:first-child {
     display: none;
   }
-  .brand {
-    gap: 4px;
-    letter-spacing: 0.8px;
-  }
-  .brand img {
-    width: 23px;
-    height: 23px;
+  .brand > .brand-second {
+    display: none;
   }
   .run button {
     padding: 0 10px;
@@ -899,7 +896,6 @@ dialog h2 {
   .pref {
     padding: 9px 0;
   }
-  .brand span,
   .std,
   .layout-btns,
   .minor,

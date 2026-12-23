@@ -13,6 +13,8 @@ export type Action = {
   icon?: ReactNode;
   disabled?: boolean;
   checked?: boolean;
+  // Leaves the menu open, so it can be switched back with another click.
+  keepOpen?: boolean;
   divider?: boolean;
   comingSoon?: boolean;
   year?: number;
@@ -69,6 +71,8 @@ export type Commands = {
   pickFiles: () => void;
   open: (location: Location, docs?: Doc[]) => void;
   closeTabs: (files: Doc[]) => void;
+  // Before the tab with this id, or last when it is null.
+  moveTabs: (files: Doc[], before: string | null) => void;
   duplicate: (files: Doc[]) => void;
   copyFiles: (files: Doc[]) => void;
   pasteFiles: (folder?: string) => void;

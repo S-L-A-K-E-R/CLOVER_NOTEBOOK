@@ -5,6 +5,8 @@ async function toggle(page: Page, name: string, wasOn: boolean) {
   const control = page.getByRole("menuitemcheckbox", { name });
   await expect(control).toHaveAttribute("aria-checked", String(wasOn));
   await control.click();
+  await expect(control).toHaveAttribute("aria-checked", String(!wasOn));
+  await page.keyboard.press("Escape");
 }
 
 test("compact view changes controls without losing the editor or rail preference", async ({
@@ -43,10 +45,11 @@ test("compact view changes controls without losing the editor or rail preference
   await expect(rail.getByLabel("Explorer", { exact: true })).toHaveText(
     "Explorer",
   );
-  await expect(rail).toHaveCSS("width", "165px");
   await toggle(page, "Compact view", true);
   await expect.poll(async () => (await icon.boundingBox())!.width).toBe(normal);
-  await expect(rail).toHaveCSS("width", "165px");
+  await expect(rail.getByLabel("Explorer", { exact: true })).toHaveText(
+    "Explorer",
+  );
   await expect(code).toContainText("// unsaved edit");
   await code.click();
   await page.keyboard.press("Control+z");

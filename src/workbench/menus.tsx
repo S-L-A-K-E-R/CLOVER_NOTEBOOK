@@ -175,12 +175,14 @@ export function applicationMenus(
       {
         label: "Compact view",
         checked: compact,
+        keepOpen: true,
         do: () =>
           c.changeSettings({ density: compact ? "default" : "compact" }),
       },
       {
         label: "Hide icons",
         checked: textOnly,
+        keepOpen: true,
         do: () => c.changeSettings({ density: textOnly ? "compact" : "text" }),
       },
       { label: "Zoom", zoomRow: true, do: () => {} },

@@ -11,8 +11,8 @@ import {
 import type { Workspace } from "../model";
 import { formatNewsDate, news } from "../news";
 import { basename, dirname } from "../paths";
+import { BrandTitle } from "../ui/Brand";
 import { FileIcon } from "../ui/common";
-import { Wordmark } from "../ui/Wordmark";
 import { recentFiles } from "../workspace";
 import { guides } from "./guides";
 import { repository } from "./links";
@@ -35,10 +35,13 @@ export function StartPage({
     <div className="empty start-page">
       <div className="start-content">
         <h2>
-          <Wordmark />
+          <BrandTitle />
         </h2>
+        <p className="start-tagline">
+          Write and run C, right in your browser.
+        </p>
         <div className="start-actions">
-          <button onClick={() => c.create()}>
+          <button className="primary" onClick={() => c.create()}>
             <FilePlus2 />
             New C file
           </button>

@@ -16,13 +16,23 @@ export type News = {
 export const news: News[] = [
   {
     date: "2026-12-23",
-    title: "Open your GitHub repositories",
-    text: "Open a repository as a workspace, edit and run it, then commit your changes. Choose File, then Open GitHub repository.",
+    title: "A new look",
+    text: "Clover has its own logo and colors. Light and Dark are redrawn around them, and your own color changes stay as they were.",
+  },
+  {
+    date: "2026-12-23",
+    title: "Arrange your tabs",
+    text: "Drag a file's tab to put it where you want. Ctrl+click or Shift+click selects several tabs to move them together.",
   },
   {
     date: "2026-12-23",
     title: "Smooth animations",
     text: "Panels, tabs, folders, menus and theme colors now glide into place. To keep everything still, turn on reduced motion in your system settings.",
+  },
+  {
+    date: "2026-12-23",
+    title: "Open your GitHub repositories",
+    text: "Open a repository as a workspace, edit and run it, then commit your changes. Choose File, then Open GitHub repository.",
   },
   {
     date: "2026-12-22",

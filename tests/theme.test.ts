@@ -19,10 +19,8 @@ test("every built-in theme keeps text readable on its background", () => {
   }
 });
 
-test("text in the presets is readable on every surface it is used on", () => {
-  // Light and Dark predate this stricter check.
-  const presets = themeIds.filter((id) => id !== "light" && id !== "dark");
-  for (const id of presets) {
+test("text is readable on every surface it is used on", () => {
+  for (const id of themeIds) {
     const { colors } = themes[id];
     for (const key of [
       "fg",
@@ -89,7 +87,7 @@ test("a custom background moves the surfaces around it", () => {
   });
   assert.equal(scheme, "dark");
   assert.equal(colors.bg, "#211318");
-  assert.equal(colors.bar, "#27191f");
+  assert.equal(colors.bar, "#261920");
   assert.equal(colors.fg, themes.dark.colors.fg);
 });
 

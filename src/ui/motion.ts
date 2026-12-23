@@ -97,8 +97,14 @@ const fadeFrom = (node: Element) => [
 // `fade`, `pop` and `rise` are ref callbacks. They animate the element
 // in, and React runs the function they return right before removing it.
 const asRef =
-  (motion: (node: HTMLElement) => () => void) => (node: HTMLElement | null) =>
-    node ? motion(node) : undefined;
+  (motion: (node: HTMLElement) => () => void) => (node: HTMLElement | null) => {
+    if (!node) return;
+    // Shown again while still closing: replace the copy, so that the same
+    // element is never on screen twice.
+    for (const old of node.parentElement!.querySelectorAll(":scope > .leaving"))
+      if (old.className === `${node.className} leaving`) old.remove();
+    return motion(node);
+  };
 
 export const fade = asRef((node) => {
   enter(node, { opacity: [0, 1] });

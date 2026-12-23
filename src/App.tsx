@@ -1,5 +1,6 @@
 // These four come first, in this order, because import order sets the order of
 // their styles in the bundle.
+import { BrandMark } from "./ui/Brand";
 import { ImportPreview } from "./ui/ImportPreview";
 import { Variables } from "./ui/Variables";
 import { listenForHints } from "./editor/hints";
@@ -77,7 +78,7 @@ import { StatusBar } from "./workbench/StatusBar";
 import { SyncDialog } from "./workbench/SyncDialog";
 import { TabBar } from "./workbench/TabBar";
 import { TopBar } from "./workbench/TopBar";
-import type { Action, Commands, Dialog } from "./workbench/types";
+import type { Action, Commands, Dialog, MenuName } from "./workbench/types";
 import { useAutosave } from "./workbench/useAutosave";
 import { useConnection, type ConnectionState } from "./workbench/useConnection";
 import { useEditorNavigation } from "./workbench/useEditorNavigation";
@@ -101,6 +102,7 @@ import {
   isCEditor,
   isCSource,
   isRunnable,
+  moveTabs,
   prependLine,
   patchDoc,
   sameSource,
@@ -183,7 +185,10 @@ function Workbench({
     root.current!.dataset.ready = "";
   }, []);
   const [dialog, showDialog] = useState<Dialog | null>(null);
-  const { menu, openMenu, menuAt, closeMenu } = useMenu(s.zoom);
+  const { menu, openMenu, menuAt, closeMenu } = useMenu(
+    s.zoom,
+    s.density !== "default",
+  );
   const { notice, notify, dismissNotice } = useNotice();
   const [dragging, setDragging] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -407,6 +412,8 @@ function Workbench({
     pickFiles: () => filePicker.current?.click(),
     open,
     closeTabs: (files) => setWorkspace((old) => closeTabs(old, files)),
+    moveTabs: (files, before) =>
+      setWorkspace((old) => moveTabs(old, files, before)),
     editAction: (run) => () => {
       const view = currentEditor();
       if (!view) return notify("Select an editor first.");
@@ -824,6 +831,7 @@ function Workbench({
       {menu && (
         <Menu
           menu={menu}
+          items={menus[menu.id as MenuName] ?? menu.items}
           zoom={s.zoom}
           changeZoom={(step) =>
             changeSettings({ zoom: changeZoom(s.zoom, step) })
@@ -985,6 +993,7 @@ function Workbench({
       )}
       {dragging && (
         <div className="drop" ref={fade}>
+          <BrandMark />
           Drop files to open
         </div>
       )}

@@ -138,7 +138,7 @@ test("only the chosen module runs in an opaque worker without editor DOM, worksp
     export async function run({source, cell}) {
       if (typeof document !== "undefined" || self.origin !== "null") throw Error("wrong origin");
       try { indexedDB.open("clover"); return {message:"storage"}; } catch {}
-      try { await fetch("${new URL("clover.svg", page.url())}", {mode:"no-cors"}); return {message:"network"}; } catch {}
+      try { await fetch("${new URL("icons/favicon.svg", page.url())}", {mode:"no-cors"}); return {message:"network"}; } catch {}
       return {message: cell.kind + " " + source.split("\\n")[0]};
     }`,
   );
