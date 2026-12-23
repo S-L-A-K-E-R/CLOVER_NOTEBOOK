@@ -2,6 +2,8 @@ import { TodoExplorer } from "./TodoExplorer";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
   ChevronDown,
+  ChevronsDownUp,
+  ChevronsUpDown,
   FilePlus2,
   FolderPlus,
   ListChecks,
@@ -225,6 +227,19 @@ export function Sidebar(p: Props) {
             >
               <FolderOpen />
             </IconButton>
+            {p.tree.hasFolders && (
+              <IconButton
+                label={
+                  p.tree.canCollapse
+                    ? "Collapse all folders"
+                    : "Expand all folders"
+                }
+                textLabel={p.tree.canCollapse ? "Collapse" : "Expand"}
+                onClick={() => p.tree.setAllFolders(!p.tree.canCollapse)}
+              >
+                {p.tree.canCollapse ? <ChevronsDownUp /> : <ChevronsUpDown />}
+              </IconButton>
+            )}
           </>
         )}
         {p.narrow && (

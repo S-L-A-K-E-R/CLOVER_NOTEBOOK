@@ -252,3 +252,50 @@ test("folders collapse, keep a selection and reveal the open file", async ({
   await expect(page.locator(".tab.current")).toContainText("one");
   await expect(page.locator(".tab").filter({ hasText: "two" })).toHaveCount(1);
 });
+
+test("all folders collapse and expand at once", async ({ page }) => {
+  const explorer = page.locator(".sidebar");
+  const collapse = explorer.getByRole("button", {
+    name: "Collapse all folders",
+  });
+  const expand = explorer.getByRole("button", { name: "Expand all folders" });
+  await expect(page.locator(".file-row").first()).toBeVisible();
+  // Without folders there is nothing to collapse.
+  await expect(collapse).toHaveCount(0);
+  await expect(expand).toHaveCount(0);
+
+  await openProject(page, {
+    "main.c": "int main(void){return 0;}",
+    "src/a.c": "",
+    "src/lib/b.h": "",
+    "docs/c.md": "",
+  });
+  await expect(file(page, "src/lib/b.h")).toBeVisible();
+  await collapse.click();
+  await expect(page.locator(".folder-row")).toHaveCount(2);
+  await expect(page.locator(".file-row")).toHaveCount(1);
+  // The folders inside are closed too.
+  await folder(page, "src").locator(".file-name").click();
+  await expect(file(page, "src/a.c")).toBeVisible();
+  await expect(file(page, "src/lib/b.h")).toHaveCount(0);
+
+  // Any folder's menu acts on all of them.
+  await folder(page, "docs").click({ button: "right" });
+  await item(page, "Expand all folders").click();
+  await expect(file(page, "src/lib/b.h")).toBeVisible();
+  await expect(file(page, "docs/c.md")).toBeVisible();
+  await page.locator(".tree-root").click({ button: "right" });
+  await expect(item(page, "Expand all folders")).toBeDisabled();
+  await item(page, "Collapse all folders").click();
+  await expect(page.locator(".folder-row")).toHaveCount(2);
+  await expand.click();
+  await expect(file(page, "src/lib/b.h")).toBeVisible();
+
+  // Opening a file still reveals it.
+  await collapse.click();
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder("Type a filename or command…").fill("b.h");
+  await page.keyboard.press("Enter");
+  await expect(file(page, "src/lib/b.h")).toBeVisible();
+  await expect(file(page, "docs/c.md")).toHaveCount(0);
+});

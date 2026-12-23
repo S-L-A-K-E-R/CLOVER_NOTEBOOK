@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { strToU8, zipSync } from "fflate";
 import { signatures } from "../src/editor/signatures.ts";
-import { editedRows, revealed, treeRows } from "../src/explorer.ts";
+import {
+  editedRows,
+  folderStates,
+  revealed,
+  treeRows,
+} from "../src/explorer.ts";
 import { importPlan, readImport } from "../src/imports.ts";
 import {
   allFolders,
@@ -187,6 +192,23 @@ test("the tree shows folders first and hides what is inside collapsed ones", () 
     [...revealed(new Set(["src", "src/lib", "docs"]), "src/lib/b.h")],
     ["docs"],
   );
+});
+
+test("folder states count only the folders on show", () => {
+  const w = workspace(["src/lib/b.h", "docs/a.md", "main.c"]);
+  const states = (collapsed: string[]) =>
+    folderStates(treeRows(w, new Set(collapsed)));
+  assert.deepEqual(states([]), { anyOpen: true, anyClosed: false });
+  assert.deepEqual(states(["src/lib"]), { anyOpen: true, anyClosed: true });
+  // src/lib is still open, but hidden in src.
+  assert.deepEqual(states(["src", "docs"]), {
+    anyOpen: false,
+    anyClosed: true,
+  });
+  assert.deepEqual(folderStates(treeRows(workspace(["a.c"]), new Set())), {
+    anyOpen: false,
+    anyClosed: false,
+  });
 });
 
 test("the tree sorts files by name, ignoring case and counting numbers", () => {

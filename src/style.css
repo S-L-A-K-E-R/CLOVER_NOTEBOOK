@@ -399,6 +399,11 @@ footer {
   height: 46px;
   padding: 0 10px 0 18px;
 }
+/* All buttons still fit when the sidebar is at its narrowest. */
+.side-title > .icon {
+  flex-shrink: 1;
+  min-width: 22px;
+}
 .side-title .icon svg {
   width: 15px;
   height: 15px;

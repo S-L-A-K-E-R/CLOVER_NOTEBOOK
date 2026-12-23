@@ -66,6 +66,14 @@ export function editedRows(
     : rows;
 }
 
+// Whether the visible rows have an open and a closed folder. A closed folder
+// inside another closed one does not count, because nobody sees it.
+export function folderStates(rows: TreeRow[]) {
+  const has = (open: boolean) =>
+    rows.some((row) => row.type === "folder" && row.open === open);
+  return { anyOpen: has(true), anyClosed: has(false) };
+}
+
 // Open every folder above a path.
 export function revealed(collapsed: Set<string>, path: string) {
   const hidden = parents(path).filter((folder) => collapsed.has(folder));

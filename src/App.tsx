@@ -563,6 +563,7 @@ function Workbench({
     exportFile: () => fileCommands.exportFile(),
     create: naming.create,
     renameFolder: naming.renameFolder,
+    setAllFolders: tree.setAllFolders,
     pickFiles: () => filePicker.current?.click(),
     open,
     closeTabs: (files) => setWorkspace((old) => closeTabs(old, files)),
@@ -636,6 +637,8 @@ function Workbench({
   const explorerState = {
     canPaste: fileCommands.canPaste,
     hasFolders: folders.length > 0,
+    canCollapse: tree.canCollapse,
+    canExpand: tree.canExpand,
   };
   async function signOut() {
     await sync.stopUsingSignIn();
