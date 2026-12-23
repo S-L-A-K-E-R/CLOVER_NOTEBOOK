@@ -1,5 +1,5 @@
 import { TodoExplorer } from "./TodoExplorer";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronRight,
   ChevronDown,
@@ -16,6 +16,7 @@ import {
   PanelLeftClose,
   X,
 } from "lucide-react";
+import { outlineFunctions } from "../editor/outline";
 import type { Doc, Workspace } from "../model";
 import type { Snapshot } from "../storage";
 import { Libraries } from "./Libraries";
@@ -141,6 +142,8 @@ export function Sidebar(p: Props) {
     if (document.activeElement?.closest(".side-title")) el.current?.focus();
     p.selection.selectAll(on);
   }
+  const source = side === "Explorer" ? file?.source : undefined;
+  const functions = useMemo(() => outlineFunctions(source ?? ""), [source]);
   let codeNumber = 0;
   const outlineItems =
     file?.cells?.map((c) => ({
@@ -153,13 +156,12 @@ export function Sidebar(p: Props) {
       cell: c.id,
       line: 1,
     })) ??
-    file?.source.split("\n").flatMap((line, i) => {
-      const fn = line.match(/^\s*(?:[\w*]+\s+)+\**(\w+)\s*\([^;]*\)\s*\{?\s*$/);
-      return fn
-        ? [{ label: fn[1] + "()", Icon: Braces, line: i + 1, cell: undefined }]
-        : [];
-    }) ??
-    [];
+    functions.map(({ name, line }) => ({
+      label: name + "()",
+      Icon: Braces,
+      line,
+      cell: undefined,
+    }));
   return (
     <aside
       ref={el}
