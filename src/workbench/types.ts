@@ -35,6 +35,7 @@ export type NamePurpose =
   | "New file"
   | "New notebook"
   | "New folder"
+  | "New workspace"
   | "Rename file"
   | "Rename folder"
   | "Rename workspace";

@@ -284,6 +284,10 @@ export function freeWorkspaceName(name: string, taken: string[]) {
   return next;
 }
 
+export function emptyWorkspace(name: string): Workspace {
+  return { name, files: [], tabs: [], active: "" };
+}
+
 export function workspaceNameProblem(name: string, others: Workspace[]) {
   if (!name || name.length > maxWorkspaceName)
     return `Choose a name up to ${maxWorkspaceName} characters.`;

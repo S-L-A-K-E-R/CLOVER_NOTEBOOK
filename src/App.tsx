@@ -423,6 +423,7 @@ function Workbench({
         r.clearProblems();
     },
     showDialog,
+    openWorkspace: (workspace) => switchTo({ workspace, versions: [] }),
     onDone: () => {
       close();
       hideOverlay();

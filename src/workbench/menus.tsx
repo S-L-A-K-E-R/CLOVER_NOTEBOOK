@@ -14,6 +14,7 @@ import {
   FolderInput,
   FolderOpen,
   FolderPlus,
+  Folders,
   Maximize,
   Minimize,
   Pencil,
@@ -73,6 +74,12 @@ export function applicationMenus(
         label: "New folder",
         do: () => c.create("New folder"),
         icon: <FolderPlus />,
+      },
+      {
+        label: "New workspace…",
+        do: () => c.create("New workspace"),
+        disabled: r.busy,
+        icon: <Folders />,
       },
       ...(hasOthers
         ? [

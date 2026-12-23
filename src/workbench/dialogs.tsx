@@ -88,17 +88,25 @@ export function NameDialog({
             }}
           />
         </label>
-        {purpose.startsWith("New") && folders.length > 0 && (
-          <LocationSelect
-            label="Location"
-            folders={folders}
-            value={location}
-            change={(next) => {
-              setLocation(next);
-              setError(undefined);
-            }}
-          />
+        {purpose === "New workspace" && (
+          <p className="muted">
+            It starts empty. Your other workspaces stay under File, Switch
+            workspace.
+          </p>
         )}
+        {purpose.startsWith("New") &&
+          kind !== "Workspace" &&
+          folders.length > 0 && (
+            <LocationSelect
+              label="Location"
+              folders={folders}
+              value={location}
+              change={(next) => {
+                setLocation(next);
+                setError(undefined);
+              }}
+            />
+          )}
         {kind === "File" && (
           <p className="muted">
             Any file type works, such as main.c, list.h, lab.ccnb or Makefile.
