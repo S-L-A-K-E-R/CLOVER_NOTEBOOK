@@ -91,8 +91,8 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 
 | Control | What it does |
 | --- | --- |
-| Hold Alt | See the signature and inline argument names while hovering over a call or placing the caret inside it. |
-| Ctrl+Shift+Space | Show the current signature and highlight the active argument. Settings → Editor → Function parameters offers Hold Alt (default), Automatic and Off. |
+| Hold Ctrl | See the signature and inline argument names while hovering over a function call or placing the caret inside it. |
+| Ctrl+Shift+Space | Show the current signature and highlight the active argument. Settings → Editor → Function parameters offers Hold Ctrl (default), Automatic and Off. |
 | Right-click / Shift+F10 | Open code actions in a C file, header or notebook code cell. Shift+right-click keeps the browser menu. |
 | Shift+F12 | Find references to the selected name, in every connected file and notebook. Choose a result to jump to it. |
 | F2 | Preview a rename of any C name, in every connected file and notebook, with History snapshots on apply. Notebooks use document order. Run All afterwards. |

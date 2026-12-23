@@ -3,6 +3,7 @@ import type { HistoryStep } from "./history";
 import sample from "./signals.ccnb?raw";
 import {
   defaults,
+  restoreParameterHelp,
   restoreStandard,
   newDoc,
   uid,
@@ -89,6 +90,7 @@ export async function restore(): Promise<Saved> {
     ...restoreTheme(result.settings),
   };
   settings.standard = restoreStandard(settings.standard);
+  settings.parameterHelp = restoreParameterHelp(settings.parameterHelp);
   settings.zoom = restoreZoom(settings.zoom);
   settings.motionSpeed = restoreMotionSpeed(settings.motionSpeed);
   settings.glassTransparency = restoreGlassTransparency(

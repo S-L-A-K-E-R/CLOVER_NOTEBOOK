@@ -54,15 +54,13 @@ test("manual help sees declarations across cells and Off suppresses every trigge
     },
     { kind: "code", source: "int answer = sum(20, 22);" },
   ];
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({
-      name: "help.ccnb",
-      mimeType: "text/plain",
-      buffer: Buffer.from(
-        JSON.stringify({ format: "clover-c-notebook", version: 1, cells }),
-      ),
-    });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "help.ccnb",
+    mimeType: "text/plain",
+    buffer: Buffer.from(
+      JSON.stringify({ format: "clover-c-notebook", version: 1, cells }),
+    ),
+  });
   await expect(page.locator(".tab.current")).toContainText("help.ccnb");
   const editor = page.locator(".cm-content").last();
   const tip = page.locator(".cm-signature");
@@ -82,9 +80,9 @@ test("manual help sees declarations across cells and Off suppresses every trigge
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Control+Shift+Space");
-  await page.keyboard.down("Alt");
+  await page.keyboard.down("Control");
   await editor.getByText("20", { exact: true }).hover();
   await expect(tip).toHaveCount(0);
   await expect(page.locator(".cm-parameter-hint")).toHaveCount(0);
-  await page.keyboard.up("Alt");
+  await page.keyboard.up("Control");
 });
