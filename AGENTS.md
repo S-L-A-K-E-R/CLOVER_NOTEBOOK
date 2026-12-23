@@ -79,7 +79,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/sync/`                          | Syncing with a private repository: GitHub calls, storage format, merging                  |
 | `helper/sign-in.js`                  | The one part on a server: exchanges a GitHub sign-in code for a token                     |
 | `src/repositories/`                  | Opening a GitHub repository as a workspace and committing to it                           |
-| `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |
+| `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, formulas, diagrams         |
 | `src/extensions/`                    | Sandbox for user extensions                                                               |
 | `src/headers/`                       | C headers written for Clover                                                              |
 | `src/vendor/`                        | Modified WASI libc for the C23 preview, and the licenses of color palettes                |
@@ -96,6 +96,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 **Where the C libraries are:** in [web-ide-libraries](https://github.com/clover-notebook/web-ide-libraries), so that this repository stays small. `scripts/libraries.mjs` downloads them into `libraries/` before the tests and a build, from one fixed commit, and checks every file. Later runs use the files that are there, also offline.
 
 **How charts, pictures and sound work:** `execute.ts` provides the functions of `plot.h`, `picture.h` and `sound.h`. `chartRecorder.ts` and `mediaRecorder.ts` check and collect the data, and `Plot.tsx` and `Media.tsx` show it.
+
+**How formulas and diagrams in Markdown work:** `math.ts` finds formulas by GitHub's rules, which `tests/markdown/math.md` records, and `formulas.ts` draws them with KaTeX. `diagrams.ts` has Mermaid draw in a worker and shows the result only as an image, so that a file can't run scripts. Keep it that way. Browsers download both on first use: `vite.config.ts` puts such code in `assets/on-demand/`, which `public/sw.js` keeps for offline use only once it was used.
 
 **How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
 

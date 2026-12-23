@@ -63,12 +63,20 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       (async () => {
         const cache = await caches.open(cacheName);
-        return (
-          (await cache.match(e.request, {
-            ignoreSearch: true,
-            ignoreVary: true,
-          })) || fetch(e.request)
-        );
+        const kept = await cache.match(e.request, {
+          ignoreSearch: true,
+          ignoreVary: true,
+        });
+        if (kept) return kept;
+        const response = await fetch(e.request);
+        // What only some files need, such as the code that draws diagrams, is
+        // not part of the shell. Keep it once it was used.
+        if (
+          response.ok &&
+          url.startsWith(self.registration.scope + "assets/on-demand/")
+        )
+          e.waitUntil(cache.put(e.request, response.clone()).catch(() => {}));
+        return response;
       })(),
     );
   }

@@ -2,6 +2,7 @@ import { useContext, useLayoutEffect, useRef } from "react";
 import darkCss from "github-markdown-css/github-markdown-dark.css?inline";
 import lightCss from "github-markdown-css/github-markdown-light.css?inline";
 import { fileBytes } from "../contents";
+import { drawDiagrams } from "../markdown/diagrams";
 import { anchor, markdownDocument } from "../markdown/document";
 import { fileLink, linkedFile } from "../markdown/links";
 import { renderMarkdown } from "../markdown/render";
@@ -43,6 +44,28 @@ function imageUrls(files: Doc[]) {
   };
 }
 
+// Loaded with the first formula, and then ready for the next page at once.
+let formulas: typeof import("../markdown/formulas") | undefined;
+
+async function drawMath(root: ShadowRoot, signal: AbortSignal) {
+  const found = root.querySelectorAll(".math-inline, .math-display");
+  if (!found.length) return;
+  try {
+    // Without waiting when possible, so that the page keeps its height.
+    formulas ??= await import("../markdown/formulas");
+  } catch {
+    // They stay readable as text.
+    for (const formula of found)
+      formula.setAttribute(
+        "title",
+        "Clover could not load what draws formulas. Check your connection and reload the page.",
+      );
+    return;
+  }
+  if (signal.aborted) return;
+  formulas.drawFormulas(root, found);
+}
+
 // Where each file was scrolled to, for coming back to its tab.
 const scrolled = new Map<string, number>();
 // The heading to show once the file that a link leads to has opened.
@@ -82,7 +105,13 @@ export default function MarkdownPreview({ file, files, open }: FileViewProps) {
         element.setAttribute("title", `${link.path} is not in this workspace.`);
     }
     root.replaceChildren(style, article);
-    return images.release;
+    const leaving = new AbortController();
+    void drawMath(root, leaving.signal);
+    drawDiagrams(root.querySelectorAll(".diagram"), dark, leaving.signal);
+    return () => {
+      leaving.abort();
+      images.release();
+    };
   }, [file.source, file.name, files, dark]);
 
   useLayoutEffect(() => {
@@ -101,7 +130,7 @@ export default function MarkdownPreview({ file, files, open }: FileViewProps) {
     if (button) {
       const code = button
         .closest("div[class]:has(> pre)")!
-        .querySelector("pre")!;
+        .querySelector(":scope > pre")!;
       void navigator.clipboard
         .writeText(code.textContent.replace(/\n$/, ""))
         .then(() => {

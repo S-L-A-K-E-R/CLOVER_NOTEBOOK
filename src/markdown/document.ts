@@ -1,6 +1,7 @@
 import createDOMPurify from "dompurify";
 import emoji from "./emoji.json" with { type: "json" };
 import { fileLink } from "./links.ts";
+import { markMath } from "./math.ts";
 import { octicon, type Octicon } from "./octicons.ts";
 import { slug } from "./render.ts";
 
@@ -18,7 +19,7 @@ const allowedAttributes =
   );
 // GitHub drops classes. These are the ones render.ts writes.
 const ownClass =
-  /^(?:pl-[a-z\d]+|highlight|snippet-clipboard-content|markdown-alert(?:-[a-z]+)?|task-(?:done|open)|footnotes|sr-only)$/;
+  /^(?:pl-[a-z\d]+|highlight|snippet-clipboard-content|markdown-alert(?:-[a-z]+)?|task-(?:done|open)|footnotes|sr-only|math-display|diagram)$/;
 
 // The files' own ids must not collide with each other's or the page's.
 const idPrefix = "user-content-";
@@ -83,7 +84,7 @@ function replaceEmoji(root: DocumentFragment) {
     const text = walker.currentNode as Text;
     if (
       !text.data.includes(":") ||
-      text.parentElement?.closest("pre, code, tt")
+      text.parentElement?.closest("pre, code, tt, .math-inline, .math-display")
     )
       continue;
     text.data = text.data.replace(
@@ -179,7 +180,7 @@ function addLinks(root: DocumentFragment, from: string) {
 
 function addCopyButtons(root: DocumentFragment) {
   for (const block of root.querySelectorAll(
-    ".highlight, .snippet-clipboard-content",
+    ".highlight, .snippet-clipboard-content, .diagram",
   )) {
     const container = document.createElement("div");
     container.className = "zeroclipboard-container";
@@ -197,6 +198,7 @@ function addCopyButtons(root: DocumentFragment) {
 export function markdownDocument(html: string, from: string, images: Images) {
   const root = sanitize(html);
   linkHeadings(root);
+  markMath(root);
   replaceEmoji(root);
   addIcons(root);
   addCheckboxes(root);

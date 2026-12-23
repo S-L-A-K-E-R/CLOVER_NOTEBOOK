@@ -48,6 +48,10 @@ const marked = new Marked({ gfm: true }, markedFootnote(), {
     code({ text, lang }) {
       const language = lang?.match(/^[^\s{]+/)?.[0] ?? "";
       const code = text.replace(/\n$/, "");
+      if (language === "math" && code.trim())
+        return `<div class="math-display">$$${escapeHtml(code)}$$</div>\n`;
+      if (language === "mermaid" && code.trim())
+        return `<div class="diagram"><pre>${escapeHtml(code)}</pre></div>\n`;
       const colored = language && highlight(code, language);
       return colored
         ? `<div class="highlight"><pre>${colored}</pre></div>\n`

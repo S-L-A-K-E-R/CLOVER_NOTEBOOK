@@ -3,7 +3,16 @@ import react from "@vitejs/plugin-react";
 import { writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
+import { onlyWoff2 } from "./scripts/only-woff2.ts";
 import { scalableCss } from "./scripts/scalable-css.ts";
+
+// What only some files need. Browsers download it on first use and then keep it
+// for offline use, see public/sw.js.
+const onDemand = /node_modules[\\/](katex|mermaid|@mermaid-js)[\\/]/;
+const chunkName = ({ moduleIds }: { moduleIds: string[] }) =>
+  moduleIds.some((id) => onDemand.test(id))
+    ? "assets/on-demand/[name]-[hash].js"
+    : "assets/[name]-[hash].js";
 
 export default defineConfig({
   base: "./",
@@ -15,13 +24,23 @@ export default defineConfig({
       "fflate",
     ],
   },
-  worker: { format: "es" },
-  css: { postcss: { plugins: [scalableCss()] } },
+  worker: {
+    format: "es",
+    rolldownOptions: {
+      output: { entryFileNames: chunkName, chunkFileNames: chunkName },
+    },
+  },
+  css: { postcss: { plugins: [scalableCss(), onlyWoff2()] } },
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 900,
     rolldownOptions: {
       output: {
+        chunkFileNames: chunkName,
+        assetFileNames: ({ originalFileNames }) =>
+          originalFileNames.some((name) => onDemand.test(name))
+            ? "assets/on-demand/[name]-[hash][extname]"
+            : "assets/[name]-[hash][extname]",
         codeSplitting: {
           groups: [
             {
@@ -56,9 +75,9 @@ export default defineConfig({
           "toolchain/assets.json",
           "toolchain/libraries.json",
           // Screenshots of updates are left out: most people never open them.
-          ...readdirSync(join(dir, "assets"))
-            .filter((f) => !f.endsWith(".webp"))
-            .map((f) => "assets/" + f),
+          ...readdirSync(join(dir, "assets"), { withFileTypes: true })
+            .filter((f) => f.isFile() && !f.name.endsWith(".webp"))
+            .map((f) => "assets/" + f.name),
         ];
         const hash = createHash("sha256")
           .update(JSON.stringify(shell))
