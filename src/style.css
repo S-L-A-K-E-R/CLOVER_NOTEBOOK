@@ -7,7 +7,10 @@
 }
 /* The colors come from src/theme.ts, set on this element by useTheme. */
 :root {
-  --mono: "JetBrains Mono", Consolas, monospace;
+  --brand-mono: "JetBrains Mono", Consolas, monospace;
+  /* For code. The font chosen in Settings replaces it, see useCodeFont. */
+  --mono: var(--brand-mono);
+  --character-width: 0.6;
 }
 * {
   box-sizing: border-box;

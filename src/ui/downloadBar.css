@@ -21,7 +21,7 @@
   display: flex;
   gap: 8px;
   color: var(--soft);
-  font: 11px/1.5 var(--mono);
+  font: 11px/1.5 var(--brand-mono);
   font-variant-ligatures: none;
   white-space: nowrap;
 }

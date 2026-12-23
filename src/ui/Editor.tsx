@@ -206,6 +206,9 @@ function configure(s: Settings, mini = false) {
     s.inlineErrors ? inlineMessages : [],
     s.wrap ? EditorView.lineWrapping : [],
     s.minimap && !mini ? editorMinimap : [],
+    // Here, because it only places the cursor again for a new configuration.
+    // Characters of another font can have another width.
+    drawSelection(),
     autocompletion({
       activateOnTyping: s.autoComplete,
       activateOnTypingDelay: 170,
@@ -282,7 +285,6 @@ export function Editor(p: EditorProps) {
       conflictActions,
       highlightSpecialChars(),
       history(),
-      drawSelection(),
       rectangularSelection(),
       crosshairCursor(),
       p.mini
@@ -472,6 +474,18 @@ export function Editor(p: EditorProps) {
   useEffect(() => {
     if (view.current) closeCompletion(view.current);
   }, [p.settings.standard]);
+  // A font can arrive after the editor has measured its text in another one.
+  useEffect(() => {
+    const measureAgain = () => {
+      const { settings, mini } = props.current;
+      view.current?.dispatch({
+        effects: conf.current.reconfigure(configure(settings, mini)),
+      });
+    };
+    document.fonts.addEventListener("loadingdone", measureAgain);
+    return () =>
+      document.fonts.removeEventListener("loadingdone", measureAgain);
+  }, []);
   useEffect(() => {
     if (!view.current) return sleeping.current?.update(p.text, p.settings);
     view.current.dispatch({
