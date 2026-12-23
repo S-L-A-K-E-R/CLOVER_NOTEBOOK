@@ -71,16 +71,32 @@ export function CommitPanel({
             e.currentTarget.form?.requestSubmit();
           }}
         />
-        <button
-          className="primary"
-          disabled={r.committing || !changes.length || !r.message.trim()}
-        >
-          {r.committing
-            ? "Committing…"
-            : changes.length
-              ? `Commit ${count} to ${opened.branch}`
-              : "Commit"}
-        </button>
+        {r.connected ? (
+          <button
+            className="primary"
+            disabled={r.committing || !changes.length || !r.message.trim()}
+          >
+            {r.committing
+              ? "Committing…"
+              : changes.length
+                ? `Commit ${count} to ${opened.branch}`
+                : "Commit"}
+          </button>
+        ) : (
+          <>
+            <p>
+              You can edit and run this repository. To commit, connect a GitHub
+              account that may change it.
+            </p>
+            <button
+              type="button"
+              className="primary"
+              onClick={chooseRepository}
+            >
+              Connect GitHub
+            </button>
+          </>
+        )}
       </form>
       {r.error && (
         <p className="error" role="alert">

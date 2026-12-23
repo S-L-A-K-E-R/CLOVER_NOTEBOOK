@@ -1,6 +1,7 @@
 import {
   GitHubError,
   listRepositories,
+  noKey,
   type Failure,
   type Fetch,
   type RepositoryInfo,
@@ -30,6 +31,9 @@ export async function withKeys<T>(
     }
   throw closest ?? new GitHubError("key", "Add a GitHub key first.");
 }
+
+// Anyone can read a public repository.
+export const forReading = (keys: string[]) => (keys.length ? keys : [noKey]);
 
 // The repositories that any of the keys can see.
 export async function listAll(

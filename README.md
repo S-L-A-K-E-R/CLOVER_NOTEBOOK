@@ -11,7 +11,7 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 
 ## Try it
 
-- **Start page** — Close every tab to see your recent files, short guides to Clover, the latest updates and links to the source and credits.
+- **Start page** — Close every tab to see your recent files, short guides to Clover, the latest updates and links to the source and credits. **See more** opens an update as a short article with pictures.
 - **Large screens** — Text, icons and panels grow with windows wider than 1600 px, up to 150%, and notebooks use more of the width. The font size in Settings and the browser zoom still work on top of this.
 - **Compact view** — Choose **View → Compact view** for smaller icons and tighter spacing. **View → Hide icons** switches to short text labels. Drag the navigation divider right to see full names. Turn off **Compact view** to return to the standard layout. Both commands are also available through **Ctrl+K**.
 - **Zoom** — Choose **View → Zoom** and press **−** or **+** to resize the whole interface from 70% to 200%, code included. Click the percentage to return to 100%, the size Clover picks for your window. Clover remembers the zoom, and it is separate from the browser zoom. When a large zoom leaves little room, the layout switches to the one for small windows. If the menu bar is hidden, use the shortcuts or **Ctrl+K**.
@@ -59,8 +59,9 @@ Choose **File → Sync with GitHub** or click **GitHub** in the status bar. Clov
 
 ## Open a GitHub repository
 
-Choose **File → Open GitHub repository** to open one of your repositories, private or public, as a workspace of its own. Edit and run it like any other workspace, then open **Commit** in the bar on the left, describe your changes and commit them to the branch.
+Choose **File → Open GitHub repository** and paste the link of any public repository. It opens as a workspace of its own, without an account. To open your own repositories, private ones included, and to commit, add a key. Edit and run it like any other workspace, then open **Commit** in the bar on the left, describe your changes and commit them to the branch.
 
+- **Without a key** — GitHub allows about 60 requests an hour from one internet connection, and opening a repository takes a few. You can edit and run the code, but not commit it.
 - **Key** — Create one with the link in the window and choose the repositories you want to edit. A key belongs to one account or organization, chosen under **Resource owner**, so add a second key for a second organization. The key for sync also works for any repository you add to it on GitHub.
 - **What a commit contains** — Every file you added, changed, renamed or deleted since you opened the repository or last committed. Files you did not touch stay byte for byte the same. Notebooks are saved without their outputs once you edit them.
 - **If someone else changed the branch** — Clover commits nothing and tells you which files changed. Your work stays here. Open the repository again to get the new version as a separate workspace. Merging the two in Clover comes later.
@@ -171,7 +172,9 @@ Signature help covers direct calls in C files and notebooks. It reads workspace 
 
 Use **Libraries** to filter by header, keyword or common function name. Standard C lists the 31 ISO headers through C23 with their introduction dates. A check mark means an explicit include is already present. The panel explains why unsupported headers are unavailable. In Free mode an include goes into the selected C cell when possible. In Top to bottom mode it goes into the first C cell. Run the edited cell before using that header elsewhere.
 
-A yellow **Partial** or **Unavailable** label marks headers with features that this web build cannot offer. Open the entry to see which ones. **Check libraries** runs a small C program for each feature of every library in your browser and lists what works. It only runs when you ask for it.
+A yellow **Partial** label marks headers with some features that this web build cannot offer. A red **Unavailable** label marks headers that it cannot offer at all. Open the entry to see which ones. **Check libraries** runs a small C program for each feature of every library in your browser and lists what works. It only runs when you ask for it.
+
+Each entry links to its documentation: a list of all functions and, where there is one, a guide. Standard C headers open [cppreference](https://en.cppreference.com/w/c/header.html). Clover's own libraries are described in the [library documentation](https://github.com/clover-notebook/web-ide-libraries/blob/main/docs/README.md), which also lists the links of all others.
 
 | Header | Available functionality |
 | --- | --- |

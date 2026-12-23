@@ -69,15 +69,32 @@ export class FakeGitHub {
   fetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
     if (!this.online) throw new TypeError("Failed to fetch");
     const method = init.method ?? "GET";
+    const headers = new Headers(init.headers);
+    const files = "https://raw.githubusercontent.com/";
+    if (url.startsWith(files)) {
+      this.requests.push("GET " + decodeURIComponent(url));
+      const root = `${this.path}/${this.head}/`;
+      const path = decodeURIComponent(url.slice(files.length));
+      const sha =
+        !this.isPrivate && path.startsWith(root)
+          ? this.#files().get(path.slice(root.length))
+          : undefined;
+      return sha
+        ? new Response(Uint8Array.from(this.blobs.get(sha)!))
+        : new Response("404: Not Found", { status: 404 });
+    }
     const path = decodeURIComponent(
       new URL(url).href.replace("https://api.github.com", ""),
     );
     this.requests.push(method + " " + path);
-    const headers = new Headers(init.headers);
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
     const fail = (status: number, message: string) =>
       Response.json({ message }, { status });
-    if (headers.get("authorization") !== "Bearer " + this.token)
+    // Without an account, the public can read and nothing else.
+    const anonymous = !headers.has("authorization");
+    if (anonymous && (this.isPrivate || method !== "GET"))
+      return fail(404, "Not Found");
+    if (!anonymous && headers.get("authorization") !== "Bearer " + this.token)
       return fail(401, "Bad credentials");
     if (path === "/user") return Response.json({ login: "ada" });
     const root = "/repos/" + this.path;

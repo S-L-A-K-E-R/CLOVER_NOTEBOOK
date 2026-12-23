@@ -94,19 +94,18 @@
   }
 }
 
-/* Filled buttons have the cut corners of the C: deep on the left, small on the
-   right. The right edge of a button group is the group's own. */
+/* Filled buttons have small cut corners, a quiet echo of the C. The right edge
+   of a button group is the group's own. */
 .run,
 .primary {
-  --cut: 8px;
-  --notch: 4px;
+  --cut: 4px;
   border-radius: 0;
   clip-path: polygon(
     var(--cut) 0,
-    calc(100% - var(--notch)) 0,
-    100% var(--notch),
-    100% calc(100% - var(--notch)),
-    calc(100% - var(--notch)) 100%,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
     var(--cut) 100%,
     0 calc(100% - var(--cut)),
     0 var(--cut)

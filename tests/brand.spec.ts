@@ -84,3 +84,31 @@ test("About shows the title and credits", async ({ page }) => {
     .poll(() => about.evaluate((el) => el.scrollWidth - el.clientWidth))
     .toBe(0);
 });
+
+test("filled buttons cut all four corners by the same small amount", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Extensions", exact: true }).click();
+  const load = page.getByRole("button", { name: "Load extension" });
+  for (const button of [page.locator(".run"), load]) {
+    await expect(button).toBeVisible();
+    // Whether each corner of the button reacts to the pointer, a little inside
+    // the cut and a little outside it.
+    const corners = await button.evaluate((el) => {
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      const hits = (inset: number) =>
+        [
+          [left + inset, top + inset],
+          [right - inset, top + inset],
+          [left + inset, bottom - inset],
+          [right - inset, bottom - inset],
+        ].map(([x, y]) => el.contains(document.elementFromPoint(x, y)));
+      return { cut: hits(1), filled: hits(3) };
+    });
+    expect(corners).toEqual({
+      cut: [false, false, false, false],
+      filled: [true, true, true, true],
+    });
+  }
+});

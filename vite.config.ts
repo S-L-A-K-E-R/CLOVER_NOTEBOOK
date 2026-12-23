@@ -55,7 +55,10 @@ export default defineConfig({
           "manifest.webmanifest",
           "toolchain/assets.json",
           "toolchain/libraries.json",
-          ...readdirSync(join(dir, "assets")).map((f) => "assets/" + f),
+          // Screenshots of updates are left out: most people never open them.
+          ...readdirSync(join(dir, "assets"))
+            .filter((f) => !f.endsWith(".webp"))
+            .map((f) => "assets/" + f),
         ];
         const hash = createHash("sha256")
           .update(JSON.stringify(shell))

@@ -49,13 +49,14 @@ export type Dialog =
         | "clear"
         | "execution"
         | "keys"
-        | "news"
         | "open-repository"
         | "palette"
         | "sync"
         | "workspaces";
     }
   | { type: "guide"; id: string }
+  // Starts at the update with this id, or at the newest one.
+  | { type: "news"; id?: string }
   | { type: "settings"; tab: number }
   | {
       type: "name";

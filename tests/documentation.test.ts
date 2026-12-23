@@ -1,0 +1,29 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { catalog } from "../src/catalog.ts";
+import { documentation } from "../src/documentation.ts";
+
+test("every library links to its own documentation", () => {
+  for (const { header, edition } of catalog) {
+    const links = documentation(header);
+    assert.ok(links.length, header);
+    for (const { label, url } of links) {
+      assert.ok(label && URL.canParse(url), header);
+      // Unknown headers fall back to the standard C reference. A new library
+      // must bring its own links instead.
+      assert.equal(url.includes("cppreference.com"), !!edition, header);
+    }
+  }
+  assert.equal(
+    documentation("stdio.h")[0].url,
+    "https://en.cppreference.com/c/header/stdio",
+  );
+});
+
+test("Clover's partial versions link to what they support first", () => {
+  for (const header of ["raylib.h", "SDL3/SDL.h"])
+    assert.deepEqual(
+      documentation(header).map(({ label }) => label),
+      ["Supported functions", "Official documentation"],
+    );
+});
