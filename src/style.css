@@ -260,6 +260,13 @@ footer {
   background: #ffc9c9;
   color: #521214;
 }
+/* Lit as a whole while its options are open. */
+.run:has([aria-expanded="true"]) {
+  background: var(--solid-hover);
+}
+.run.stop:has([aria-expanded="true"]) {
+  background: #ffc9c9;
+}
 .run button:first-child svg {
   width: 13px;
   height: 13px;
