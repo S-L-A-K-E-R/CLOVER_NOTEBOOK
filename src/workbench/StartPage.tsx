@@ -3,6 +3,7 @@ import {
   Bug,
   CodeXml,
   FilePlus2,
+  FolderGit2,
   FolderOpen,
   Info,
   Keyboard,
@@ -48,6 +49,10 @@ export function StartPage({
           <button onClick={c.pickFiles}>
             <FolderOpen />
             Open files
+          </button>
+          <button onClick={() => c.showDialog({ type: "open-repository" })}>
+            <FolderGit2 />
+            Open repository
           </button>
         </div>
 

@@ -154,7 +154,7 @@ export const guides: Guide[] = [
     steps: [
       <>
         Clover saves as you type, in this browser only. Your files are never
-        sent anywhere, unless you turn on sync.
+        sent anywhere, unless you turn on sync or commit to a repository.
       </>,
       <>
         To keep them in a private repository on your own GitHub account and open

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Modal } from "../ui/common";
+import { KeyField } from "./KeyField";
 import "./sync.css";
 import type { Sync, SyncStatus } from "./useSync";
 
@@ -86,19 +87,7 @@ function Connect({ sync }: { sync: Sync }) {
             onChange={(e) => setRepository(e.target.value)}
           />
         </label>
-        <label>
-          Key
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            placeholder="github_pat_…"
-            required
-            data-focus
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-          />
-        </label>
+        <KeyField value={key} change={setKey} />
         <p className="muted">
           The key is stored in this browser and sent only to GitHub. On a shared
           computer, disconnect when you finish.

@@ -1,6 +1,6 @@
 # CLOVER NOTEBOOK
 
-CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser, unless you connect your GitHub account to [sync your workspaces](#sync-between-devices).
+CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser, unless you connect your GitHub account to [sync your workspaces](#sync-between-devices) or [commit to a repository](#open-a-github-repository).
 
 [Open on GitHub Pages](https://clover-notebook.github.io/IDE_website/) · [Build and deployment](https://github.com/clover-notebook/IDE_website/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md)
 
@@ -50,6 +50,16 @@ Choose **File → Sync with GitHub** or click **GitHub** in the status bar. Clov
 - **On GitHub** — Each workspace is a folder of ordinary files. You can edit them there too. Clover leaves everything else in the repository alone. Deleting a workspace’s folder on GitHub does not delete the workspace: a connected device saves it again.
 - **What stays on the device** — Notebook outputs, History and settings.
 - **Privacy** — Clover refuses a public repository and checks again before every save. The key is stored in this browser until you choose **Disconnect**, so do that on a shared computer. Other sites published under the same `github.io` address could read it.
+
+## Open a GitHub repository
+
+Choose **File → Open GitHub repository** to open one of your repositories, private or public, as a workspace of its own. Edit and run it like any other workspace, then open **Commit** in the bar on the left, describe your changes and commit them to the branch.
+
+- **Key** — Create one with the link in the window and choose the repositories you want to edit. A key belongs to one account or organization, chosen under **Resource owner**, so add a second key for a second organization. The key for sync also works for any repository you add to it on GitHub.
+- **What a commit contains** — Every file you added, changed, renamed or deleted since you opened the repository or last committed. Files you did not touch stay byte for byte the same. Notebooks are saved without their outputs once you edit them.
+- **If someone else changed the branch** — Clover commits nothing and tells you which files changed. Your work stays here. Open the repository again to get the new version as a separate workspace. Merging the two in Clover comes later.
+- **Limits** — Up to 1,000 files and 128 MiB. Files over 4 MiB, links, submodules and names that Clover can’t use are listed under Commit and stay on GitHub as they are. Clover opens the default branch.
+- **Not synced** — A repository’s workspace is not copied to `clover-workspaces`. Changes you have not committed are only in this browser.
 
 ## Workspace
 

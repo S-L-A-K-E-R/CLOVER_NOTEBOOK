@@ -43,7 +43,6 @@ export type SyncReport = {
   skipped: string[];
 };
 const attempts = 4;
-const parallelDownloads = 6;
 
 export async function sync(
   repository: Repository,
@@ -135,7 +134,7 @@ async function syncOnce(
         wanted.add(step.sha);
   for (const remote of unclaimed)
     for (const sha of remote.files.values()) wanted.add(sha);
-  const incoming = await download(repository, wanted);
+  const incoming = await repository.readAll(wanted);
 
   const changes: FileChange[] = [];
   const sent: { index: number; state: SyncState; paths: string[] }[] = [];
@@ -294,17 +293,6 @@ const equal = (
 ) =>
   mine.size === files.size &&
   [...mine].every(([path, { sha }]) => files.get(path) === sha);
-
-async function download(repository: Repository, wanted: Set<string>) {
-  const incoming: Incoming = new Map();
-  const queue = [...wanted];
-  async function work() {
-    for (let sha = queue.pop(); sha; sha = queue.pop())
-      incoming.set(sha, await repository.read(sha));
-  }
-  await Promise.all(Array.from({ length: parallelDownloads }, work));
-  return incoming;
-}
 
 function receive(
   remote: RemoteWorkspace,

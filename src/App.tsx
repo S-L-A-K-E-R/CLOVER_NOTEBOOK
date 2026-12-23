@@ -60,6 +60,8 @@ import {
   paletteActions,
   workspaceActions,
 } from "./workbench/menus";
+import { CommitPanel } from "./workbench/CommitPanel";
+import { OpenRepositoryDialog } from "./workbench/OpenRepositoryDialog";
 import { Palette } from "./workbench/Palette";
 import { GuideDialog, NewsDialog } from "./workbench/StartDialogs";
 import { StartPage } from "./workbench/StartPage";
@@ -76,6 +78,11 @@ import { useImports } from "./workbench/useImports";
 import { useNaming } from "./workbench/useNaming";
 import { useNarrow } from "./workbench/useNarrow";
 import { useNotice } from "./workbench/useNotice";
+import { useRepository } from "./workbench/useRepository";
+import {
+  useRepositoryKeys,
+  type RepositoryKeys,
+} from "./workbench/useRepositoryKeys";
 import { useShortcuts } from "./workbench/useShortcuts";
 import { useSync } from "./workbench/useSync";
 import { useSymbolCommands } from "./workbench/useSymbolCommands";
@@ -107,12 +114,14 @@ export default function App({
   // worker messages, undo stacks or captured values cross workspaces.
   const [current, activate] = useState({ data: initial, epoch: 0 });
   const connection = useConnection();
+  const repositoryKeys = useRepositoryKeys(connection.connection?.token);
   return (
     <Workbench
       key={current.epoch}
       initial={current.data}
       writable={writable}
       connection={connection}
+      repositoryKeys={repositoryKeys}
       switched={current.epoch > 0}
       activate={(data) => activate({ data, epoch: current.epoch + 1 })}
     />
@@ -125,12 +134,14 @@ function Workbench({
   initial,
   writable,
   connection,
+  repositoryKeys,
   switched,
   activate,
 }: {
   initial: Saved;
   writable: boolean;
   connection: ConnectionState;
+  repositoryKeys: RepositoryKeys;
   switched: boolean;
   activate: (next: Saved) => void;
 }) {
@@ -246,6 +257,14 @@ function Workbench({
       ],
     });
   }
+  const repository = useRepository({
+    keys: repositoryKeys,
+    workspace: w,
+    others,
+    setWorkspace,
+    switchTo,
+    notify,
+  });
   const { importFiles, applyImport } = useImports({
     workspace: w,
     liveWorkspace,
@@ -673,6 +692,16 @@ function Workbench({
             saveVersion={() => file && fileCommands.snapshot([file])}
             clear={() => showDialog({ type: "clear" })}
           >
+            {side === "Commit" && (
+              <CommitPanel
+                repository={repository}
+                open={(path) => {
+                  const doc = w.files.find((f) => f.name === path);
+                  if (doc) open({ doc });
+                }}
+                chooseRepository={() => showDialog({ type: "open-repository" })}
+              />
+            )}
             {side === "Variables" && (
               <Variables
                 key={file?.id}
@@ -766,6 +795,7 @@ function Workbench({
         runner={r}
         position={navigation.position}
         sync={sync.status}
+        repository={repository}
         commands={commands}
       />
       {menu && (
@@ -912,6 +942,14 @@ function Workbench({
         />
       )}
       {dialog?.type === "sync" && <SyncDialog sync={sync} close={close} />}
+      {dialog?.type === "open-repository" && (
+        <OpenRepositoryDialog
+          keys={repositoryKeys}
+          repository={repository}
+          busy={r.busy}
+          close={close}
+        />
+      )}
       {dialog?.type === "library-check" && (
         <LibraryCheck header={dialog.header} close={close} />
       )}

@@ -1,13 +1,7 @@
-import {
-  allFolders,
-  MAX_FILE,
-  uid,
-  validFolder,
-  validPath,
-  type Workspace,
-} from "../model.ts";
-import { dirname, isInside, parents } from "../paths.ts";
+import { allFolders, uid, validFolder, type Workspace } from "../model.ts";
+import { dirname, isInside } from "../paths.ts";
 import { GitHubError, type Repository, type TreeEntry } from "./github.ts";
+import { readTree } from "./tree.ts";
 
 // How workspaces look in the repository. Each one is a folder of ordinary files
 // that people can read on GitHub, plus one small description:
@@ -68,11 +62,6 @@ function parseDescription(source: string) {
   };
 }
 
-const isFile = (entry: TreeEntry) =>
-  entry.type === "blob" &&
-  (entry.mode === "100644" || entry.mode === "100755") &&
-  (entry.size ?? 0) <= MAX_FILE;
-
 export async function readWorkspaces(
   repository: Pick<Repository, "read">,
   entries: TreeEntry[],
@@ -102,25 +91,12 @@ export async function readWorkspaces(
       copies.push(folder);
       continue;
     }
-    const files = new Map<string, string>();
-    const blocked = new Set<string>();
-    const inside = entries
-      .filter((item) => item.type !== "tree" && isInside(item.path, folder))
-      .map((item) => ({ item, path: item.path.slice(folder.length + 1) }));
-    // Clover treats Main.c and main.c as the same name. A file can't share its
-    // name with a folder either.
-    const taken = new Set(
-      inside.flatMap(({ path }) =>
-        parents(path).map((parent) => parent.toLowerCase()),
-      ),
+    const { files, blocked } = readTree(
+      entries
+        .filter(({ path }) => isInside(path, folder))
+        .map((item) => ({ ...item, path: item.path.slice(folder.length + 1) }))
+        .filter(({ path }) => path !== description),
     );
-    for (const { item, path } of inside) {
-      if (path === description) continue;
-      if (!validPath(path) || !isFile(item) || taken.has(path.toLowerCase()))
-        blocked.add(path);
-      else files.set(path, item.sha);
-      taken.add(path.toLowerCase());
-    }
     workspaces.push({
       ...described,
       folder,

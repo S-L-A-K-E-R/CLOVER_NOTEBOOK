@@ -6,6 +6,7 @@ import {
   Cloud,
   CloudCheck,
   CloudOff,
+  GitBranch,
   Hash,
   LoaderCircle,
   PanelBottom,
@@ -20,6 +21,7 @@ import { encodingName } from "../textFormat";
 import { IconButton, TextOnly } from "../ui/common";
 import { isRunnable } from "../workspace";
 import type { Commands } from "./types";
+import type { RepositoryState } from "./useRepository";
 import type { SyncStatus } from "./useSync";
 
 const syncLabels: Record<SyncStatus["state"], string> = {
@@ -55,6 +57,7 @@ export function StatusBar({
   runner: r,
   position,
   sync,
+  repository,
   commands: c,
 }: {
   file?: Doc;
@@ -63,6 +66,7 @@ export function StatusBar({
   runner: Runner;
   position: number[];
   sync: SyncStatus;
+  repository: RepositoryState;
   commands: Commands;
 }) {
   const textOnly = useContext(TextOnly);
@@ -89,16 +93,28 @@ export function StatusBar({
         {r.busy ? r.status : "Clang 22"}
         <span className="platform">{!r.busy && "· WebAssembly"}</span>
       </button>
-      <button
-        className={
-          sync.state === "failed" ? "sync-status error" : "sync-status"
-        }
-        title="Sync with GitHub"
-        onClick={() => c.showDialog({ type: "sync" })}
-      >
-        {syncIcon(sync)}
-        {syncLabels[sync.state]}
-      </button>
+      {repository.opened ? (
+        <button
+          className="sync-status"
+          title="Changes to commit"
+          onClick={() => c.showSide("Commit")}
+        >
+          <GitBranch />
+          {repository.opened.branch}
+          {repository.changes.length > 0 && ` · ${repository.changes.length}`}
+        </button>
+      ) : (
+        <button
+          className={
+            sync.state === "failed" ? "sync-status error" : "sync-status"
+          }
+          title="Sync with GitHub"
+          onClick={() => c.showDialog({ type: "sync" })}
+        >
+          {syncIcon(sync)}
+          {syncLabels[sync.state]}
+        </button>
+      )}
       <span className="fill" />
       {editing && (
         <>
