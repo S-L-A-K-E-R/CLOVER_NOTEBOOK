@@ -83,7 +83,9 @@ mkdirSync(root + "third-party", { recursive: true });
 const records = [];
 const packages = JSON.parse(readFileSync("package-lock.json")).packages;
 for (const [path, pkg] of Object.entries(packages)) {
-  if (!path || pkg.dev || !pkg.version) continue;
+  // Optional packages serve other platforms or Node.js, never the website, and
+  // npm installs only some of them.
+  if (!path || pkg.dev || pkg.optional || !pkg.version) continue;
   const name = path.split("node_modules/").pop();
   records.push("## " + name + " " + pkg.version + " (" + pkg.license + ")");
   for (const file of readdirSync(path).filter((f) =>
