@@ -7,7 +7,7 @@
 
 CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser, unless you connect your GitHub account to [sync your workspaces](#sync-between-devices) or [commit to a repository](#open-a-github-repository).
 
-[Open Clover](https://clover-notebook.net/) · [Build and deployment](https://github.com/clover-notebook/website-IDE/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md) · [Releases](https://github.com/clover-notebook/website-IDE/releases)
+[Open Clover](https://clover-notebook.net/) · [Build and deployment](https://github.com/clover-notebook/website-ide/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md) · [Releases](https://github.com/clover-notebook/website-ide/releases)
 
 ## Try it
 
