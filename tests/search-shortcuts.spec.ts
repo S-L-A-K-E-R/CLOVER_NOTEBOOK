@@ -1,8 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { openExamples } from "./examples";
 
 for (const name of ["main.c", "signals.ccnb"])
   test("search scopes and selection in " + name, async ({ page }) => {
-    await page.goto("./");
+    await openExamples(page);
     await page.locator(".tab").getByText(name).click();
     const editor = page.locator(".cm-content").nth(name.endsWith(".c") ? 0 : 1);
     const workspace = page.getByLabel("Search all files");
@@ -43,7 +44,7 @@ for (const name of ["main.c", "signals.ccnb"])
 test("moving to another cell never leaves two search panels open", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   const editors = page.locator(".cm-content");
   const find = page.locator(".cm-search input[name=search]");
   await editors.nth(0).click();
@@ -72,7 +73,7 @@ test("shortcuts work from the moment the editor appears", async ({ page }) => {
     });
     observer.observe(document, { childList: true, subtree: true });
   });
-  await page.goto("./");
+  await openExamples(page);
   await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible({
     timeout: 5000,
   });

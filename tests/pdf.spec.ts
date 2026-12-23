@@ -38,7 +38,7 @@ test("loads the viewer only for a PDF and draws only near pages", async ({
   page.on("request", (request) => loaded.push(request.url()));
   const viewer = () => loaded.filter((url) => url.includes("pdf.worker"));
   await page.goto("./");
-  await expect(page.locator(".tab.current")).toBeVisible();
+  await expect(page.locator(".start-page")).toBeVisible();
   expect(viewer()).toHaveLength(0);
 
   await open(page, "report.pdf", report);

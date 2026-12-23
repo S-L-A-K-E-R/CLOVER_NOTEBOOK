@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openExamples } from "./examples";
 
 const openView = (page: Page) =>
   page.getByRole("button", { name: "View", exact: true }).click();
@@ -10,7 +11,7 @@ const box = async (page: Page, selector: string) =>
 test("the View menu zooms the whole interface and stays under the pointer", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   const text = page.locator(".cm-content").first();
   await expect(text).toHaveCSS("font-size", "14px");
   const bar = (await box(page, ".top")).height;
@@ -48,7 +49,7 @@ test("the View menu zooms the whole interface and stays under the pointer", asyn
 test("zoom shortcuts work in the editor and stop at the limits", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   const text = page.locator(".cm-content").first();
   await text.click();
   const source = await text.textContent();
@@ -66,7 +67,7 @@ test("zoom shortcuts work in the editor and stop at the limits", async ({
 });
 
 test("the caret stays on its line after zooming a file", async ({ page }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page
     .locator(".tab")
     .filter({ hasText: "main.c" })
@@ -91,7 +92,7 @@ test("a large zoom uses the small-window layout and can be undone from the palet
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("./");
+  await openExamples(page);
   await expect(page.locator(".sidebar")).toBeVisible();
   for (let i = 0; i < 5; i++) await page.keyboard.press("Alt+Shift+Equal");
   await expect(page.locator(".toast")).toContainText("Zoom 200%");

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openExamples } from "./examples";
 async function edit(page: Page, code: string, index = 0) {
   await page.locator(".cm-content").nth(index).click();
   await page.keyboard.press("Control+a");
@@ -7,7 +8,7 @@ async function edit(page: Page, code: string, index = 0) {
 test("Clang offers only the matched members after dot and arrow and leaves Run working", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page
     .locator(".tab")
     .filter({ hasText: "main.c" })
@@ -45,7 +46,7 @@ int main(void) {
 test("nested arrays, headers and notebook declarations supply fields, including manual completion", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   const notebook = JSON.stringify({
     format: "clover-c-notebook",
     version: 1,
@@ -86,7 +87,7 @@ test("nested arrays, headers and notebook declarations supply fields, including 
 test("shadowed members, cancelled queries and Ctrl+Space use the current scope", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page
     .locator(".tab")
     .filter({ hasText: "main.c" })

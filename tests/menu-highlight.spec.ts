@@ -36,13 +36,7 @@ test("File actions without a file leaves the File menu title unlit", async ({
   page,
 }) => {
   await page.goto("./");
-  const close = page.locator(".tab").getByRole("button", { name: /^Close/ });
-  await expect(close.first()).toBeAttached();
-  while (await close.count()) {
-    const left = await close.count();
-    await close.first().click();
-    await expect(close).toHaveCount(left - 1);
-  }
+  await expect(page.locator(".start-page")).toBeVisible();
   await page.getByRole("button", { name: "File actions" }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(page.locator(".menubar .picked")).toHaveCount(0);

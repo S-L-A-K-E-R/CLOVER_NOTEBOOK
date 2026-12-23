@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openExamples } from "./examples";
 
 const color = (page: Page, name: string) =>
   page.evaluate(
@@ -13,7 +14,7 @@ async function openThemeSettings(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("./");
+  await openExamples(page);
   await expect(page.locator(".tab.current")).toContainText("signals.ccnb");
 });
 

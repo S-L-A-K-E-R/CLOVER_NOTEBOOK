@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
+import { openExamples } from "./examples";
 
 test("trailing spaces stay intact without warning highlights in cells and C files", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   for (const kind of ["mini", "full"]) {
     if (kind === "full")
       await page

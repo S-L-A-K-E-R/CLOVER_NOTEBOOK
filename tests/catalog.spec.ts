@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { catalog, includeLine } from "../src/catalog.ts";
+import { openExamples } from "./examples";
 test.beforeEach(async ({ page }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page.getByLabel("Libraries", { exact: true }).click();
 });
 test("categories start collapsed and search preserves manual choices", async ({

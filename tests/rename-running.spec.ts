@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
+import { openExamples } from "./examples";
 
 test("renaming a notebook keeps output that arrived while the dialog was open", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await expect(page.locator(".plot canvas")).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles({
     name: "slow.ccnb",

@@ -1,8 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { openExamples } from "./examples";
 test("C17 suggestions honor declared identifiers and offer missing headers with one undo", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page.locator(".tab").getByText("main.c").click();
   const editor = page.locator(".cm-content");
   await editor.click();

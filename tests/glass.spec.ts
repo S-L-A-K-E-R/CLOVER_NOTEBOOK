@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
+import { openExamples } from "./examples";
 
 const look = (surface: Locator) =>
   surface.evaluate((node) => {
@@ -11,7 +12,7 @@ const look = (surface: Locator) =>
 test("menus are slightly see-through in dark and light themes", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   for (const scheme of ["dark", "light"]) {
     await expect(page.locator("html")).toHaveAttribute("data-scheme", scheme);
     await page.getByRole("button", { name: "File", exact: true }).click();
@@ -28,7 +29,7 @@ test("menus are solid for people who ask for more contrast", async ({
   page,
 }) => {
   await page.emulateMedia({ contrast: "more" });
-  await page.goto("./");
+  await openExamples(page);
   await page.getByRole("button", { name: "File", exact: true }).click();
   expect(await look(page.getByRole("menu"))).toEqual({
     opacity: 1,
@@ -43,7 +44,7 @@ test("menus are solid for people who ask for less transparency", async ({
   await browser.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
   });
-  await page.goto("./");
+  await openExamples(page);
   await page.getByRole("button", { name: "File", exact: true }).click();
   expect(await look(page.getByRole("menu"))).toEqual({
     opacity: 1,
@@ -52,7 +53,7 @@ test("menus are solid for people who ask for less transparency", async ({
 });
 
 test("the position menu of the terminal stays solid", async ({ page }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page.locator(".term-trigger").click();
   await page.getByRole("button", { name: "Terminal position" }).click();
   const menu = page.locator(".dock-menu");
@@ -62,7 +63,7 @@ test("the position menu of the terminal stays solid", async ({ page }) => {
 });
 
 test("the description beside a suggestion stays solid", async ({ page }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page.locator(".cm-line").nth(3).click();
   await page.keyboard.press("Home");
   await page.keyboard.type("pl", { delay: 60 });
@@ -77,7 +78,7 @@ test("the description beside a suggestion stays solid", async ({ page }) => {
 });
 
 test("liquid glass menus can be turned on and stay on", async ({ page }) => {
-  await page.goto("./");
+  await openExamples(page);
   const file = page.getByRole("button", { name: "File", exact: true });
   const menu = page.getByRole("menu");
   const filter = () =>
@@ -115,7 +116,7 @@ test("liquid glass gives way to solid menus for more contrast", async ({
   page,
 }) => {
   await page.emulateMedia({ contrast: "more" });
-  await page.goto("./");
+  await openExamples(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Theme", exact: true }).click();
   await page.getByRole("checkbox", { name: "Liquid glass menus" }).check();
@@ -134,7 +135,7 @@ test("liquid glass gives way to solid menus for less transparency", async ({
   await browser.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
   });
-  await page.goto("./");
+  await openExamples(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Theme", exact: true }).click();
   await page.getByRole("checkbox", { name: "Liquid glass menus" }).check();
@@ -149,7 +150,7 @@ test("liquid glass gives way to solid menus for less transparency", async ({
 test("a slider sets how transparent liquid glass is, and it is kept", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Theme", exact: true }).click();
   const slider = page.getByRole("slider", { name: "Glass transparency" });

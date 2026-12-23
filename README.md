@@ -11,7 +11,7 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 
 ## Try it
 
-- **Start page** — Close every tab to see your recent files, short guides to Clover, the latest updates and links to the source and credits. **See more** opens an update as a short article with pictures.
+- **Start page** — Clover opens here on a first visit, with a few example files in the Explorer. Close every tab to return to your recent files, short guides to Clover, the latest updates and links to the source and credits. **See more** opens an update as a short article with pictures.
 - **Large screens** — Text, icons and panels grow with windows wider than 1600 px, up to 150%, and notebooks use more of the width. The font size in Settings and the browser zoom still work on top of this.
 - **Compact view** — Choose **View → Compact view** for smaller icons and tighter spacing. **View → Hide icons** switches to short text labels. Drag the navigation divider right to see full names. Turn off **Compact view** to return to the standard layout. Both commands are also available through **Ctrl+K**.
 - **Minimap** — A small colored preview of the whole file sits beside the scrollbar, with TODO, FIXME and BUG in their colors. A notebook has one for all of its cells, outputs and charts. Click it or drag it to move. Right-click it to choose its transparency and size, also under **Settings → Editor**. It hides when the code has little room, and **View → Minimap** turns it off.
