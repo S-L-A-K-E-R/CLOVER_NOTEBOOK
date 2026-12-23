@@ -22,6 +22,7 @@ import {
   type Doc,
   type Kind,
   type Settings,
+  type Workspace,
 } from "./model";
 import { Notice } from "./workbench/Notice";
 import type { Problem } from "./notebook";
@@ -73,10 +74,13 @@ import {
   fileActions,
   folderActions,
   paletteActions,
+  repositoryActions,
   workspaceActions,
 } from "./workbench/menus";
 import { CommitPanel } from "./workbench/CommitPanel";
-import { OpenRepositoryDialog } from "./workbench/OpenRepositoryDialog";
+import { AddKeyDialog } from "./workbench/AddKeyDialog";
+import { GitHubPanel } from "./workbench/GitHubPanel";
+import { RemoveRepositoryDialog } from "./workbench/RemoveRepositoryDialog";
 import { Palette } from "./workbench/Palette";
 import { NewsDialog } from "./workbench/news/NewsDialog";
 import { GuideDialog } from "./workbench/StartDialogs";
@@ -106,6 +110,10 @@ import {
   useRepositoryKeys,
   type RepositoryKeys,
 } from "./workbench/useRepositoryKeys";
+import {
+  useRepositoryList,
+  type RepositoryList,
+} from "./workbench/useRepositoryList";
 import { useShortcuts } from "./workbench/useShortcuts";
 import { useSignIn, type SignInState } from "./workbench/useSignIn";
 import { useSync } from "./workbench/useSync";
@@ -118,6 +126,7 @@ import {
 import { useZoom } from "./workbench/useZoom";
 import {
   closeTabs,
+  emptyWorkspace,
   insertFile,
   isCEditor,
   isCSource,
@@ -142,7 +151,11 @@ export default function App({
 }) {
   // Remount the runner, editors and extension host as one boundary. No
   // worker messages, undo stacks or captured values cross workspaces.
-  const [current, activate] = useState({ data: initial, epoch: 0 });
+  const [current, activate] = useState<{
+    data: Saved;
+    epoch: number;
+    side?: Side;
+  }>({ data: initial, epoch: 0 });
   // First, so that a sign-in that is finishing comes before anything that uses it.
   const signIn = useSignIn();
   const connection = useConnection();
@@ -150,6 +163,7 @@ export default function App({
     connection.connection?.token,
     signIn.signedIn,
   );
+  const repositoryList = useRepositoryList(repositoryKeys, signIn.fetcher);
   // Here, so that it stays open when another workspace opens.
   const terminalWindow = useTerminalWindow();
   return (
@@ -160,9 +174,13 @@ export default function App({
       signIn={signIn}
       connection={connection}
       repositoryKeys={repositoryKeys}
+      repositoryList={repositoryList}
       terminalWindow={terminalWindow}
       switched={current.epoch > 0}
-      activate={(data) => activate({ data, epoch: current.epoch + 1 })}
+      startSide={current.side}
+      activate={(data, side) =>
+        activate({ data, side, epoch: current.epoch + 1 })
+      }
     />
   );
 }
@@ -175,8 +193,10 @@ function Workbench({
   signIn,
   connection,
   repositoryKeys,
+  repositoryList,
   terminalWindow,
   switched,
+  startSide = "Explorer",
   activate,
 }: {
   initial: Saved;
@@ -184,9 +204,12 @@ function Workbench({
   signIn: SignInState;
   connection: ConnectionState;
   repositoryKeys: RepositoryKeys;
+  repositoryList: RepositoryList;
   terminalWindow: TerminalWindow;
   switched: boolean;
-  activate: (next: Saved) => void;
+  // The side panel that is open at first.
+  startSide?: Side;
+  activate: (next: Saved, side?: Side) => void;
 }) {
   // Stays undefined until it changes, so that opening Clover saves nothing.
   const [savedOthers, setOthers] = useState(initial.others);
@@ -204,7 +227,7 @@ function Workbench({
     [s.parameterHelp],
   );
   const [extensions, setExtensions] = useState<Extension[]>([]);
-  const [side, setSide] = useState<Side | null>(narrow ? null : "Explorer");
+  const [side, setSide] = useState<Side | null>(narrow ? null : startSide);
   useEffect(() => {
     if (narrow) setSide(null);
   }, [narrow]);
@@ -253,7 +276,8 @@ function Workbench({
   useEffect(() => {
     if (!returned) return;
     clearReturned();
-    showDialog({ type: returned.place });
+    if (returned.place === "sync") showDialog({ type: "sync" });
+    else setSide("GitHub");
     if (returned.problem) notify(returned.problem, "error");
   }, [returned]);
   const sync = useSync({
@@ -338,11 +362,33 @@ function Workbench({
     fetcher: signIn.fetcher,
     workspace: w,
     others,
+    busy: r.busy,
     setWorkspace: history.because({ kind: "received" }),
+    addOther(project) {
+      sync.restart();
+      setOthers((old) => [...(old ?? noProjects), project]);
+    },
     switchTo,
     onReceive: r.clearProblems,
     notify,
   });
+  // Deletes a repository's workspace from this browser, after the user agreed.
+  function removeRepository(workspace: Workspace) {
+    if (workspace === w) {
+      if (r.busy)
+        return notify("Finish or stop the current run first.", "hint");
+      const [next, ...rest] = others.length
+        ? others
+        : [{ workspace: emptyWorkspace("My workspace"), versions: [] }];
+      activate({ ...next, settings: s, others: rest }, "GitHub");
+    } else if (others.some((project) => project.workspace === workspace)) {
+      sync.restart();
+      setOthers((old) =>
+        old?.filter((project) => project.workspace !== workspace),
+      );
+      notify(`Removed ${workspace.name} from Clover`);
+    } else notify("This workspace just changed. Try again.", "hint");
+  }
   const { importFiles, applyImport } = useImports({
     workspace: w,
     liveWorkspace,
@@ -515,6 +561,13 @@ function Workbench({
     showDialog,
     showSettings: (tab = 0) => showDialog({ type: "settings", tab }),
     showSide: setSide,
+    showRepositories() {
+      setSide("GitHub");
+      // After the panel appears and the menu has given its focus back.
+      requestAnimationFrame(() =>
+        document.getElementById("find-repository")?.focus(),
+      );
+    },
     searchWorkspace,
     toggleSidebar: () => setSide(side ? null : "Explorer"),
     togglePanel: () => {
@@ -853,6 +906,38 @@ function Workbench({
               clear: () => showDialog({ type: "clear" }),
             }}
           >
+            {side === "GitHub" && (
+              <GitHubPanel
+                keys={repositoryKeys}
+                signIn={signIn}
+                signOut={async () => {
+                  await sync.stopUsingSignIn();
+                  await signIn.signOut();
+                }}
+                repository={repository}
+                list={repositoryList}
+                busy={r.busy}
+                notify={notify}
+                addKey={() => showDialog({ type: "add-key" })}
+                showFiles={() => setSide("Explorer")}
+                menu={(e, workspace) =>
+                  contextMenu(
+                    e,
+                    "explorer",
+                    repositoryActions(commands, workspace, {
+                      current: workspace === w,
+                      blocked: r.busy || !!repository.opening,
+                      show: () =>
+                        workspace === w
+                          ? setSide("Explorer")
+                          : repository.show(workspace),
+                      openCopy: () =>
+                        void repository.open(workspace.repository!.path, true),
+                    }),
+                  )
+                }
+              />
+            )}
             {side === "Commit" && (
               <CommitPanel
                 repository={repository}
@@ -860,7 +945,7 @@ function Workbench({
                   const doc = w.files.find((f) => f.name === path);
                   if (doc) open({ doc, cell, line });
                 }}
-                chooseRepository={() => showDialog({ type: "open-repository" })}
+                chooseRepository={commands.showRepositories}
               />
             )}
             {side === "Variables" && (
@@ -1108,17 +1193,16 @@ function Workbench({
       {dialog?.type === "sync" && (
         <SyncDialog sync={sync} signIn={signIn} close={close} />
       )}
-      {dialog?.type === "open-repository" && (
-        <OpenRepositoryDialog
-          keys={repositoryKeys}
-          signIn={signIn}
-          signOut={async () => {
-            await sync.stopUsingSignIn();
-            await signIn.signOut();
+      {dialog?.type === "add-key" && (
+        <AddKeyDialog keys={repositoryKeys} notify={notify} close={close} />
+      )}
+      {dialog?.type === "remove-repository" && (
+        <RemoveRepositoryDialog
+          workspace={dialog.workspace}
+          confirm={() => {
+            close();
+            removeRepository(dialog.workspace);
           }}
-          repository={repository}
-          notify={notify}
-          busy={r.busy}
           close={close}
         />
       )}

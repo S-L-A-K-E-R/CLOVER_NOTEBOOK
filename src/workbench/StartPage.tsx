@@ -60,7 +60,7 @@ export function StartPage({
               <FolderOpen />
               Open files
             </button>
-            <button onClick={() => c.showDialog({ type: "open-repository" })}>
+            <button onClick={c.showRepositories}>
               <FolderGit2 />
               Open repository
             </button>

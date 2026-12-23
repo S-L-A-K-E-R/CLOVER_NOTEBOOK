@@ -26,6 +26,7 @@ import {
   type Connection,
   type Fetch,
 } from "../sync/github";
+import { freeWorkspaceName } from "../workspace";
 import type { RepositoryKeys } from "./useRepositoryKeys";
 import type { Notify } from "../notice";
 
@@ -35,7 +36,9 @@ export function useRepository({
   fetcher,
   workspace,
   others,
+  busy: running,
   setWorkspace,
+  addOther,
   switchTo,
   onReceive,
   notify,
@@ -44,7 +47,11 @@ export function useRepository({
   fetcher: Fetch;
   workspace: Workspace;
   others: Project[];
+  // Whether a program runs. The workspace can't be switched then.
+  busy: boolean;
   setWorkspace: Dispatch<SetStateAction<Workspace>>;
+  // Keeps a workspace without showing it.
+  addOther: (project: Project) => void;
   switchTo: (project: Project) => void;
   // Files changed under the editor.
   onReceive: () => void;
@@ -57,9 +64,18 @@ export function useRepository({
   const [behind, setBehind] = useState(false);
   const [report, setReport] = useState<PullReport>();
   const [error, setError] = useState("");
+  const [opening, setOpening] = useState<{
+    path: string;
+    done: number;
+    total: number;
+  }>();
+  const [openError, setOpenError] = useState("");
+  const download = useRef<AbortController>(undefined);
+  // Another workspace replaces this one, and what is known here gets old.
+  useEffect(() => () => download.current?.abort(), []);
   // Opening takes a while. Use the workspaces as they are when it ends.
-  const live = useRef({ workspace, others, switchTo });
-  live.current = { workspace, others, switchTo };
+  const live = useRef({ workspace, others, running, switchTo });
+  live.current = { workspace, others, running, switchTo };
   // Kept between commits, because GitHub's answers can lag behind the last one.
   const sessions = useRef(new Map<string, Repository>());
 
@@ -80,24 +96,69 @@ export function useRepository({
     };
   }, [repository, files]);
 
-  async function open(
-    path: string,
-    onProgress: (done: number, total: number) => void,
-    signal: AbortSignal,
-  ) {
-    const next = await withKeys(forReading(keys.all), async (token) => {
-      const info = await findRepository(token, path, fetcher, signal);
-      const session = new Repository({ token, ...info }, fetcher, "open");
-      const { workspace, others } = live.current;
-      return openRepository(
-        session.withSignal(signal),
-        info,
-        [workspace, ...others.map((p) => p.workspace)].map((w) => w.name),
-        onProgress,
+  const workspaces = useMemo(
+    () =>
+      [workspace, ...others.map((project) => project.workspace)].filter(
+        (w) => w.repository,
+      ),
+    [workspace, others],
+  );
+  function show(w: Workspace) {
+    const project = others.find((project) => project.workspace === w);
+    if (project) switchTo(project);
+  }
+
+  // Goes to the workspace that already holds the repository, unless the user
+  // asks for another copy.
+  async function open(path: string, copy = false) {
+    if (download.current) return;
+    setOpenError("");
+    const held = workspaces.find(
+      (w) => w.repository!.path.toLowerCase() === path.toLowerCase(),
+    );
+    if (held && !copy) return show(held);
+    const abort = new AbortController();
+    const { signal } = abort;
+    download.current = abort;
+    setOpening({ path, done: 0, total: 0 });
+    try {
+      const next = await withKeys(forReading(keys.all), async (token) => {
+        const info = await findRepository(token, path, fetcher, signal);
+        const session = new Repository({ token, ...info }, fetcher, "open");
+        return openRepository(
+          session.withSignal(signal),
+          info,
+          [],
+          (done, total) => !signal.aborted && setOpening({ path, done, total }),
+        );
+      });
+      signal.throwIfAborted();
+      // The user can keep working during the download. Look at the names now.
+      const { workspace, others, running, switchTo } = live.current;
+      const names = [workspace, ...others.map((p) => p.workspace)].map(
+        (w) => w.name,
       );
-    });
-    signal.throwIfAborted();
-    live.current.switchTo({ workspace: next, versions: [] });
+      const opened: Project = {
+        workspace: { ...next, name: freeWorkspaceName(next.name, names) },
+        versions: [],
+      };
+      if (running) {
+        addOther(opened);
+        notify(`${opened.workspace.name} is ready under GitHub`);
+      } else switchTo(opened);
+    } catch (problem) {
+      if (!signal.aborted) setOpenError(err(problem));
+    } finally {
+      if (download.current === abort) {
+        download.current = undefined;
+        setOpening(undefined);
+      }
+    }
+  }
+  function cancelOpening() {
+    download.current?.abort();
+    download.current = undefined;
+    setOpening(undefined);
   }
 
   function sessionFor(token: string, opened: OpenedRepository, expect = true) {
@@ -193,17 +254,15 @@ export function useRepository({
     report,
     conflicts,
     open,
+    opening,
+    openError,
+    cancelOpening,
     commit,
     getChanges,
-    // Workspaces that already hold this repository.
-    copiesOf: (path: string) =>
-      [workspace, ...others.map((project) => project.workspace)].filter(
-        (w) => w.repository?.path.toLowerCase() === path.toLowerCase(),
-      ),
-    show(w: Workspace) {
-      const project = others.find((project) => project.workspace === w);
-      if (project) switchTo(project);
-    },
+    current: workspace,
+    // Every workspace that holds a repository.
+    workspaces,
+    show,
   };
 }
 export type RepositoryState = ReturnType<typeof useRepository>;

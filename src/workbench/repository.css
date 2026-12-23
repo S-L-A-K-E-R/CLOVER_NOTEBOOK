@@ -1,17 +1,107 @@
-.repository-list {
-  max-height: 40dvh;
-  overflow: auto;
-  margin-block: 10px;
+.github-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--soft);
 }
-.repository-list button {
+.github-top {
+  flex: none;
+  padding: 4px 13px 6px;
+}
+.github-top input {
   width: 100%;
-  justify-content: space-between;
-  text-align: left;
 }
-.repository-list span {
+.github-panel p {
+  margin: 6px 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
-.repository-list small,
+.github-panel p.error {
+  color: var(--bad);
+}
+.github-connect,
+.github-account > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.github-opening {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.github-opening svg {
+  flex: none;
+  width: 14px;
+}
+.github-opening span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.github-lists {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 14px;
+  overflow: auto;
+}
+.github-lists section > p {
+  margin-inline: 18px;
+}
+.github-lists header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 9px;
+}
+.github-lists header svg {
+  width: 13px;
+}
+.github-lists h3 {
+  margin: 12px 18px 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+/* Two lines, so that long names fit. */
+.app .github-lists .file-row > .file-name {
+  height: auto;
+  min-height: 42px;
+  padding-block: 5px;
+  padding-left: 9px;
+  text-align: left;
+  line-height: 1.35;
+}
+.github-lists .file-name > svg {
+  flex: none;
+  width: 16px;
+}
+.github-lists .file-row small {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+}
+.github-lists .file-row b {
+  color: var(--warn);
+  font-weight: 500;
+}
+.github-account {
+  flex: none;
+  padding: 6px 13px;
+  border-top: 1px solid var(--edge);
+}
+@container page (max-width: 800px) {
+  .github-lists .file-row .icon {
+    opacity: 1;
+  }
+}
 .commit-files small {
   color: var(--muted);
 }
