@@ -22,6 +22,7 @@ import {
   SquareTerminal,
   Trash2,
   Workflow,
+  X,
 } from "lucide-react";
 import { serialize, type Doc, type Settings, type Workspace } from "../model";
 import type { Runner } from "../runtime/useRunner";
@@ -422,13 +423,19 @@ export function fileActions(
 ): Action[] {
   const [f] = files;
   const many = files.length > 1;
-  const items: Action[] = [
-    {
-      label: many ? "Open selected" : "Open",
-      icon: <FolderOpen />,
-      do: () => c.open({ doc: f }, files),
-    },
-  ];
+  const items: Action[] = [];
+  // First, so that it is far from Delete, which removes the files.
+  if (!explorer)
+    items.push({
+      label: many ? "Close selected tabs" : "Close tab",
+      icon: <X />,
+      do: () => c.closeTabs(files),
+    });
+  items.push({
+    label: many ? "Open selected" : "Open",
+    icon: <FolderOpen />,
+    do: () => c.open({ doc: f }, files),
+  });
   if (explorer && !many) items.push(...newItems(c, dirname(f.name)));
   if (!many)
     items.push({
