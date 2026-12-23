@@ -68,6 +68,8 @@ export type Commands = {
   pickFiles: () => void;
   open: (location: Location, docs?: Doc[]) => void;
   closeTabs: (files: Doc[]) => void;
+  // Before the tab with this id, or last when it is null.
+  moveTabs: (files: Doc[], before: string | null) => void;
   duplicate: (files: Doc[]) => void;
   copyFiles: (files: Doc[]) => void;
   pasteFiles: (folder?: string) => void;
