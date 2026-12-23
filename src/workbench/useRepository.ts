@@ -21,12 +21,14 @@ import {
   GitHubError,
   Repository,
   type Connection,
+  type Fetch,
 } from "../sync/github";
 import type { RepositoryKeys } from "./useRepositoryKeys";
 
 // Opens repositories as workspaces, and commits the current one.
 export function useRepository({
   keys,
+  fetcher,
   workspace,
   others,
   setWorkspace,
@@ -34,6 +36,7 @@ export function useRepository({
   notify,
 }: {
   keys: RepositoryKeys;
+  fetcher: Fetch;
   workspace: Workspace;
   others: Project[];
   setWorkspace: Dispatch<SetStateAction<Workspace>>;
@@ -69,8 +72,8 @@ export function useRepository({
     signal: AbortSignal,
   ) {
     const next = await withKeys(keys.all, async (token) => {
-      const info = await findRepository(token, path, undefined, signal);
-      const session = new Repository({ token, ...info }, undefined, "open");
+      const info = await findRepository(token, path, fetcher, signal);
+      const session = new Repository({ token, ...info }, fetcher, "open");
       const { workspace, others } = live.current;
       return openRepository(
         session.withSignal(signal),
@@ -99,7 +102,7 @@ export function useRepository({
         };
         let session = sessions.current.get(token);
         if (!session) {
-          session = new Repository(connection, undefined, "open");
+          session = new Repository(connection, fetcher, "open");
           sessions.current.set(token, session);
         }
         session.connection = connection;

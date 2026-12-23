@@ -4,7 +4,8 @@ import { blobSha, hashKind } from "./blob.ts";
 // any website, so the browser talks to it directly and nothing sits in between.
 
 export type Connection = {
-  // A fine-grained personal access token that the user made for one repository.
+  // A fine-grained personal access token that the user made for one repository,
+  // or `signedInKey`.
   token: string;
   repository: number;
   // "owner/name"
@@ -41,6 +42,10 @@ export class GitHubError extends Error {
     this.failure = failure;
   }
 }
+
+// Stands for the token of a signed-in user, which changes every few hours. The
+// session in signIn.ts puts the current one in its place, so it is never copied.
+export const signedInKey = "signed-in";
 
 const api = "https://api.github.com";
 const parallelDownloads = 6;
@@ -79,7 +84,7 @@ async function send(
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (error) {
-    if (signal?.aborted) throw error;
+    if (signal?.aborted || error instanceof GitHubError) throw error;
     throw new GitHubError("offline", "GitHub can't be reached.");
   }
   if (response.ok) return response;
@@ -87,15 +92,17 @@ async function send(
     (answer) => String(answer?.message ?? ""),
     () => "",
   );
-  throw explain(response, detail);
+  throw explain(response, detail, token === signedInKey);
 }
 
-function explain(response: Response, detail: string) {
+function explain(response: Response, detail: string, signedIn: boolean) {
   const { status, headers } = response;
   if (status === 401)
     return new GitHubError(
       "key",
-      "GitHub does not accept this key. It may have expired. Create a new one.",
+      signedIn
+        ? "GitHub does not accept your sign-in. Sign out, then sign in again."
+        : "GitHub does not accept this key. It may have expired. Create a new one.",
     );
   if (
     status === 429 ||
@@ -110,12 +117,16 @@ function explain(response: Response, detail: string) {
   if (status === 403)
     return new GitHubError(
       "permission",
-      "This key can't save to the repository. Give it read and write access to Contents.",
+      signedIn
+        ? "Clover can't save to this repository. Add it to the repositories Clover can use on GitHub, and check that you can change it yourself."
+        : "This key can't save to the repository. Give it read and write access to Contents.",
     );
   if (status === 404)
     return new GitHubError(
       "missing",
-      "GitHub can't find this repository, or the key has no access to it.",
+      signedIn
+        ? "GitHub can't find this repository, or Clover may not use it yet."
+        : "GitHub can't find this repository, or the key has no access to it.",
     );
   return new GitHubError(
     "other",
@@ -177,23 +188,49 @@ export async function findRepository(
 
 const perPage = 100;
 const maxPages = 5;
+type Listed = Parameters<typeof readInfo>[0] & { pushed_at?: string | null };
+
 // What the key can open, last changed first.
 export async function listRepositories(
   token: string,
   fetcher: Fetch = fetch,
   signal?: AbortSignal,
 ) {
-  const result: RepositoryInfo[] = [];
-  for (let page = 1; page <= maxPages; page++) {
-    const query = `sort=pushed&per_page=${perPage}&page=${page}`;
-    const answer = await send(fetcher, token, "/user/repos?" + query, {
-      signal,
-    });
-    const found = await answer.json();
-    result.push(...found.map(readInfo));
-    if (found.length < perPage) break;
+  async function list<T>(path: string, read: (answer: any) => T[]) {
+    const result: T[] = [];
+    for (let page = 1; page <= maxPages; page++) {
+      const query = `per_page=${perPage}&page=${page}`;
+      const url = path + (path.includes("?") ? "&" : "?") + query;
+      const answer = await send(fetcher, token, url, { signal });
+      const found = read(await answer.json());
+      result.push(...found);
+      if (found.length < perPage) break;
+    }
+    return result;
   }
-  return result;
+  if (token !== signedInKey)
+    return (
+      await list<Listed>("/user/repos?sort=pushed", (answer) => answer)
+    ).map(readInfo);
+
+  // The user chose repositories for each account and organization apart.
+  const accounts = await list<{ id: number; suspended_at?: string | null }>(
+    "/user/installations",
+    (answer) => answer.installations,
+  );
+  const found: Listed[] = [];
+  for (const { id, suspended_at } of accounts)
+    if (!suspended_at)
+      found.push(
+        ...(await list<Listed>(
+          `/user/installations/${id}/repositories`,
+          (answer) => answer.repositories,
+        )),
+      );
+  const pushed = (repository: Listed) => Date.parse(repository.pushed_at ?? "");
+  return found
+    .sort((a, b) => (pushed(b) || 0) - (pushed(a) || 0))
+    .map(readInfo);
 }
 
 function checkPrivate({ path, isPrivate }: RepositoryInfo) {

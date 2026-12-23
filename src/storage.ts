@@ -10,6 +10,7 @@ import {
   type Doc,
 } from "./model";
 import type { Connection } from "./sync/github";
+import type { SignIn } from "./sync/signIn";
 import { restoreTheme } from "./theme";
 import { restoreZoom } from "./zoom";
 
@@ -106,6 +107,10 @@ export const saveConnection = (connection?: Connection) =>
 export const loadRepositoryKeys = () => loadRecord<string[]>("github-keys");
 export const saveRepositoryKeys = (keys: string[]) =>
   saveRecord("github-keys", keys.length ? keys : undefined);
+// The tokens of a user who signed in with GitHub.
+export const loadSignIn = () => loadRecord<SignIn>("github-sign-in");
+export const saveSignIn = (signIn?: SignIn) =>
+  saveRecord("github-sign-in", signIn);
 
 async function loadRecord<T>(name: string): Promise<T | undefined> {
   if (!db) return;
