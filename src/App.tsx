@@ -24,6 +24,8 @@ import {
   type Settings,
 } from "./model";
 import { Notice } from "./workbench/Notice";
+import { rememberLook } from "./loading/look";
+import { motionScale } from "./motionSpeed";
 import type { Problem } from "./notebook";
 import { err } from "./runtime/protocol";
 import { useRunner } from "./runtime/useRunner";
@@ -656,6 +658,11 @@ function Workbench({
 
   const palette = useTheme(s);
   useMotionSpeed(s.motionSpeed);
+  // The next loading screen appears before the settings can be read.
+  useEffect(
+    () => rememberLook({ ...palette, motion: motionScale(s.motionSpeed) }),
+    [palette, s.motionSpeed],
+  );
   useEffect(() => {
     document.title = (file ? file.name + " · " : "") + "CLOVER NOTEBOOK";
     const tab = document.querySelector(".tab.current");
