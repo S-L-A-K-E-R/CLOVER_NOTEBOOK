@@ -251,6 +251,50 @@ test("an empty TODO Explorer shows one colored example for each tag", async ({
   }
 });
 
+test("the TODO hint moves below the tasks, folds and stays folded", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 500 });
+  await load(page, "hint.c", "int main(void) { return 0; }");
+  const rail = page.getByRole("button", { name: "TODO Explorer", exact: true });
+  await rail.click();
+  const panel = page.getByRole("region", { name: "Workspace tasks" });
+  const heading = panel.getByRole("button", { name: "How to add a task" });
+  const examples = panel.getByRole("listitem");
+  await expect(examples).toHaveCount(3);
+  await expect(heading).toHaveCount(0);
+
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.insertText("// TODO: many\n".repeat(40));
+  await expect(panel.locator(".task-item")).toHaveCount(40);
+  await expect(heading).toHaveAttribute("aria-expanded", "true");
+  await expect(examples).toHaveCount(3);
+  // A long list scrolls behind the hint instead of pushing it away.
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await panel.locator(".task-item").last().scrollIntoViewIfNeeded();
+  await expect(panel.locator(".task-item").last()).toBeInViewport();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+
+  await heading.click();
+  await expect(heading).toHaveAttribute("aria-expanded", "false");
+  await expect(examples).toHaveCount(0);
+  await rail.click();
+  await expect(panel).toHaveCount(0);
+  await rail.click();
+  await expect(heading).toHaveAttribute("aria-expanded", "false");
+  await heading.press("Enter");
+  await expect(examples).toHaveCount(3);
+
+  // Without tasks, the examples return to their place even when folded.
+  await heading.click();
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.insertText("int x;");
+  await expect(heading).toHaveCount(0);
+  await expect(examples).toHaveCount(3);
+});
+
 test("format assistance explains actual Clang warnings without inserting code", async ({
   page,
 }) => {

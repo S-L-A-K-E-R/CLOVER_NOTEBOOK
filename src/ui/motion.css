@@ -99,6 +99,7 @@ dialog.leaving {
   .file-bar,
   .csv-value,
   .guide-steps,
+  .task-hint,
   .stdin,
   .pref,
   .modal-body > :is(.theme-cards, .accents, .colors-title, .theme-colors),

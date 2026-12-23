@@ -1,4 +1,12 @@
+.tasks {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
 .task-list {
+  flex: 1;
+  min-height: 0;
   padding: 6px 10px 24px;
 }
 .task-list input {
@@ -10,15 +18,15 @@
   flex-wrap: wrap;
   margin: 10px 0 14px;
 }
-.task-list [data-tag] {
+.tasks [data-tag] {
   color: var(--type);
   font-size: 10px;
   font-weight: 650;
 }
-.task-list [data-tag="BUG"] {
+.tasks [data-tag="BUG"] {
   color: var(--bad);
 }
-.task-list [data-tag="FIXME"] {
+.tasks [data-tag="FIXME"] {
   color: var(--warn);
 }
 .task-tags button {
@@ -82,14 +90,35 @@
   color: var(--muted);
   text-align: center;
 }
-.tasks-empty ul {
+/* The list scrolls above the hint, which never takes more than half. */
+.task-hint {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  max-height: 50%;
+}
+.task-hint-body {
+  min-height: 0;
+  padding: 0 10px 14px;
+  overflow: auto;
+}
+.task-examples {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.task-examples p {
+  margin: 6px 0 12px;
+  line-height: 1.6;
+}
+.task-examples ul {
   display: grid;
   gap: 8px;
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-.tasks-empty code {
+.task-examples code {
   display: inline-block;
   padding: 3px 6px;
   border-radius: 5px;
@@ -98,6 +127,6 @@
   font-size: 11px;
   overflow-wrap: anywhere;
 }
-.tasks-empty code [data-tag] {
+.task-examples code [data-tag] {
   font-size: inherit;
 }
