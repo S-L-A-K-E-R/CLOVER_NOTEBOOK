@@ -35,11 +35,12 @@ import { Extensions } from "./ui/Extensions";
 import { FileContents, useFileViews } from "./ui/fileViews";
 import {
   fade,
-  motionAllowed,
   moveTerminal,
   relayout,
   resizeAll,
+  reveal,
   rise,
+  useMotionSpeed,
 } from "./ui/motion";
 import { NavigationRail } from "./ui/NavigationRail";
 import { ExecutionModeDialog, Notebook } from "./ui/Notebook";
@@ -582,13 +583,11 @@ function Workbench({
   }
 
   const palette = useTheme(s);
+  useMotionSpeed(s.motionSpeed);
   useEffect(() => {
     document.title = (file ? file.name + " · " : "") + "CLOVER NOTEBOOK";
-    document.querySelector(".tab.current")?.scrollIntoView({
-      block: "nearest",
-      inline: "nearest",
-      behavior: motionAllowed() ? "smooth" : "instant",
-    });
+    const tab = document.querySelector(".tab.current");
+    if (tab) reveal(tab);
   }, [file?.name, w.active]);
   const layout = (
     <div

@@ -8,15 +8,12 @@ import {
 import type { EditorView } from "@codemirror/view";
 import type { Doc, Workspace } from "../model";
 import { jump } from "../ui/Editor";
-import { motionAllowed } from "../ui/motion";
+import { reveal } from "../ui/motion";
 import type { Location } from "../ui/Sidebar";
 import { openTabs } from "../workspace";
 
-function scrollToCell(id: string, behavior: ScrollBehavior = "instant") {
-  document
-    .querySelector(`[data-cell="${id}"]`)
-    ?.scrollIntoView({ block: "nearest", behavior });
-}
+const cellElement = (id: string) =>
+  document.querySelector(`[data-cell="${id}"]`);
 
 // Tracks the mounted editors, the selected cell and the caret, and moves
 // between them. An editor id is a cell id in a notebook, else the file id.
@@ -49,7 +46,8 @@ export function useEditorNavigation({
       revealCell.current(id);
       select(id);
       editors.current.get(id)?.focus();
-      scrollToCell(id, motionAllowed() ? "smooth" : "instant");
+      const element = cellElement(id);
+      if (element) reveal(element);
     });
   }
 
@@ -65,7 +63,7 @@ export function useEditorNavigation({
     if (cellId) {
       revealCell.current(cellId);
       select(cellId);
-      scrollToCell(cellId);
+      cellElement(cellId)?.scrollIntoView({ block: "nearest" });
     }
     if (view && line) jump(view, line, col, len);
     else if (view && !doc.cells) view.focus();
