@@ -389,6 +389,22 @@ const solarizedLight: Palette = {
 };
 
 export type Scheme = "dark" | "light";
+
+// TODO, FIXME and BUG keep these colors in every theme, so each is recognized at
+// a glance. Light themes need darker shades of the same blue, amber and red.
+export const taskColors = {
+  dark: {
+    "task-todo": "#6cb8ff",
+    "task-fixme": "#ffb52e",
+    "task-bug": "#ff8585",
+  },
+  light: {
+    "task-todo": "#0b62d6",
+    "task-fixme": "#985c00",
+    "task-bug": "#d0182f",
+  },
+} satisfies Record<Scheme, Record<string, string>>;
+
 export type Theme = { name: string; scheme: Scheme; colors: Palette };
 // Settings shows them in this order. The ids are saved, so do not rename them.
 export const themes = {

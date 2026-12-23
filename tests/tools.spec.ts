@@ -251,6 +251,47 @@ test("an empty TODO Explorer shows one colored example for each tag", async ({
   }
 });
 
+test("only the tag of a task is colored in the code, as in the TODO Explorer", async ({
+  page,
+}) => {
+  await load(
+    page,
+    "tags.c",
+    [
+      "// TODO: first",
+      "/// fixme in documentation",
+      "/*",
+      " * BUG: third, not DEBUG",
+      " */",
+      'char *text = "// TODO"; int BUG;',
+    ].join("\n"),
+  );
+  const marks = page.locator(".cm-content .cm-task");
+  await expect(marks).toHaveText(["TODO", "fixme", "BUG"]);
+  await page
+    .getByRole("button", { name: "TODO Explorer", exact: true })
+    .click();
+  const listed = page
+    .getByRole("region", { name: "Workspace tasks" })
+    .locator(".task-item [data-tag]");
+  const colors = (tags: typeof marks) =>
+    tags.evaluateAll((all) => all.map((tag) => getComputedStyle(tag).color));
+  const dark = [
+    "rgb(108, 184, 255)",
+    "rgb(255, 181, 46)",
+    "rgb(255, 133, 133)",
+  ];
+  const light = ["rgb(11, 98, 214)", "rgb(152, 92, 0)", "rgb(208, 24, 47)"];
+  await expect.poll(() => colors(marks)).toEqual(dark);
+  await expect.poll(() => colors(listed)).toEqual(dark);
+  await page.getByLabel("Toggle theme", { exact: true }).click();
+  await expect.poll(() => colors(marks)).toEqual(light);
+  await expect.poll(() => colors(listed)).toEqual(light);
+
+  await load(page, "tags.ccnb", ["int x; // BUG here"]);
+  await expect(marks).toHaveText(["BUG"]);
+});
+
 test("the TODO hint moves below the tasks, folds and stays folded", async ({
   page,
 }) => {

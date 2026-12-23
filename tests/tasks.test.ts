@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tasks } from "../src/editor/tasks.ts";
+import { findTags, tasks } from "../src/editor/tasks.ts";
 import { newDoc, cell } from "../src/model.ts";
 test("tasks use comment coordinates, ignoring strings, partial tags, markdown and output", () => {
   const header = newDoc(
@@ -20,4 +20,11 @@ test("tasks use comment coordinates, ignoring strings, partial tags, markdown an
     ],
   );
   assert.equal(result.at(-1)?.cell, doc.cells[1].id);
+});
+
+test("tags are found as whole words in any case", () => {
+  assert.deepEqual(findTags("// todo: DEBUG, TODOs, Bug"), [
+    { tag: "TODO", index: 3 },
+    { tag: "BUG", index: 23 },
+  ]);
 });

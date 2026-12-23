@@ -7,7 +7,6 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   Compartment,
   Facet,
-  type Range,
   EditorSelection,
   EditorState,
   Prec,
@@ -15,8 +14,6 @@ import {
 import {
   EditorView,
   Decoration,
-  ViewPlugin,
-  type ViewUpdate,
   keymap,
   lineNumbers,
   highlightActiveLine,
@@ -62,6 +59,7 @@ import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { cpp, cppLanguage } from "@codemirror/lang-cpp";
 import { markdown } from "@codemirror/lang-markdown";
 import { buildFileExtension } from "../editor/buildFiles";
+import { commentMarks } from "../editor/commentMarks";
 import { clangOptions, type Suggest } from "../editor/completion";
 import type { Problem } from "../notebook";
 import type { Doc, Settings } from "../model";
@@ -95,40 +93,6 @@ const colors = HighlightStyle.define([
   { tag: [t.escape], color: "var(--number)" },
   { tag: [t.heading, t.strong], fontWeight: "bold", color: "var(--accent)" },
 ]);
-// Inspect parsed C comments so markers in strings and ordinary comments
-// stay untouched, even when a block starts above the visible viewport.
-const docMark = Decoration.mark({ class: "cm-doc-comment" });
-function docComments(view: EditorView) {
-  const { state, viewport } = view;
-  const marks: Range<Decoration>[] = [];
-  syntaxTree(state).iterate({
-    ...viewport,
-    enter({ name, from, to }) {
-      if (name !== "LineComment" && name !== "BlockComment") return;
-      const prefix = state.sliceDoc(from, from + 3);
-      if (prefix === "///" || prefix === "/**")
-        marks.push(docMark.range(from, to));
-    },
-  });
-  return Decoration.set(marks);
-}
-const highlightDocComments = ViewPlugin.fromClass(
-  class {
-    decorations;
-    constructor(view: EditorView) {
-      this.decorations = docComments(view);
-    }
-    update(update: ViewUpdate) {
-      if (
-        update.docChanged ||
-        update.viewportChanged ||
-        syntaxTree(update.startState) !== syntaxTree(update.state)
-      )
-        this.decorations = docComments(update.view);
-    }
-  },
-  { decorations: (plugin) => plugin.decorations },
-);
 
 const snippets = [
   snippetCompletion("for (int ${i} = 0; ${i} < ${n}; ${i}++) {\n\t${}\n}", {
@@ -375,7 +339,7 @@ export function Editor(p: EditorProps) {
                 ]),
               ),
               cppLanguage.data.of({ autocomplete: completions }),
-              Prec.highest(highlightDocComments),
+              commentMarks,
             ]
           : buildFileExtension(p.name),
       syntaxHighlighting(colors),

@@ -1184,6 +1184,19 @@ main {
   color: var(--doc-comment);
   font-weight: 700;
 }
+.editor .cm-task {
+  font-weight: 700;
+}
+/* A tag has the same color in the code and in the TODO Explorer. */
+:is(.editor, .tasks) [data-tag="TODO"] {
+  color: var(--task-todo);
+}
+:is(.editor, .tasks) [data-tag="FIXME"] {
+  color: var(--task-fixme);
+}
+:is(.editor, .tasks) [data-tag="BUG"] {
+  color: var(--task-bug);
+}
 .editor .cm-cursor {
   border-left: 2px solid var(--accent);
 }

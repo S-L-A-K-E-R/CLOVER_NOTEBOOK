@@ -19,15 +19,8 @@
   margin: 10px 0 14px;
 }
 .tasks [data-tag] {
-  color: var(--type);
   font-size: 10px;
   font-weight: 650;
-}
-.tasks [data-tag="BUG"] {
-  color: var(--bad);
-}
-.tasks [data-tag="FIXME"] {
-  color: var(--warn);
 }
 .task-tags button {
   gap: 4px;

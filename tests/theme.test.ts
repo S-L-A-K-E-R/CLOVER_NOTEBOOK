@@ -8,7 +8,7 @@ import {
   restoreTheme,
   withColor,
 } from "../src/theme.ts";
-import { themeIds, themes, type ThemeId } from "../src/themes.ts";
+import { taskColors, themeIds, themes, type ThemeId } from "../src/themes.ts";
 
 test("every built-in theme keeps text readable on its background", () => {
   for (const id of themeIds) {
@@ -45,6 +45,17 @@ test("text is readable on every surface it is used on", () => {
         // Comments are meant to stand back a little.
         const least = key === "comment" ? 3.9 : 4.2;
         assert.ok(ratio >= least, `${id}: ${key} on ${surface}: ${ratio}`);
+      }
+  }
+});
+
+test("TODO, FIXME and BUG are readable in every theme", () => {
+  for (const id of themeIds) {
+    const { colors, scheme } = themes[id];
+    for (const [name, color] of Object.entries(taskColors[scheme]))
+      for (const surface of ["bg", "side", "cell", "panel"] as const) {
+        const ratio = contrast(color, colors[surface]);
+        assert.ok(ratio >= 4.2, `${id}: ${name} on ${surface}: ${ratio}`);
       }
   }
 });
