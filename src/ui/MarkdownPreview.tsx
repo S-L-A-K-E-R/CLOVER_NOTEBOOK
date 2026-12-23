@@ -1,6 +1,7 @@
 import { useContext, useLayoutEffect, useRef } from "react";
 import darkCss from "github-markdown-css/github-markdown-dark.css?inline";
 import lightCss from "github-markdown-css/github-markdown-light.css?inline";
+import type { OutlineHeading } from "../editor/outline";
 import { drawDiagrams } from "../markdown/diagrams";
 import { anchor, markdownDocument } from "../markdown/document";
 import { workspaceImages } from "../markdown/images";
@@ -8,6 +9,7 @@ import { fileLink, linkedFile } from "../markdown/links";
 import { renderMarkdown } from "../markdown/render";
 import { contrast } from "../theme";
 import type { FileViewProps } from "./fileViews";
+import type { Location } from "./Sidebar";
 import pageCss from "./markdownPage.css?inline";
 import "./markdownPreview.css";
 import { ThemePalette } from "./useTheme";
@@ -39,8 +41,26 @@ async function drawMath(root: ShadowRoot, signal: AbortSignal) {
 const scrolled = new Map<string, number>();
 // The heading to show once the file that a link leads to has opened.
 let arriving: { id: string; hash: string } | undefined;
+// The last heading asked for, so that coming back to a tab doesn't go there again.
+let reached: Location | undefined;
 
-export default function MarkdownPreview({ file, files, open }: FileViewProps) {
+function findHeading(root: ShadowRoot, { text, repeat }: OutlineHeading) {
+  // The outline leaves out headings in quotes and lists.
+  const same = [...root.querySelectorAll(".heading-element")].filter(
+    (heading) =>
+      !heading.closest("blockquote, li, .markdown-alert") &&
+      heading.textContent.replace(/\s+/g, " ").trim() === text,
+  );
+  return same[repeat] ?? same[0];
+}
+
+export default function MarkdownPreview({
+  file,
+  files,
+  open,
+  showText,
+  target,
+}: FileViewProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const palette = useContext(ThemePalette);
@@ -89,6 +109,15 @@ export default function MarkdownPreview({ file, files, open }: FileViewProps) {
     else element.scrollTop = scrolled.get(file.id) ?? 0;
     arriving = undefined;
   }, [file.id]);
+
+  useLayoutEffect(() => {
+    if (!target?.heading || target === reached) return;
+    reached = target;
+    const heading = findHeading(host.current!.shadowRoot!, target.heading);
+    if (heading) heading.scrollIntoView();
+    // One that is drawn differently, such as a formula, is found in the text.
+    else showText(target.line);
+  }, [target]);
 
   function follow(event: React.MouseEvent) {
     // React only sees the host. The path also holds what was clicked inside.

@@ -13,8 +13,13 @@ import {
   PanelLeftClose,
   X,
 } from "lucide-react";
-import { outlineFunctions } from "../editor/outline";
+import {
+  outlineFunctions,
+  outlineHeadings,
+  type OutlineHeading,
+} from "../editor/outline";
 import type { Doc, Workspace } from "../model";
+import { isCSource, isMarkdown } from "../workspace";
 import { Libraries } from "./Libraries";
 import { IconButton } from "./common";
 import { FileTree, type ExplorerCommands } from "./FileTree";
@@ -39,6 +44,8 @@ export type Location = {
   line?: number;
   col?: number;
   len?: number;
+  // The heading on this line, for a Markdown file that is shown as a page.
+  heading?: OutlineHeading;
 };
 type Props = {
   side: Side;
@@ -137,10 +144,26 @@ export function Sidebar(p: Props) {
     if (document.activeElement?.closest(".side-title")) el.current?.focus();
     p.selection.selectAll(on);
   }
-  const source = side === "Explorer" ? file?.source : undefined;
-  const functions = useMemo(() => outlineFunctions(source ?? ""), [source]);
+  const source = (side === "Explorer" && file?.source) || "";
+  const markdown = !!file && isMarkdown(file);
+  const headings = useMemo(
+    () => (markdown ? outlineHeadings(source) : []),
+    [source, markdown],
+  );
+  const code = !!file && isCSource(file);
+  const functions = useMemo(
+    () => (code ? outlineFunctions(source) : []),
+    [source, code],
+  );
+  const topLevel = Math.min(...headings.map(({ level }) => level));
   let codeNumber = 0;
-  const outlineItems =
+  const outlineItems: {
+    label: string;
+    Icon: typeof Text;
+    line: number;
+    cell?: string;
+    heading?: OutlineHeading;
+  }[] =
     file?.cells?.map((c) => ({
       label:
         c.kind === "markdown"
@@ -151,12 +174,18 @@ export function Sidebar(p: Props) {
       cell: c.id,
       line: 1,
     })) ??
-    functions.map(({ name, line }) => ({
-      label: name + "()",
-      Icon: Braces,
-      line,
-      cell: undefined,
-    }));
+    (markdown
+      ? headings.map((heading) => ({
+          label: heading.text,
+          Icon: Text,
+          line: heading.line,
+          heading,
+        }))
+      : functions.map(({ name, line }) => ({
+          label: name + "()",
+          Icon: Braces,
+          line,
+        })));
   return (
     <aside
       ref={el}
@@ -275,17 +304,22 @@ export function Sidebar(p: Props) {
           </button>
           <Fold open={outline} className="outline">
             {file && outlineItems.length ? (
-              outlineItems.map(({ label, Icon, line, cell }, i) => (
+              outlineItems.map(({ label, Icon, line, cell, heading }, i) => (
                 <button
                   key={i}
-                  onClick={() => p.open({ doc: file, line, cell })}
+                  style={
+                    heading && {
+                      paddingLeft: rem(10 + (heading.level - topLevel) * 12),
+                    }
+                  }
+                  onClick={() => p.open({ doc: file, line, cell, heading })}
                 >
                   <Icon />
                   {label}
                 </button>
               ))
             ) : (
-              <small>No symbols</small>
+              <small>{markdown ? "No headings" : "No symbols"}</small>
             )}
           </Fold>
         </>
