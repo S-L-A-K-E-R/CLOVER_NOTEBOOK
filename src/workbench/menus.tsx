@@ -3,6 +3,8 @@ import { gotoLine } from "@codemirror/search";
 import {
   BookOpen,
   Camera,
+  ChevronsDownUp,
+  ChevronsUpDown,
   ClipboardCopy,
   ClipboardPaste,
   Cloud,
@@ -354,6 +356,8 @@ type ExplorerState = {
   canPaste: boolean;
   // Moving only makes sense once there is a folder.
   hasFolders: boolean;
+  canCollapse: boolean;
+  canExpand: boolean;
 };
 
 const newItems = (c: Commands, folder: string): Action[] => [
@@ -378,6 +382,25 @@ const pasteInto = (
   do: () => c.pasteFiles(folder),
   disabled: !canPaste,
 });
+// For the whole Explorer, also in the menu of one folder: a big project can
+// leave no empty space to right-click.
+const allFolderItems = (c: Commands, state: ExplorerState): Action[] =>
+  state.hasFolders
+    ? [
+        {
+          label: "Collapse all folders",
+          icon: <ChevronsDownUp />,
+          do: () => c.setAllFolders(false),
+          disabled: !state.canCollapse,
+        },
+        {
+          label: "Expand all folders",
+          icon: <ChevronsUpDown />,
+          do: () => c.setAllFolders(true),
+          disabled: !state.canExpand,
+        },
+      ]
+    : [];
 const move = (c: Commands, entry: Entry): Action => ({
   label: "Move to…",
   icon: <FolderInput />,
@@ -393,12 +416,13 @@ const copyPath = (c: Commands, path: string): Action => ({
 export function workspaceActions(
   c: Commands,
   w: Workspace,
-  { canPaste }: ExplorerState,
+  state: ExplorerState,
 ): Action[] {
   return [
     ...newItems(c, ""),
-    pasteInto(c, canPaste, ""),
+    pasteInto(c, state.canPaste, ""),
     { label: "Open files…", icon: <FolderOpen />, do: c.pickFiles },
+    ...allFolderItems(c, state),
     {
       label: "Download workspace ZIP",
       icon: <Download />,
@@ -416,7 +440,7 @@ export function workspaceActions(
 export function folderActions(
   c: Commands,
   folder: string,
-  { canPaste }: ExplorerState,
+  state: ExplorerState,
 ): Action[] {
   return [
     ...newItems(c, folder),
@@ -426,7 +450,7 @@ export function folderActions(
       do: () => c.renameFolder(folder),
     },
     { label: "Copy", icon: <Copy />, do: () => c.copyFolder(folder) },
-    pasteInto(c, canPaste, folder),
+    pasteInto(c, state.canPaste, folder),
     {
       label: "Duplicate",
       icon: <CopyPlus />,
@@ -434,6 +458,7 @@ export function folderActions(
     },
     move(c, { folder }),
     copyPath(c, folder),
+    ...allFolderItems(c, state),
     {
       label: "Download ZIP",
       icon: <Download />,

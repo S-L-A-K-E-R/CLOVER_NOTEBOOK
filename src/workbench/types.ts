@@ -96,6 +96,8 @@ export type Commands = {
   downloadFolder: (folder: string) => void;
   requestDeleteFolder: (folder: string) => void;
   copyPath: (path: string) => void;
+  // Opens or closes every folder in the Explorer.
+  setAllFolders: (expand: boolean) => void;
   snapshot: (files: Doc[]) => void;
   exportFile: () => void;
   exportWorkspace: () => void;

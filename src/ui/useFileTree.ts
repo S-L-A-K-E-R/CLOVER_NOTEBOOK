@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   editedRows,
+  folderStates,
   revealed,
   sortedByName,
   treeRows,
   type TreeRow,
 } from "../explorer";
-import type { Doc, Workspace } from "../model";
+import { allFolders, type Doc, type Workspace } from "../model";
 import { toggleItem, type Selection } from "../selection";
 
 // Which folders are open. Lives above the sidebar, which unmounts when hidden.
@@ -26,6 +27,7 @@ export function useFileTree(w: Workspace) {
     );
   }, [w, collapsed]);
   last.current = { w, collapsed, rows };
+  const folders = useMemo(() => folderStates(rows), [rows]);
   const reveal = (path: string) => setCollapsed((old) => revealed(old, path));
   const active = w.files.find((f) => f.id === w.active)?.name;
   useEffect(() => {
@@ -36,6 +38,14 @@ export function useFileTree(w: Workspace) {
     open,
     setOpen,
     reveal,
+    hasFolders: folders.anyOpen || folders.anyClosed,
+    // With the whole list folded away, no folder is on show.
+    canCollapse: open && folders.anyOpen,
+    canExpand: !open || folders.anyClosed,
+    setAllFolders(expand: boolean) {
+      setOpen(true);
+      setCollapsed(new Set(expand ? [] : allFolders(w)));
+    },
     setFolder: (path: string, expand: boolean) =>
       setCollapsed((old) => {
         const next = new Set(old);
