@@ -169,7 +169,7 @@ Breaking one of these can pass a quick check and still harm users.
 3. **Write it** in the right module, with tests.
 4. **Run the checks,** then read your full diff as if someone else wrote it.
 5. **Update the documentation** that your change makes wrong, including this file.
-6. **Open the pull request** and report the result. If you may merge it, solve any conflict first and check afterwards that `main` was published.
+6. **Open the pull request** and report the result. If you may merge it, solve any conflict first and check afterwards that `main` was published. After several merges in a row, GitHub cancels the waiting runs except the newest, which publishes them all.
 
 Decide small, reversible things yourself and mention them. Ask when the request is unclear in a way that changes the result, or when a step cannot be undone.
 
