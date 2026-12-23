@@ -51,7 +51,14 @@ export function useBoard(
   function center(zoom: number): View {
     return {
       zoom,
-      x: (size.width - frame.width * zoom) / 2 - frame.x * zoom,
+      // When the whole graph would be too small to read, show the first
+      // steps at the right and allow panning left to their inputs.
+      x:
+        Math.min(
+          (size.width - frame.width * zoom) / 2,
+          size.width - frame.width * zoom,
+        ) -
+        frame.x * zoom,
       y: Math.max(0, (size.height - frame.height * zoom) / 2) - frame.y * zoom,
     };
   }
@@ -76,17 +83,19 @@ export function useBoard(
     const pos = positions.get(id) ?? card;
     const x = view.x + pos.x * view.zoom,
       y = view.y + pos.y * view.zoom;
-    if (
-      force ||
-      x < 0 ||
-      y < 0 ||
-      x + card.width * view.zoom > size.width ||
-      y + card.height * view.zoom > size.height
-    )
+    const horizontal = x < 0 || x + card.width * view.zoom > size.width;
+    const vertical = y < 0 || y + card.height * view.zoom > size.height;
+    if (force || horizontal || vertical)
       move({
         zoom: view.zoom,
-        x: size.width / 2 - (pos.x + card.width / 2) * view.zoom,
-        y: size.height / 2 - (pos.y + card.height / 2) * view.zoom,
+        x:
+          force || horizontal
+            ? size.width / 2 - (pos.x + card.width / 2) * view.zoom
+            : view.x,
+        y:
+          force || vertical
+            ? size.height / 2 - (pos.y + card.height / 2) * view.zoom
+            : view.y,
       });
   }
   // Following the selection on every keystroke fights panning. Follow only

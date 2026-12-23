@@ -17,7 +17,7 @@ import {
 import {
   curve,
   head,
-  point,
+  wirePath,
   portKey,
   row,
   sub,
@@ -300,17 +300,14 @@ export function BoardView(props: Props) {
             viewBox="0 0 100 100"
             aria-hidden="true"
           >
-            {board.wires.map(({ from, to, flow }) => (
+            {board.wires.map((wire) => (
               <path
-                key={to.port}
-                data-flow={flow}
-                data-active={selected === from.card || selected === to.card}
-                d={curve(
-                  point(board, positions, from),
-                  point(board, positions, to),
-                  flow,
-                  from.x === 0,
-                )}
+                key={wire.to.port}
+                data-flow={wire.flow}
+                data-active={
+                  selected === wire.from.card || selected === wire.to.card
+                }
+                d={wirePath(board, positions, wire)}
               />
             ))}
             {dragging && (

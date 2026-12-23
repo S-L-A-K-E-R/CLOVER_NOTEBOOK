@@ -32,7 +32,6 @@ import { FileIcon, Modal } from "../common";
 import type { Location } from "../Sidebar";
 import { Canvas } from "./Canvas";
 import { Details } from "./Details";
-import "./map.css";
 
 type Cursor = { unit: string; offset?: number; edit?: boolean };
 
@@ -259,7 +258,7 @@ function Analysis<T extends Doc[] | EditRequest>({
   return children(result);
 }
 
-export function CodeMap({
+export default function CodeMap({
   file,
   files,
   project,

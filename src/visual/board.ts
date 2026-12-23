@@ -25,7 +25,7 @@ export type Card = Box & {
   more: number;
 };
 export type End = { card: string; port: string; x: number; y: number };
-export type Wire = { from: End; to: End; flow: boolean };
+export type Wire = { from: End; to: End; flow: boolean; via?: Point[] };
 export type Board = {
   cards: Map<string, Card>;
   wires: Wire[];
@@ -209,7 +209,7 @@ export function arrangeBoard(
   const cards = new Map<string, Card>();
   const ports = new Map<string, End>();
   const wires: Wire[] = [];
-  const data: { source: string; target: string }[] = [];
+  const data: { source: string; target: string; above?: number }[] = [];
   const first = page * pageSize;
   const total = scope.items.length;
   const start = index.owner.get(scope.id)!;
@@ -226,7 +226,7 @@ export function arrangeBoard(
         value.kind === "Reference" &&
         available(index, value.id).get(named(value, "Variable"));
       if (linked && visible.has(linked.id)) {
-        data.push({ source: linked.id, target: value.id });
+        data.push({ source: linked.id, target: value.id, above: y });
       } else if (depth < 6 && (cards.size < 220 || item.role === "loose")) {
         const child = card(value, "value", scope);
         const before = cards.size;
@@ -281,10 +281,34 @@ export function arrangeBoard(
       put("input", value.id, 0, inset(item) + (i + 0.5) * row),
     );
   }
-  function wire(source: string, target: string, flow: boolean) {
+  const lanes = new Map<string, number>();
+  const groupsAtHeight = new Map<number, number>();
+  function wire(source: string, target: string, flow: boolean, above?: number) {
     const from = ports.get(source),
       to = ports.get(target);
-    if (from && to) wires.push({ from, to, flow });
+    if (!from || !to) return;
+    if (above === undefined) {
+      wires.push({ from, to, flow });
+      return;
+    }
+    // A reference may cross several columns of expressions. Run it in the
+    // gaps between columns and above the consumer's whole expression tree.
+    // A single curved line here would disappear behind unrelated blocks.
+    if (!lanes.has(source)) lanes.set(source, lanes.size % 5);
+    const lane = lanes.get(source)!;
+    const origin = cards.get(from.card)!,
+      destination = cards.get(to.card)!;
+    const left = origin.x - 42 + lane * 6;
+    const via = [{ x: left, y: origin.y + from.y }];
+    if (origin.x !== destination.x) {
+      const count = groupsAtHeight.get(above) ?? 0;
+      groupsAtHeight.set(above, count + 1);
+      const y = above - gap + 12 + (count % 5) * 6;
+      const x = destination.x - 18 - (count % 5) * 6;
+      via.push({ x: left, y }, { x, y });
+    }
+    via.push({ x: via.at(-1)!.x, y: destination.y + to.y });
+    wires.push({ from, to, flow, via });
   }
   for (let i = 1; i < steps.length; i++)
     wire(
@@ -292,8 +316,8 @@ export function arrangeBoard(
       portKey("before", steps[i].id),
       true,
     );
-  for (const { source, target } of data)
-    wire(portKey("value", source), portKey("input", target), false);
+  for (const { source, target, above } of data)
+    wire(portKey("value", source), portKey("input", target), false, above);
   return { cards, ports, wires, first, total };
 }
 
@@ -323,6 +347,38 @@ export function extent(
 export function point(board: Board, positions: Map<string, Point>, end: End) {
   const origin = positions.get(end.card) ?? board.cards.get(end.card)!;
   return { x: origin.x + end.x, y: origin.y + end.y };
+}
+
+export function wirePath(
+  board: Board,
+  positions: Map<string, Point>,
+  wire: Wire,
+) {
+  const { from, to, flow, via } = wire;
+  const a = point(board, positions, from),
+    b = point(board, positions, to);
+  if (!via || positions.has(from.card) || positions.has(to.card))
+    return curve(a, b, flow, from.x === 0);
+  let d = "M " + a.x + " " + a.y;
+  for (let i = 0; i < via.length; i++) {
+    const bend = via[i];
+    const round = (next: Point) => {
+      const dx = next.x - bend.x,
+        dy = next.y - bend.y;
+      const amount = Math.min(0.5, 10 / Math.hypot(dx, dy));
+      return [bend.x + dx * amount, bend.y + dy * amount].join(" ");
+    };
+    d +=
+      " L " +
+      round(via[i - 1] ?? a) +
+      " Q " +
+      bend.x +
+      " " +
+      bend.y +
+      " " +
+      round(via[i + 1] ?? b);
+  }
+  return d + " L " + b.x + " " + b.y;
 }
 
 export function curve(from: Point, to: Point, flow: boolean, left = false) {

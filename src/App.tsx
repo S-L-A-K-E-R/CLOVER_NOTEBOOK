@@ -4,7 +4,14 @@ import { ImportPreview } from "./ui/ImportPreview";
 import { Variables } from "./ui/Variables";
 import { listenForHints } from "./editor/hints";
 import "./ui/focus.css";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Check, CloudCheck, LoaderCircle, Minimize } from "lucide-react";
 import { included, includeLine } from "./catalog";
 import { clangFormat } from "./editor/clangFormat";
@@ -27,7 +34,7 @@ import { historyLimit, type Project, type Saved } from "./storage";
 import { chooseTheme } from "./theme";
 import { themes } from "./themes";
 import { codeActions } from "./ui/codeMenu";
-import { CodeMap } from "./ui/codeMap/CodeMap";
+import "./ui/codeMap/map.css";
 import { rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
 import { Editor, type EditorProps } from "./ui/Editor";
@@ -104,6 +111,7 @@ import { changeZoom } from "./zoom";
 
 const emptyProblems: Problem[] = [];
 const noProjects: Project[] = [];
+const CodeMap = lazy(() => import("./ui/codeMap/CodeMap"));
 
 export default function App({
   initial,
@@ -813,20 +821,22 @@ function Workbench({
         />
       )}
       {dialog?.type === "code-map" && file && (
-        <CodeMap
-          file={file}
-          files={w.files}
-          project={s.project}
-          cursor={dialog}
-          indent={s.indent}
-          busy={r.busy}
-          commit={(doc) => {
-            fileCommands.snapshot([file]);
-            update(doc);
-          }}
-          open={open}
-          close={close}
-        />
+        <Suspense fallback={null}>
+          <CodeMap
+            file={file}
+            files={w.files}
+            project={s.project}
+            cursor={dialog}
+            indent={s.indent}
+            busy={r.busy}
+            commit={(doc) => {
+              fileCommands.snapshot([file]);
+              update(doc);
+            }}
+            open={open}
+            close={close}
+          />
+        </Suspense>
       )}
       {dialog?.type === "references" && (
         <ReferencesDialog

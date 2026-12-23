@@ -596,11 +596,11 @@ dialog:has(.code-map) header select.map-cell {
   .visual-key {
     display: none;
   }
-  .visual-toolbar .visual-toggle + .icon {
-    order: -1;
+  .visual-toolbar > select {
+    flex-basis: calc(100% - 130px);
   }
-  .visual-toolbar .visual-toggle:first-child {
-    order: -2;
+  .visual-toolbar button.primary {
+    margin-left: auto;
   }
   .visual-summary {
     gap: 4px;
@@ -636,5 +636,18 @@ dialog:has(.code-map) header select.map-cell {
   }
   dialog:has(.code-map) header select.map-cell {
     max-width: 86px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .visual-editor,
+  .visual-inspector,
+  .visual-review,
+  .visual-node,
+  .visual-tools {
+    animation: appear var(--motion) var(--motion-ease);
+  }
+  .visual-node {
+    transition: box-shadow var(--motion-quick) var(--motion-ease);
   }
 }

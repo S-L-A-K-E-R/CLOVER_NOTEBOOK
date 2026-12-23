@@ -99,6 +99,14 @@ dialog:has(.code-map) .modal-body {
   flex: 1;
   min-height: 0;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .map-panes,
+  .map-details,
+  .map-steps,
+  .map-symbols {
+    animation: appear var(--motion) var(--motion-ease);
+  }
+}
 .map-work {
   background: var(--bg);
 }
