@@ -126,6 +126,8 @@ export type Settings = ThemeSettings & {
   // Percent of the automatic interface size. One of zoomLevels in zoom.ts.
   zoom: number;
   motionSpeed: MotionSpeed;
+  // An experiment, see ui/liquidGlass.
+  liquidGlass: boolean;
   font: number;
   indent: number;
   parameterHelp: "Hold Alt" | "Automatic" | "Off";
@@ -150,6 +152,7 @@ export const defaults: Settings = {
   density: "default",
   zoom: defaultZoom,
   motionSpeed: defaultMotionSpeed,
+  liquidGlass: false,
   font: 14,
   indent: 4,
   parameterHelp: "Hold Alt",
