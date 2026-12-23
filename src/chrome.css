@@ -397,7 +397,7 @@ dialog {
 .dock-menu {
   top: 35px;
   right: 20px;
-  max-height: min(210px, 36vh);
+  max-height: min(245px, 42vh);
 }
 /* Below the button there can be too little room, and messages appear there. */
 .terminal.bottom .dock-menu {

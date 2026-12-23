@@ -13,7 +13,10 @@ const update: Update = {
       Type input, run with <kbd>F8</kbd> and stop with <kbd>Shift + F8</kbd>{" "}
       there. Charts, problems and the other tabs move along.
     </>,
-    <>Close that window to put the terminal back in its place.</>,
+    <>
+      Press the pin to keep that window above all others. Close it to put the
+      terminal back in its place.
+    </>,
   ],
   Banner: () => (
     <Banner tone="fn">

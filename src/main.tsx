@@ -12,16 +12,19 @@ import "./ui/compact.css";
 import "./ui/motion.css";
 
 const root = createRoot(document.getElementById("root")!);
-restore().then(
-  (saved) => root.render(<App initial={saved} writable />),
-  () => {
-    root.render(
-      <App
-        initial={{ workspace: starter(), settings: defaults, versions: [] }}
-        writable={false}
-      />,
-    );
-  },
-);
+restore()
+  .then(
+    (saved) => root.render(<App initial={saved} writable />),
+    () => {
+      root.render(
+        <App
+          initial={{ workspace: starter(), settings: defaults, versions: [] }}
+          writable={false}
+        />,
+      );
+    },
+  )
+  // Ends the help for a slow or failed start in index.html.
+  .then(() => dispatchEvent(new Event("clover-ready")));
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js").catch(() => {});
