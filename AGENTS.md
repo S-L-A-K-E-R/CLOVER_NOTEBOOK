@@ -141,6 +141,7 @@ Breaking one of these can pass a quick check and still harm users.
 - **Use `signedInKey` in place of a signed-in user's token.** `src/sync/signIn.ts` swaps in the real one for each request, because it changes every few hours.
 - **Send the key only to `api.github.com`.** Each kind of key has its own record in storage and must never enter a workspace, an export or a log.
 - **A workspace with `repository` is one branch on GitHub.** It is saved by the user's commits and never synced. Its changes are its differences from `repository.files`, so update that only with what a commit really saved. Never commit on top of work the user has not seen. `pull.ts` brings that work in and moves `repository` to the new commit in the same step.
+- **Call `sync.restart()` before adding or removing a workspace.** A running sync knows the workspaces by their position. Switching workspace does it by itself.
 - **Keep `src/sync/` and `src/repositories/` free of React.** `tests/fakeGitHub.ts` stands in for GitHub in both kinds of test.
 
 ### Running C code

@@ -69,28 +69,26 @@ test("sign in, choose repositories and open one", async ({ page }) => {
   github.installed = false;
   await github.edit({ "main.c": main });
   await start(page, new FakeSignIn(github));
-  const dialog = page.getByRole("dialog", { name: "Open GitHub repository" });
+  const panel = page.locator(".github-panel");
   await openRepositories(page);
-  await dialog.getByRole("button", { name: "Sign in with GitHub" }).click();
+  await panel.getByRole("button", { name: "Sign in with GitHub" }).click();
 
-  // Back in the same window, without the code in the address.
-  await expect(dialog).toContainText("Choose on GitHub which repositories");
+  // Back in the same place, without the code in the address.
+  await expect(panel).toContainText("Choose on GitHub which repositories");
   expect(page.url()).not.toContain("?");
-  await dialog.getByRole("button", { name: "Choose repositories" }).click();
-  await dialog.getByRole("button", { name: /^ada\/engine/ }).click();
-  await expect(dialog).toBeHidden();
+  await panel.getByRole("button", { name: "Choose repositories" }).click();
+  await panel.getByRole("button", { name: /^engine/ }).click();
+  await expect(panel).toBeHidden();
   await expect(page.locator(".cm-content").first()).toContainText("int main");
 
   // The sign-in lasts, until the user ends it.
   await expect(page.getByText("Saved locally")).toBeVisible();
   await page.reload();
   await openRepositories(page);
+  await expect(panel.getByRole("button", { name: /^engine/ })).toBeVisible();
+  await panel.getByRole("button", { name: "Sign out" }).click();
   await expect(
-    dialog.getByRole("button", { name: /^ada\/engine/ }),
-  ).toBeVisible();
-  await dialog.getByRole("button", { name: "Sign out" }).click();
-  await expect(
-    dialog.getByRole("button", { name: "Sign in with GitHub" }),
+    panel.getByRole("button", { name: "Sign in with GitHub" }),
   ).toBeVisible();
 });
 
@@ -122,7 +120,6 @@ test("sync with a sign-in, and sign in again when it ends", async ({
   await page.keyboard.press("Escape");
   await openRepositories(page);
   await page.getByRole("button", { name: "Sign out" }).click();
-  await page.keyboard.press("Escape");
   await status.click();
   await expect(
     dialog.getByRole("button", { name: "Sign in with GitHub" }),
