@@ -370,11 +370,8 @@ export class Repository {
     return created.commit.sha;
   }
 
-  async #readPublic(sha: string) {
-    // Not head(), which would ask the API again for each file.
-    const { commit, entries } = this.#head ?? (await this.head());
-    const { path } = entries.find((entry) => entry.sha === sha)!;
-    const file = `${this.connection.path}/${commit}/${path}`;
+  async #readPublic(path: string) {
+    const file = `${this.connection.path}/${this.#head!.commit}/${path}`;
     let response: Response;
     try {
       response = await this.#fetch(`${publicFiles}/${encodePath(file)}`, {
@@ -388,10 +385,13 @@ export class Repository {
     return response;
   }
   async read(sha: string) {
-    const response =
-      this.connection.token === noKey
-        ? await this.#readPublic(sha)
-        : await this.#send("git/blobs/" + sha, { raw: true });
+    // Only the files of the latest commit have an address there.
+    const latest =
+      this.connection.token === noKey &&
+      this.#head?.entries.find((entry) => entry.sha === sha);
+    const response = latest
+      ? await this.#readPublic(latest.path)
+      : await this.#send("git/blobs/" + sha, { raw: true });
     const bytes = new Uint8Array(
       await response.arrayBuffer().catch(() => {
         throw new GitHubError("offline", "The connection to GitHub was lost.");

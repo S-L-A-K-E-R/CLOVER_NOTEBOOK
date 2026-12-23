@@ -80,7 +80,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/runtime/`                       | Compiling, running, sessions, coverage, profiler, variables, visualizer                   |
 | `src/sync/`                          | Syncing with a private repository: GitHub calls, storage format, merging                  |
 | `helper/sign-in.js`                  | The one part on a server: exchanges a GitHub sign-in code for a token                     |
-| `src/repositories/`                  | Opening a GitHub repository as a workspace and committing to it                           |
+| `src/repositories/`                  | Opening a GitHub repository, committing to it, getting changes and merging them           |
 | `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |
 | `src/extensions/`                    | Sandbox for user extensions                                                               |
 | `src/headers/`                       | C headers written for Clover                                                              |
@@ -138,7 +138,7 @@ Breaking one of these can pass a quick check and still harm users.
 - **The sign-in helper stays minimal.** `helper/sign-in.js` only exchanges codes and refresh tokens. It must not store, log or receive anything else. The app's secret is stored at Cloudflare: never put it in this repository, a test or a chat. Deploying a change to the helper is a manual step for Celeste, described in [docs/github-sign-in.md](docs/github-sign-in.md).
 - **Use `signedInKey` in place of a signed-in user's token.** `src/sync/signIn.ts` swaps in the real one for each request, because it changes every few hours.
 - **Send the key only to `api.github.com`.** Each kind of key has its own record in storage and must never enter a workspace, an export or a log.
-- **A workspace with `repository` is one branch on GitHub.** It is saved by the user's commits and never synced. Its changes are its differences from `repository.files`, so update that only with what a commit really saved. Never commit on top of work the user has not seen.
+- **A workspace with `repository` is one branch on GitHub.** It is saved by the user's commits and never synced. Its changes are its differences from `repository.files`, so update that only with what a commit really saved. Never commit on top of work the user has not seen. `pull.ts` brings that work in and moves `repository` to the new commit in the same step.
 - **Keep `src/sync/` and `src/repositories/` free of React.** `tests/fakeGitHub.ts` stands in for GitHub in both kinds of test.
 
 ### Running C code

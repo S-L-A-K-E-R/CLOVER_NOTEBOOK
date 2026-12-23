@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ArrowDownToLine, ChevronDown, ChevronRight } from "lucide-react";
 import type { Change } from "../repositories/commit";
+import type { PullReport } from "../repositories/pull";
 import { basename, dirname } from "../paths";
 import { FileIcon } from "../ui/common";
 import { Fold } from "../ui/Fold";
@@ -21,7 +22,7 @@ export function CommitPanel({
   chooseRepository,
 }: {
   repository: RepositoryState;
-  open: (path: string) => void;
+  open: (path: string, cell?: string, line?: number) => void;
   chooseRepository: () => void;
 }) {
   const [showSkipped, setShowSkipped] = useState(false);
@@ -51,6 +52,41 @@ export function CommitPanel({
         </a>{" "}
         · {opened.branch} · {opened.isPrivate ? "Private" : "Public"}
       </p>
+      <button
+        className={r.behind ? "primary" : "border"}
+        disabled={!!r.busy || r.conflicts.length > 0}
+        title="Get what others changed on GitHub"
+        onClick={() => void r.getChanges()}
+      >
+        <ArrowDownToLine />
+        {r.busy === "getting" ? "Getting changes…" : "Get changes"}
+      </button>
+      {r.conflicts.length > 0 && (
+        <div role="list" aria-label="Files with conflicts">
+          <p>
+            Changed by you and on GitHub in the same place. Open each file and
+            choose what to keep.
+          </p>
+          <div className="commit-files">
+            {r.conflicts.map(({ doc, cell, line }) => (
+              <div role="listitem" key={doc.id}>
+                <button
+                  title={doc.name}
+                  onClick={() => open(doc.name, cell, line)}
+                >
+                  <FileIcon name={doc.name} />
+                  <span>{basename(doc.name)}</span>
+                  <small>{dirname(doc.name)}</small>
+                  <b aria-label="conflict" title="conflict">
+                    !
+                  </b>
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {r.report && <Report report={r.report} />}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -74,9 +110,14 @@ export function CommitPanel({
         {r.connected ? (
           <button
             className="primary"
-            disabled={r.committing || !changes.length || !r.message.trim()}
+            disabled={
+              !!r.busy ||
+              r.conflicts.length > 0 ||
+              !changes.length ||
+              !r.message.trim()
+            }
           >
-            {r.committing
+            {r.busy === "committing"
               ? "Committing…"
               : changes.length
                 ? `Commit ${count} to ${opened.branch}`
@@ -159,5 +200,30 @@ export function CommitPanel({
         </>
       )}
     </div>
+  );
+}
+
+// What the user should know after getting changes, besides conflicts.
+function Report({ report }: { report: PullReport }) {
+  const lines = [
+    ...report.copies.map(
+      ({ path, copy }) =>
+        `${path} changed on both sides. GitHub’s version is in ${copy}. Copy what you need, then delete the one you don’t want.`,
+    ),
+    ...report.deletedThere.map(
+      (path) =>
+        `${path} was deleted on GitHub, but you changed it, so it is still here.`,
+    ),
+    ...report.deletedHere.map(
+      (path) => `You deleted ${path}, but it changed on GitHub, so it is back.`,
+    ),
+  ];
+  if (!lines.length) return;
+  return (
+    <ul aria-label="Changes from GitHub">
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
   );
 }

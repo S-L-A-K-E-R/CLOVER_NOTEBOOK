@@ -3,6 +3,7 @@ import { hashKind } from "../sync/blob.ts";
 import { readContents } from "../sync/content.ts";
 import { GitHubError, type Repository } from "../sync/github.ts";
 import { readTree, replaces } from "../sync/tree.ts";
+import { filesWithConflicts } from "./conflicts.ts";
 
 export type Change = {
   path: string;
@@ -59,6 +60,12 @@ export async function commitChanges(
   opened: OpenedRepository,
   message: string,
 ): Promise<OpenedRepository> {
+  const [conflict] = filesWithConflicts(w.files);
+  if (conflict)
+    throw new GitHubError(
+      "other",
+      `${conflict.doc.name} still has a conflict. Choose a version in the file, then commit.`,
+    );
   const head = await repository.head();
   const { files, blocked } = readTree(head.entries);
   if (head.commit !== opened.commit) await checkMoved(w, opened, files);
@@ -131,7 +138,7 @@ async function checkMoved(
   const more = unseen.length > 3 ? ` and ${unseen.length - 3} more` : "";
   throw new GitHubError(
     "moved",
-    `Someone changed ${opened.branch} on GitHub since you opened it: ${unseen.slice(0, 3).join(", ")}${more}. Nothing was committed, and your changes are safe here. Open the repository again to get the new version as a separate workspace.`,
+    `Someone changed ${opened.branch} on GitHub since you opened it: ${unseen.slice(0, 3).join(", ")}${more}. Nothing was committed. Get the changes first, then commit.`,
   );
 }
 

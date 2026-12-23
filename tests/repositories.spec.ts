@@ -204,3 +204,61 @@ test("a public repository opens from its link, and commits need a key", async ({
   ).toBeVisible();
   expect(github.list()["src/main.c"]).toBe("// mine\n" + main);
 });
+
+test("get changes from GitHub and solve a conflict in the editor", async ({
+  page,
+}) => {
+  const github = await engine();
+  const code = (first: string, last: string) =>
+    `int a = ${first};\nint b = 2;\nint c = 3;\nint d = ${last};\n`;
+  await github.edit({ "src/main.c": code("1", "4") });
+  await start(page, github);
+  const dialog = await openDialog(page);
+  await dialog.getByRole("button", { name: "Add a key" }).click();
+  await addKey(page, github.token);
+  await dialog.getByRole("button", { name: /^ada\/engine/ }).click();
+  await expect(dialog).toBeHidden();
+  await rail(page, "Commit").click();
+  const get = page.getByRole("button", { name: "Get changes" });
+  await get.click();
+  await expect(page.getByText("already have the newest")).toBeVisible();
+
+  // Different lines of one file are combined.
+  await write(page, code("10", "4"));
+  await github.edit({ "src/main.c": code("1", "40") });
+  await page.getByLabel("Commit message").fill("Mine");
+  const commit = page.getByRole("button", { name: "Commit 1 file to main" });
+  await commit.click();
+  await expect(page.getByRole("alert")).toContainText("Get the changes first");
+  await get.click();
+  await expect(editor(page)).toContainText("int d = 40;");
+  await expect(editor(page)).toContainText("int a = 10;");
+  await expect(page.getByRole("alert")).toBeHidden();
+  await commit.click();
+  await expect(page.getByText("No changes since")).toBeVisible();
+  expect(github.list()["src/main.c"]).toBe(code("10", "40"));
+
+  // The same line needs a choice, which survives a reload.
+  await write(page, code("11", "40"));
+  await github.edit({ "src/main.c": code("12", "40") });
+  await get.click();
+  const conflicts = page.getByRole("list", { name: "Files with conflicts" });
+  await expect(conflicts).toContainText("main.c");
+  await page.getByLabel("Commit message").fill("Solved");
+  await expect(commit).toBeDisabled();
+  await expect(page.getByText("Saved locally")).toBeVisible();
+  await page.reload();
+  await rail(page, "Commit").click();
+  await conflicts.getByRole("button").click();
+  await page.getByRole("button", { name: "Keep GitHub’s" }).click();
+  await expect(conflicts).toBeHidden();
+  await expect(editor(page)).not.toContainText("End of conflict");
+  await expect(editor(page)).toContainText("int a = 12;");
+  await page.keyboard.press("Control+z");
+  await expect(conflicts).toBeVisible();
+  await page.getByRole("button", { name: "Keep both" }).click();
+  await page.getByLabel("Commit message").fill("Solved");
+  await commit.click();
+  await expect(page.getByText("No changes since")).toBeVisible();
+  expect(github.list()["src/main.c"]).toBe("int a = 11;\n" + code("12", "40"));
+});
