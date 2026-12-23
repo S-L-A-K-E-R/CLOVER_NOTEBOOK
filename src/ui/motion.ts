@@ -1,6 +1,11 @@
 import { useInsertionEffect } from "react";
 import { flushSync } from "react-dom";
-import { motionScale, type MotionSpeed } from "../motionSpeed";
+import {
+  defaultMotionSpeed,
+  motionEasing,
+  motionScale,
+  type MotionSpeed,
+} from "../motionSpeed";
 
 // Shared motion for everything that opens, closes or changes place.
 //
@@ -12,7 +17,6 @@ import { motionScale, type MotionSpeed } from "../motionSpeed";
 // Milliseconds at normal speed. Keep in step with the variables in motion.css.
 const enterTime = 170;
 const leaveTime = 120;
-const easing = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 
 // Elements in the largest panel that is copied with its content.
 const copyLimit = 3000;
@@ -20,13 +24,17 @@ const copyLimit = 3000;
 type Edge = "left" | "right" | "bottom";
 
 // The speed chosen in Settings. Zero turns all motion off.
-let scale = 1;
+let scale = motionScale(defaultMotionSpeed);
+export let easing = motionEasing(defaultMotionSpeed);
 
 export function useMotionSpeed(speed: MotionSpeed) {
   // Before any other effect, so the first page already follows it.
   useInsertionEffect(() => {
     scale = motionScale(speed);
-    document.documentElement.style.setProperty("--motion-scale", String(scale));
+    easing = motionEasing(speed);
+    const { style } = document.documentElement;
+    style.setProperty("--motion-scale", String(scale));
+    style.setProperty("--motion-ease", easing);
   }, [speed]);
 }
 
@@ -465,7 +473,9 @@ function scrollAlong(
       stop.abort();
       return arrive();
     }
-    const done = 1 - remaining ** 3;
+    // Close to the two curves in motionSpeed.ts.
+    const done =
+      scale > 1 ? 1 - remaining ** 2 * (3 - 2 * remaining) : 1 - remaining ** 3;
     scroller.scrollTo({
       left: left + x * done,
       top: top + y * done,

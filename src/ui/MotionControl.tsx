@@ -1,11 +1,44 @@
-import { useId, useState, useSyncExternalStore } from "react";
+import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { motionSpeeds, type MotionSpeed } from "../motionSpeed";
-import { reducedMotion } from "./motion";
+import { easing, motionTime, reducedMotion } from "./motion";
 import "./motionControl.css";
 
 function watchReducedMotion(changed: () => void) {
   reducedMotion.addEventListener("change", changed);
   return () => reducedMotion.removeEventListener("change", changed);
+}
+
+// How long the sample switch stays on, in milliseconds.
+const onTime = 600;
+
+// Turns the sample switch on and off again at the current speed.
+function flip(track: HTMLElement) {
+  const moving = motionTime();
+  const duration = 2 * moving + onTime;
+  const there = moving / duration;
+  const frames = (
+    name: "translate" | "backgroundColor",
+    off: string,
+    on: string,
+  ) => [
+    { [name]: off, easing },
+    { [name]: on, offset: there },
+    { [name]: on, offset: 1 - there, easing },
+    { [name]: off },
+  ];
+  const knob = track.firstElementChild!;
+  for (const animation of track.getAnimations({ subtree: true }))
+    animation.cancel();
+  track.animate(
+    frames("backgroundColor", "var(--line)", "var(--solid)"),
+    duration,
+  );
+  // The knob moves by its own width.
+  knob.animate(frames("translate", "0", "100%"), duration);
+  knob.animate(
+    frames("backgroundColor", "var(--soft)", "var(--on-solid)"),
+    duration,
+  );
 }
 
 export function MotionControl({
@@ -20,8 +53,13 @@ export function MotionControl({
     watchReducedMotion,
     () => reducedMotion.matches,
   );
-  // The dot crosses to the other side after every change, to show the speed.
-  const [crossed, setCrossed] = useState(false);
+  const sample = useRef<HTMLElement>(null);
+  const shownSpeed = useRef(speed);
+  useLayoutEffect(() => {
+    if (shownSpeed.current === speed) return;
+    shownSpeed.current = speed;
+    flip(sample.current!);
+  }, [speed]);
   const shown = reduced ? "Instant" : speed;
   return (
     <div className="pref motion-control">
@@ -43,14 +81,13 @@ export function MotionControl({
           disabled={reduced}
           aria-valuetext={shown}
           aria-describedby={id + "-detail"}
-          onChange={(e) => {
-            change(motionSpeeds[+e.target.value]);
-            setCrossed(!crossed);
-          }}
+          onChange={(e) => change(motionSpeeds[+e.target.value])}
         />
         <div aria-hidden="true">
           <output htmlFor={id}>{shown}</output>
-          <i className={crossed ? "crossed" : ""} />
+          <i ref={sample} className="motion-sample">
+            <i />
+          </i>
         </div>
       </div>
     </div>

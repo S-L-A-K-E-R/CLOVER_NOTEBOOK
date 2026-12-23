@@ -83,10 +83,14 @@
   <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.webmanifest">
+  <style>#root:not(:empty) + #loading:not(.leaving) { display: none }</style>
 </head>
 <body style="margin:0;background:#0e111a">
-  <!-- React replaces the icon as soon as the workspace is ready. -->
-  <div id="root"><img src="./icons/favicon.svg" alt="Loading CLOVER NOTEBOOK" width="88" height="88" style="position:fixed;inset:0;margin:auto"></div>
+  <div id="root"></div>
+  <!-- Leaves when the app appears, even if its script fails. That script,
+       src/loading/start.ts, is written here by scripts/loading-screen.ts. -->
+  <div id="loading" style="position:fixed;inset:0;z-index:5;background:#0e111a"><img src="./icons/favicon.svg" alt="Loading CLOVER NOTEBOOK" width="88" height="88" style="position:absolute;inset:0;margin:auto"></div>
+  <!--loading-screen-->
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

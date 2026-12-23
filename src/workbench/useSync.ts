@@ -66,6 +66,8 @@ export function useSync({
   const live = useRef({ workspace, others, onReceive, notify });
   live.current = { workspace, others, onReceive, notify };
   const start = useRef<() => void>(() => {});
+  const stop = useRef<() => void>(() => {});
+  const [round, setRound] = useState(0);
   // What the last successful sync saw, to tell whether something is unsent.
   const seen = useRef<{ workspace: Workspace; others: Project[] }>(undefined);
 
@@ -84,6 +86,7 @@ export function useSync({
     const repository = new Repository(connection, fetcher);
     const abort = new AbortController();
     repository.withSignal(abort.signal);
+    stop.current = () => abort.abort();
     let running = false,
       again = false,
       stopped = false,
@@ -197,7 +200,7 @@ export function useSync({
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("online", onOnline);
     };
-  }, [connection, turn, fetcher]);
+  }, [connection, turn, fetcher, round]);
 
   const automatic = useRef<() => void>(() => {});
   automatic.current = () => {
@@ -214,6 +217,12 @@ export function useSync({
     report,
     connection,
     syncNow: () => start.current(),
+    // Call before adding or removing a workspace: a running sync knows them by
+    // their position. It stops at once, which is safe, and starts over.
+    restart() {
+      stop.current();
+      setRound((old) => old + 1);
+    },
     async connect(token: string, repository: string) {
       const remembered = await change(
         await connect(token, repository, fetcher),

@@ -104,7 +104,8 @@ test("a notebook has one minimap for all of its cells", async ({ page }) => {
   const slider = page.locator(".minimap-slider");
   const box = (await map(page).boundingBox())!;
   const top = (await slider.boundingBox())!.y;
-  await page.mouse.click(box.x + 20, box.y + box.height - 5);
+  // Waits until the notebook stops moving, which the mouse alone would not.
+  await map(page).click({ position: { x: 20, y: box.height - 5 } });
   await expect
     .poll(() => scrollTop(page, ".notebook-scroll"))
     .toBeGreaterThan(300);

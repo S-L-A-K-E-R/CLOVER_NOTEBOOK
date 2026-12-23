@@ -73,6 +73,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/paths.ts`, `src/explorer.ts`    | Paths and include lookup, the Explorer's visible rows                                     |
 | `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
 | `src/workbench/`                     | The window around the editor: bars, menus, dialogs, shortcuts, autosave, file commands    |
+| `src/loading/`                       | The loading screen: ASCII scenes, shown when loading takes over a second                  |
 | `src/ui/Brand.tsx`                   | The logos, drawn inline: icon, title and top bar signature                                |
 | `src/ui/`                            | React components, each with its own CSS file where needed                                 |
 | `src/ui/views/`                      | One module for each type of file that is not shown as text                                |
@@ -106,6 +107,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 Keep `src/App.tsx` for shared state and connections. Do not add new features inside it: put them in their own module and connect them there. For a new menu item, shortcut or toolbar button, add the action to `Commands` in `src/workbench/types.ts`, then offer it from `menus.tsx` or `useShortcuts.ts`.
 
 User-facing behavior is described in [README.md](README.md), the notebook format in [docs/ccnb.md](docs/ccnb.md) and extensions in [docs/extensions.md](docs/extensions.md).
+
+**How the loading screen works:** `scripts/loading-screen.ts` builds `src/loading/start.ts` on its own and writes it into `index.html`, so it runs before the app is downloaded. Keep it small and never import app code there. After one second it draws a random scene from `src/loading/scenes/`, and it leaves when `#root` gets its first content. Open `?loading` to see it on purpose, or `?loading=meadow` for one scene. To add a scene, write a module there and list it in `scenes.ts`.
 
 The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add an update as described below, and correct any guide it makes wrong.
 
@@ -141,6 +144,7 @@ Breaking one of these can pass a quick check and still harm users.
 - **Use `signedInKey` in place of a signed-in user's token.** `src/sync/signIn.ts` swaps in the real one for each request, because it changes every few hours.
 - **Send the key only to `api.github.com`.** Each kind of key has its own record in storage and must never enter a workspace, an export or a log.
 - **A workspace with `repository` is one branch on GitHub.** It is saved by the user's commits and never synced. Its changes are its differences from `repository.files`, so update that only with what a commit really saved. Never commit on top of work the user has not seen. `pull.ts` brings that work in and moves `repository` to the new commit in the same step.
+- **Call `sync.restart()` before adding or removing a workspace.** A running sync knows the workspaces by their position. Switching workspace does it by itself.
 - **Keep `src/sync/` and `src/repositories/` free of React.** `tests/fakeGitHub.ts` stands in for GitHub in both kinds of test.
 
 ### Running C code
@@ -169,7 +173,7 @@ Breaking one of these can pass a quick check and still harm users.
 3. **Write it** in the right module, with tests.
 4. **Run the checks,** then read your full diff as if someone else wrote it.
 5. **Update the documentation** that your change makes wrong, including this file.
-6. **Open the pull request** and report the result. If you may merge it, solve any conflict first and check afterwards that `main` was published.
+6. **Open the pull request** and report the result. If you may merge it, solve any conflict first and check afterwards that `main` was published. After several merges in a row, GitHub cancels the waiting runs except the newest, which publishes them all.
 
 Decide small, reversible things yourself and mention them. Ask when the request is unclear in a way that changes the result, or when a step cannot be undone.
 
