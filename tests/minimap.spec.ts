@@ -108,7 +108,9 @@ test("a notebook has one minimap for all of its cells", async ({ page }) => {
   await expect
     .poll(() => scrollTop(page, ".notebook-scroll"))
     .toBeGreaterThan(300);
-  expect((await slider.boundingBox())!.y).toBeGreaterThan(top);
+  await expect
+    .poll(async () => (await slider.boundingBox())!.y)
+    .toBeGreaterThan(top);
   // Folding a chapter shortens the map.
   await page.locator(".notebook-scroll").evaluate((e) => (e.scrollTop = 0));
   const drawn = () =>

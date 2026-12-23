@@ -10,6 +10,10 @@ test("only the Run button that was clicked lights up", async ({ page }) => {
   const background = () =>
     button.evaluate((element) => getComputedStyle(element).backgroundColor);
   await expect(options).toBeVisible();
+  // The button can still be fading in from its first color.
+  await button.evaluate((element) =>
+    Promise.all(element.getAnimations().map(({ finished }) => finished)),
+  );
   const resting = await background();
 
   await options.click();
