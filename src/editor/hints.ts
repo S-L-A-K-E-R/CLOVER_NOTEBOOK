@@ -7,6 +7,7 @@ import {
   type Tooltip,
 } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
+import { libraryFunctions } from "./librarySignatures";
 import { callAt, signatures, type Call } from "./signatures";
 import type { Settings, Workspace } from "../model";
 import "./hints.css";
@@ -136,7 +137,16 @@ export function listenForHints(
     if (lastFile !== file || lastHeaders !== added || !names) {
       const cell = v.dom.closest<HTMLElement>("[data-cell]")?.dataset.cell;
       const part = file.cells?.find((c) => c.id === cell) ?? file;
-      names = signatures(file, [...added, ...w.files], { part, tree });
+      names = signatures(
+        file,
+        [...added, ...w.files],
+        { part, tree },
+        (header) =>
+          libraryFunctions(header, () => {
+            names = undefined;
+            refresh();
+          }),
+      );
       lastFile = file;
       lastHeaders = added;
     }

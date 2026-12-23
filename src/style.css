@@ -1211,13 +1211,14 @@ main {
   font-weight: 700;
 }
 /* Colors the background instead of the word. The shadow widens it without moving
-   the code. */
+   the code. The word is upright, because slanted letters lean out of it. */
 .editor .cm-task {
   --tint: color-mix(in srgb, var(--tag) 30%, transparent);
   border-radius: 2px;
   background: var(--tint);
   box-shadow: 0 0 0 2px var(--tint);
   color: var(--fg);
+  font-style: normal;
   font-weight: 700;
 }
 /* A tag has the same color in the code and in the TODO Explorer. */

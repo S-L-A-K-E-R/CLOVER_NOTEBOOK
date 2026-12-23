@@ -189,7 +189,7 @@
     margin-left: 0;
     color: var(--soft);
   }
-  & .catalog-name {
+  & :is(.catalog-name, .catalog-detail) {
     padding-left: 14px;
   }
   & .nb-bar :is(.restart-session, .clear-output) span {

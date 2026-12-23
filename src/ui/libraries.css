@@ -101,10 +101,9 @@
 }
 .catalog-entry.selected .catalog-name {
   color: var(--accent);
-  padding-left: 10px;
 }
 .catalog-detail {
-  padding: 3px 10px 12px;
+  padding: 3px 10px 12px 27px;
   line-height: 1.55;
   overflow-wrap: anywhere;
 }

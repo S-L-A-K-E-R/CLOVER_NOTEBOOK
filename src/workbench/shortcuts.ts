@@ -28,6 +28,7 @@ export const shortcuts = [
   ["Go to line", "Ctrl + G"],
   ["Hex viewer · Find / go to offset", "Ctrl + F / Ctrl + G"],
   ["Toggle comment", "Ctrl + /"],
+  ["Indent / move back", "Tab / Shift + Tab"],
   ["Format C", "Alt + Shift + F"],
   ["Complete", "Ctrl + Space"],
   ["Parameter hints · hover or place caret inside a call", "Hold Ctrl"],

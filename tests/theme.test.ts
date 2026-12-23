@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   chooseTheme,
   contrast,
+  defaultTheme,
   hardToRead,
   mix,
   resolveTheme,
@@ -101,7 +102,7 @@ test("Gray is dark without being black, and has no tint", () => {
 });
 
 test("the theme button goes back and forth between two favorites", () => {
-  let settings = restoreTheme({ theme: "dark" });
+  let settings = restoreTheme({ theme: "dark" }, "light");
   const choose = (id: ThemeId) => {
     settings = { ...settings, ...chooseTheme(settings, id) };
   };
@@ -195,33 +196,52 @@ test("changing and resetting a color leaves the other themes alone", () => {
 });
 
 test("saved settings from before or after this version still load", () => {
-  assert.deepEqual(restoreTheme({ theme: "light" }), {
+  assert.deepEqual(restoreTheme({ theme: "light" }, "light"), {
     theme: "light",
     otherTheme: "dark",
     themeColors: {},
+    themeFromSystem: false,
   });
   // The button must always have a theme of the other kind to switch to.
   assert.equal(
-    restoreTheme({ theme: "gray", otherTheme: "nord" }).otherTheme,
+    restoreTheme({ theme: "gray", otherTheme: "nord" }, "light").otherTheme,
     "light",
   );
   assert.equal(
-    restoreTheme({ theme: "gray", otherTheme: "solarized-light" }).otherTheme,
+    restoreTheme({ theme: "gray", otherTheme: "solarized-light" }, "light")
+      .otherTheme,
     "solarized-light",
   );
   assert.deepEqual(
-    restoreTheme({
-      theme: "unknown",
-      themeColors: {
-        dark: { bg: "#123456", fg: "red", accent: 4, other: "#ffffff" },
-        light: null,
-        unknown: { bg: "#ffffff" },
+    restoreTheme(
+      {
+        theme: "unknown",
+        themeColors: {
+          dark: { bg: "#123456", fg: "red", accent: 4, other: "#ffffff" },
+          light: null,
+          unknown: { bg: "#ffffff" },
+        },
       },
-    }),
+      "light",
+    ),
     {
       theme: "dark",
       otherTheme: "light",
       themeColors: { dark: { bg: "#123456" } },
+      themeFromSystem: false,
     },
   );
+});
+
+test("the theme fits the computer until someone chooses one", () => {
+  const first = defaultTheme("dark");
+  assert.equal(first.theme, "gray");
+  assert.equal(first.otherTheme, "light");
+  // Saving the default does not make it a choice.
+  const later = restoreTheme(first, "light");
+  assert.equal(later.theme, "light");
+  assert.equal(later.otherTheme, "gray");
+  // Choosing the theme that is already there is a choice too.
+  const chosen = { ...later, ...chooseTheme(later, "light") };
+  assert.equal(restoreTheme(chosen, "dark").theme, "light");
 });

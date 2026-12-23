@@ -12,13 +12,14 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 ## Try it
 
 - **Start page** — Close every tab to see your recent files, short guides to Clover, the latest updates and links to the source and credits. **See more** opens an update as a short article with pictures.
+- **Notebook tutorial** — Choose **Notebook tutorial** under **Get started** on the start page, or in the **Help** menu. It is a notebook of short examples to run and change: how a cell compares to code in `main`, shared variables, functions, input, and a complete small report. It opens as a file of your own, `getting-started.ccnb`, and choosing it again returns to that file.
 - **Large screens** — Text, icons and panels grow with windows wider than 1600 px, up to 150%, and notebooks use more of the width. The font size in Settings and the browser zoom still work on top of this.
 - **Compact view** — Choose **View → Compact view** for smaller icons and tighter spacing. **View → Hide icons** switches to short text labels. Drag the navigation divider right to see full names. Turn off **Compact view** to return to the standard layout. Both commands are also available through **Ctrl+K**.
 - **Minimap** — A small colored preview of the whole file sits beside the scrollbar, with TODO, FIXME and BUG in their colors. A notebook has one for all of its cells, outputs and charts. Click it or drag it to move. Right-click it to choose its transparency and size, also under **Settings → Editor**. It hides when the code has little room, and **View → Minimap** turns it off.
 - **Zoom** — Choose **View → Zoom** and press **−** or **+** to resize the whole interface from 70% to 200%, code included. Click the percentage to return to 100%, the size Clover picks for your window. Clover remembers the zoom, and it is separate from the browser zoom. When a large zoom leaves little room, the layout switches to the one for small windows. If the menu bar is hidden, use the shortcuts or **Ctrl+K**.
-- **Themes** — Open **Settings → Theme** to choose Light, Dark, Gray, Monokai Soft, Nord, Dracula, One Dark, Solarized Dark or Solarized Light, pick an accent and change the background, text and syntax colors. Each theme keeps its own colors, and you can reset one color or all of them. **Toggle theme** in the left rail switches between the light and the dark theme you used last.
+- **Themes** — Open **Settings → Theme** to choose Light, Dark, Gray, Monokai Soft, Nord, Dracula, One Dark, Solarized Dark or Solarized Light, pick an accent and change the background, text and syntax colors. Each theme keeps its own colors, and you can reset one color or all of them. **Toggle theme** in the left rail switches between the light and the dark theme you used last. Until you choose one, Clover starts in Gray if your computer is set to dark and in Light otherwise.
 - **Animation speed** — A slider in **Settings → Theme** goes from very slow to instant. If your system asks for reduced motion, everything is instant.
-- **Liquid glass menus** — Off at first: **Settings → Theme** turns menus into thick glass that bends the page behind their edges, with a slider for its transparency and a sample to judge it. It works in Firefox and in browsers based on Chromium. Others show frosted glass.
+- **Liquid glass menus** — Menus are thick glass that bends the page behind their edges. **Settings → Theme** has a slider for its transparency with a sample to judge it, and turns it off. It works in Firefox and in browsers based on Chromium. Others show frosted glass.
 - **Notebook** — Open `signals.ccnb`, change `amplitude`, and press **Run All**. Click a series in the legend to hide it, hover to inspect samples, or download a PNG.
 - **Insert a cell** — Hover between two cells and choose **+ Code** or **+ Markdown**. You can also tab to the buttons. The buttons at the bottom always append a cell.
 - **Execution mode** — Choose **Free** (the default) or **Top to bottom** in the notebook toolbar. Press **Ctrl+Enter** to run just the selected cell in Free mode, or start fresh and run through that cell in Top to bottom mode. **Run All** always starts at the top. The mode is saved with each notebook. [How notebook sessions work](docs/ccnb.md#execution-order)
@@ -101,6 +102,7 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Ctrl+Shift+F | Find text across the workspace |
 | Ctrl+F / Ctrl+G | Find and replace in an editor / go to line. In the hex viewer, find / go to offset |
 | Ctrl+Space / Ctrl+/ | Complete a word, or a header name after `#include` / toggle a comment |
+| Tab / Shift+Tab | Push what follows the caret to the next tab stop, or indent the whole lines of a selection / move the lines back |
 | Alt+Shift+F | Format the active C file or cell with clang-format |
 | F8 / Shift+F8 | Run the program or all cells / stop |
 | Ctrl+Enter / Shift+Enter | Run the current cell / run it and advance |
@@ -181,7 +183,7 @@ The visualizer accepts up to 128 KiB of C source and limits the added instrument
 
 ## Function parameters
 
-Signature help covers direct calls in C files and notebooks. It reads workspace declarations and included headers, plus an offline index generated from the packaged Clang headers. Built-in signatures are reference information and may also appear before an include has been added. The compiler determines availability in your selected C standard. Some headers omit argument names. In those cases Clover displays types and common argument roles where known. Macro-generated declarations and indirect calls can be missed.
+Signature help covers direct calls in C files and notebooks. It reads workspace declarations and included headers, plus an offline index generated from the packaged Clang headers. For 30 sets of headers that Clover cannot compile, such as MPFR, GMP, POSIX, zlib, curl, OpenSSL, SDL2, OpenGL and GSL, it downloads a list of functions once a file includes them. They only help you write: such a program still has to be built elsewhere. Built-in signatures are reference information and may also appear before an include has been added. The compiler determines availability in your selected C standard. Some headers omit argument names. In those cases Clover displays types and common argument roles where known. Macro-generated declarations and indirect calls can be missed.
 
 ## Included libraries
 
