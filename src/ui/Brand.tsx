@@ -121,18 +121,26 @@ export function BrandTitle() {
   );
 }
 
-// The icon and full name on one line, for the top bar. Its parts are separate
-// so that small windows can leave some out.
-export function BrandSignature() {
+// The icon and name on one line, for the top bar. Its parts are separate so that
+// small windows can leave some out. NOTEBOOK slides in from behind CLOVER while
+// a notebook is open, and back when another file takes its place.
+export function BrandSignature({ notebook }: { notebook: boolean }) {
   return (
-    <div className="brand" role="img" aria-label="CLOVER NOTEBOOK">
+    <div
+      className="brand"
+      role="img"
+      aria-label={notebook ? "CLOVER NOTEBOOK" : "CLOVER"}
+      data-notebook={notebook || undefined}
+    >
       <BrandMark small />
       <svg className="brand-name" viewBox="-2 -4 587 108">
         <Letters letters={clover} />
       </svg>
-      <svg className="brand-second" viewBox="0 -2 835 104">
-        <Letters letters={compactNotebook} />
-      </svg>
+      <span className="brand-extension">
+        <svg className="brand-second" viewBox="0 -2 835 104">
+          <Letters letters={compactNotebook} />
+        </svg>
+      </span>
     </div>
   );
 }

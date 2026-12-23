@@ -17,6 +17,35 @@ test("the logo follows light and dark but not the accent", async ({ page }) => {
   await expect(hearts).toHaveCSS("fill", "rgb(0, 131, 93)");
 });
 
+test("the logo says NOTEBOOK only while a notebook is open", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const bar = page.locator(".top");
+  const word = bar.locator(".brand-extension");
+  const clover = bar.getByRole("img", { name: "CLOVER", exact: true });
+  const width = () => word.evaluate((el) => el.getBoundingClientRect().width);
+  await expect(logo(page)).toBeVisible();
+  await expect.poll(width).toBeGreaterThan(90);
+
+  await page.locator(".file-name", { hasText: "main.c" }).click();
+  await expect(clover).toBeVisible();
+  await expect.poll(width).toBe(0);
+
+  await page.locator(".file-name", { hasText: "signals.ccnb" }).click();
+  await expect(logo(page)).toBeVisible();
+  await expect.poll(width).toBeGreaterThan(90);
+
+  // Without any open file, the start page shows.
+  for (const name of ["signals.ccnb", "main.c"]) {
+    const close = page.getByRole("button", { name: `Close ${name}` });
+    if (await close.count()) await close.click();
+  }
+  await expect(page.locator(".start-page")).toBeVisible();
+  await expect(clover).toBeVisible();
+  await expect.poll(width).toBe(0);
+});
+
 test("the logo fits beside the other controls at every width", async ({
   page,
 }) => {

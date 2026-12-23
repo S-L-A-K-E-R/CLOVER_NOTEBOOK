@@ -27,12 +27,24 @@
   flex: none;
 }
 
+/* How much of NOTEBOOK shows in the top bar. Only this number moves, so that
+   the logo still takes a new size at once. */
+@property --notebook-shown {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 /* The proportions of the kit's toolbar signature, from the icon's height. */
 .brand {
   --brand-size: 26px;
+  --brand-gap: calc(var(--brand-size) * 0.28);
+  --notebook-height: calc(var(--brand-size) * 0.483);
+  --notebook-width: calc(var(--notebook-height) * 835 / 104);
+  --notebook-shown: 0;
   display: flex;
   align-items: center;
-  gap: calc(var(--brand-size) * 0.28);
+  gap: var(--brand-gap);
   margin-right: 15px;
   flex: none;
   & .brand-mark {
@@ -44,8 +56,30 @@
     stroke-width: 4;
     stroke-linejoin: round;
   }
-  & > .brand-second {
-    height: calc(var(--brand-size) * 0.483);
+  &[data-notebook] {
+    --notebook-shown: 1;
+  }
+  /* The gap before NOTEBOOK belongs to it, so that it closes along with it. */
+  & > .brand-extension {
+    display: flex;
+    justify-content: flex-end;
+    width: calc(
+      (var(--brand-gap) + var(--notebook-width)) * var(--notebook-shown)
+    );
+    margin-left: calc(var(--brand-gap) * -1);
+    overflow: clip;
+    opacity: var(--notebook-shown);
+  }
+  & .brand-second {
+    flex: none;
+    width: var(--notebook-width);
+    height: var(--notebook-height);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Not while Clover starts, when the last open file is still loading. */
+  .app[data-ready] .brand {
+    transition: --notebook-shown var(--motion) var(--motion-ease);
   }
 }
 

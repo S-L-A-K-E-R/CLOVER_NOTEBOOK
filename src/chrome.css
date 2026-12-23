@@ -757,7 +757,7 @@ dialog h2 {
   .layout-btns .icon:first-child {
     display: none;
   }
-  .brand > .brand-second {
+  .brand > .brand-extension {
     display: none;
   }
   .run button {
