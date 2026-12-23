@@ -21,6 +21,7 @@ type Props = {
   keys: RepositoryKeys;
   repository: RepositoryState;
   busy: boolean;
+  notify: (message: string) => void;
   close: () => void;
 };
 
@@ -31,6 +32,7 @@ export function OpenRepositoryDialog(p: Props) {
       {adding || !p.keys.all.length ? (
         <AddKey
           keys={p.keys}
+          notify={p.notify}
           done={() => setAdding(false)}
           back={p.keys.all.length ? () => setAdding(false) : undefined}
         />
@@ -43,10 +45,12 @@ export function OpenRepositoryDialog(p: Props) {
 
 function AddKey({
   keys,
+  notify,
   done,
   back,
 }: {
   keys: RepositoryKeys;
+  notify: Props["notify"];
   done: () => void;
   back?: () => void;
 }) {
@@ -80,7 +84,10 @@ function AddKey({
           setError("");
           try {
             await listRepositories(key.trim());
-            await keys.add(key.trim());
+            if (!(await keys.add(key.trim())))
+              notify(
+                "This browser can't remember the key. Add it again next time.",
+              );
             done();
           } catch (problem) {
             setError(err(problem));
@@ -117,6 +124,7 @@ function Choose({
   keys,
   repository,
   busy,
+  notify,
   close,
   addKey,
 }: Props & { addKey: () => void }) {
@@ -254,7 +262,16 @@ function Choose({
       </p>
       <div className="actions">
         {keys.hasOwn && (
-          <button onClick={() => void keys.forget()}>Remove keys</button>
+          <button
+            onClick={async () => {
+              if (!(await keys.forget()))
+                notify(
+                  "The keys could not be removed. Clear this site's data.",
+                );
+            }}
+          >
+            Remove keys
+          </button>
         )}
         <button onClick={addKey}>Add another key</button>
       </div>

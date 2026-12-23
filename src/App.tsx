@@ -946,6 +946,7 @@ function Workbench({
         <OpenRepositoryDialog
           keys={repositoryKeys}
           repository={repository}
+          notify={notify}
           busy={r.busy}
           close={close}
         />
