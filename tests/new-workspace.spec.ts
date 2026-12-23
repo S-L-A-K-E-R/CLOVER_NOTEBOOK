@@ -27,7 +27,9 @@ test("start an empty workspace, keep it after a reload and switch back", async (
 
   await page.reload();
   await expect(root).toContainText("Chess engine");
-  await expect(page.locator(".file-row")).toHaveCount(1);
+  // Folders are closed whenever a workspace opens.
+  await expect(page.locator(".folder-row")).toHaveCount(1);
+  await expect(page.locator(".file-row")).toHaveCount(0);
   await page.getByRole("button", { name: "Switch workspace" }).click();
   await dialog.getByRole("button", { name: /My workspace ·/ }).click();
   await expect(page.locator(".file-row")).toHaveCount(3);

@@ -521,6 +521,7 @@ function Workbench({
     others: others.map((p) => p.workspace),
     file,
     reveal: tree.reveal,
+    moveFolder: tree.moveFolder,
     onPathsChange: (renamed) => {
       if (renamed && r.watches.enabled(renamed.id))
         r.watches.message(renamed.id, "Source changed. Run to refresh values.");
@@ -717,12 +718,13 @@ function Workbench({
     await sync.stopUsingSignIn();
     await signIn.signOut();
   }
-  function accountMenu(e: React.MouseEvent, beside: "right" | "below") {
+  function accountMenu(e: React.MouseEvent, from: "bar" | "panel") {
     if (!account) return;
     const box = e.currentTarget.getBoundingClientRect();
     const actions = accountActions(
       commands,
       account,
+      from,
       signIn.signedIn
         ? {
             chooseRepositories: () =>
@@ -731,8 +733,7 @@ function Workbench({
           }
         : undefined,
     );
-    if (beside === "right")
-      openMenu("account", actions, box.right + 6, box.top);
+    if (from === "bar") openMenu("account", actions, box.right + 6, box.top);
     else openMenu("account", actions, box.left, box.bottom + 6);
   }
   const explorerActions = (files: Doc[]) =>
@@ -881,6 +882,7 @@ function Workbench({
   );
   const appearance = {
     "data-density": s.density,
+    "data-ligatures": s.ligatures ? undefined : "off",
     "data-glass": s.liquidGlass ? "liquid" : undefined,
     style: {
       "--font": rem(s.font),
@@ -972,7 +974,7 @@ function Workbench({
             account && {
               login: account.login,
               picture: <AccountPicture account={account} />,
-              open: (e) => accountMenu(e, "right"),
+              open: (e) => accountMenu(e, "bar"),
             }
           }
         />
@@ -1077,7 +1079,7 @@ function Workbench({
                 keys={repositoryKeys}
                 signIn={signIn}
                 account={account}
-                accountMenu={(e) => accountMenu(e, "below")}
+                accountMenu={(e) => accountMenu(e, "panel")}
                 signOut={signOut}
                 newRepository={() => showDialog({ type: "new-repository" })}
                 repository={repository}
