@@ -318,7 +318,7 @@ function Workbench({
     setWorkspace,
     file,
     onOpen: (location) => {
-      if (location.line) fileViews.showText(location.doc);
+      fileViews.goTo(location);
       if (s.dock === "Full screen") hideTerminal();
       hideOverlay();
     },

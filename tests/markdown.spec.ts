@@ -502,3 +502,31 @@ test("offer the Markdown exports in the File menu only for Markdown", async ({
   await expect(page.getByRole("menuitem", { name: "New file" })).toBeVisible();
   await expect(pdf).toHaveCount(0);
 });
+
+test("the outline lists headings and goes to them in the page and the text", async ({
+  page,
+}) => {
+  const filler = "Some (words) here.\n\n".repeat(60);
+  await openProject(page, {
+    "guide.md": strToU8(
+      `# Guide\n\n${filler}## Usage\n\n${filler}## Usage\n\n${filler}`,
+    ),
+  });
+  const outline = page.locator(".outline button");
+  await expect(outline).toHaveText(["Guide", "Usage", "Usage"]);
+  const usage = preview(page, "guide.md").getByRole("heading", {
+    name: "Usage",
+  });
+  await outline.nth(2).click();
+  await expect(usage.nth(1)).toBeInViewport();
+  await expect(usage.nth(0)).not.toBeInViewport();
+  // The same heading again, after scrolling away.
+  await outline.nth(0).click();
+  await expect(usage.nth(1)).not.toBeInViewport();
+  await outline.nth(2).click();
+  await expect(usage.nth(1)).toBeInViewport();
+
+  await textMode(page).click();
+  await outline.nth(1).click();
+  await expect(page.locator("footer")).toContainText("Ln 123");
+});
