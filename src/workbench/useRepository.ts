@@ -129,7 +129,9 @@ export function useRepository({
           session.withSignal(signal),
           info,
           [],
-          (done, total) => !signal.aborted && setOpening({ path, done, total }),
+          // Files can still arrive after a cancelled or failed download.
+          (done, total) =>
+            download.current === abort && setOpening({ path, done, total }),
         );
       });
       signal.throwIfAborted();

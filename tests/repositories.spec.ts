@@ -326,6 +326,43 @@ test("a public repository opens from its link, and commits need a key", async ({
   expect(github.list()["src/main.c"]).toBe("// mine\n" + main);
 });
 
+test("a file that fails to download stops the opening", async ({ page }) => {
+  const github = await engine();
+  github.isPrivate = false;
+  await github.edit(
+    Object.fromEntries(
+      Array.from({ length: 20 }, (_, i) => [`src/part${i}.c`, `int p${i};\n`]),
+    ),
+  );
+  await start(page, github);
+  let answerOthers = () => {};
+  const failureShown = new Promise<void>((done) => (answerOthers = done));
+  const answered: Promise<void>[] = [];
+  const files = /raw\.githubusercontent\.com/;
+  await page.route(files, async (route) => {
+    if (route.request().url().endsWith("/part19.c")) return route.abort();
+    const answer = failureShown.then(() => route.fallback());
+    answered.push(answer);
+    await answer;
+  });
+  const panel = await openPanel(page);
+  await panel.getByLabel("Find a repository").fill("ada/engine");
+  await page.keyboard.press("Enter");
+  await expect(panel.getByRole("alert")).toContainText("can't be reached");
+  // The downloads that had already started arrive after the failure.
+  const late = page.waitForEvent("requestfinished");
+  answerOthers();
+  await late;
+  await Promise.all(answered);
+  await page.waitForLoadState("networkidle");
+  await expect(panel.getByText(/Opening ada\/engine/)).toBeHidden();
+  expect(answered.length).toBeLessThan(10);
+
+  await page.unroute(files);
+  await panel.getByRole("button", { name: "Open ada/engine" }).click();
+  await expect(editor(page)).toContainText("int main(void)");
+});
+
 test("a second click in the status bar closes what the first one opened", async ({
   page,
 }) => {
