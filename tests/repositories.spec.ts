@@ -237,6 +237,11 @@ test("get changes from GitHub and solve a conflict in the editor", async ({
   await commit.click();
   await expect(page.getByText("No changes since")).toBeVisible();
   expect(github.list()["src/main.c"]).toBe(code("10", "40"));
+  await rail(page, "History").click();
+  await expect(
+    page.getByRole("complementary").getByText("Received main.c"),
+  ).toBeVisible();
+  await rail(page, "Commit").click();
 
   // The same line needs a choice, which survives a reload.
   await write(page, code("11", "40"));
