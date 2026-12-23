@@ -31,9 +31,6 @@
   font-size: 13px;
   font-weight: 600;
 }
-.github-top .connected-as {
-  margin: 2px 0 12px;
-}
 .app-menu .connected-as {
   padding: 6px 9px 10px;
 }
@@ -67,8 +64,7 @@
 .github-panel p.error {
   color: var(--bad);
 }
-.github-connect,
-.github-account > div {
+.github-connect {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -135,10 +131,72 @@
   color: var(--warn);
   font-weight: 500;
 }
-.github-account {
+.github-user {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 2px 0 12px;
+}
+.github-new {
+  width: 100%;
+  margin-bottom: 8px;
+  justify-content: center;
+}
+.github-lists section > button {
+  margin: 6px 13px;
+}
+.github-lists .github-choose {
+  color: var(--muted);
+  font-size: 12px;
+}
+.github-advanced {
   flex: none;
+  max-height: 60%;
   padding: 6px 13px;
   border-top: 1px solid var(--edge);
+  overflow: auto;
+}
+.advanced-options > button {
+  gap: 6px;
+  padding-inline: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.advanced-options > button svg {
+  width: 14px;
+}
+.github-link {
+  margin: 4px 0 12px;
+  font-size: 12px;
+}
+.github-link div {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.github-link input {
+  flex: 1;
+  min-width: 0;
+}
+.new-repository label:not(.check) {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.new-repository .check {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.new-repository small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.new-repository .advanced-options > div {
+  padding-top: 8px;
 }
 @container page (max-width: 800px) {
   .github-lists .file-row .icon {

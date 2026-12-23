@@ -53,6 +53,7 @@ export type Dialog =
         | "clear"
         | "execution"
         | "keys"
+        | "new-repository"
         | "palette"
         | "pin-terminal"
         | "sync"

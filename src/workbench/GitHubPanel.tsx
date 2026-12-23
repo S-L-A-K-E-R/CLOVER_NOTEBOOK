@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { FolderGit2, MoreHorizontal, RefreshCw } from "lucide-react";
+import {
+  FolderGit2,
+  ListChecks,
+  MoreHorizontal,
+  Plus,
+  RefreshCw,
+} from "lucide-react";
 import type { Workspace } from "../model";
 import { basename, dirname } from "../paths";
 import type { Account } from "../sync/github";
@@ -9,6 +15,7 @@ import { IconButton } from "../ui/common";
 import { DownloadBar } from "../ui/DownloadBar";
 import { Rearrange } from "../ui/Rearrange";
 import "./repository.css";
+import { AdvancedOptions } from "./AdvancedOptions";
 import { ConnectedAs } from "./GitHubAccount";
 import { SignInButton } from "./SignIn";
 import type { RepositoryState } from "./useRepository";
@@ -25,7 +32,9 @@ export function GitHubPanel({
   keys,
   account,
   signIn,
+  accountMenu,
   signOut,
+  newRepository,
   repository: r,
   list,
   busy,
@@ -38,7 +47,9 @@ export function GitHubPanel({
   // Unknown until GitHub has answered.
   account?: Account;
   signIn: SignInState;
+  accountMenu: (e: MouseEvent) => void;
   signOut: () => Promise<void>;
+  newRepository: () => void;
   repository: RepositoryState;
   list: RepositoryList;
   // While a program runs, the workspace can't be switched.
@@ -62,64 +73,71 @@ export function GitHubPanel({
   const uncommitted = useUncommitted(r.workspaces);
 
   const connected = keys.all.length > 0;
-  const link = readLink(filter);
-  const wanted = (link?.path ?? filter.trim()).toLowerCase();
+  const wanted = filter.trim().toLowerCase();
   const matches = (path: string) => path.toLowerCase().includes(wanted);
   const inClover = new Set(r.workspaces.map((w) => w.repository!.id));
   const opened = r.workspaces.filter((w) => matches(w.repository!.path));
   const others = (list.found ?? []).filter(
     ({ repository, path }) => !inClover.has(repository) && matches(path),
   );
-  // Any public repository, or one that GitHub leaves out of the list.
-  const offerLink =
-    link &&
-    ![...opened.map((w) => w.repository!), ...others].some(
-      ({ path }) => path.toLowerCase() === wanted,
-    );
   const blocked = busy || !!r.opening;
   const show = (w: Workspace) => (w === r.current ? showFiles() : r.show(w));
 
   return (
     <div className="github-panel">
       <div className="github-top">
-        {account && <ConnectedAs account={account} />}
-        {!connected && (
+        {account && (
+          <div className="github-user">
+            <ConnectedAs account={account} />
+            <IconButton
+              label="Account options"
+              textLabel="More"
+              onClick={accountMenu}
+            >
+              <MoreHorizontal />
+            </IconButton>
+          </div>
+        )}
+        {connected ? (
+          <button
+            className="border github-new"
+            disabled={blocked}
+            onClick={newRepository}
+          >
+            <Plus />
+            New repository
+          </button>
+        ) : (
           <>
-            <p>
-              Paste the link of any public repository to edit and run it here.
-              To see your own repositories and commit, connect your GitHub
-              account.
-            </p>
+            <p>Connect GitHub to see your repositories and open them here.</p>
             <div className="github-connect">
-              {signIn.available && (
+              {signIn.available ? (
                 <SignInButton signIn={signIn} place="open-repository" />
+              ) : (
+                <button className="primary" onClick={addKey}>
+                  Add a key
+                </button>
               )}
-              <button className="border" onClick={addKey}>
-                {signIn.available ? "Use a key" : "Add a key"}
-              </button>
             </div>
           </>
         )}
-        <input
-          id="find-repository"
-          aria-label="Find a repository"
-          placeholder={
-            connected
-              ? "Find, or paste a link"
-              : "https://github.com/owner/name"
-          }
-          autoCapitalize="none"
-          spellCheck={false}
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== "Enter" || blocked) return;
-            if (offerLink) void r.open(link.path);
-            else if (opened.length + others.length !== 1) return;
-            else if (opened.length) show(opened[0]);
-            else void r.open(others[0].path);
-          }}
-        />
+        {(connected || r.workspaces.length > 0) && (
+          <input
+            id="find-repository"
+            aria-label="Find a repository"
+            placeholder="Find a repository"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || blocked) return;
+              if (opened.length + others.length !== 1) return;
+              if (opened.length) show(opened[0]);
+              else void r.open(others[0].path);
+            }}
+          />
+        )}
         {busy && <p>Finish or stop the current run to open another one.</p>}
         {r.opening && (
           <div className="github-opening">
@@ -141,21 +159,6 @@ export function GitHubPanel({
       </div>
 
       <div className="github-lists">
-        {offerLink && (
-          <div className="file-row">
-            <button
-              className="file-name"
-              disabled={blocked}
-              onClick={() => void r.open(link.path)}
-            >
-              <FolderGit2 />
-              <span>
-                Open {link.path}
-                {link.hasBranch && <small>Default branch</small>}
-              </span>
-            </button>
-          </div>
-        )}
         {opened.length > 0 && (
           <section aria-labelledby="github-opened">
             <h3 id="github-opened">In Clover</h3>
@@ -245,7 +248,7 @@ export function GitHubPanel({
               !list.error && (
                 <p>
                   {filter
-                    ? "No other repository found. Paste its link, or type owner/name."
+                    ? "No other repository found."
                     : list.found.length
                       ? "All your repositories are in Clover."
                       : signIn.signedIn
@@ -254,47 +257,47 @@ export function GitHubPanel({
                 </p>
               )
             )}
+            {signIn.signedIn && (
+              <button
+                className={
+                  list.found && !list.found.length ? "primary" : "github-choose"
+                }
+                onClick={() => signIn.chooseRepositories("open-repository")}
+              >
+                <ListChecks />
+                Choose repositories
+              </button>
+            )}
           </section>
         )}
       </div>
 
-      {connected && (
-        <div className="github-account">
-          <p>
-            A repository is missing, or you can’t commit to it?{" "}
-            {signIn.signedIn ? (
-              "Let Clover use it on GitHub."
-            ) : (
-              <>
-                <a href={manageKeys} target="_blank" rel="noreferrer">
-                  Add it to your key on GitHub
-                </a>
-                , or add another key.
-              </>
+      <div className="github-advanced">
+        <AdvancedOptions>
+          <OpenLink blocked={blocked} open={(path) => void r.open(path)} />
+          {connected && !signIn.signedIn && (
+            <p>
+              A repository is missing, or you can’t commit to it?{" "}
+              <a href={manageKeys} target="_blank" rel="noreferrer">
+                Add it to your key on GitHub
+              </a>
+              , or add another key.
+            </p>
+          )}
+          <div className="github-connect">
+            {connected && !signIn.signedIn && signIn.available && (
+              <SignInButton signIn={signIn} place="open-repository" />
             )}
-          </p>
-          <div>
-            {signIn.signedIn ? (
-              <>
-                <button
-                  className={
-                    list.found && !list.found.length ? "primary" : "border"
-                  }
-                  onClick={() => signIn.chooseRepositories("open-repository")}
-                >
-                  Choose repositories
-                </button>
-                <button onClick={() => void signOut()}>Sign out</button>
-              </>
-            ) : (
-              <>
-                {signIn.available && (
-                  <SignInButton signIn={signIn} place="open-repository" />
-                )}
-                <button className="border" onClick={addKey}>
-                  Add another key
-                </button>
-              </>
+            {(connected || signIn.available) && (
+              <button className="border" onClick={addKey}>
+                {connected && !signIn.signedIn
+                  ? "Add another key"
+                  : "Use a key"}
+              </button>
+            )}
+            {/* The menu of the account needs an answer from GitHub. */}
+            {signIn.signedIn && !account && (
+              <button onClick={() => void signOut()}>Sign out</button>
             )}
             {keys.hasOwn && (
               <button
@@ -310,9 +313,47 @@ export function GitHubPanel({
               </button>
             )}
           </div>
-        </div>
-      )}
+        </AdvancedOptions>
+      </div>
     </div>
+  );
+}
+
+// Opens any public repository, also without an account.
+function OpenLink({
+  blocked,
+  open,
+}: {
+  blocked: boolean;
+  open: (path: string) => void;
+}) {
+  const [text, setText] = useState("");
+  const link = readLink(text);
+  return (
+    <form
+      className="github-link"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (link) open(link.path);
+      }}
+    >
+      <label htmlFor="repository-link">Open a public repository by link</label>
+      <div>
+        <input
+          id="repository-link"
+          placeholder="https://github.com/owner/name"
+          autoCapitalize="none"
+          autoComplete="off"
+          spellCheck={false}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <button className="border" disabled={blocked || !link}>
+          Open
+        </button>
+      </div>
+      {link?.hasBranch && <p>Clover opens the default branch.</p>}
+    </form>
   );
 }
 

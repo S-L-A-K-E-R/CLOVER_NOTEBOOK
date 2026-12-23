@@ -22,7 +22,8 @@ Opening that address shows `{"error":"wrong_site"}`. That is correct: it only an
    - **Callback URL** and **Setup URL** are both `https://ide.clover-notebook.net/`, with the slash at the end.
    - **Expire user authorization tokens** is on.
    - **Webhook → Active** is off.
-   - **Repository permissions → Contents** is **Read and write**. Metadata is added by itself. Nothing else is needed.
+   - **Repository permissions → Contents** is **Read and write**. Metadata is added by itself.
+   - **Repository creation** is **Read and write**, for **New repository** in Clover. It can’t delete or change repositories. Set it by hand, because the form does not. Nothing else is needed.
    - It can be installed on **Any account**.
 3. If the name is taken, choose another. People see it when they sign in.
 

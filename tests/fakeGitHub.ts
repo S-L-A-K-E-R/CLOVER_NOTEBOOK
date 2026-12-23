@@ -14,6 +14,10 @@ export class FakeGitHub {
   installed = true;
   // Files that are not ordinary ones, such as scripts: "100755".
   modes = new Map<string, string>();
+  // What the user created from Clover, as sent.
+  created: Record<string, unknown>[] = [];
+  // Whether the user accepted Clover's permission to create repositories.
+  canCreate = true;
   isPrivate = true;
   kind: HashKind = "SHA-1";
   online = true;
@@ -114,10 +118,41 @@ export class FakeGitHub {
     if (path.startsWith("/user/repos?")) return Response.json([info]);
     if (path.startsWith("/user/installations?"))
       return Response.json({
-        installations: this.installed ? [{ id: 5 }] : [],
+        installations: this.installed
+          ? [
+              { id: 5, account: { login: "ada", type: "User" } },
+              { id: 6, account: { login: "engines", type: "Organization" } },
+            ]
+          : [],
       });
     if (path.startsWith("/user/installations/5/repositories?"))
       return Response.json({ repositories: [info] });
+    if (path.startsWith("/user/installations/6/repositories?"))
+      return Response.json({ repositories: [] });
+    // The new repository takes the place of the one before.
+    const owner = path.match(/^\/orgs\/([^/]+)\/repos$/)?.[1] ?? "ada";
+    if (method === "POST" && /^\/(user|orgs\/[^/]+)\/repos$/.test(path)) {
+      if (!this.canCreate)
+        return fail(403, "Resource not accessible by integration");
+      if (`${owner}/${body.name}` === this.path)
+        return Response.json(
+          {
+            message: "Repository creation failed.",
+            errors: [{ message: "name already exists on this account" }],
+          },
+          { status: 422 },
+        );
+      this.created.push(body);
+      this.path = `${owner}/${body.name}`;
+      this.id++;
+      this.isPrivate = body.private;
+      this.head = undefined;
+      if (body.auto_init) await this.edit({ "README.md": `# ${body.name}\n` });
+      return Response.json(
+        { ...info, id: this.id, full_name: this.path, private: body.private },
+        { status: 201 },
+      );
+    }
     if (this.token.startsWith("ghu_") && !this.installed)
       return fail(404, "Not Found");
     if (path === root) return Response.json(info);

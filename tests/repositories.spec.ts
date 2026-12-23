@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { FakeGitHub } from "./fakeGitHub";
 import { keysOnly } from "./keysOnly";
 
@@ -58,8 +58,15 @@ async function engine() {
 async function openPanel(page: Page) {
   await page.getByRole("button", { name: "File", exact: true }).click();
   await page.getByRole("menuitem", { name: "Open GitHub repository…" }).click();
-  await expect(page.getByLabel("Find a repository")).toBeFocused();
+  await expect(page.locator(".github-panel :focus")).toBeVisible();
   return page.locator(".github-panel");
+}
+async function openLink(panel: Locator, link: string) {
+  const field = panel.getByLabel("Open a public repository by link");
+  if (!(await field.isVisible()))
+    await panel.getByRole("button", { name: "Advanced options" }).click();
+  await field.fill(link);
+  await field.press("Enter");
 }
 const section = (page: Page, name: "In Clover" | "On GitHub") =>
   page.getByRole("region", { name });
@@ -271,8 +278,7 @@ test("a repository is left out of sync, and a second key can save it", async ({
 
   // The key for sync opens it too, but may not save it.
   const panel = await openPanel(page);
-  await panel.getByLabel("Find a repository").fill("ada/engine");
-  await panel.getByRole("button", { name: "Open ada/engine" }).click();
+  await openLink(panel, "ada/engine");
   await expect(file(page, "README.md")).toBeVisible();
   await write(page, "// mine\n" + main);
   await rail(page, "Commit").click();
@@ -283,6 +289,7 @@ test("a repository is left out of sync, and a second key can save it", async ({
   readable.token = "github_pat_engine";
   readable.canWrite = true;
   await openPanel(page);
+  await panel.getByRole("button", { name: "Advanced options" }).click();
   await panel.getByRole("button", { name: "Add another key" }).click();
   await addKey(page, readable.token);
   await expect(panel.getByLabel("Find a repository")).toBeVisible();
@@ -310,14 +317,11 @@ test("a public repository opens from its link, and commits need a key", async ({
   const github = await engine();
   await start(page, github);
   const panel = await openPanel(page);
-  const link = panel.getByLabel("Find a repository");
-  await link.fill("https://github.com/ada/engine/blob/main/src/main.c");
-  await link.press("Enter");
+  await openLink(panel, "https://github.com/ada/engine/blob/main/src/main.c");
   await expect(panel.getByRole("alert")).toContainText("no public repository");
   github.isPrivate = false;
-  await panel
-    .getByRole("button", { name: "Open ada/engine Default branch" })
-    .click();
+  await expect(panel).toContainText("Clover opens the default branch.");
+  await panel.getByRole("button", { name: "Open", exact: true }).click();
   await expect(panel).toBeHidden();
   await expect(editor(page)).toContainText("int main(void)");
 
@@ -361,8 +365,7 @@ test("a file that fails to download stops the opening", async ({ page }) => {
     await answer;
   });
   const panel = await openPanel(page);
-  await panel.getByLabel("Find a repository").fill("ada/engine");
-  await page.keyboard.press("Enter");
+  await openLink(panel, "ada/engine");
   await expect(panel.getByRole("alert")).toContainText("can't be reached");
   // The downloads that had already started arrive after the failure.
   const late = page.waitForEvent("requestfinished");
@@ -374,7 +377,7 @@ test("a file that fails to download stops the opening", async ({ page }) => {
   expect(answered.length).toBeLessThan(10);
 
   await page.unroute(files);
-  await panel.getByRole("button", { name: "Open ada/engine" }).click();
+  await panel.getByRole("button", { name: "Open", exact: true }).click();
   await expect(editor(page)).toContainText("int main(void)");
 });
 
@@ -385,8 +388,7 @@ test("a second click in the status bar closes what the first one opened", async 
   github.isPrivate = false;
   await start(page, github);
   const panel = await openPanel(page);
-  await panel.getByLabel("Find a repository").fill("ada/engine");
-  await page.keyboard.press("Enter");
+  await openLink(panel, "ada/engine");
   await expect(editor(page)).toContainText("int main(void)");
   const branch = page.getByTitle("Changes to commit");
   const message = page.getByLabel("Commit title");

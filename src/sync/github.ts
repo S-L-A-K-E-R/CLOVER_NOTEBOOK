@@ -95,7 +95,10 @@ async function send(
   }
   if (response.ok) return response;
   const detail: string = await response.json().then(
-    (answer) => String(answer?.message ?? ""),
+    ({ message, errors }) =>
+      [message, ...(errors ?? []).map((e: { message?: string }) => e.message)]
+        .filter(Boolean)
+        .join(": "),
     () => "",
   );
   throw explain(response, detail, token);
@@ -213,9 +216,96 @@ export async function findRepository(
   return readInfo(await answer.json());
 }
 
+export type NewRepository = {
+  name: string;
+  description: string;
+  isPrivate: boolean;
+  // An organization. Without one, it goes to the user's own account.
+  organization?: string;
+};
+
+// With a README, because Clover can't open a repository without a commit.
+export async function createRepository(
+  token: string,
+  { name, description, isPrivate, organization }: NewRepository,
+  fetcher: Fetch = fetch,
+) {
+  const path = organization
+    ? `/orgs/${encodeURIComponent(organization)}/repos`
+    : "/user/repos";
+  try {
+    const answer = await send(fetcher, token, path, {
+      method: "POST",
+      body: { name, description, private: isPrivate, auto_init: true },
+    });
+    return readInfo(await answer.json());
+  } catch (error) {
+    if (!(error instanceof GitHubError)) throw error;
+    if (/already exists/i.test(error.message))
+      throw new GitHubError(
+        "other",
+        `There is already a repository named ${name}. Choose another name.`,
+      );
+    // GitHub answers "not found" for an organization that refuses.
+    if (error.failure === "permission" || error.failure === "missing")
+      throw new GitHubError(
+        "permission",
+        token === signedInKey
+          ? `Clover may not create repositories ${organization ? "in " + organization : "for you"} yet.`
+          : "This key can't create repositories.",
+      );
+    throw error;
+  }
+}
+
+// GitHub names a repository with letters, digits and "-", "_" and ".".
+export const repositoryName = (text: string) =>
+  text.trim().replace(/[^\w.-]+/g, "-");
+
 const perPage = 100;
 const maxPages = 5;
 type Listed = Parameters<typeof readInfo>[0] & { pushed_at?: string | null };
+
+async function listPages<T>(
+  token: string,
+  path: string,
+  read: (answer: any) => T[],
+  fetcher: Fetch,
+  signal?: AbortSignal,
+) {
+  const result: T[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const query = `per_page=${perPage}&page=${page}`;
+    const url = path + (path.includes("?") ? "&" : "?") + query;
+    const answer = await send(fetcher, token, url, { signal });
+    const found = read(await answer.json());
+    result.push(...found);
+    if (found.length < perPage) break;
+  }
+  return result;
+}
+
+// Where a signed-in user installed Clover: their account and organizations.
+type Installation = {
+  id: number;
+  suspended_at?: string | null;
+  account?: { login: string; type: string };
+};
+const listInstallations = async (fetcher: Fetch, signal?: AbortSignal) =>
+  (
+    await listPages<Installation>(
+      signedInKey,
+      "/user/installations",
+      (answer) => answer.installations,
+      fetcher,
+      signal,
+    )
+  ).filter((installation) => !installation.suspended_at);
+
+export const listOrganizations = async (fetcher: Fetch, signal?: AbortSignal) =>
+  (await listInstallations(fetcher, signal)).flatMap(({ account }) =>
+    account?.type === "Organization" ? [account.login] : [],
+  );
 
 // What the key can open, last changed first.
 export async function listRepositories(
@@ -223,37 +313,22 @@ export async function listRepositories(
   fetcher: Fetch = fetch,
   signal?: AbortSignal,
 ) {
-  async function list<T>(path: string, read: (answer: any) => T[]) {
-    const result: T[] = [];
-    for (let page = 1; page <= maxPages; page++) {
-      const query = `per_page=${perPage}&page=${page}`;
-      const url = path + (path.includes("?") ? "&" : "?") + query;
-      const answer = await send(fetcher, token, url, { signal });
-      const found = read(await answer.json());
-      result.push(...found);
-      if (found.length < perPage) break;
-    }
-    return result;
-  }
+  const list = <T>(path: string, read: (answer: any) => T[]) =>
+    listPages(token, path, read, fetcher, signal);
   if (token !== signedInKey)
     return (
       await list<Listed>("/user/repos?sort=pushed", (answer) => answer)
     ).map(readInfo);
 
   // The user chose repositories for each account and organization apart.
-  const accounts = await list<{ id: number; suspended_at?: string | null }>(
-    "/user/installations",
-    (answer) => answer.installations,
-  );
   const found: Listed[] = [];
-  for (const { id, suspended_at } of accounts)
-    if (!suspended_at)
-      found.push(
-        ...(await list<Listed>(
-          `/user/installations/${id}/repositories`,
-          (answer) => answer.repositories,
-        )),
-      );
+  for (const { id } of await listInstallations(fetcher, signal))
+    found.push(
+      ...(await list<Listed>(
+        `/user/installations/${id}/repositories`,
+        (answer) => answer.repositories,
+      )),
+    );
   const pushed = (repository: Listed) => Date.parse(repository.pushed_at ?? "");
   return found
     .sort((a, b) => (pushed(b) || 0) - (pushed(a) || 0))
