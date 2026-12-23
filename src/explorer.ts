@@ -14,11 +14,15 @@ function groupByFolder<T>(items: T[], path: (item: T) => string) {
   return groups;
 }
 
-// The visible Explorer rows from top to bottom: folders first by name, then
-// files in the order they were added.
+const { compare } = new Intl.Collator(undefined, { numeric: true });
+export const sortedByName = (files: Doc[]) =>
+  files.toSorted((a, b) => compare(a.name, b.name));
+
+// The visible Explorer rows from top to bottom: folders first, then files, both
+// by name.
 export function treeRows(w: Workspace, collapsed: Set<string>): TreeRow[] {
   const folders = groupByFolder(allFolders(w), (path) => path);
-  const files = groupByFolder(w.files, (f) => f.name);
+  const files = groupByFolder(sortedByName(w.files), (f) => f.name);
   const rows: TreeRow[] = [];
   function visit(folder: string, depth: number) {
     for (const path of folders.get(folder) ?? []) {

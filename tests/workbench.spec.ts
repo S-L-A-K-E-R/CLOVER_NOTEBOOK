@@ -1087,7 +1087,7 @@ test("Explorer checks ranges in both directions without opening files or hijacki
   await expect(checked).toHaveCount(0);
   await boxes.last().press("Space");
   await expect(checked).toHaveCount(1);
-  await names.nth(1).click();
+  await names.first().click();
   await expect(page.locator(".tab.current")).toContainText("main.c");
   await page.keyboard.press("Control+a");
   await expect(checked).toHaveCount(0);
@@ -1141,7 +1141,7 @@ test("Explorer menus target the checked group or a single unchecked file", async
   const actions = page.getByRole("button", { name: "2 selected" });
   await page.getByLabel("Select main.c", { exact: true }).check();
   await page.getByLabel("Select utils.h", { exact: true }).check();
-  await rows.first().hover();
+  await rows.nth(1).hover();
   await page.getByLabel("Options for signals.ccnb").click();
   await expect(menu).toHaveText([
     "Open",
@@ -1184,8 +1184,8 @@ test("Explorer menus target the checked group or a single unchecked file", async
   await actions.click();
   await menu.filter({ hasText: "Duplicate" }).click();
   await expect(rows).toHaveCount(5);
-  await expect(rows.nth(3)).toContainText("main-2.c");
-  await expect(rows.last()).toContainText("utils-2.h");
+  await expect(rows.first()).toContainText("main-2.c");
+  await expect(rows.nth(3)).toContainText("utils-2.h");
   await page.getByLabel("Options for main.c", { exact: true }).click();
   await menu.filter({ hasText: "Delete selected" }).click();
   const dialog = page.getByRole("dialog");
@@ -1229,8 +1229,8 @@ test("Explorer copies all files, confirms Delete once and pastes after deletion"
   await page.keyboard.press("Delete");
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("listitem")).toHaveText([
-    "signals.ccnb",
     "main.c",
+    "signals.ccnb",
     "utils.h",
   ]);
   await dialog.getByText("Cancel").click();
@@ -1240,15 +1240,15 @@ test("Explorer copies all files, confirms Delete once and pastes after deletion"
   await expect(rows).toHaveCount(0);
   await page.keyboard.press("Control+v");
   await expect(checked).toHaveCount(3);
-  await expect(rows.first()).toContainText("signals.ccnb");
+  await expect(rows.nth(1)).toContainText("signals.ccnb");
   await page.getByLabel("Select all files", { exact: true }).click();
   await expect(checked).toHaveCount(0);
   await page.keyboard.press("Control+v");
   await expect(rows).toHaveCount(6);
   await expect(checked).toHaveCount(3);
-  await expect(rows.nth(3)).toContainText("signals-2.ccnb");
-  await expect(rows.nth(3).getByRole("checkbox")).toBeChecked();
-  await rows.nth(3).locator(".file-name").click();
+  await expect(rows.nth(2)).toContainText("signals-2.ccnb");
+  await expect(rows.nth(2).getByRole("checkbox")).toBeChecked();
+  await rows.nth(2).locator(".file-name").click();
   await expect(page.locator(".plot canvas")).toBeVisible();
   await expect(page.locator(".output pre")).toContainText("Peak-to-peak");
 });
@@ -1257,13 +1257,13 @@ test("Explorer menu copy survives selection changes and editor shortcuts stay lo
   page,
 }) => {
   const rows = page.locator(".file-row");
-  await rows.nth(1).getByRole("checkbox").check();
+  await rows.first().getByRole("checkbox").check();
   await rows.last().getByRole("checkbox").check();
   await rows.last().click({ button: "right" });
   await page.getByRole("menuitem", { name: "Copy selected" }).click();
   await page.keyboard.press("Escape");
   await expect(rows.locator("input:checked")).toHaveCount(0);
-  await rows.nth(1).locator(".file-name").click();
+  await rows.first().locator(".file-name").click();
   await source(page, "int edited;");
   await page.keyboard.press("Control+a");
   await page.keyboard.press("Delete");
@@ -1311,7 +1311,7 @@ test.describe("touch Explorer", () => {
     await page.getByLabel("Options for utils.h").tap();
     await page.getByRole("menuitem", { name: "Delete selected" }).tap();
     await expect(page.getByRole("listitem")).toHaveText([
-      "signals.ccnb",
+      "main.c",
       "utils.h",
     ]);
   });

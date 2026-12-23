@@ -349,3 +349,29 @@ test("reduced motion makes every change immediate", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(await moving()).toBe(0);
 });
+
+test("the progress message returns without its closing copy", async ({
+  page,
+}) => {
+  await page
+    .locator(".tab")
+    .filter({ hasText: "main.c" })
+    .locator("button")
+    .first()
+    .click();
+  await page.locator(".cm-content").fill("int main(void) { return 3 }");
+  // Closing slowly makes the next run certain to start before it ends.
+  await page.evaluate(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      if (this.matches(".progress.leaving") && typeof options === "object")
+        options = { ...options, duration: 60_000 };
+      return animate.call(this, frames, options);
+    };
+  });
+  await page.keyboard.press("F8");
+  await expect(page.locator(".progress.leaving")).toHaveCount(1);
+  await page.locator(".cm-content").fill("int main(void) { for (;;) {} }");
+  await page.keyboard.press("F8");
+  await expect(page.locator(".progress")).toHaveText("Running");
+});

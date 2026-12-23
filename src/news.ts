@@ -21,6 +21,11 @@ export const news: News[] = [
   },
   {
     date: "2026-12-23",
+    title: "Arrange your tabs",
+    text: "Drag a file's tab to put it where you want. Ctrl+click or Shift+click selects several tabs to move them together.",
+  },
+  {
+    date: "2026-12-23",
     title: "Smooth animations",
     text: "Panels, tabs, folders, menus and theme colors now glide into place. To keep everything still, turn on reduced motion in your system settings.",
   },
