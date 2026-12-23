@@ -34,6 +34,24 @@ test("Monokai Soft covers the app and survives a reload", async ({ page }) => {
   await expect(root).toHaveAttribute("data-theme", "light");
 });
 
+test("light and dark themes are listed apart", async ({ page }) => {
+  const dialog = await openThemeSettings(page);
+  const light = dialog.getByRole("group", { name: "Light themes" });
+  const dark = dialog.getByRole("group", { name: "Dark themes" });
+  await expect(light.getByRole("button")).toHaveText([
+    /Light$/,
+    /Meadow$/,
+    /One Light$/,
+    /Solarized Light$/,
+    /Catppuccin Latte$/,
+    /Rosé Pine Dawn$/,
+  ]);
+  await expect(dark.getByRole("button")).toHaveCount(7);
+  await light.getByRole("button", { name: "Meadow" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "meadow");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+});
+
 test("the theme button returns to the chosen presets, also after a reload", async ({
   page,
 }) => {
