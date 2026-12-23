@@ -17,7 +17,7 @@ export const news: News[] = [
   {
     date: "2026-12-23",
     title: "A new look",
-    text: "Clover has its own logo and colors. Light and Dark are redrawn around them, and your own color changes stay as they were.",
+    text: "Clover has its own logo and colors. Light and Dark are redrawn around them, and your own color changes stay as they were. Menus and suggestions have a slight glass look.",
   },
   {
     date: "2026-12-23",
