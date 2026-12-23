@@ -74,6 +74,7 @@ export type Dialog =
   | { type: "delete"; files: Doc[]; folder?: string }
   | { type: "import"; batch: ImportBatch }
   | { type: "library-check"; header?: string }
+  | { type: "code-map"; unit: string; offset?: number; edit?: boolean }
   | { type: "remove-repository"; workspace: Workspace }
   | { type: "references"; files: Doc[]; target: Target }
   | { type: "rename-symbol"; plan: RenamePlan };
@@ -106,6 +107,7 @@ export type Commands = {
   renameSymbol: () => void;
   goToDefinition: () => void;
   findReferences: () => void;
+  codeMap: (unit?: string, offset?: number, edit?: boolean) => void;
   format: () => void;
 
   run: () => void;

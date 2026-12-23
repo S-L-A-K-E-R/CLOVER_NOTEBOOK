@@ -73,6 +73,7 @@ export function useNaming({
     { purpose, target, folder = "" }: Extract<Dialog, { type: "name" }>,
     value: string,
     location: string,
+    visual: boolean,
   ) {
     const name = value.trim();
     if (purpose === "Rename workspace") {
@@ -104,7 +105,16 @@ export function useNaming({
       if (target) {
         setWorkspace((old) => renameFile(old, target.id, path));
         onPathsChange(target);
-      } else setWorkspace((old) => insertFile(old, newDoc(path)));
+      } else {
+        const doc = newDoc(path, visual ? "" : undefined);
+        setWorkspace((old) => insertFile(old, doc));
+        if (visual) {
+          reveal(path);
+          onDone();
+          showDialog({ type: "code-map", unit: doc.id, edit: true });
+          return;
+        }
+      }
       reveal(path);
     }
     onDone();

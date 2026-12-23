@@ -5,8 +5,10 @@ import {
   MoreHorizontal,
   Plus,
   TriangleAlert,
+  Waypoints,
   X,
 } from "lucide-react";
+import { canMap } from "../codeMap/model";
 import type { Doc, Workspace } from "../model";
 import { basename, dirname } from "../paths";
 import { FileIcon, IconButton, TextOnly } from "../ui/common";
@@ -120,6 +122,17 @@ export function TabBar({
         <Plus />
       </IconButton>
       <span className="fill" />
+      {canMap(file) && (
+        <button
+          aria-label="Code map"
+          title="Code map"
+          className="open-code-map"
+          onClick={() => c.codeMap()}
+        >
+          <Waypoints />
+          <span>{textOnly ? "Map" : "Code map"}</span>
+        </button>
+      )}
       <span
         ref={save.badgeRef}
         className={save.healthy ? "saved" : "saved error"}

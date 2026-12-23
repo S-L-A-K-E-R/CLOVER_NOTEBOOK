@@ -11,6 +11,7 @@ export type StepKind =
   | "imported"
   | "received"
   | "edited"
+  | "visual"
   | "formatted"
   | "symbol"
   | "renamed"
@@ -295,6 +296,7 @@ const verbs: Record<StepKind, string> = {
   imported: "Imported",
   received: "Received",
   edited: "Edited",
+  visual: "Edited visually in",
   formatted: "Formatted",
   symbol: "Renamed symbol in",
   renamed: "Renamed",

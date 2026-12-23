@@ -20,7 +20,7 @@ Clover is a free, open source (MIT) IDE for C that runs entirely in the browser.
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | For people building real, larger C projects | Prefer features that hold up with many files and long sources.                                                                                                              |
 | **Not a learning tool**                     | Do not add lessons, exercises or tutorials, or write interface text for students. Learning will be a separate product.                                                      |
-| C only for now                              | Do not add C++ support until Celeste says C is finished. `cppLanguage` in the code is only the parser used to read C.                                                       |
+| C compiler                                  | Code map and Visual editor can read and write C++ text. Keep other C++ support on hold until Celeste says C is finished.                                                      |
 | C23 is on hold                              | It exists only in a developer preview build. Do not expose it in the normal build.                                                                                          |
 | Everything is bundled                       | No Clover account and no CDN. The only other sites are GitHub, once the user opens or syncs with it, and the helper that signs them in. Source code goes to GitHub at most. |
 | A desktop app in Rust comes later           | Do not start it. Keep logic separate from React and browser APIs where that is natural, so it can be reused.                                                                |
@@ -79,6 +79,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/ui/`                            | React components, each with its own CSS file where needed                                 |
 | `src/ui/views/`                      | One module for each type of file that is not shown as text                                |
 | `src/editor/`                        | Code intelligence and CodeMirror extensions: symbols, completion, signatures, diagnostics |
+| `src/codeMap/`, `src/ui/codeMap/`    | Static source analysis and graph layout, then the interactive diagram and SVG export     |
+| `src/visual/`, `src/ui/visual/`      | Lossless block model, source generation and editing operations, then the visual editor     |
 | `src/runtime/`                       | Compiling, running, sessions, coverage, profiler, variables, visualizer                   |
 | `src/sync/`                          | Syncing with a private repository: GitHub calls, storage format, merging                  |
 | `helper/sign-in.js`                  | The one part on a server: exchanges a GitHub sign-in code for a token                     |
@@ -106,6 +108,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 **How the PDF viewer stays light:** `src/pdf/document.ts` is the only module that loads PDF.js. Import it only with `import()`, once a PDF is opened. PDF.js reads and draws in two workers, and `views/pdf.tsx` keeps only the pages near the visible one.
 
 **How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
+
+**How Code map and Visual editor work.** Both parse a snapshot locally in `codeMap/map.worker.ts`. The diagram describes possible connections in the source. The editor works on a separate draft of one file or cell. Every untouched block, including unrecognized syntax, must emit the original text exactly. Keep positions separate from execution order. On Apply, check the current document again, preserve notebook output and record one change in History.
 
 Keep `src/App.tsx` for shared state and connections. Do not add new features inside it: put them in their own module and connect them there. For a new menu item, shortcut or toolbar button, add the action to `Commands` in `src/workbench/types.ts`, then offer it from `menus.tsx` or `useShortcuts.ts`.
 
