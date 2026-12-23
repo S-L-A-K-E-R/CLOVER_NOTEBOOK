@@ -25,7 +25,9 @@ export function emit(node: Block, indent = 4): string {
       content = gaps[0];
       for (let i = 0; i < items.length; i++) content += items[i] + gaps[i + 1];
     } else if (!isBody(part)) {
-      content = items.length ? items.join(", ") : (part.empty ?? "");
+      content = items.length
+        ? items.join(part.separator ?? ", ")
+        : (part.empty ?? "");
     } else if (!items.length) content = "";
     else {
       const separator = "\n" + pad(inside);

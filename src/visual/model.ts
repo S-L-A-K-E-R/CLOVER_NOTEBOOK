@@ -7,6 +7,8 @@ export type Kind =
   | "Program"
   | "Function"
   | "Namespace"
+  | "Record"
+  | "Stream"
   | "Parameter"
   | "Include"
   | "Define"
@@ -20,6 +22,7 @@ export type Kind =
   | "If"
   | "While"
   | "For"
+  | "Range"
   | "Do"
   | "Switch"
   | "Return"
@@ -47,6 +50,9 @@ export type Block = {
   line?: number;
 };
 
+export const validName = (text: string) =>
+  /^[\p{L}_$][\p{L}\p{N}\p{M}_$]*$/u.test(text);
+
 export type Field = {
   tag: "field";
   label: string;
@@ -66,6 +72,7 @@ export type Group = {
   gaps?: string[];
   braces?: "braced" | "single";
   empty?: string;
+  separator?: " << " | " >> ";
 };
 export type Part = string | Field | Input | Group;
 
@@ -92,10 +99,19 @@ export function group(
 }
 export const isBody = (part: Group) =>
   part.role === "file" || part.role === "flow";
-export const fields = (node: Block) =>
-  node.parts.filter(
-    (p): p is Field => typeof p !== "string" && p.tag === "field",
-  );
+// A loop header can spell the counter more than once. Editing its name
+// updates every occurrence while preserving the original spaces and style.
+export function fields(node: Block) {
+  const result: Field[] = [];
+  for (const part of node.parts)
+    if (
+      typeof part !== "string" &&
+      part.tag === "field" &&
+      !result.some((f) => f.label === part.label)
+    )
+      result.push(part);
+  return result;
+}
 export const groups = (node: Block) =>
   node.parts.filter(
     (p): p is Group => typeof p !== "string" && p.tag === "group",
@@ -114,13 +130,15 @@ export function inputs(node: Block): Input[] {
         const label =
           part.role === "items"
             ? "Item " + (i + 1)
-            : node.kind === "Print" || node.kind === "Read"
-              ? named(node, "Function") === "puts"
-                ? "Text"
-                : i === 0
-                  ? "Format"
-                  : "Value " + i
-              : "Argument " + (i + 1);
+            : node.kind === "Stream"
+              ? "Value " + (i + 1)
+              : node.kind === "Print" || node.kind === "Read"
+                ? named(node, "Function") === "puts"
+                  ? "Text"
+                  : i === 0
+                    ? "Format"
+                    : "Value " + i
+                : "Argument " + (i + 1);
         result.push(input(label, value));
       });
     }

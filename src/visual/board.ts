@@ -1,5 +1,5 @@
 import type { Point, Box } from "../codeMap/layout.ts";
-import { available, type Draft } from "./edit.ts";
+import { available, hasCounter, type Draft } from "./edit.ts";
 import { emit } from "./emit.ts";
 import {
   bodies,
@@ -69,6 +69,7 @@ export function title(node: Block) {
     case "Define":
     case "Parameter":
     case "Namespace":
+    case "Record":
       return named(node) || node.kind;
     case "Print":
       return named(node, "Function") === "puts" ? "Print text" : "Print";
@@ -88,7 +89,11 @@ export function title(node: Block) {
     case "Lookup":
       return "List item";
     case "For":
-      return "For loop";
+      return hasCounter(node) ? "For · " + named(node) : "For loop";
+    case "Range":
+      return "For each · " + named(node);
+    case "Stream":
+      return named(node, "Stream");
     case "Do":
       return "Do while";
     default:
@@ -105,6 +110,8 @@ function caption(node: Block) {
     case "Assign":
     case "Call":
     case "For":
+    case "Range":
+    case "Record":
     case "Define":
     case "Source":
     case "Comment":
@@ -185,9 +192,9 @@ function card(node: Block, role: Card["role"], scope: Group): Card {
     branches,
     parameters: parameters.slice(0, 8),
     more,
-    output:
-      !start &&
-      (role !== "step" || ["Variable", "Array", "Define"].includes(node.kind)),
+    output: start
+      ? hasCounter(node)
+      : role !== "step" || ["Variable", "Array", "Define"].includes(node.kind),
   };
 }
 
@@ -214,7 +221,12 @@ export function arrangeBoard(
   const total = scope.items.length;
   const start = index.owner.get(scope.id)!;
   const steps = [start, ...scope.items.slice(first, first + pageSize)];
-  const visible = new Set(steps.map((s) => s.id));
+  const visible = new Set(
+    steps
+      .filter((s) => ["Variable", "Array", "Define"].includes(s.kind))
+      .map((s) => s.id),
+  );
+  if (hasCounter(start)) visible.add(start.id);
   const root = card(start, "start", scope);
   root.parameters.forEach((s) => visible.add(s.id));
   function layout(item: Card, x: number, top: number, depth: number): number {
@@ -273,7 +285,13 @@ export function arrangeBoard(
     if (step) put("before", id, item.width / 2, 0);
     if (step || item.role === "start")
       put("next", id, item.width / 2, item.height);
-    if (item.output) put("value", id, step ? 0 : item.width, head / 2);
+    if (item.output)
+      put(
+        "value",
+        id,
+        step || item.role === "start" ? 0 : item.width,
+        head / 2,
+      );
     item.parameters.forEach((v, i) =>
       put("value", v.id, 0, inset(item) + (i + 0.5) * row),
     );

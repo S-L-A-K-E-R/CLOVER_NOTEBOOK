@@ -21,6 +21,14 @@ const type = () => field("Type", "int", "type");
 const body = (label = "Body", items: Block[] = []) =>
   group("flow", label, items, "braced");
 const args = (values: Block[]) => group("arguments", "Arguments", values);
+const output = (value: Block) =>
+  block(
+    "Stream",
+    field("Stream", "std::cout"),
+    " << ",
+    { ...args([value, text("\n")]), separator: " << " },
+    ";",
+  );
 const value = (node = number()) => input("Value", node);
 export const parameter = (param = "input") =>
   block("Parameter", type(), " ", name(param));
@@ -83,7 +91,15 @@ export function callFor(fn: Block, expression: boolean) {
 }
 
 export const palette = {
-  File: ["Main", "Function", "Include", "Define"],
+  File: [
+    "Main",
+    "Function",
+    "Include",
+    "Define",
+    "Namespace",
+    "Struct",
+    "Class",
+  ],
   Statements: [
     "Variable",
     "Array",
@@ -99,6 +115,7 @@ export const palette = {
     "If",
     "If / else",
     "Repeat",
+    "For each",
     "While",
     "Do while",
     "Break",
@@ -122,11 +139,19 @@ export const palette = {
 } as const;
 export type Tool = (typeof palette)[keyof typeof palette][number];
 export const valueTool = (tool: Tool) => palette.Values.some((t) => t === tool);
-export function toolsFor(file: boolean) {
+export function toolsFor(file: boolean, cpp = false, members = false) {
   return Object.entries(palette)
     .map(([category, tools]) => ({
       category,
       tools: (tools as readonly Tool[]).filter((tool) => {
+        if (!cpp && ["Class", "Namespace", "For each"].includes(tool))
+          return false;
+        if (
+          members &&
+          (["Main", "Namespace", "Include", "Define"].includes(tool) ||
+            (!cpp && tool === "Function"))
+        )
+          return false;
         if (category === "File") return file;
         if (file && category === "Statements")
           return tool === "Variable" || tool === "Array";
@@ -150,6 +175,7 @@ export function createBlock(
   index: Index,
   variable = "value",
   cpp = false,
+  members = false,
 ): Block {
   const fresh = (base: string) => uniqueName(index, base);
   switch (tool) {
@@ -157,8 +183,37 @@ export function createBlock(
       return fn("main", true, cpp);
     case "Function":
       return fn(fresh("calculate"), false, cpp);
+    case "Namespace":
+      return block(
+        "Namespace",
+        "namespace ",
+        name(fresh("helpers")),
+        " ",
+        group("file", "Contents", [], "braced"),
+      );
+    case "Class":
+    case "Struct":
+      return block(
+        "Record",
+        tool.toLowerCase() + " ",
+        name(fresh("Data")),
+        " ",
+        group(
+          "file",
+          "Members",
+          tool === "Class"
+            ? [block("Source", field("Source", "public:", "code"))]
+            : [],
+          "braced",
+        ),
+        ";",
+      );
     case "Include":
-      return block("Include", "#include ", field("Header", "<stdio.h>"));
+      return block(
+        "Include",
+        "#include ",
+        field("Header", cpp ? "<iostream>" : "<stdio.h>"),
+      );
     case "Define":
       return block(
         "Define",
@@ -168,6 +223,8 @@ export function createBlock(
         field("Value", "10"),
       );
     case "Variable":
+      if (members && !cpp)
+        return block("Variable", type(), " ", name(fresh("value")), ";");
       return block(
         "Variable",
         type(),
@@ -178,6 +235,16 @@ export function createBlock(
         ";",
       );
     case "Array":
+      if (members && !cpp)
+        return block(
+          "Array",
+          type(),
+          " ",
+          name(fresh("items")),
+          "[",
+          field("Size", "3"),
+          "];",
+        );
       return block(
         "Array",
         type(),
@@ -204,6 +271,7 @@ export function createBlock(
     case "Call":
       return call("calculate", [], false);
     case "Print number":
+      if (cpp) return output(variable === "0" ? number() : reference(variable));
       return block(
         "Print",
         field("Function", "printf"),
@@ -212,6 +280,7 @@ export function createBlock(
         ");",
       );
     case "Print text":
+      if (cpp) return output(text());
       return block(
         "Print",
         field("Function", "puts"),
@@ -220,6 +289,14 @@ export function createBlock(
         ");",
       );
     case "Read number":
+      if (cpp)
+        return block(
+          "Stream",
+          field("Stream", "std::cin"),
+          " >> ",
+          { ...args([reference(variable)]), separator: " >> " },
+          ";",
+        );
       return block(
         "Read",
         field("Function", "scanf"),
@@ -259,18 +336,37 @@ export function createBlock(
         input("Condition", number()),
         ");",
       );
-    case "Repeat":
+    case "For each":
       return block(
-        "For",
+        "Range",
         "for (",
-        field("Start", "int i = 0"),
-        "; ",
-        input("Condition", comparison(reference("i"), number("3"))),
-        "; ",
-        field("Advance", "++i"),
+        field("Type", "const auto&", "type"),
+        " ",
+        name(fresh("item")),
+        " : ",
+        input("Range", reference(variable)),
         ") ",
         body(),
       );
+    case "Repeat": {
+      const counter = fresh("i");
+      return block(
+        "For",
+        "for (",
+        type(),
+        " ",
+        name(counter),
+        " = ",
+        input("From", number()),
+        "; ",
+        input("Condition", comparison(reference(counter), number("3"))),
+        "; ",
+        field("Step", "++", "operator"),
+        name(counter),
+        ") ",
+        body(),
+      );
+    }
     case "Break":
       return block("Break", "break;");
     case "Continue":

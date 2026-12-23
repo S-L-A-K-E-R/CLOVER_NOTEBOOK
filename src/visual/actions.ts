@@ -1,5 +1,5 @@
 import { pageSize } from "./board.ts";
-import { ensureStdio } from "./document.ts";
+import { ensureIOHeader } from "./document.ts";
 import {
   add,
   available,
@@ -12,6 +12,7 @@ import {
 } from "./edit.ts";
 import {
   bodies,
+  contains,
   isBody,
   isValue,
   named,
@@ -108,6 +109,8 @@ export function choices(index: Index, scope: Group, at: number) {
   const last = scope.items[at - 1];
   const anchor = scope.items[at] ?? last;
   const names = available(index, (anchor ?? owner).id);
+  if (!anchor && (owner.kind === "For" || owner.kind === "Range"))
+    names.set(named(owner), owner);
   if (!anchor && owner.kind === "Function") {
     names.set(named(owner), owner);
     for (const part of owner.parts)
@@ -147,24 +150,35 @@ export function placeBlock(
 ): Frame {
   const scope = index.lists.get(frame.scope)!;
   const { tool, binding } = choice;
-  if (!toolsFor(scope.role === "file").some((s) => s.tools.includes(tool)))
+  if (
+    !toolsFor(
+      scope.role === "file",
+      cpp,
+      index.owner.get(scope.id)?.kind === "Record",
+    ).some((s) => s.tools.includes(tool))
+  )
     throw Error("Choose a block from this palette.");
   const pos = at ?? insertion(index, scope, frame.selected);
   const { variables, functions } = choices(index, scope, pos);
   const bound =
     binding && [...variables, ...functions].find((node) => node.id === binding);
   if (binding && !bound) throw Error("Choose a name from this board.");
-  const variable = variables.find(
-    (node) => node.kind === "Variable" || node.kind === "Parameter",
+  const variable = variables.find((node) =>
+    ["Variable", "Parameter", "For", "Range"].includes(node.kind),
   );
   const target =
-    tool === "Lookup"
+    tool === "Lookup" || tool === "For each"
       ? variables.find((node) => node.kind === "Array")
       : variable;
   const fn = bound || functions[0];
   let draft = frame.draft;
   let name = target ? named(target) : tool === "Print number" ? "0" : "value";
   let before = pos;
+  if (!target && tool === "For each") {
+    const array = createBlock("Array", index);
+    draft = add(draft, scope.id, array, before++);
+    name = named(array);
+  }
   if (!target && ["Assign", "Change", "Read number"].includes(tool)) {
     const declaration = createBlock("Variable", index);
     draft = add(draft, scope.id, declaration, before++);
@@ -175,7 +189,13 @@ export function placeBlock(
       ? reference(named(bound))
       : fn && (tool === "Call" || tool === "Function result")
         ? callFor(fn, tool === "Function result")
-        : createBlock(tool, index, name, cpp);
+        : createBlock(
+            tool,
+            index,
+            name,
+            cpp,
+            index.owner.get(scope.id)?.kind === "Record",
+          );
   if (isValue(node)) {
     if (socket) {
       if (bound) draft = connect(draft, bound.id, socket);
@@ -195,9 +215,10 @@ export function placeBlock(
     if (main >= 0) before = Math.min(main, before);
   }
   draft = add(draft, scope.id, node, before);
-  if (node.kind === "Print" || node.kind === "Read") draft = ensureStdio(draft);
+  if (node.kind === "Print" || node.kind === "Read" || node.kind === "Stream")
+    draft = ensureIOHeader(draft, cpp);
   const body = bodies(node)[0];
-  if (node.kind === "Function")
+  if (["Function", "Namespace", "Record"].includes(node.kind))
     return { draft, scope: body.id, selected: node.id, page: 0 };
   return {
     ...frame,
@@ -237,7 +258,10 @@ export function wire(frame: Frame, index: Index, a: string, b: string): Frame {
 }
 
 export function removeBlock(frame: Frame, index: Index, id: string): Frame {
+  // Removing a board also removes its free expressions in the same undo
+  // step. Otherwise a disconnected value could point to a missing board.
   const draft = discard(frame.draft, id);
+  draft.loose = draft.loose.filter((item) => !contains(index, id, item.scope));
   const next = indexDraft(draft);
   const selected = index.owner.get(id)?.id ?? index.owner.get(frame.scope)!.id;
   const scope = next.lists.get(frame.scope);

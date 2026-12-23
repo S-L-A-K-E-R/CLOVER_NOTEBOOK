@@ -1,7 +1,7 @@
 import type { Doc } from "../model.ts";
 import { sameSource, withCells } from "../workspace.ts";
 import { add, indexDraft, type Draft } from "./edit.ts";
-import { bodies, fields, named, type Block } from "./model.ts";
+import { bodies, fields, named, validName, type Block } from "./model.ts";
 import { createBlock } from "./palette.ts";
 
 export function visualSource(file: Doc, unit: string) {
@@ -36,13 +36,15 @@ export function applyVisual(
   return withCells(current, cells);
 }
 
-export function ensureStdio(draft: Draft) {
+export function ensureIOHeader(draft: Draft, cpp = false) {
   const root = bodies(draft.program)[0];
+  const header = cpp ? "iostream" : "stdio.h";
   if (
     root.role !== "file" ||
     root.items.some(
       (n) =>
-        n.kind === "Include" && /^["<]stdio\.h[">]$/.test(named(n, "Header")),
+        n.kind === "Include" &&
+        ["<" + header + ">", '"' + header + '"'].includes(named(n, "Header")),
     )
   )
     return draft;
@@ -52,7 +54,7 @@ export function ensureStdio(draft: Draft) {
   return add(
     draft,
     root.id,
-    createBlock("Include", indexDraft(draft)),
+    createBlock("Include", indexDraft(draft), undefined, cpp),
     before < 0 ? undefined : before,
   );
 }
@@ -69,10 +71,7 @@ export function problem(
   const index = indexDraft(draft);
   for (const node of index.nodes.values()) {
     for (const field of fields(node)) {
-      if (
-        field.control === "name" &&
-        !/^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(field.text)
-      )
+      if (field.control === "name" && !validName(field.text))
         return {
           node,
           message: "Use a name that starts with a letter or underscore.",
@@ -80,7 +79,8 @@ export function problem(
       if (
         !field.text.trim() &&
         !["text", "code"].includes(field.control) &&
-        field.label !== "Size"
+        field.label !== "Size" &&
+        !(node.kind === "Define" && field.label === "Value")
       )
         return {
           node,

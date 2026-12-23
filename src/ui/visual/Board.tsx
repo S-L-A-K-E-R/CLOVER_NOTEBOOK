@@ -52,16 +52,19 @@ function badge(node: Block) {
       return <Variable />;
     case "Program":
     case "Function":
+    case "Record":
     case "Namespace":
       return <Braces />;
     case "List":
     case "Array":
       return <List />;
+    case "Stream":
     case "Print":
     case "Read":
       return <Printer />;
     case "If":
     case "While":
+    case "Range":
     case "For":
     case "Switch":
     case "Do":

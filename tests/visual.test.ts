@@ -1,5 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {
+  start,
+  placeBlock,
+  wire,
+  removeBlock,
+  type Frame,
+} from "../src/visual/actions.ts";
+import {
+  arrangeBoard,
+  wirePath,
+  pageSize,
+  portKey,
+} from "../src/visual/board.ts";
 import { cell, newDoc } from "../src/model.ts";
 import { docFromBytes, fileBytes } from "../src/contents.ts";
 import { readProgram } from "../src/visual/read.ts";
@@ -30,12 +43,17 @@ import {
 } from "../src/visual/edit.ts";
 import {
   createBlock,
+  type Tool,
   number,
   parameter,
   reference,
   text,
 } from "../src/visual/palette.ts";
-import { applyVisual, ensureStdio, problem } from "../src/visual/document.ts";
+import {
+  applyVisual,
+  ensureIOHeader,
+  problem,
+} from "../src/visual/document.ts";
 
 function draft(source: string, cell = false): Draft {
   const { program } = readProgram(source, cell);
@@ -104,7 +122,7 @@ test("create a working main, variable, math, output and return using only palett
   d = changeField(d, port(math, 1), "Value", "7");
   d = connect(d, math.id, port(value));
   const print = createBlock("Print number", indexDraft(d), "0");
-  d = ensureStdio(add(d, body.id, print, 1));
+  d = ensureIOHeader(add(d, body.id, print, 1));
   d = connect(d, value.id, port(print, 1));
   assert.equal(problem(d), undefined);
   assert.equal(
@@ -115,7 +133,7 @@ test("create a working main, variable, math, output and return using only palett
   assert.equal(named(find(reopened, "Operation"), "Operator"), "*");
   assert.equal(find(reopened, "Variable").id !== value.id, true);
   assert.equal(inputs(find(reopened, "Print")).length, 2);
-  assert.equal(emit(ensureStdio(d).program), emit(d.program));
+  assert.equal(emit(ensureIOHeader(d).program), emit(d.program));
 });
 
 test("changing a single socket preserves unrelated comments, indentation and declarations", () => {
@@ -165,7 +183,7 @@ test("execution order, branch ownership, list items and parameters can be change
   d = updateNode(d, branch.id, addElse);
   const [yes, no] = bodies(find(d, "If"));
   d = move(d, yes.items[0].id, no.id, 0);
-  d = add(d, yes.id, createBlock("Break", indexDraft(d)));
+  d = add(d, yes.id, createBlock("Change", indexDraft(d), "extra"));
   const extra = createBlock("Assign", indexDraft(d), "extra");
   d = add(d, bodies(fn)[0].id, extra);
   d = move(d, extra.id, bodies(fn)[0].id, 2);
@@ -173,7 +191,7 @@ test("execution order, branch ownership, list items and parameters can be change
   assert.match(emit(d.program), /xs\[\]=\{2, 4, 6\}/);
   assert.match(
     emit(d.program),
-    /if\(xs\[0\]\) \{\n        break;\n    \} else \{\n        xs\[1\]\+\+;/,
+    /if\(xs\[0\]\) \{\n        extra\+\+;\n    \} else \{\n        xs\[1\]\+\+;/,
   );
   assert.match(emit(d.program), /extra = 0;\n    return/);
   const original = emit(d.program);
@@ -214,4 +232,184 @@ test("explicit apply uses the current notebook, never stale copies, binary data 
   assert.throws(() => applyVisual(binary, binary, binary.id, "x"), /changed/);
   const literal = fields(find(d, "Text"))[0];
   assert.equal(literal.text, "Hello");
+});
+
+function insert(frame: Frame, tool: Tool, cpp = false, socket?: string) {
+  return placeBlock(frame, indexDraft(frame.draft), { tool }, cpp, socket);
+}
+
+test("C++ streams, template functions, methods and range loops keep their surrounding syntax", () => {
+  const source = [
+    "#include <iostream>",
+    "namespace demo {",
+    "  template <class T> T add(T n) { return n + 1; }",
+    "  struct Scale { int k = 2; int calc(int n) const { return n*k; } };",
+    "}",
+    "int main() {",
+    "  int data[] = { 2, 4 };",
+    '  for (const auto& x : data) std::cout << "x = " << demo::add(x) << std::endl;',
+    "}",
+  ].join("\n");
+  let d = draft(source);
+  const fn = find(d, "Function", "calc");
+  assert.equal(emit(fn), "int calc(int n) const { return n*k; }");
+  assert.equal(emit(find(d, "Record", "Scale")).slice(-2), "};");
+  assert.equal(emit(find(d, "Function", "add")).startsWith("template"), true);
+  assert.equal(inputs(find(d, "Stream")).length, 3);
+  assert.equal(named(find(d, "Range")), "x");
+  d = changeField(d, find(d, "Range").id, "Name", "item");
+  d = setInput(d, port(find(d, "Variable", "k")), number("4"));
+  assert.equal(
+    emit(d.program),
+    source
+      .replace("k = 2", "k = 4")
+      .replace("& x", "& item")
+      .replace("add(x)", "add(item)"),
+  );
+  const stream = groups(find(d, "Stream"))[0];
+  d = add(d, stream.id, text("done"));
+  assert.match(emit(d.program), /std::endl << "done";/);
+  d = discard(d, stream.items[0].id);
+  assert.match(emit(d.program), /std::cout << demo::add\(item\)/);
+});
+
+test("create both loop styles from blank, with scoped counters and language-specific output", () => {
+  for (const cpp of [false, true]) {
+    let frame = insert(start(draft("").program), "Main", cpp);
+    frame = insert(frame, cpp ? "For each" : "Repeat", cpp);
+    const loop = indexDraft(frame.draft).nodes.get(frame.selected)!;
+    frame = insert(
+      { ...frame, scope: bodies(loop)[0].id },
+      "Print number",
+      cpp,
+    );
+    const next = changeField(frame.draft, loop.id, "Name", "counter");
+    const result = emit(next.program, 2);
+    assert.equal(
+      result,
+      cpp
+        ? '#include <iostream>\nint main() {\n  int items[] = {1, 2, 3};\n  for (const auto& counter : items) {\n    std::cout << counter << "\\n";\n  }\n  return 0;\n}\n'
+        : '#include <stdio.h>\nint main(void) {\n  for (int counter = 0; (counter < 3); ++counter) {\n    printf("%d\\n", counter);\n  }\n  return 0;\n}\n',
+    );
+    const back = draft(result);
+    assert.equal(problem(back), undefined);
+    assert.equal(named(find(back, cpp ? "Range" : "For")), "counter");
+    assert.equal(emit(back.program), result);
+    const index = indexDraft(back);
+    const body = bodies(find(back, cpp ? "Range" : "For"))[0];
+    const board = arrangeBoard(back, index, body);
+    assert.ok(
+      board.wires.some(
+        (w) => !w.flow && w.from.card === index.owner.get(body.id)!.id,
+      ),
+    );
+  }
+});
+
+test("execution ports reorder one group, value ports reject loops and a deleted board leaves no orphan values", () => {
+  const f = start(
+    draft("int main(){ int x=2; int y=3; if(x) y++; return y; }").program,
+  );
+  const index = indexDraft(f.draft);
+  const [x, y, branch] = index.lists.get(f.scope)!.items;
+  const changed = wire(
+    f,
+    index,
+    portKey("before", y.id),
+    portKey("next", f.selected),
+  );
+  assert.equal(
+    emit(changed.draft.program),
+    "int main(){ int y=3; int x=2; if(x) y++; return y; }",
+  );
+  assert.throws(
+    () => wire(f, index, portKey("value", x.id), portKey("input", port(x))),
+    /itself/,
+  );
+  assert.throws(
+    () => wire(f, index, portKey("value", x.id), portKey("before", y.id)),
+    /same kind/,
+  );
+  const inside = insert(
+    { ...f, scope: bodies(branch)[0].id, selected: branch.id },
+    "Operation",
+  );
+  assert.equal(inside.draft.loose.length, 1);
+  const next = removeBlock(
+    { ...f, draft: inside.draft },
+    indexDraft(inside.draft),
+    branch.id,
+  );
+  assert.equal(next.draft.loose.length, 0);
+  assert.equal(inside.draft.loose.length, 1);
+  assert.throws(
+    () => placeBlock(f, index, { tool: "unknown" as Tool }, false),
+    /palette/,
+  );
+  assert.throws(
+    () =>
+      placeBlock(f, index, { tool: "Reference", binding: "external" }, false),
+    /board/,
+  );
+});
+
+test("board layout pages long functions and routes references between non-overlapping expression trees", () => {
+  const f = start(
+    draft(
+      "int main(int n, int m) {\nint value=n*m;\n" +
+        Array.from(
+          { length: pageSize + 2 },
+          (_, i) => 'printf("%d", value + ' + i + ");",
+        ).join("\n") +
+        "\nreturn 0;\n}",
+    ).program,
+  );
+  const index = indexDraft(f.draft),
+    scope = index.lists.get(f.scope)!;
+  const board = arrangeBoard(f.draft, index, scope);
+  assert.equal(board.total, pageSize + 4);
+  const cards = [...board.cards.values()];
+  assert.equal(cards.filter((n) => n.role === "step").length, pageSize);
+  assert.ok(board.wires.some((w) => w.via?.length === 4));
+  for (const [i, a] of cards.entries()) {
+    for (const b of cards.slice(i + 1))
+      assert.ok(
+        a.x + a.width <= b.x ||
+          b.x + b.width <= a.x ||
+          a.y + a.height <= b.y ||
+          b.y + b.height <= a.y,
+      );
+  }
+  for (const w of board.wires)
+    assert.doesNotMatch(
+      wirePath(board, new Map(), w),
+      /NaN|Infinity|undefined/,
+    );
+  const next = arrangeBoard(f.draft, index, scope, 1);
+  assert.equal(next.first, pageSize);
+  assert.equal(
+    [...next.cards.values()].filter((n) => n.role === "step").length,
+    4,
+  );
+  assert.ok(next.cards.has(scope.items.at(-1)!.id));
+});
+
+test("recovery fragments and original semicolons survive edits to neighboring declarations", () => {
+  for (const source of [
+    "struct Data { mu_stack(mu_Container*, SIZE) entries; };\nint x=1;",
+    "struct Data { int n; };\nint x=1;",
+    "#define EMPTY /* label */\nint x=1;",
+    "void print(double complex value); \nint x=1;",
+  ]) {
+    const d = draft(source);
+    assert.equal(emit(d.program), source);
+    const changed = setInput(d, port(find(d, "Variable", "x")), number("9"));
+    assert.equal(problem(changed), undefined);
+    assert.equal(emit(changed.program), source.replace("x=1", "x=9"));
+    assert.ok(
+      emit(discard(d, find(d, "Variable", "x").id).program).includes(
+        source.split("\n")[0].trim(),
+      ),
+    );
+  }
 });

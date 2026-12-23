@@ -84,7 +84,10 @@ function Property({
             )
             .map(([name]) => name)
         : [];
-  const operators = operatorKinds[node.kind as keyof typeof operatorKinds];
+  const operators =
+    field.label === "Step"
+      ? operatorKinds.Change
+      : operatorKinds[node.kind as keyof typeof operatorKinds];
   const control = {
     value: field.text,
     "aria-label": label,
@@ -218,6 +221,7 @@ export function Inspector({
         </IconButton>
         <IconButton
           label={"Remove " + label}
+          disabled={!!group.separator && group.items.length === 1}
           textLabel="Remove"
           onClick={() => edit(() => removeBlock(frame, index, target.id))}
         >

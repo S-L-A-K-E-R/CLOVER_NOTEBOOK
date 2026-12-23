@@ -31,12 +31,14 @@ const icons = {
 
 export function Palette({
   index,
+  cpp,
   scope,
   frame,
   replace,
   add,
 }: {
   index: Index;
+  cpp: boolean;
   scope: Group;
   frame: Frame;
   replace: boolean;
@@ -52,7 +54,11 @@ export function Palette({
   const sections: {
     category: string;
     entries: { label: string; choice: Choice }[];
-  }[] = toolsFor(scope.role === "file").map(({ category, tools }) => ({
+  }[] = toolsFor(
+    scope.role === "file",
+    cpp,
+    index.owner.get(scope.id)?.kind === "Record",
+  ).map(({ category, tools }) => ({
     category,
     entries: tools.map((tool) => ({ label: tool, choice: { tool } })),
   }));

@@ -117,7 +117,7 @@ function insert(list: Group, at: number, node: Block): Group {
     ? "\n" +
       (gaps[Math.min(at, list.items.length - 1)].match(/\n([ \t]*)$/)?.[1] ??
         "")
-    : ", ";
+    : (list.separator ?? ", ");
   gaps.splice(at === 0 ? 1 : at, 0, separator);
   return { ...list, items, gaps };
 }
@@ -125,6 +125,8 @@ function insert(list: Group, at: number, node: Block): Group {
 function remove(list: Group, id: string): Group {
   const at = list.items.findIndex((n) => n.id === id);
   if (at < 0) throw Error("Choose a block in this sequence.");
+  if (list.separator && list.items.length === 1)
+    throw Error("Keep at least one value on a stream.");
   const items = list.items.toSpliced(at, 1);
   const gaps = items.length
     ? list.gaps?.toSpliced(at === 0 ? 1 : at, 1)
@@ -231,6 +233,9 @@ export function addValue(node: Block): Block {
   };
 }
 
+export const hasCounter = (node: Block) =>
+  (node.kind === "For" || node.kind === "Range") &&
+  fields(node).some((f) => f.label === "Name");
 const isBinding = (node: Block) =>
   ["Variable", "Array", "Define", "Function", "Parameter"].includes(node.kind);
 export const referenceField = (node: Block) =>
@@ -258,6 +263,16 @@ export function available(index: Index, id: string) {
         include(list.items[i]);
     }
     const parent = index.owner.get(node.id);
+    if (
+      parent &&
+      hasCounter(parent) &&
+      (list?.role === "flow" ||
+        inputs(parent).some(
+          (p) => p.label === "Condition" && p.value === node,
+        )) &&
+      !scope.has(named(parent))
+    )
+      scope.set(named(parent), parent);
     if (parent?.kind === "Function") {
       groups(parent)
         .find((g) => g.role === "parameters")
@@ -304,7 +319,7 @@ export function changeField(
   const current = fields(block).find((f) => f.label === label);
   if (!current || current.text === text) return draft;
   const changes = new Map([[id, label]]);
-  if (label === "Name" && isBinding(block)) {
+  if (label === "Name" && (isBinding(block) || hasCounter(block))) {
     for (const node of index.nodes.values()) {
       const key = referenceField(node);
       if (
@@ -359,11 +374,16 @@ export function connect(draft: Draft, from: string, socket: string) {
   const source = index.nodes.get(from);
   if (!source || !index.nodes.has(socket))
     throw Error("Choose two sockets in this program.");
-  if (contains(index, from, socket) || contains(index, socket, from))
+  if (
+    (source.kind !== "Function" &&
+      !hasCounter(source) &&
+      contains(index, from, socket)) ||
+    contains(index, socket, from)
+  )
     throw Error("A value cannot depend on itself.");
   let value: Block;
   const loose = draft.loose.some((entry) => entry.node.id === from);
-  if (isBinding(source)) {
+  if (isBinding(source) || hasCounter(source)) {
     if (
       !draft.loose.some((entry) => contains(index, entry.node.id, socket)) &&
       available(index, socket).get(named(source)) !== source

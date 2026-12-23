@@ -289,6 +289,7 @@ export function VisualEditor({
       )}
       <div className="visual-panes">
         <Palette
+          cpp={cpp}
           key={String(!!input)}
           index={index}
           scope={scope}

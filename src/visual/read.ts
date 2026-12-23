@@ -10,6 +10,7 @@ import {
   group,
   input,
   operatorKinds,
+  validName,
   type Block,
   type Field,
   type Group,
@@ -60,7 +61,17 @@ export function readProgram(source: string, cell = false) {
     label: string,
     control: Field["control"] = "plain",
   ) {
-    return slot(node, field(label, text(node), control));
+    // Recovery nodes can join several tokens into one identifier. Keep
+    // such fragments verbatim instead of claiming they are a valid name.
+    const raw = text(node);
+    return slot(
+      node,
+      field(
+        label,
+        raw,
+        control === "name" && !validName(raw) ? "code" : control,
+      ),
+    );
   }
   function verbatim(node: Span, value = false) {
     return {
@@ -199,6 +210,8 @@ export function readProgram(source: string, cell = false) {
     const parts = operands(node);
     switch (node.name) {
       case "Number":
+      case "True":
+      case "False":
       case "Boolean":
         return template(node, "Number", [property(node, "Value", "number")]);
       case "String":
@@ -298,17 +311,49 @@ export function readProgram(source: string, cell = false) {
     return verbatim(node, true);
   }
 
+  // A standard stream is a left-associated chain in the C++ grammar.
+  // Keep the text between operands so comments and line wrapping survive.
+  function stream(node: SyntaxNode, span: Span) {
+    const values: SyntaxNode[] = [];
+    const direction = text(operands(node)[1] ?? node);
+    if (direction !== "<<" && direction !== ">>") return;
+    while (node.name === "BinaryExpression") {
+      const parts = operands(node);
+      if (parts.length !== 3 || text(parts[1]) !== direction) return;
+      values.push(parts[2]);
+      node = parts[0];
+    }
+    const match = /^(?:std::)?(cout|cin|cerr|clog)$/.exec(text(node));
+    if (!match || (match[1] === "cin") !== (direction === ">>")) return;
+    values.reverse();
+    const bounds = { from: values[0].from, to: values.at(-1)!.to };
+    const items: Group = series(
+      bounds,
+      "arguments",
+      "Values",
+      values.map((child) => ({ span: child, child: expression(child) })),
+    );
+    items.separator = direction === "<<" ? " << " : " >> ";
+    return template(span, "Stream", [
+      property(node, "Stream"),
+      slot(bounds, items),
+    ]);
+  }
+
   function declaration(node: SyntaxNode, parts: SyntaxNode[]) {
     if (parts.some((c) => c.name === ",")) return verbatim(node);
     const init = parts.find((c) => c.name === "InitDeclarator");
     const base =
       init?.firstChild ??
       parts.find(
-        (c) => c.name === "Identifier" || c.name.endsWith("Declarator"),
+        (c) =>
+          c.name === "Identifier" ||
+          c.name === "FieldIdentifier" ||
+          c.name.endsWith("Declarator"),
       );
     if (!base || base.name === "StructuredBindingDeclarator")
       return verbatim(node);
-    const name = declaredName(base);
+    const name = declaredName(base) ?? declaredName(base, "FieldIdentifier");
     if (!name || parameterList(name) || text(base).includes("{"))
       return verbatim(node);
     const type = trim({ from: node.from, to: name.from });
@@ -332,6 +377,12 @@ export function readProgram(source: string, cell = false) {
       init.lastChild.from >= base.to
     )
       slots.push(socket(init.lastChild, "Value"));
+    else if (
+      node.name === "FieldDeclaration" &&
+      parts.at(-1)!.from >= base.to &&
+      source.slice(base.to, parts.at(-1)!.from).trim() === "="
+    )
+      slots.push(socket(parts.at(-1)!, "Value"));
     return template(node, array ? "Array" : "Variable", slots);
   }
 
@@ -354,6 +405,29 @@ export function readProgram(source: string, cell = false) {
         return template(span, "Define", [
           property(name, "Name", "name"),
           property(trim(value), "Value"),
+        ]);
+    }
+    if (node.name === "TemplateDeclaration") {
+      const target = parts.at(-1);
+      if (
+        target &&
+        ["FunctionDefinition", "ClassSpecifier", "StructSpecifier"].includes(
+          target.name,
+        )
+      )
+        return statement(target, span);
+    }
+    if (
+      ["ClassSpecifier", "StructSpecifier", "UnionSpecifier"].includes(
+        node.name,
+      )
+    ) {
+      const members = node.getChild("FieldDeclarationList"),
+        name = node.getChild("TypeIdentifier");
+      if (members && name && text(members).endsWith("}"))
+        return template(span, "Record", [
+          property(name, "Name", "name"),
+          bodySlot(members, "Members", true),
         ]);
     }
     if (node.name === "NamespaceDefinition") {
@@ -387,11 +461,14 @@ export function readProgram(source: string, cell = false) {
         slots.push(property(result, "Return type", "type"));
       return template(span, "Function", slots);
     }
-    if (node.name === "Declaration") return declaration(node, parts);
+    if (node.name === "Declaration" || node.name === "FieldDeclaration")
+      return declaration(node, parts);
     if (node.name === "ExpressionStatement" && parts.length === 1) {
       const exp = parts[0],
         args = operands(exp);
       if (exp.name === "CallExpression") return call(exp, span);
+      if (exp.name === "BinaryExpression")
+        return stream(exp, span) ?? verbatim(span);
       if (exp.name === "AssignmentExpression" && args.length >= 2) {
         const left = args[0],
           right = args.at(-1)!;
@@ -448,6 +525,27 @@ export function readProgram(source: string, cell = false) {
             : "Switch";
       return template(span, kind, [...slots, bodySlot(branches[0], "Body")]);
     }
+    if (node.name === "ForRangeLoop") {
+      const opening = node.getChild("("),
+        body = parts.at(-1),
+        range = parts.at(-3),
+        declaration = parts.at(-4);
+      const name = declaration && declaredName(declaration);
+      if (
+        opening &&
+        body &&
+        range &&
+        name &&
+        source.slice(name.to, range.from).trim() === ":"
+      ) {
+        return template(span, "Range", [
+          property(trim({ from: opening.to, to: name.from }), "Type", "type"),
+          property(name, "Name", "name"),
+          socket(range, "Range"),
+          bodySlot(body, "Body"),
+        ]);
+      }
+    }
     if (node.name === "ForStatement") {
       const opening = node.getChild("("),
         closing = node.getChild(")"),
@@ -456,6 +554,34 @@ export function readProgram(source: string, cell = false) {
       if (opening && closing && body && spec.length === 3) {
         const first = trim({ from: opening.to, to: spec[0].to });
         if (source[first.to - 1] === ";") first.to--;
+        const init = spec[0].getChild("InitDeclarator");
+        const counter = init?.firstChild;
+        const initial = init?.lastChild;
+        const op = spec[2].getChild("UpdateOp");
+        const updated = spec[2].getChild("Identifier");
+        if (
+          counter?.name === "Identifier" &&
+          initial &&
+          initial.from >= counter.to &&
+          op &&
+          updated &&
+          text(counter) === text(updated) &&
+          !spec[0].getChild(",")
+        ) {
+          return template(span, "For", [
+            property(
+              trim({ from: first.from, to: counter.from }),
+              "Type",
+              "type",
+            ),
+            property(counter, "Name", "name"),
+            socket(initial, "From"),
+            socket(spec[1], "Condition"),
+            property(op, "Step", "operator"),
+            property(updated, "Name", "name"),
+            bodySlot(body, "Body"),
+          ]);
+        }
         return template(span, "For", [
           property(first, "Start"),
           socket(spec[1], "Condition"),
@@ -468,8 +594,9 @@ export function readProgram(source: string, cell = false) {
   }
 
   function bodySlot(node: SyntaxNode, label: string, file = false): Slot {
-    const braced = node.name === "CompoundStatement";
-    if (braced && text(node).endsWith("}")) {
+    const braced =
+      node.name === "CompoundStatement" || node.name === "FieldDeclarationList";
+    if (braced && text(node).startsWith("{") && text(node).endsWith("}")) {
       const content = sequence(
         node,
         { from: node.from + 1, to: node.to - 1 },
@@ -496,12 +623,37 @@ export function readProgram(source: string, cell = false) {
     file: boolean,
   ): Group {
     const entries: { span: Span; child: Block }[] = [];
+    let cursor = span.from;
+    // Keep recovery text as a block too. Gaps that are regenerated after
+    // inserting or removing a statement must only ever contain whitespace.
+    function preserve(to: number) {
+      const remainder = trim({ from: cursor, to });
+      if (remainder.from < remainder.to)
+        entries.push({ span: remainder, child: verbatim(remainder) });
+    }
     for (const child of tokens(node)) {
       if (child.from < span.from || child.from >= span.to) continue;
       const range = trim(child);
-      if (range.to <= range.from || range.to > span.to) continue;
-      entries.push({ span: range, child: statement(child, range) });
+      if (range.to <= range.from || range.to > span.to || range.from < cursor)
+        continue;
+      preserve(range.from);
+      // A stand-alone class or struct does not own its semicolon in Lezer.
+      if (
+        child.name.endsWith("Specifier") ||
+        child.name === "TemplateDeclaration"
+      ) {
+        const semicolon = /^[ \t]*;/.exec(source.slice(range.to, span.to));
+        if (semicolon) range.to += semicolon[0].length;
+      }
+      // Recovery sometimes extends a node into the following separator.
+      // Fall back at this statement only, keeping its neighbors editable.
+      const item = statement(child, range);
+      const exact = emit(item) === text(range);
+      if (!exact) incomplete = true;
+      entries.push({ span: range, child: exact ? item : verbatim(range) });
+      cursor = range.to;
     }
+    preserve(span.to);
     return series(span, file ? "file" : "flow", label, entries);
   }
   const body = sequence(
