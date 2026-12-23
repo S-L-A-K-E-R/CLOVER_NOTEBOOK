@@ -1,0 +1,8 @@
+/* Only while fitWidth.ts measures, so nobody sees this. */
+.sidebar[data-measuring] {
+  /* A long heading or line of code must not decide the width of the panel. */
+  & .outline button,
+  & .match {
+    max-width: 320px;
+  }
+}

@@ -505,7 +505,8 @@ footer {
   font-size: 13px;
   gap: 9px;
 }
-.file-row span {
+.file-row span,
+.tree-root span {
   overflow: hidden;
   text-overflow: ellipsis;
 }

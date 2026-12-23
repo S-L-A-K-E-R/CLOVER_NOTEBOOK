@@ -30,6 +30,11 @@ export type ExplorerCommands = {
 const rowKey = (row: TreeRow) =>
   row.type === "folder" ? row.path + "/" : row.doc.id;
 const indent = (depth: number) => ({ "--depth": depth }) as React.CSSProperties;
+const rowText = (row: TreeRow) => ({
+  text: basename(row.type === "folder" ? row.path : row.doc.name),
+  // As in tree.css.
+  indent: row.depth * 14,
+});
 
 export function FileTree({
   workspace: w,
@@ -104,12 +109,13 @@ export function FileTree({
         {...dropInto("")}
       >
         <button
+          title={w.name}
           onClick={() => tree.setOpen(!tree.open)}
           aria-expanded={tree.open}
         >
           {tree.open ? <ChevronDown /> : <ChevronRight />}
           <Folder />
-          {w.name}
+          <span>{w.name}</span>
         </button>
         {paste && (
           <IconButton label="Paste files" textLabel="Paste" onClick={paste}>
@@ -148,7 +154,7 @@ export function FileTree({
             className="file-list"
             order={tree.rows.map(rowKey).join("\n")}
           >
-            <VisibleRows rows={tree.rows} rowKey={rowKey}>
+            <VisibleRows rows={tree.rows} rowKey={rowKey} rowText={rowText}>
               {(row) => {
                 if (row.type === "folder") {
                   const { path } = row;
