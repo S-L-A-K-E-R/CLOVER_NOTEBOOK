@@ -7,12 +7,33 @@ test("a library shows what the web cannot offer before it is used", async ({
   await openLibraries(page);
   await page.getByLabel("Search libraries").fill("time.h");
   const row = page.locator(".catalog-name").filter({ hasText: "time.h" });
-  await expect(row).toContainText("Partial");
+  await expect(row.locator("small")).toHaveText(["Partial", "C90"]);
   await row.click();
   await expect(page.locator(".catalog-detail .warning")).toContainText(
     "clock Not available on the web.",
   );
   await expect(page.getByRole("button", { name: "Add include" })).toBeVisible();
+});
+
+test("an unavailable library stands out in red", async ({ page }) => {
+  await openLibraries(page);
+  await page.getByLabel("Search libraries").fill("setjmp.h");
+  const row = page.locator(".catalog-name").filter({ hasText: "setjmp.h" });
+  await expect(row.locator("small")).toHaveText(["Unavailable"]);
+  const red = await page.evaluate(() => {
+    const sample = document.createElement("i");
+    sample.style.color = "var(--bad)";
+    document.body.append(sample);
+    const color = getComputedStyle(sample).color;
+    sample.remove();
+    return color;
+  });
+  await expect(row.locator("small")).toHaveCSS("color", red);
+  await expect(row).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await row.click();
+  await expect(page.locator(".catalog-detail .unavailable")).toContainText(
+    "Not available on the web.",
+  );
 });
 
 test("check one library, read the results and save them", async ({ page }) => {

@@ -251,7 +251,7 @@ test("an empty TODO Explorer shows one colored example for each tag", async ({
   }
 });
 
-test("only the tag of a task is colored in the code, as in the TODO Explorer", async ({
+test("only the tag of a task is tinted in the code, with its color from the TODO Explorer", async ({
   page,
 }) => {
   await load(
@@ -276,17 +276,37 @@ test("only the tag of a task is colored in the code, as in the TODO Explorer", a
     .locator(".task-item [data-tag]");
   const colors = (tags: typeof marks) =>
     tags.evaluateAll((all) => all.map((tag) => getComputedStyle(tag).color));
+  // The word has the normal text color, on a tint of the color it has in the list.
+  const tints = () =>
+    marks.evaluateAll((all) =>
+      all.map((tag) => {
+        const { backgroundColor, color } = getComputedStyle(tag);
+        const probe = document.body.appendChild(document.createElement("i"));
+        const resolve = (value: string) => {
+          probe.style.color = value;
+          return getComputedStyle(probe).color;
+        };
+        const tint = (name: string) =>
+          resolve(`color-mix(in srgb, var(--task-${name}) 30%, transparent)`);
+        const name = ["todo", "fixme", "bug"].find(
+          (name) => tint(name) === backgroundColor,
+        );
+        const plain = resolve("var(--fg)") === color;
+        probe.remove();
+        return plain ? name : `${name}, colored`;
+      }),
+    );
   const dark = [
     "rgb(108, 184, 255)",
     "rgb(255, 181, 46)",
     "rgb(255, 133, 133)",
   ];
   const light = ["rgb(11, 98, 214)", "rgb(152, 92, 0)", "rgb(208, 24, 47)"];
-  await expect.poll(() => colors(marks)).toEqual(dark);
   await expect.poll(() => colors(listed)).toEqual(dark);
+  await expect.poll(tints).toEqual(["todo", "fixme", "bug"]);
   await page.getByLabel("Toggle theme", { exact: true }).click();
-  await expect.poll(() => colors(marks)).toEqual(light);
   await expect.poll(() => colors(listed)).toEqual(light);
+  await expect.poll(tints).toEqual(["todo", "fixme", "bug"]);
 
   await load(page, "tags.ccnb", ["int x; // BUG here"]);
   await expect(marks).toHaveText(["BUG"]);

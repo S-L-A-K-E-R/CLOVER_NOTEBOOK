@@ -9,13 +9,14 @@ import {
   Keyboard,
 } from "lucide-react";
 import type { Workspace } from "../model";
-import { formatNewsDate, news } from "../news";
 import { basename, dirname } from "../paths";
 import { BrandTitle } from "../ui/Brand";
 import { FileIcon } from "../ui/common";
 import { recentFiles } from "../workspace";
 import { guides } from "./guides";
 import { repository } from "./links";
+import { formatNewsDate } from "./news/files";
+import { updates } from "./news/updates";
 import type { Commands } from "./types";
 import "./start.css";
 
@@ -107,20 +108,27 @@ export function StartPage({
           <section className="start-news" aria-labelledby="start-news">
             <header>
               <h3 id="start-news">What’s new</h3>
-              {news.length > newsLimit && (
+              {updates.length > newsLimit && (
                 <button onClick={() => c.showDialog({ type: "news" })}>
                   All updates
                 </button>
               )}
             </header>
             <div>
-              {news.slice(0, newsLimit).map((entry) => (
-                <article key={entry.title}>
-                  <time dateTime={entry.date}>
-                    {formatNewsDate(entry.date)}
+              {updates.slice(0, newsLimit).map(({ id, Banner, ...update }) => (
+                <article key={id}>
+                  <Banner />
+                  <time dateTime={update.date}>
+                    {formatNewsDate(update.date)}
                   </time>
-                  <h4>{entry.title}</h4>
-                  <p>{entry.text}</p>
+                  <h4>{update.title}</h4>
+                  <p>{update.text}</p>
+                  <button
+                    aria-label={`See more about ${update.title}`}
+                    onClick={() => c.showDialog({ type: "news", id })}
+                  >
+                    See more
+                  </button>
                 </article>
               ))}
             </div>

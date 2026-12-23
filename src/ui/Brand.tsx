@@ -87,6 +87,15 @@ const Symbol = ({ small = false }) => (
   </>
 );
 
+// The C of the logo alone, in the text color. It marks a C file.
+export function LetterMark() {
+  return (
+    <svg className="letter-mark" viewBox="0 0 800 1000" aria-hidden="true">
+      <path d={letterC} />
+    </svg>
+  );
+}
+
 // The C with four hearts. It is decoration: a name must stand beside it.
 export function BrandMark({ small = false }: { small?: boolean }) {
   return (

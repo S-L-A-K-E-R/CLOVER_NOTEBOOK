@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { newDoc, type Workspace } from "../src/model.ts";
-import { formatNewsDate, news } from "../src/news.ts";
+import {
+  formatNewsDate,
+  newestFirst,
+  readFileName,
+} from "../src/workbench/news/files.ts";
 import {
   closeTabs,
   deleteFiles,
@@ -46,11 +51,37 @@ test("the list of recent files stays short", () => {
   assert.equal(w.recent?.length, 20);
 });
 
-test("news has valid dates, newest first, and unique titles", () => {
-  const dates = news.map((entry) => entry.date);
-  for (const date of dates)
+const entries = new URL("../src/workbench/news/entries/", import.meta.url);
+const inEntries = (ending: string) =>
+  readdirSync(entries).filter((name) => name.endsWith(ending));
+
+test("updates have valid dates and unique names", () => {
+  const files = inEntries(".tsx").map(readFileName);
+  for (const { date } of files)
     assert.equal(new Date(date).toISOString().slice(0, 10), date);
-  assert.deepEqual(dates, dates.toSorted().reverse());
-  assert.equal(new Set(news.map((entry) => entry.title)).size, news.length);
+  assert.equal(new Set(files.map(({ id }) => id)).size, files.length);
+  assert.throws(() => readFileName("./entries/glass.tsx"), /Name this update/);
+});
+
+test("updates are listed newest first", () => {
+  assert.deepEqual(
+    newestFirst([
+      "./entries/2026-12-22-2100-sync.tsx",
+      "./entries/2026-12-23-0143-glass.tsx",
+      "./entries/2026-12-23-0057-animations.tsx",
+    ]).map((path) => readFileName(path).id),
+    ["glass", "animations", "sync"],
+  );
   assert.equal(formatNewsDate("2026-12-01"), "December 1, 2026");
+});
+
+test("pictures of updates are small and all have the same size", () => {
+  for (const name of inEntries(".webp")) {
+    const bytes = readFileSync(new URL(name, entries));
+    // The header of a WebP file with lossy compression.
+    assert.equal(bytes.toString("latin1", 8, 16), "WEBPVP8 ", name);
+    const side = (at: number) => bytes.readUInt16LE(at) & 0x3fff;
+    assert.deepEqual([side(26), side(28)], [1200, 750], name);
+    assert.ok(bytes.length < 80_000, `${name} has ${bytes.length} bytes`);
+  }
 });

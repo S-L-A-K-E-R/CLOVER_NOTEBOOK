@@ -100,6 +100,12 @@
     font-size: 12px;
     width: 13px;
   }
+  & .file-mark {
+    width: 13px;
+    & svg {
+      height: 12px;
+    }
+  }
   & .catalog-group {
     padding-block: 7px;
   }

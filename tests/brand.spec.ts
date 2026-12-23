@@ -17,6 +17,33 @@ test("the logo follows light and dark but not the accent", async ({ page }) => {
   await expect(hearts).toHaveCSS("fill", "rgb(0, 131, 93)");
 });
 
+test("C files and notebooks carry icons of the same size", async ({ page }) => {
+  await page.goto("./");
+  const row = (name: string) => page.locator(".file-name", { hasText: name });
+  const icon = (name: string) => row(name).locator(".file-mark svg");
+  await expect(icon("signals.ccnb").locator(".brand-hearts")).toBeVisible();
+  await expect(icon("main.c")).toBeVisible();
+  await expect(icon("main.c").locator(".brand-hearts")).toHaveCount(0);
+
+  const layout = (name: string) =>
+    row(name).evaluate((el) => {
+      const { x, width, height } = el
+        .querySelector("svg")!
+        .getBoundingClientRect();
+      const text = el.querySelector("span:last-child")!;
+      return { x, width, height, text: text.getBoundingClientRect().x };
+    });
+  const normal = await layout("main.c");
+  expect(await layout("signals.ccnb")).toEqual(normal);
+
+  await page.getByRole("button", { name: "View", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Compact view" }).click();
+  await expect
+    .poll(async () => (await layout("main.c")).height)
+    .toBeLessThan(normal.height);
+  expect(await layout("signals.ccnb")).toEqual(await layout("main.c"));
+});
+
 test("the logo says NOTEBOOK only while a notebook is open", async ({
   page,
 }) => {
@@ -83,4 +110,32 @@ test("About shows the title and credits", async ({ page }) => {
   await expect
     .poll(() => about.evaluate((el) => el.scrollWidth - el.clientWidth))
     .toBe(0);
+});
+
+test("filled buttons cut all four corners by the same small amount", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Extensions", exact: true }).click();
+  const load = page.getByRole("button", { name: "Load extension" });
+  for (const button of [page.locator(".run"), load]) {
+    await expect(button).toBeVisible();
+    // Whether each corner of the button reacts to the pointer, a little inside
+    // the cut and a little outside it.
+    const corners = await button.evaluate((el) => {
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      const hits = (inset: number) =>
+        [
+          [left + inset, top + inset],
+          [right - inset, top + inset],
+          [left + inset, bottom - inset],
+          [right - inset, bottom - inset],
+        ].map(([x, y]) => el.contains(document.elementFromPoint(x, y)));
+      return { cut: hits(1), filled: hits(3) };
+    });
+    expect(corners).toEqual({
+      cut: [false, false, false, false],
+      filled: [true, true, true, true],
+    });
+  }
 });

@@ -1,0 +1,100 @@
+dialog:has(.news) {
+  width: min(960px, 93vw);
+  /* The title stays in view, and articles stop below it. */
+  scroll-padding-top: 76px;
+}
+dialog:has(.news) header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--pop);
+}
+.news {
+  display: grid;
+  grid-template-columns: 206px minmax(0, 1fr);
+  gap: 26px;
+  padding: 4px 8px 8px 0;
+}
+.news nav {
+  position: sticky;
+  top: 76px;
+  align-self: start;
+  display: grid;
+  gap: 1px;
+  max-height: calc(88dvh - 100px);
+  overflow: auto;
+}
+.news nav button {
+  justify-content: flex-start;
+  padding: 7px 10px;
+  text-align: left;
+  color: var(--muted);
+}
+.news nav button:hover {
+  color: var(--fg);
+}
+.news article + article {
+  margin-top: 40px;
+  padding-top: 40px;
+  border-top: 1px solid var(--edge);
+  scroll-margin-top: -36px;
+}
+.news time {
+  display: block;
+  margin-top: 18px;
+  color: var(--muted);
+  font: 12px/1.5 var(--mono);
+}
+.news h3 {
+  margin: 3px 0 8px;
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.4px;
+}
+.news article :is(p, li, a) {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.news article p {
+  margin: 0;
+}
+.news ul {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  color: var(--soft);
+}
+.news li + li {
+  margin-top: 6px;
+}
+.news li::marker {
+  color: var(--accent);
+}
+.news code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--hover);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.news article > a {
+  display: inline-block;
+  margin-top: 12px;
+}
+.news img:not([hidden]) {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+@container page (max-width: 760px) {
+  .news {
+    display: block;
+    padding: 0;
+  }
+  .news nav {
+    display: none;
+  }
+}

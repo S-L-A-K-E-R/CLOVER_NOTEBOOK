@@ -206,7 +206,9 @@ export function DeleteDialog({
               : "Copies will stay in History until cleared or replaced by newer snapshots."}
       </p>
       <div className="actions">
-        <button onClick={close}>Cancel</button>
+        <button data-focus onClick={close}>
+          Cancel
+        </button>
         <button className="danger" onClick={confirm}>
           Delete
         </button>
@@ -226,7 +228,9 @@ export function ClearHistoryDialog({
         file. The files in your workspace stay as they are.
       </p>
       <div className="actions">
-        <button onClick={close}>Cancel</button>
+        <button data-focus onClick={close}>
+          Cancel
+        </button>
         <button className="danger" onClick={confirm}>
           Clear history
         </button>
