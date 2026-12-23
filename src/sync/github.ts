@@ -411,7 +411,12 @@ export class Repository {
         onRead?.();
       }
     };
-    await Promise.all(Array.from({ length: parallelDownloads }, work));
+    try {
+      await Promise.all(Array.from({ length: parallelDownloads }, work));
+    } finally {
+      // After a failure, the other downloads would continue for nothing.
+      queue.length = 0;
+    }
     return result;
   }
 
