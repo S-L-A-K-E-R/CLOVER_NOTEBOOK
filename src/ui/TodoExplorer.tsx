@@ -34,9 +34,9 @@ function Examples() {
 const storageKey = "clover.taskHint";
 function savedHint() {
   try {
-    return localStorage.getItem(storageKey) !== "closed";
+    return localStorage.getItem(storageKey) === "open";
   } catch {
-    return true;
+    return false;
   }
 }
 
