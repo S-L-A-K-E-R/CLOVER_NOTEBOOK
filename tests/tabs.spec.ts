@@ -150,6 +150,7 @@ test("close tabs from their right-click menu and keep their files", async ({
   await name("d.c").click();
   await name("c.c").click({ modifiers: ["Control"] });
   await name("c.c").click({ button: "right" });
+  await expect(item("Open selected")).toHaveCount(0);
   await item("Close selected tabs").click();
   await expectTabs(page, ["a.c", "b.c"]);
   await expectSelected(page, []);
@@ -167,7 +168,7 @@ test("close tabs from their right-click menu and keep their files", async ({
   );
   // The Explorer's menu is about files, so it offers no tab to close.
   await rows.filter({ hasText: "b.c" }).click({ button: "right" });
-  await expect(item("Delete")).toBeVisible();
+  await expect(item("Open")).toBeVisible();
   await expect(item("Close tab")).toHaveCount(0);
 });
 
