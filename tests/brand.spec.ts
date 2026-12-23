@@ -76,7 +76,9 @@ test("About shows the title and credits", async ({ page }) => {
   await expect(
     about.getByRole("img", { name: "CLOVER NOTEBOOK" }),
   ).toBeVisible();
-  await expect(about.getByRole("link", { name: /Celeste/ })).toBeVisible();
+  await expect(
+    about.getByRole("link", { name: "Simon Céleste VANDAMME (S-L-A-K-E-R)" }),
+  ).toHaveAttribute("href", "https://github.com/S-L-A-K-E-R");
   await page.setViewportSize({ width: 390, height: 700 });
   await expect
     .poll(() => about.evaluate((el) => el.scrollWidth - el.clientWidth))
