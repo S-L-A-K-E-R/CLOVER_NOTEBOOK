@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { cppLanguage } from "@codemirror/lang-cpp";
 import {
   callAt,
   loadLibraryFunctions,
   signatures,
+  type Signature,
 } from "../src/editor/signatures.ts";
 import { newDoc, cell, restoreParameterHelp } from "../src/model.ts";
 
@@ -133,4 +135,74 @@ test("a saved Hold Alt becomes Hold Ctrl, and other choices stay", () => {
     ["Hold Alt", undefined, "Automatic", "Off"].map(restoreParameterHelp),
     ["Hold Ctrl", "Hold Ctrl", "Automatic", "Off"],
   );
+});
+
+const shown = (names: ReturnType<typeof signatures>, name: string) => {
+  const [result, parameters] = names.get(name) ?? ["missing", []];
+  return `${result} | ${parameters.map(([text]) => text).join(", ")}`;
+};
+
+test("read headers written for C++ too, and leave out macros that only export", () => {
+  const header = newDoc(
+    "api.h",
+    `#ifdef __cplusplus
+extern "C" {
+#endif
+API_EXPORT int first(int a);
+JSON_PUBLIC(char *) print(const Item *item);
+JSON_PUBLIC(void) clear(Item *item);
+#include "more.h"
+#ifdef __cplusplus
+}
+#endif
+FILE *last(const char *path);
+`,
+  );
+  const more = newDoc("more.h", "extern void inside(double x);");
+  const names = signatures(newDoc("a.c", '#include "api.h"'), [header, more]);
+  assert.equal(shown(names, "first"), "int | int a");
+  assert.equal(shown(names, "print"), "char * | const Item *item");
+  assert.equal(shown(names, "clear"), "void | Item *item");
+  assert.equal(shown(names, "inside"), "void | double x");
+  assert.equal(shown(names, "last"), "FILE * | const char *path");
+});
+
+test("find a header in a folder that the include does not name, unless two fit", () => {
+  const file = newDoc("src/app.c", "#include <lib/list.h>\n#include <twice.h>");
+  const names = signatures(file, [
+    newDoc("include/lib/list.h", "int push(int value);"),
+    newDoc("other/list.h", "int push(int wrong, int one);"),
+    newDoc("a/twice.h", "int unclear(int a);"),
+    newDoc("b/twice.h", "int unclear(int b);"),
+  ]);
+  assert.equal(shown(names, "push"), "int | int value");
+  assert.ok(!names.has("unclear"));
+});
+
+test("a library's functions come from its list, and only for files that include it", () => {
+  const list = (id: string) =>
+    new Map<string, Signature>(
+      Object.entries(
+        JSON.parse(readFileSync(`libraries/signatures/${id}.json`, "utf8")),
+      ),
+    );
+  const library = (header: string) =>
+    header === "mpfr.h" ? [list("gmp"), list("mpfr")] : [];
+  const source = "#include <mpfr.h>\n";
+  const read = (code: string, headers = [] as ReturnType<typeof newDoc>[]) =>
+    signatures(newDoc("a.c", code), headers, undefined, library);
+  assert.equal(
+    shown(read(source), "mpfr_rec_sqrt"),
+    "int | mpfr_t rop, mpfr_t op, mpfr_rnd_t rnd",
+  );
+  assert.equal(shown(read(source), "mpz_init"), "void | mpz_t x");
+  assert.ok(!read("#include <math.h>").has("mpfr_rec_sqrt"));
+  // The project's own header wins, but not when it only repeats the types.
+  const own = newDoc(
+    "mpfr.h",
+    "int mpfr_rec_sqrt(mpfr_ptr, mpfr_srcptr, mpfr_rnd_t);\nint mpfr_add(int mine);",
+  );
+  const names = read(source, [own]);
+  assert.equal(names.get("mpfr_rec_sqrt")?.[1][0][1], "rop");
+  assert.equal(shown(names, "mpfr_add"), "int | int mine");
 });

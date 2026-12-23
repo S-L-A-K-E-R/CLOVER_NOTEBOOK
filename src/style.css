@@ -16,6 +16,10 @@
 [data-ligatures="off"] * {
   font-variant-ligatures: none !important;
 }
+/* For every element, because each `font` shorthand turns ligatures on again. */
+[data-ligatures="off"] * {
+  font-variant-ligatures: none !important;
+}
 * {
   box-sizing: border-box;
   scrollbar-color: var(--line) transparent;

@@ -5,6 +5,7 @@ import { signatures } from "../src/editor/signatures.ts";
 import {
   editedRows,
   folderStates,
+  movedFolder,
   revealed,
   treeRows,
 } from "../src/explorer.ts";
@@ -170,15 +171,15 @@ test("typed folder names reuse the spelling that exists", () => {
   assert.equal(matchFolders("New/b.c", w), "New/b.c");
 });
 
-test("the tree shows folders first and hides what is inside collapsed ones", () => {
+test("the tree shows folders first and hides what is inside closed ones", () => {
   const w = workspace(["z.c", "src/lib/b.h", "src/a.c", "a.c"], ["docs"]);
-  const labels = (collapsed: string[]) =>
-    treeRows(w, new Set(collapsed)).map(
+  const labels = (expanded: string[]) =>
+    treeRows(w, new Set(expanded)).map(
       (row) =>
         " ".repeat(row.depth) +
         (row.type === "folder" ? row.path : row.doc.name),
     );
-  assert.deepEqual(labels([]), [
+  assert.deepEqual(labels(["docs", "src", "src/lib"]), [
     "docs",
     "src",
     " src/lib",
@@ -187,21 +188,34 @@ test("the tree shows folders first and hides what is inside collapsed ones", () 
     "a.c",
     "z.c",
   ]);
-  assert.deepEqual(labels(["src"]), ["docs", "src", "a.c", "z.c"]);
+  assert.deepEqual(labels([]), ["docs", "src", "a.c", "z.c"]);
+  assert.deepEqual(labels(["src/lib"]), labels([]));
+  assert.deepEqual([...revealed(new Set(["docs"]), "src/lib/b.h")].sort(), [
+    "docs",
+    "src",
+    "src/lib",
+  ]);
+});
+
+test("a folder that gets another path stays open", () => {
+  const open = new Set(["src", "src/lib", "src-2", "docs"]);
   assert.deepEqual(
-    [...revealed(new Set(["src", "src/lib", "docs"]), "src/lib/b.h")],
-    ["docs"],
+    [...movedFolder(open, "src", "docs/code")],
+    ["docs/code", "docs/code/lib", "src-2", "docs"],
   );
 });
 
 test("folder states count only the folders on show", () => {
   const w = workspace(["src/lib/b.h", "docs/a.md", "main.c"]);
-  const states = (collapsed: string[]) =>
-    folderStates(treeRows(w, new Set(collapsed)));
-  assert.deepEqual(states([]), { anyOpen: true, anyClosed: false });
-  assert.deepEqual(states(["src/lib"]), { anyOpen: true, anyClosed: true });
-  // src/lib is still open, but hidden in src.
-  assert.deepEqual(states(["src", "docs"]), {
+  const states = (expanded: string[]) =>
+    folderStates(treeRows(w, new Set(expanded)));
+  assert.deepEqual(states(["docs", "src", "src/lib"]), {
+    anyOpen: true,
+    anyClosed: false,
+  });
+  assert.deepEqual(states(["docs", "src"]), { anyOpen: true, anyClosed: true });
+  // src/lib is open, but hidden in src.
+  assert.deepEqual(states(["src/lib"]), {
     anyOpen: false,
     anyClosed: true,
   });
@@ -214,7 +228,7 @@ test("folder states count only the folders on show", () => {
 test("the tree sorts files by name, ignoring case and counting numbers", () => {
   const w = workspace(["b10.c", "Main.c", "b2.c", "src/z.c", "a.c", "src/B.c"]);
   assert.deepEqual(
-    treeRows(w, new Set()).map((row) =>
+    treeRows(w, new Set(["src"])).map((row) =>
       row.type === "folder" ? row.path : row.doc.name,
     ),
     ["src", "src/B.c", "src/z.c", "a.c", "b2.c", "b10.c", "Main.c"],
@@ -318,13 +332,14 @@ test("ZIP import keeps folders, opens the program and adds to existing folders",
 
 test("editing a file keeps the Explorer rows and shows its new state", () => {
   const w = workspace(["b.c", "src/a.c", "src/b10.c", "src/b9.c"]);
-  const rows = treeRows(w, new Set());
+  const open = new Set(["src"]);
+  const rows = treeRows(w, open);
   const edit = (change: Partial<(typeof w.files)[0]>) => ({
     ...w,
     files: w.files.with(1, { ...w.files[1], ...change }),
   });
   const edited = edit({ source: "int x;" });
-  assert.deepEqual(editedRows(rows, w, edited), treeRows(edited, new Set()));
+  assert.deepEqual(editedRows(rows, w, edited), treeRows(edited, open));
   assert.equal(editedRows(rows, w, { ...w, active: "" }), rows);
   // Anything that changes the order or the folders needs a new list.
   assert.equal(editedRows(rows, w, edit({ name: "src/z.c" })), undefined);

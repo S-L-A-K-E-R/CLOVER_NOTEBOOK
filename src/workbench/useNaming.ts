@@ -29,6 +29,7 @@ export function useNaming({
   others,
   file,
   reveal,
+  moveFolder,
   onPathsChange,
   showDialog,
   openWorkspace,
@@ -39,6 +40,8 @@ export function useNaming({
   others: Workspace[];
   file?: Doc;
   reveal: (path: string) => void;
+  // Keeps a folder open in the Explorer when its path changes.
+  moveFolder: (from: string, to: string) => void;
   // Diagnostics and reports name files by path, so they go stale.
   onPathsChange: (file?: Doc) => void;
   showDialog: (dialog: Dialog) => void;
@@ -93,6 +96,7 @@ export function useNaming({
       if (from === undefined) setWorkspace((old) => addFolder(old, path));
       else {
         setWorkspace((old) => renameFolder(old, from, path));
+        moveFolder(from, path);
         onPathsChange();
       }
       reveal(path);
@@ -117,6 +121,7 @@ export function useNaming({
         const problem = folderProblem(path, w, entry.folder);
         if (problem) return problem;
         setWorkspace((old) => renameFolder(old, entry.folder, path));
+        moveFolder(entry.folder, path);
       }
     } else {
       const problem = moveFilesProblem(w, entry.files, folder);

@@ -88,3 +88,33 @@ test("a code font is downloaded when chosen, kept, and fits the editor", async (
     "Cascadia Code",
   );
 });
+
+test("fonts with ligatures join pairs of characters once these are on", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const settings = await openSettings(page);
+  await settings.getByRole("button", { name: /^Code font/ }).click();
+  const samples = settings.getByRole("group", { name: "Code font" });
+  await expect(samples).toBeVisible();
+  const pictures = async () => {
+    await page.evaluate(() => document.fonts.ready);
+    const all = [];
+    for (const id of codeFontIds)
+      all.push(
+        await samples
+          .getByRole("button", { name: codeFonts[id].name, exact: true })
+          .locator("code")
+          .screenshot({ animations: "disabled" }),
+      );
+    return all;
+  };
+  const apart = await pictures();
+  await settings.getByRole("checkbox", { name: "Font ligatures" }).check();
+  const joined = await pictures();
+  codeFontIds.forEach((id, i) =>
+    expect(!joined[i].equals(apart[i]), codeFonts[id].name).toBe(
+      codeFonts[id].ligatures,
+    ),
+  );
+});

@@ -22,6 +22,7 @@ async function openProject(page: Page, files: Record<string, string>) {
     ),
   });
   await page.getByRole("button", { name: "Open new workspace" }).click();
+  await page.getByRole("button", { name: "Expand all folders" }).click();
 }
 const manyFiles = Object.fromEntries(
   Array.from({ length: 700 }, (_, i) => [

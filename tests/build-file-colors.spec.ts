@@ -48,6 +48,7 @@ test("Makefile and CMake files get their colors from the theme", async ({
   await page.getByRole("button", { name: "Toggle theme" }).click();
   await expectColor(page, "# compiler", "comment");
 
+  await page.getByRole("button", { name: "Expand all folders" }).click();
   await page.getByTitle("lib/CMakeLists.txt", { exact: true }).click();
   await expect(page.locator("footer")).toContainText("CMake");
   await expectColor(page, "endif", "keyword");
