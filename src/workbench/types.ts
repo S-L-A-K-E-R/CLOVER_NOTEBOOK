@@ -21,6 +21,8 @@ export type Action = {
   year?: number;
   // Drawn as the zoom row instead of a button.
   zoomRow?: boolean;
+  // Drawn instead of a button, for controls that keep the menu open.
+  content?: ReactNode;
 };
 export type MenuName = "File" | "Edit" | "View" | "Run" | "Help";
 export type Menus = Record<MenuName, Action[]>;

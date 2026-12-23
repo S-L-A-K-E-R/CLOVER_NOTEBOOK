@@ -2,6 +2,7 @@ import { basename, dirname, join, parents, splitExtension } from "./paths.ts";
 import { readCharts, readSeries, type Chart } from "./charts.ts";
 import { mediaLimits, readPictures, type Picture } from "./media.ts";
 import { joinFormat, splitFormat, type TextFormat } from "./textFormat.ts";
+import { defaultMinimapLook, type MinimapLook } from "./minimap.ts";
 import { defaultMotionSpeed, type MotionSpeed } from "./motionSpeed.ts";
 import type { ThemeSettings } from "./theme.ts";
 import { defaultZoom } from "./zoom.ts";
@@ -133,6 +134,7 @@ export type Settings = ThemeSettings & {
   parameterHelp: "Hold Alt" | "Automatic" | "Off";
   wrap: boolean;
   minimap: boolean;
+  minimapLook: MinimapLook;
   dock: Dock;
   reveal: "On run" | "On input or error" | "Manual";
   clear: boolean;
@@ -158,6 +160,7 @@ export const defaults: Settings = {
   parameterHelp: "Hold Alt",
   wrap: false,
   minimap: true,
+  minimapLook: defaultMinimapLook,
   dock: "Bottom",
   reveal: "On run",
   clear: true,

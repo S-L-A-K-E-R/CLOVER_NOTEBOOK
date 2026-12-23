@@ -27,7 +27,9 @@ const linePixels = 2,
 const widest = 112,
   narrowest = 64,
   // Below this width, the code needs all the room.
-  smallestView = 620;
+  smallestView = 620,
+  // What the code keeps at least, however large the map is
+  codeRoom = smallestView - narrowest;
 // JetBrains Mono, and the line height in style.css
 const characterRatio = 0.6,
   lineRatio = 1.65;
@@ -54,11 +56,12 @@ export class Minimap {
   private host: HTMLElement;
   private scroller: HTMLElement;
   private measure: () => Piece[];
+  private resized?: () => void;
   private canvas = document.createElement("canvas");
   private slider = document.createElement("div");
   private resizes = new ResizeObserver(() => this.fit());
-  // The theme and the zoom are both set on the root element.
-  private themes = new MutationObserver(() => this.refresh());
+  // The theme, the zoom and the look of the map are all set on the root element.
+  private styles = new MutationObserver(() => this.fit());
   private frame = 0;
   private pieces: Piece[] | undefined;
   private width = 0;
@@ -67,10 +70,12 @@ export class Minimap {
     host: HTMLElement,
     scroller: HTMLElement,
     measure: () => Piece[],
+    resized?: () => void,
   ) {
     this.host = host;
     this.scroller = scroller;
     this.measure = measure;
+    this.resized = resized;
     host.classList.add("minimap");
     // The scrollbar already offers the same to assistive technology.
     host.setAttribute("aria-hidden", "true");
@@ -80,7 +85,7 @@ export class Minimap {
     host.addEventListener("pointerdown", this.press);
     scroller.addEventListener("scroll", this.redraw, { passive: true });
     this.resizes.observe(scroller);
-    this.themes.observe(document.documentElement, {
+    this.styles.observe(document.documentElement, {
       attributeFilter: ["style"],
     });
   }
@@ -103,7 +108,7 @@ export class Minimap {
   destroy() {
     cancelAnimationFrame(this.frame);
     this.resizes.disconnect();
-    this.themes.disconnect();
+    this.styles.disconnect();
     this.scroller.removeEventListener("scroll", this.redraw);
     this.host.removeEventListener("pointerdown", this.press);
     this.host.replaceChildren();
@@ -119,15 +124,25 @@ export class Minimap {
   private fit() {
     const scale = interfaceScale();
     const available = this.scroller.offsetWidth / scale;
-    this.width =
+    const wanted =
+      Math.max(narrowest, Math.min(widest, available / 10)) * this.size();
+    const width =
       available < smallestView
         ? 0
-        : Math.round(
-            Math.max(narrowest, Math.min(widest, available / 10)) * scale,
-          );
-    this.host.hidden = !this.width;
-    this.host.style.width = this.width + "px";
+        : Math.round(Math.min(wanted, available - codeRoom) * scale);
+    if (width !== this.width) {
+      this.width = width;
+      this.host.hidden = !width;
+      this.host.style.width = width + "px";
+      this.resized?.();
+    }
     this.refresh();
+  }
+
+  private size() {
+    return parseFloat(
+      document.documentElement.style.getPropertyValue("--minimap-size") || "1",
+    );
   }
 
   // Sizes in device pixels are whole numbers, so that lines stay sharp.
@@ -136,11 +151,16 @@ export class Minimap {
     const font =
       parseFloat(root.getPropertyValue("--font")) * 16 * interfaceScale();
     const ratio = window.devicePixelRatio || 1;
-    const line = Math.max(2, Math.round(linePixels * interfaceScale() * ratio));
+    const enlarged = interfaceScale() * this.size() * ratio;
+    // At the usual size, a line needs a second pixel to stand apart.
+    const line = Math.max(
+      this.size() < 1 ? 1 : 2,
+      Math.round(linePixels * enlarged),
+    );
     return {
       ratio,
       line,
-      character: characterPixels * interfaceScale() * ratio,
+      character: characterPixels * enlarged,
       characterWidth: font * characterRatio,
       scale: line / ratio / (font * lineRatio),
     };
@@ -355,9 +375,13 @@ const plugin = ViewPlugin.fromClass(
     map: Minimap;
     constructor(view: EditorView) {
       view.scrollDOM.append(this.host);
-      this.map = new Minimap(this.host, view.scrollDOM, () => [
-        codePiece(view, view.documentPadding.top),
-      ]);
+      this.map = new Minimap(
+        this.host,
+        view.scrollDOM,
+        () => [codePiece(view, view.documentPadding.top)],
+        // Wrapped lines break elsewhere when the map takes more or less room.
+        () => view.requestMeasure(),
+      );
     }
     update(update: ViewUpdate) {
       if (looksDifferent(update)) this.map.refresh();

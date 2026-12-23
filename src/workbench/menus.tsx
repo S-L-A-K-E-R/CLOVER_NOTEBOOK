@@ -9,6 +9,7 @@ import {
   Copy,
   CopyPlus,
   Download,
+  EyeOff,
   FilePlus2,
   ExternalLink,
   FolderGit2,
@@ -29,6 +30,7 @@ import { serialize, type Doc, type Settings, type Workspace } from "../model";
 import type { Runner } from "../runtime/useRunner";
 import { chooseTheme } from "../theme";
 import { download } from "../ui/common";
+import { MinimapControls } from "../ui/MinimapControls";
 import { basename, dirname } from "../paths";
 import { isRunnable } from "../workspace";
 import type { Action, Commands, Entry, Menus } from "./types";
@@ -318,6 +320,27 @@ export function paletteActions(c: Commands, s: Settings): Action[] {
     {
       label: "Toggle word wrap",
       do: () => c.changeSettings({ wrap: !s.wrap }),
+    },
+  ];
+}
+
+// Right-click on the minimap. The same controls are in Settings > Editor.
+export function minimapActions(c: Commands, s: Settings): Action[] {
+  return [
+    {
+      label: "Minimap look",
+      do: () => {},
+      content: (
+        <MinimapControls
+          look={s.minimapLook}
+          change={(minimapLook) => c.changeSettings({ minimapLook })}
+        />
+      ),
+    },
+    {
+      label: "Hide minimap",
+      icon: <EyeOff />,
+      do: () => c.changeSettings({ minimap: false }),
     },
   ];
 }

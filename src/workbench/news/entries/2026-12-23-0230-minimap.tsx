@@ -15,8 +15,8 @@ const update: Update = {
       colors, so they are easy to spot.
     </>,
     <>
-      It hides when the code has little room. To turn it off, choose View, then
-      Minimap.
+      Right-click it to choose its transparency and size, or to hide it. View,
+      then Minimap, brings it back.
     </>,
   ],
   Banner: () => (
