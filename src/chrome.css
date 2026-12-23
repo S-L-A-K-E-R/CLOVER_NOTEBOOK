@@ -736,7 +736,7 @@ dialog h2 {
   .nb-bar button {
     font-size: 12px;
   }
-  .term-tools .icon:first-child {
+  .terminal:not(.detached) .term-tools .icon:first-child {
     display: none;
   }
   .content.split {
