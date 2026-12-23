@@ -17,6 +17,33 @@ test("the logo follows light and dark but not the accent", async ({ page }) => {
   await expect(hearts).toHaveCSS("fill", "rgb(0, 131, 93)");
 });
 
+test("C files and notebooks carry icons of the same size", async ({ page }) => {
+  await page.goto("./");
+  const row = (name: string) => page.locator(".file-name", { hasText: name });
+  const icon = (name: string) => row(name).locator(".file-mark svg");
+  await expect(icon("signals.ccnb").locator(".brand-hearts")).toBeVisible();
+  await expect(icon("main.c")).toBeVisible();
+  await expect(icon("main.c").locator(".brand-hearts")).toHaveCount(0);
+
+  const layout = (name: string) =>
+    row(name).evaluate((el) => {
+      const { x, width, height } = el
+        .querySelector("svg")!
+        .getBoundingClientRect();
+      const text = el.querySelector("span:last-child")!;
+      return { x, width, height, text: text.getBoundingClientRect().x };
+    });
+  const normal = await layout("main.c");
+  expect(await layout("signals.ccnb")).toEqual(normal);
+
+  await page.getByRole("button", { name: "View", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Compact view" }).click();
+  await expect
+    .poll(async () => (await layout("main.c")).height)
+    .toBeLessThan(normal.height);
+  expect(await layout("signals.ccnb")).toEqual(await layout("main.c"));
+});
+
 test("the logo says NOTEBOOK only while a notebook is open", async ({
   page,
 }) => {

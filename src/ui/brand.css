@@ -83,14 +83,22 @@
   }
 }
 
-/* A notebook is Clover's own file type, so it carries Clover's icon. */
+/* C files carry the C of the logo, and notebooks, Clover's own file type, the
+   whole icon. Both have the same size, so that the names after them line up. */
 .file-mark {
   display: inline-flex;
+  align-items: center;
   justify-content: center;
   flex: none;
   width: 16px;
-  & .brand-mark {
-    height: 16px;
+  height: 18px;
+  & svg {
+    flex: none;
+    width: auto;
+    height: 14px;
+  }
+  & .letter-mark {
+    fill: currentColor;
   }
 }
 

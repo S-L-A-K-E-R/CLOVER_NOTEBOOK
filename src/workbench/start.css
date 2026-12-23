@@ -126,7 +126,7 @@
   justify-content: flex-start;
   color: var(--soft);
 }
-.start-page li svg {
+.start-page li svg.lucide {
   color: var(--accent);
 }
 .start-page li .file-letter {
@@ -140,7 +140,7 @@
   color: var(--muted);
   font-size: 12px;
 }
-.start-columns section:first-child li span:not(.file-letter) {
+.start-columns section:first-child li span:not(.file-letter, .file-mark) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
