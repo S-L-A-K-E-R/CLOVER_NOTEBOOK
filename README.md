@@ -46,11 +46,12 @@ CLOVER autosaves to IndexedDB in the current browser profile. If another tab sav
 
 ## Sync between devices
 
-Choose **File → Sync with GitHub** or click **GitHub** in the status bar. Clover saves your workspaces in a private repository on your own GitHub account, and your other devices load them from there. There is no Clover server: the browser talks to GitHub directly.
+Choose **File → Sync with GitHub** or click **GitHub** in the status bar. Clover saves your workspaces in a private repository on your own GitHub account, and your other devices load them from there. The browser talks to GitHub directly, so your code never passes through a server of Clover.
 
-1. **Create the repository.** The link fills in the name `clover-workspaces` and makes it private. You do this once.
-2. **Create a key.** The link fills in everything except the repository. Under **Repository access**, choose **Only select repositories** and pick `clover-workspaces`, so the key opens nothing else. Choose **Generate token** and copy it.
-3. **Paste the key into Clover** and choose **Connect**. On your other devices, only this step is needed, with the same key or a new one.
+1. **Sign in with GitHub** and approve Clover.
+2. **Create the repository.** The link fills in the name `clover-workspaces` and makes it private. You do this once.
+3. **Let Clover use it.** Choose **All repositories** or only the ones you want. You also do this once.
+4. Choose **Connect**. On your other devices, sign in and connect.
 
 - **When it syncs** — A few seconds after you stop typing, every minute, and when you return to the tab. The status bar shows the state. Without a connection you keep working, and Clover sends the changes later. Only one tab syncs at a time.
 - **On a new device** — If you have not changed the example workspace, one of your workspaces replaces it. Find the others in **File → Switch workspace**.
@@ -58,14 +59,16 @@ Choose **File → Sync with GitHub** or click **GitHub** in the status bar. Clov
 - **Which files** — Every type, including images and other files that are not text, byte for byte. Files on GitHub larger than 4 MiB, or with a name that Clover can’t use, stay there untouched and are listed in the sync window. If one device has a file where another has a folder of the same name, the file gets a new name.
 - **On GitHub** — Each workspace is a folder of ordinary files. You can edit them there too. Clover leaves everything else in the repository alone. Deleting a workspace’s folder on GitHub does not delete the workspace: a connected device saves it again.
 - **What stays on the device** — Notebook outputs, History and settings.
-- **Privacy** — Clover refuses a public repository and checks again before every save. The key is stored in this browser until you choose **Disconnect**, so do that on a shared computer. Other sites published under the same `github.io` address could read it.
+- **Privacy** — Clover refuses a public repository and checks again before every save. Clover can only read and write files, and only in the repositories you chose. A small [helper](helper/sign-in.js) completes the sign-in. It stores nothing and never receives your code. The sign-in is kept in this browser until you choose **Sign out**, so do that on a shared computer. Other sites published under the same `github.io` address could read it. To end it everywhere, remove Clover under [Applications](https://github.com/settings/installations) on GitHub.
+- **With a key instead** — If you can’t or don’t want to sign in, choose **Use a key instead** and follow the steps in the window.
 
 ## Open a GitHub repository
 
-Choose **File → Open GitHub repository** and paste the link of any public repository. It opens as a workspace of its own, without an account. To open your own repositories, private ones included, and to commit, add a key. Edit and run it like any other workspace, then open **Commit** in the bar on the left, describe your changes and commit them to the branch.
+Choose **File → Open GitHub repository** and paste the link of any public repository. It opens as a workspace of its own, without an account. To open your own repositories, private ones included, and to commit, sign in with GitHub. Edit and run it like any other workspace, then open **Commit** in the bar on the left, describe your changes and commit them to the branch.
 
-- **Without a key** — GitHub allows about 60 requests an hour from one internet connection, and opening a repository takes a few. You can edit and run the code, but not commit it.
-- **Key** — Create one with the link in the window and choose the repositories you want to edit. A key belongs to one account or organization, chosen under **Resource owner**, so add a second key for a second organization. The key for sync also works for any repository you add to it on GitHub.
+- **Without an account** — GitHub allows about 60 requests an hour from one internet connection, and opening a repository takes a few. You can edit and run the code, but not commit it.
+- **Choosing repositories** — Clover lists those you let it use on GitHub. Choose **Choose repositories** to add more, also for an organization. Its owner may have to approve this.
+- **Key** — You can use a key instead of signing in. Create one with the link in the window and choose the repositories you want to edit. A key belongs to one account or organization, chosen under **Resource owner**, so add a second key for a second organization. The key for sync also works for any repository you add to it on GitHub.
 - **What a commit contains** — Every file you added, changed, renamed or deleted since you opened the repository or last committed. Files you did not touch stay byte for byte the same. Notebooks are saved without their outputs once you edit them.
 - **Getting changes** — Choose **Get changes** under Commit to bring in what others committed. Changes in different lines are combined, and your own stay uncommitted on top. If the branch has changes you don’t have, Clover asks you to get them before it commits.
 - **Conflicts** — If you and someone else changed the same lines, the file shows both versions. Choose **Keep yours**, **Keep GitHub’s** or **Keep both** above them. You can commit once every conflict is solved. For pictures and other files that are not text, GitHub’s version is added next to yours, as `logo-github.png`. If one side deleted a file that the other changed, the changed file stays.

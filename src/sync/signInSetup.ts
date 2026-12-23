@@ -7,7 +7,7 @@ const published: SignInSetup = {
   clientId: "",
   // The last part of the app's address, github.com/apps/<app>.
   app: "",
-  helper: "",
+  helper: "https://clover-sign-in.slaker.workers.dev",
 };
 
 // The browser tests bring their own, so that they never depend on the real ones.

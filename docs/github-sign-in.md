@@ -11,7 +11,7 @@ There are two parts. The **GitHub app** is Clover’s name badge at GitHub. The 
 1. Create a free account at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up). It does not need a domain or a payment card.
 2. Open **Workers & Pages**, create an application and pick the simplest starting point, a “Hello World” Worker. Name it `clover-sign-in` and deploy it.
 3. Choose **Edit code**, delete what is there, paste all of [helper/sign-in.js](../helper/sign-in.js) and deploy again.
-4. Copy the Worker’s address. It looks like `https://clover-sign-in.your-name.workers.dev`.
+4. Copy the Worker’s address. Clover’s is `https://clover-sign-in.slaker.workers.dev`.
 
 Opening that address shows `{"error":"wrong_site"}`. That is correct: it only answers Clover.
 
