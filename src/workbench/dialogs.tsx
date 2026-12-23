@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { version } from "../../package.json";
 import type { Target } from "../editor/symbols";
 import type { Doc, Workspace } from "../model";
 import { basename, dirname } from "../paths";
@@ -344,7 +345,7 @@ export function AboutDialog({ close }: Close) {
     <Modal title="About Clover" close={close}>
       <div className="about-brand">
         <BrandTitle />
-        <p>Version 0.1 · Clang 22.1.8 · wasm32-wasi</p>
+        <p>Version {version} · Clang 22.1.8 · wasm32-wasi</p>
       </div>
       <p>
         Code runs in this browser. The first build downloads about 29 MB. Export

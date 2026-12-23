@@ -233,6 +233,14 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 5. Add a check for each feature in `src/checks/c/`, named after the header (`src/checks/plan.ts` lists what a check can expect, such as output or charts), and list its public names in `tests/library-names.ts`. Then run `npm run build` and `npm run check:libraries`. List what cannot work in `src/webLimits.ts`.
 6. Add tests and update the library table in the README.
 
+### Make a release
+
+A release is a fixed version on GitHub that people can return to. Make one only when Celeste asks.
+
+1. Set the version with `npm version <version> --no-git-tag-version` in a pull request. **About Clover** shows it. Celeste keeps 1.0 for when C is complete.
+2. After the merge, wait until `main` is published. Build that commit and zip the contents of `dist/`.
+3. Create the release from that commit with a tag such as `v0.2.0`, and attach the ZIP as `clover-0.2.0-website.zip`. Say what is new for users, what is experimental and what is not confirmed yet. Link pictures by the tag, not by `main`, so that they stay the same.
+
 ## Work with the other contributors
 
 Celeste, ChatGPT and Claude all work here, sometimes at the same time. Commits can appear under Celeste's name whoever wrote them, so do not judge authorship from the Git log.

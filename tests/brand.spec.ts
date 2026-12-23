@@ -103,6 +103,7 @@ test("About shows the title and credits", async ({ page }) => {
   await expect(
     about.getByRole("img", { name: "CLOVER NOTEBOOK" }),
   ).toBeVisible();
+  await expect(about.getByText(/^Version \d+\.\d+\.\d+ /)).toBeVisible();
   await expect(
     about.getByRole("link", { name: "Simon Céleste VANDAMME (S-L-A-K-E-R)" }),
   ).toHaveAttribute("href", "https://github.com/S-L-A-K-E-R");
