@@ -1,0 +1,63 @@
+.glass-control {
+  border-bottom: 1px solid var(--line);
+
+  & .pref {
+    border-bottom: none;
+  }
+}
+.glass-transparency {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 12px;
+
+  & input {
+    width: 100%;
+    min-height: 24px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  & output {
+    color: var(--soft);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+}
+.glass-sample {
+  position: relative;
+  height: 136px;
+  margin: 10px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg);
+
+  & pre {
+    margin: 0;
+    padding: 6px 10px;
+    font:
+      12px/21px "JetBrains Mono",
+      monospace;
+    color: var(--code);
+  }
+  & i {
+    font-style: normal;
+  }
+  & .popover {
+    top: 12px;
+    left: 50%;
+    width: 224px;
+    margin-left: -112px;
+    z-index: 1;
+  }
+  & .popover > span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 33px;
+    padding: 0 10px;
+  }
+}

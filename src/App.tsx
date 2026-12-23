@@ -772,7 +772,10 @@ function Workbench({
   const appearance = {
     "data-density": s.density,
     "data-glass": s.liquidGlass ? "liquid" : undefined,
-    style: { "--font": rem(s.font) } as React.CSSProperties,
+    style: {
+      "--font": rem(s.font),
+      "--glass-transparency": s.glassTransparency + "%",
+    } as React.CSSProperties,
   };
   const layout = (
     <div
