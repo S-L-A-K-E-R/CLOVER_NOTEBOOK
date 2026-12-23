@@ -23,6 +23,7 @@ import {
   PanelsTopLeft,
   ExternalLink,
   AppWindow,
+  Pin,
   Undo2,
 } from "lucide-react";
 import type { Runner, Panel } from "../runtime/useRunner";
@@ -180,7 +181,10 @@ type Props = {
   dock: (d: Dock) => void;
   // Moves the terminal to a window of its own, where the browser can.
   detach?: () => void;
-  // Set while it is in that window: moves it back.
+  // Moves it to a window that stays above all others, where the browser can.
+  pin?: () => void;
+  onTop: boolean;
+  // Set while it is in such a window: moves it back.
   reattach?: () => void;
   jumpToAnalysis: (cell: number, line: number) => void;
   onProblem: (p: Problem) => void;
@@ -388,6 +392,8 @@ export function Terminal({
   openSource,
   dock,
   detach,
+  pin,
+  onTop,
   reattach,
   onProblem,
   notify,
@@ -516,13 +522,32 @@ export function Terminal({
             </>
           )}
           {reattach ? (
-            <IconButton
-              label="Return to main window"
-              textLabel="Return"
-              onClick={reattach}
-            >
-              <Undo2 />
-            </IconButton>
+            <>
+              <IconButton
+                label="Keep on top"
+                textLabel="Pin"
+                title={
+                  pin
+                    ? onTop
+                      ? "Stop keeping this window on top"
+                      : "Keep this window on top"
+                    : "This browser cannot keep a window on top. Firefox, Chrome and Edge can."
+                }
+                disabled={!pin}
+                aria-pressed={onTop}
+                className={onTop ? "mint" : ""}
+                onClick={onTop ? detach : pin}
+              >
+                <Pin fill={onTop ? "currentColor" : "none"} />
+              </IconButton>
+              <IconButton
+                label="Return to main window"
+                textLabel="Return"
+                onClick={reattach}
+              >
+                <Undo2 />
+              </IconButton>
+            </>
           ) : (
             <>
               <button
@@ -590,6 +615,17 @@ export function Terminal({
                 >
                   <AppWindow />
                   New window
+                </button>
+              )}
+              {pin && (
+                <button
+                  onClick={() => {
+                    toggle(false);
+                    pin();
+                  }}
+                >
+                  <Pin />
+                  Window on top
                 </button>
               )}
             </div>
