@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import {
-  FolderGit2,
-  LoaderCircle,
-  MoreHorizontal,
-  RefreshCw,
-} from "lucide-react";
+import { FolderGit2, MoreHorizontal, RefreshCw } from "lucide-react";
 import type { Workspace } from "../model";
 import { basename, dirname } from "../paths";
 import type { Account } from "../sync/github";
 import { listChanges } from "../repositories/commit";
 import { readLink } from "../repositories/link";
 import { IconButton } from "../ui/common";
+import { DownloadBar } from "../ui/DownloadBar";
 import { Rearrange } from "../ui/Rearrange";
 import "./repository.css";
 import { ConnectedAs } from "./GitHubAccount";
@@ -126,14 +122,12 @@ export function GitHubPanel({
         />
         {busy && <p>Finish or stop the current run to open another one.</p>}
         {r.opening && (
-          <div className="github-opening" role="status">
-            <LoaderCircle className="spin" />
-            <span>
-              Opening {r.opening.path}
-              {r.opening.total > 0 &&
-                ` · ${r.opening.done} of ${r.opening.total} files`}
-            </span>
-            <button onClick={r.cancelOpening}>Cancel</button>
+          <div className="github-opening">
+            <div>
+              <span role="status">Opening {r.opening.path}</span>
+              <button onClick={r.cancelOpening}>Cancel</button>
+            </div>
+            <DownloadBar done={r.opening.done} total={r.opening.total} />
           </div>
         )}
         {[r.openError, list.error].map(

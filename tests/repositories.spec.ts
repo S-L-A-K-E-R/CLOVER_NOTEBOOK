@@ -215,7 +215,11 @@ test("opening can be cancelled, and never interrupts a running program", async (
     name: /^engine/,
   });
   await row.click();
-  await expect(panel.getByText("Opening ada/engine · 0 of 2")).toBeVisible();
+  await expect(panel.getByText("Opening ada/engine")).toBeVisible();
+  const files = panel.getByRole("progressbar", { name: "Files downloaded" });
+  await expect(files).toHaveAttribute("aria-valuetext", "0 of 2 files");
+  await expect(files).toContainText("[0/2]");
+  const picture = await files.getAttribute("data-design");
   await expect(row).toBeDisabled();
   await panel.getByRole("button", { name: "Cancel" }).click();
   await expect(panel.getByText("Opening ada/engine")).toBeHidden();
@@ -229,7 +233,9 @@ test("opening can be cancelled, and never interrupts a running program", async (
     "#include <stdio.h>\nint main(void) { return getchar(); }\n",
   );
   await row.click();
-  await expect(panel.getByText("Opening ada/engine · 0 of 2")).toBeVisible();
+  await expect(files).toContainText("[0/2]");
+  // Every download shows another picture.
+  expect(await files.getAttribute("data-design")).not.toBe(picture);
   await page.keyboard.press("F8");
   await expect(page.getByLabel("Program input")).toBeVisible({
     timeout: 60_000,

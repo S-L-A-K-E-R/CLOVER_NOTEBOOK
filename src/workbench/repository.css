@@ -75,17 +75,15 @@
   margin-bottom: 10px;
 }
 .github-opening {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin-top: 8px;
   font-size: 12px;
 }
-.github-opening svg {
-  flex: none;
-  width: 14px;
+.github-opening > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.github-opening span {
+.github-opening > div:first-child > span {
   flex: 1;
   overflow-wrap: anywhere;
 }

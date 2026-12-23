@@ -1,0 +1,56 @@
+.download-picture {
+  position: relative;
+  /* In step with DownloadBar.tsx. */
+  height: 88px;
+  margin-block: 6px 4px;
+  overflow: hidden;
+}
+.download-picture canvas {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+/* The glow. */
+.download-picture canvas + canvas {
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+[data-scheme="light"] .download-picture canvas + canvas {
+  mix-blend-mode: multiply;
+}
+.download-count {
+  display: flex;
+  gap: 8px;
+  color: var(--soft);
+  font: 11px/1.5 var(--mono);
+  font-variant-ligatures: none;
+  white-space: nowrap;
+}
+/* A bar of characters: ====>----. Both lines are longer than any side bar and
+   are cut to size. */
+.download-track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--accent);
+}
+.download-track::before {
+  content: "------------------------------------------------------------------------------------------------------------------------------------------------------";
+  color: var(--dull);
+}
+.download-track > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  background: var(--side);
+  transition: width var(--motion) var(--motion-ease);
+}
+.download-track > span::before {
+  content: "======================================================================================================================================================";
+}
+.download-track > span::after {
+  content: ">";
+  position: absolute;
+  right: 0;
+  background: var(--side);
+}
