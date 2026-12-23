@@ -660,12 +660,13 @@ function Workbench({
     await sync.stopUsingSignIn();
     await signIn.signOut();
   }
-  function accountMenu(e: React.MouseEvent, beside: "right" | "below") {
+  function accountMenu(e: React.MouseEvent, from: "bar" | "panel") {
     if (!account) return;
     const box = e.currentTarget.getBoundingClientRect();
     const actions = accountActions(
       commands,
       account,
+      from,
       signIn.signedIn
         ? {
             chooseRepositories: () =>
@@ -674,8 +675,7 @@ function Workbench({
           }
         : undefined,
     );
-    if (beside === "right")
-      openMenu("account", actions, box.right + 6, box.top);
+    if (from === "bar") openMenu("account", actions, box.right + 6, box.top);
     else openMenu("account", actions, box.left, box.bottom + 6);
   }
   const explorerActions = (files: Doc[]) =>
@@ -911,7 +911,7 @@ function Workbench({
             account && {
               login: account.login,
               picture: <AccountPicture account={account} />,
-              open: (e) => accountMenu(e, "right"),
+              open: (e) => accountMenu(e, "bar"),
             }
           }
         />
@@ -998,7 +998,7 @@ function Workbench({
                 keys={repositoryKeys}
                 signIn={signIn}
                 account={account}
-                accountMenu={(e) => accountMenu(e, "below")}
+                accountMenu={(e) => accountMenu(e, "panel")}
                 signOut={signOut}
                 newRepository={() => showDialog({ type: "new-repository" })}
                 repository={repository}
