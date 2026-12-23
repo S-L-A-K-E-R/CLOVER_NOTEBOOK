@@ -17,18 +17,19 @@ export function readLink(text: string) {
   if (!repository || /^\.+$/.test(repository)) return;
   return {
     path: `${owner}/${repository}`,
-    ...readPlace(page),
     // The link leads to a branch or a file on one. Clover opens the default one.
     hasBranch: /^\/(tree|blob)\//.test(page),
   };
 }
 
-// Where in the repository a link leads: "/tree/main/src" is the folder src on
+// Where in the repository a link leads, if anywhere: "/tree/main/src" is the folder src on
 // the branch main. A branch with "/" in its name can't be told apart from a
 // folder, so the first part counts.
-function readPlace(page: string) {
+export function readPlace(link: string) {
   const [, kind, branch, rest = ""] =
-    /^\/(tree|blob)\/([^/?#]+)\/?([^?#]*)/.exec(page) ?? [];
+    /github\.com\/[^/]+\/[^/]+\/(tree|blob)\/([^/?#]+)\/?([^?#]*)/i.exec(
+      link.trim(),
+    ) ?? [];
   if (!branch) return { folder: "" };
   const path = decodePath(rest).replace(/\/+$/, "");
   return {

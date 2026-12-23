@@ -3,7 +3,7 @@ import { ExternalLink, FileArchive, FolderOpen } from "lucide-react";
 import { catalog } from "../catalog";
 import { allFolders, type Workspace } from "../model";
 import { isInside } from "../paths";
-import { readLink } from "../repositories/link";
+import { readLink, readPlace } from "../repositories/link";
 import { err } from "../runtime/protocol";
 import type { Fetch } from "../sync/github";
 import { Modal } from "../ui/common";
@@ -182,8 +182,7 @@ export function AddLibraryDialog({
                   return setError(
                     "Enter a repository such as DaveGamble/cJSON, or its link on GitHub.",
                   );
-                const { path, branch, folder } = origin;
-                void download({ path, branch, folder });
+                void download({ path: origin.path, ...readPlace(link) });
               }}
             >
               <input

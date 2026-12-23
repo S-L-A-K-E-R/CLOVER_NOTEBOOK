@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { strToU8, zipSync } from "fflate";
 import { newDoc } from "../src/model.ts";
-import { readLink } from "../src/repositories/link.ts";
+import { readLink, readPlace } from "../src/repositories/link.ts";
 import { includesOf } from "../src/userLibraries/library.ts";
 import { matches, readManifest } from "../src/userLibraries/manifest.ts";
 import {
@@ -269,7 +269,8 @@ test("a library comes from one folder of a GitHub repository", async () => {
     "libs/demo/demo.h": header,
     "libs/demo/tests/a.c": "",
   });
-  const link = readLink("https://github.com/ada/things/tree/main/libs/demo/")!;
+  const address = "https://github.com/ada/things/tree/main/libs/demo/";
+  const link = { path: readLink(address)!.path, ...readPlace(address) };
   assert.deepEqual([link.branch, link.folder], ["main", "libs/demo"]);
   const { path, branch, folder } = link;
   const get = (place: string) =>
@@ -287,7 +288,7 @@ test("a library comes from one folder of a GitHub repository", async () => {
 
 test("links to a repository, a branch and a file", () => {
   const place = (link: string) => {
-    const { branch, folder } = readLink(link)!;
+    const { branch, folder } = readPlace(link);
     return [branch, folder];
   };
   assert.deepEqual(place("ada/things"), [undefined, ""]);

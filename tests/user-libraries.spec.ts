@@ -28,6 +28,12 @@ const row = (page: Page, name: string) =>
   page
     .locator(".user-libraries .catalog-name")
     .filter({ has: page.getByText(name, { exact: true }) });
+// The compiled files that the browser keeps.
+const compiledFiles = (page: Page) =>
+  page.evaluate(async () => {
+    const cache = await caches.open("clover-user-libraries-llvm-22-v1");
+    return (await cache.keys()).length;
+  });
 const terminal = (page: Page) => page.locator(".console");
 
 async function openDialog(page: Page) {
@@ -73,6 +79,8 @@ test("a library from a ZIP compiles, runs, survives a reload and can be removed"
   await expect(terminal(page)).toContainText("Hello, Clover!");
   await expect(terminal(page)).toContainText("Welcome, library!!!");
 
+  expect(await compiledFiles(page)).toBe(2);
+
   await page.reload();
   await page.getByLabel("Libraries", { exact: true }).click();
   await page.getByRole("button", { name: /^Your libraries/ }).click();
@@ -80,6 +88,7 @@ test("a library from a ZIP compiles, runs, survives a reload and can be removed"
   await details.getByRole("button", { name: "Remove" }).click();
   await dialog(page).getByRole("button", { name: "Remove" }).click();
   await expect(row(page, "greet")).toHaveCount(0);
+  await expect.poll(() => compiledFiles(page)).toBe(0);
   await openProgram(page, "after.c", '#include "greet.h"\nint main(void) {}\n');
   await page.keyboard.press("F8");
   await expect(page.locator(".problems")).toContainText(
@@ -182,6 +191,14 @@ test("the example is written in the workspace and added from there", async ({
   await expect(page.locator(".user-libraries .catalog-detail")).toContainText(
     "It compiles.",
   );
+});
+
+test("a folder on the computer is added as a library", async ({ page }) => {
+  await openDialog(page);
+  await dialog(page).getByLabel("Choose a folder").setInputFiles(root);
+  await expect(dialog(page)).toContainText("2 C files");
+  await dialog(page).getByRole("button", { name: "Add library" }).click();
+  await expect(row(page, "greet")).toContainText("1.0.0");
 });
 
 test("a library from a folder on GitHub is added and updated", async ({
