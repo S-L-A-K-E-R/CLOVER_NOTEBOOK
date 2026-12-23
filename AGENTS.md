@@ -191,6 +191,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 - Reuse the components in `src/ui/common.tsx` and the color variables defined in `src/themes.ts`, such as `var(--accent)`. Do not write fixed colors for text or surfaces.
 - For a logo, use `src/ui/Brand.tsx`, and never redraw or recolor it. It keeps the brand colors in every theme: mint `#0ae2a2` on dark, jade `#00835d` on light. Dark and Light are built on the same colors. Icons for browsers and installed apps are in `public/icons/`. The kit reserves the mark with open pages under the C for very large displays.
 - The terminal can be in a browser window of its own (`src/ui/childWindow.ts`). Inside it, use the element's own window and document (`viewOf`, `node.ownerDocument`) for the clipboard, observers, timers, selection and pixel sizes, not the global ones.
+- **Clover must stay light with big projects.** Try a visible change with a thousand files and a 200-cell notebook. A list that can get long and whose rows are equally high uses `src/ui/VisibleRows.tsx`, which only creates the rows near the visible part. Work that every key press repeats must not read all files again.
 - For width breakpoints, use `@container page (max-width: …)` instead of `@media`, so they follow the zoom.
 - Check every theme (at least Light, Dark and Gray), compact view, narrow screens (800 px and below) and keyboard use.
 - Cover the empty, loading, error and success states.

@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { revealed, sortedByName, treeRows, type TreeRow } from "../explorer";
+import {
+  editedRows,
+  revealed,
+  sortedByName,
+  treeRows,
+  type TreeRow,
+} from "../explorer";
 import type { Doc, Workspace } from "../model";
 import { toggleItem, type Selection } from "../selection";
 
@@ -7,7 +13,19 @@ import { toggleItem, type Selection } from "../selection";
 export function useFileTree(w: Workspace) {
   const [collapsed, setCollapsed] = useState(new Set<string>());
   const [open, setOpen] = useState(true);
-  const rows = useMemo(() => treeRows(w, collapsed), [w, collapsed]);
+  const last = useRef<{
+    w: Workspace;
+    collapsed: Set<string>;
+    rows: TreeRow[];
+  }>(undefined);
+  const rows = useMemo(() => {
+    const old = last.current;
+    return (
+      (old?.collapsed === collapsed && editedRows(old.rows, old.w, w)) ||
+      treeRows(w, collapsed)
+    );
+  }, [w, collapsed]);
+  last.current = { w, collapsed, rows };
   const reveal = (path: string) => setCollapsed((old) => revealed(old, path));
   const active = w.files.find((f) => f.id === w.active)?.name;
   useEffect(() => {

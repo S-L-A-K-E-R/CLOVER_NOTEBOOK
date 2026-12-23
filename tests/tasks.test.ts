@@ -28,3 +28,21 @@ test("tags are found as whole words in any case", () => {
     { tag: "BUG", index: 23 },
   ]);
 });
+
+test("only real comments count, whatever quotes and line ends are around them", () => {
+  const found = (source: string) =>
+    tasks([newDoc("a.c", source)]).map((t) => [t.tag, t.line, t.detail]);
+  assert.deepEqual(found("int q = '\"'; // TODO one"), [["TODO", 1, "one"]]);
+  assert.deepEqual(found('char *s = "\\"// TODO"; // BUG two'), [
+    ["BUG", 1, "two"],
+  ]);
+  assert.deepEqual(found("int n = 1'000; // TODO three"), [
+    ["TODO", 1, "three"],
+  ]);
+  assert.deepEqual(found("#error don't // TODO four"), [["TODO", 1, "four"]]);
+  assert.deepEqual(found("// a \\\n TODO five\nint x; // FIXME six"), [
+    ["TODO", 2, "five"],
+    ["FIXME", 3, "six"],
+  ]);
+  assert.deepEqual(found("/* TODO not closed"), [["TODO", 1, "not closed"]]);
+});

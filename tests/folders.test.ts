@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { strToU8, zipSync } from "fflate";
 import { signatures } from "../src/editor/signatures.ts";
-import { revealed, treeRows } from "../src/explorer.ts";
+import { editedRows, revealed, treeRows } from "../src/explorer.ts";
 import { importPlan, readImport } from "../src/imports.ts";
 import {
   allFolders,
@@ -292,4 +292,24 @@ test("ZIP import keeps folders, opens the program and adds to existing folders",
     "src",
     "src/lib",
   ]);
+});
+
+test("editing a file keeps the Explorer rows and shows its new state", () => {
+  const w = workspace(["b.c", "src/a.c", "src/b10.c", "src/b9.c"]);
+  const rows = treeRows(w, new Set());
+  const edit = (change: Partial<(typeof w.files)[0]>) => ({
+    ...w,
+    files: w.files.with(1, { ...w.files[1], ...change }),
+  });
+  const edited = edit({ source: "int x;" });
+  assert.deepEqual(editedRows(rows, w, edited), treeRows(edited, new Set()));
+  assert.equal(editedRows(rows, w, { ...w, active: "" }), rows);
+  // Anything that changes the order or the folders needs a new list.
+  assert.equal(editedRows(rows, w, edit({ name: "src/z.c" })), undefined);
+  assert.equal(editedRows(rows, w, edit({ id: "other" })), undefined);
+  assert.equal(editedRows(rows, w, { ...w, folders: ["empty"] }), undefined);
+  assert.equal(
+    editedRows(rows, w, { ...w, files: w.files.slice(1) }),
+    undefined,
+  );
 });
