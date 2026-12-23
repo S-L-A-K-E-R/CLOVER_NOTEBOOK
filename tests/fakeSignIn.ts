@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import helper from "../helper/sign-in.js";
 import type { FakeGitHub } from "./fakeGitHub.ts";
 
-const site = "https://clover-notebook.net";
+const site = "https://ide.clover-notebook.net";
 const env = { GITHUB_CLIENT_ID: "client", GITHUB_CLIENT_SECRET: "secret" };
 
 // The sign-in pages of github.com, and the real helper talking to them. Codes and

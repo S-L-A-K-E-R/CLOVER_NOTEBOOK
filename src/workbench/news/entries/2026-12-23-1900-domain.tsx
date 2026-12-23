@@ -4,7 +4,7 @@ import type { Update } from "../updates";
 
 const update: Update = {
   title: "Clover has its own address",
-  text: "Clover now lives at clover-notebook.net. Use this address from now on.",
+  text: "Clover now lives at ide.clover-notebook.net. Use this address from now on.",
   details: [
     <>
       Browsers keep files separately for each address. If an older Clover still
