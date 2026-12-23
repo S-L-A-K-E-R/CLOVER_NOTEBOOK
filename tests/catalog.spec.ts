@@ -119,3 +119,22 @@ test("stb_ds and streaming statistics examples run and SDL presents a real frame
   await canvas.press("Escape", { delay: 180 });
   await expect(page.locator(".run")).not.toHaveClass(/stop/);
 });
+test("libraries link to their documentation, also when unavailable", async ({
+  page,
+}) => {
+  const search = page.getByLabel("Search libraries");
+  const link = (name: string) => page.getByRole("link", { name });
+  for (const [header, entry, label, address] of [
+    ["plot.h", "Clover Plot", "All functions", /docs\/clover\/plot\.md$/],
+    ["raylib.h", "Raylib 2D", "Supported functions", /clover\/raylib\.md$/],
+    ["signal.h", "signal.h", "All functions", /cppreference.*\/signal$/],
+  ] as const) {
+    await search.fill(header);
+    await page
+      .locator(".catalog-name")
+      .filter({ has: page.getByText(entry, { exact: true }) })
+      .click();
+    await expect(link(label)).toHaveAttribute("href", address);
+    await expect(link(label)).toHaveAttribute("target", "_blank");
+  }
+});

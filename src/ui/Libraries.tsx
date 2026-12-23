@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   Database,
+  ExternalLink,
   FileCode2,
   FlaskConical,
   Gamepad2,
@@ -15,7 +16,8 @@ import {
   Sigma,
   TriangleAlert,
 } from "lucide-react";
-import { catalog, groups, included, includeLine } from "../catalog";
+import { catalog, groups, included, includeLine, type Entry } from "../catalog";
+import { documentation } from "../documentation";
 import type { Doc } from "../model";
 import { TextOnly } from "./common";
 import { Fold } from "./Fold";
@@ -30,6 +32,25 @@ const icons = {
   "Sound & music": Music,
   Testing: FlaskConical,
 };
+function DocumentationLinks({ entry }: { entry: Entry }) {
+  return (
+    <div className="catalog-docs">
+      {documentation(entry.header).map(({ label, url }) => (
+        <a
+          key={url}
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          title={`${entry.name}: ${label} (${new URL(url).hostname})`}
+        >
+          {label}
+          <ExternalLink aria-hidden />
+        </a>
+      ))}
+    </div>
+  );
+}
+
 export function Libraries({
   file,
   insert,
@@ -205,6 +226,7 @@ export function Libraries({
                             </button>
                           </div>
                         )}
+                        <DocumentationLinks entry={e} />
                       </Fold>
                     </div>
                   );
