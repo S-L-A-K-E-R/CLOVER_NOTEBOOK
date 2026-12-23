@@ -1148,7 +1148,9 @@ function Workbench({
           initial={dialog.name}
           folder={dialog.folder}
           folders={folders}
-          submit={(name, location) => naming.submitName(dialog, name, location)}
+          submit={(name, location, visual) =>
+            naming.submitName(dialog, name, location, visual)
+          }
           close={close}
         />
       )}

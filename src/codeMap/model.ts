@@ -1,5 +1,4 @@
 import type { Doc } from "../model.ts";
-import { isCSource } from "../workspace.ts";
 
 // A map describes one snapshot. File and cell IDs survive moves, while symbol
 // IDs are local to this snapshot. No editor views, syntax trees or coordinates
@@ -81,14 +80,13 @@ export type CodeGraph = {
   warnings: string[];
 };
 
-// The map can also read C++ snippets in text documents. This has no effect
-// on which files the compiler accepts.
+// The board language affects the palette, never what Clover compiles.
+export const isCpp = (name: string) => /\.(cpp|cc|cxx|hh|hpp|hxx)$/i.test(name);
+export const supportsBlocks = (name: string) =>
+  /\.[ch]$/.test(name) || /\.txt$/i.test(name) || isCpp(name);
+
 export function canMap(doc?: Doc) {
-  return (
-    !!doc &&
-    !doc.bytes &&
-    (isCSource(doc) || /\.(txt|cpp|cc|cxx|hh|hpp|hxx)$/i.test(doc.name))
-  );
+  return !!doc && !doc.bytes && (!!doc.cells || supportsBlocks(doc.name));
 }
 
 export const isVariable = (symbol: MapSymbol) =>

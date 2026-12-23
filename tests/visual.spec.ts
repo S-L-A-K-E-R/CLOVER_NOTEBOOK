@@ -28,6 +28,23 @@ async function edit(page: Page) {
   ).toBeVisible();
 }
 
+async function newBoard(page: Page, name: string) {
+  await page.keyboard.press("Control+Alt+n");
+  const file = field(page, "File name");
+  const blocks = page.getByRole("checkbox", {
+    name: "Start with blocks in an empty file",
+  });
+  await expect(blocks).not.toBeChecked();
+  await file.fill("data.json");
+  await expect(blocks).toHaveCount(0);
+  await file.fill(name);
+  await blocks.check();
+  await button(page, "Create").click();
+  await expect(dialog(page)).toBeVisible();
+  await expect(page.locator(".tab.current")).toContainText(name);
+  await expect(page.locator(".cm-content")).toHaveText("");
+}
+
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
     throw error;
@@ -40,8 +57,7 @@ test("make an entire program visually, run it and reopen the same blocks for a r
   page,
 }) => {
   const click = (name: string) => button(page, name).click();
-  await load(page, "empty.c", "");
-  await edit(page);
+  await newBoard(page, "empty.c");
   await click("Add Main");
   await click("Add Variable");
   await field(page, "Name").fill("answer");
@@ -309,8 +325,7 @@ test("build C++ stream output and a range loop using only blocks", async ({
   page,
 }) => {
   const click = (name: string) => button(page, name).click();
-  await load(page, "fresh.cpp", "");
-  await edit(page);
+  await newBoard(page, "fresh.cpp");
   await click("Add Main");
   await click("Add For each");
   await button(page, "Add Print number").dragTo(

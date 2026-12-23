@@ -23,6 +23,7 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Execution mode** — Choose **Free** (the default) or **Top to bottom** in the notebook toolbar. Press **Ctrl+Enter** to run just the selected cell in Free mode, or start fresh and run through that cell in Top to bottom mode. **Run All** always starts at the top. The mode is saved with each notebook. [How notebook sessions work](docs/ccnb.md#execution-order)
 - **Program** — Open `main.c` and press **F8**. The first build fetches about 29 MB of toolchain assets. The IDE verifies them against its build manifest, then caches them when storage is available.
 - **Code map** — Choose **Code map** beside the tabs to see functions, calls and variables without running the program. Select a block to trace its inputs and jump to the source. [Explore a map](#code-map)
+- **Visual editor** — Open a function as connected blocks or build a program on a blank board. Review the generated source and apply it to the file or a notebook cell. [Work with blocks](#visual-editor)
 - **Visualize execution** — Open the arrow beside Run and choose **Visualize execution** for a C file or **Visualize all cells** for a notebook. [Try the factorial example](#execution-visualizer).
 - **Input** — `scanf`, `fgets`, and `getchar` wait for input in the terminal. Press Enter to submit a line and Ctrl+D to send EOF. Use Shift+F8 to stop a program.
 - **History** — The clock icon on the left lists what happened to your files, newest first: created, edited with the lines added and removed, renamed, moved, formatted, deleted, imported and more. Click a line to go back to that version. The version you had stays in the list, so you can return to it. The copy button on a line opens that version as a separate file. Typing in one file stays one line for two minutes. History keeps the last 20 snapshots and deletions, and up to 60 other lines or 4 MB of them. Save a snapshot before a major edit. Opening or running a file is not listed, because it changes nothing.
@@ -91,6 +92,9 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Ctrl+Shift+Space | Show the current signature and highlight the active argument. Settings → Editor → Function parameters offers Hold Alt (default), Automatic and Off. |
 | Right-click / Shift+F10 | Open code actions in a C file, header or notebook code cell. Shift+right-click keeps the browser menu. |
 | Enter or Space / Arrow keys on a map block | Inspect the block / move it on the canvas |
+| Enter or Space on two visual editor ports | Connect an output to an input or change the order of steps |
+| Arrow keys on a block title / Shift+Arrow keys | Move the block / move it farther |
+| Ctrl or Cmd+Z / Ctrl or Cmd+Shift+Z on the board | Undo / redo a visual edit. Inside a field, undo acts on the field. |
 | Shift+F12 | Find references to the selected name, in every connected file and notebook. Choose a result to jump to it. |
 | F2 | Preview a rename of any C name, in every connected file and notebook, with History snapshots on apply. Notebooks use document order. Run All afterwards. |
 | F12 / Ctrl or Cmd + click | Go to the C definition, including other cells and workspace globals. Uses a unique declaration if no implementation is available. |
@@ -138,7 +142,21 @@ Open **Code map** beside the tabs, from **Edit** or with **Ctrl+K**. In a C edit
 - **Find a symbol.** Search includes variables beyond the first 14 rows on a block. **Focus** shows the selected block and its direct connections. Large diagrams open in this mode automatically. Search and the details panel still cover the whole map.
 - **Arrange and export.** Drag the background to pan, scroll or pinch to zoom, or use the controls below the canvas. Drag a variable out of its block to pin it separately and back to unpin it. The details panel also offers **Pin to map**. **Fit diagram** shows the whole layout. **Reset layout** clears manual positions and pins. **SVG** downloads the current diagram, including blocks outside the viewport. The arrangement lasts until you close the map or change the file set. Moving a block never edits code.
 
-The map uses syntax and names. It can read C++ snippets in `.txt` documents, including namespaces, methods and lambdas. Clover still builds C. Macro expansion, conditional compilation, overload selection and runtime dispatch can affect the real call path. The map labels missing, ambiguous or indirect targets and warns about incomplete syntax. For actual values during a C run, use the [execution visualizer](#execution-visualizer). Maps accept up to 2 MiB of source across the selected files.
+The map uses syntax and names. It reads C and C++ source, headers, notebooks and snippets in `.txt` files. Macro expansion, conditional compilation, overload selection and runtime dispatch can affect the real call path. The map labels missing, ambiguous or indirect targets and warns about incomplete syntax. For actual values during a C run, use the [execution visualizer](#execution-visualizer). Maps accept up to 2 MiB of source across the selected files.
+
+## Visual editor
+
+Choose **Edit → Visual editor** or select a function in **Code map** and choose **Edit visually**. In a notebook, select a code or declarations cell. Each board represents one scope, such as a file, function or branch. Use the board selector or **Up one board** to move between them.
+
+To start from scratch, choose **File → New file**, name the file and check **Start with blocks in an empty file**. Add **Main**. To make a program that prints 42, add **Variable**, select the dot beside its value and choose **Operation**. Set the operator to `*` and the two inputs to `6` and `7`. Add **Print number** and choose the variable as its value. **Review code** shows the result before you apply it.
+
+- **Add and connect.** Click a block in the palette or drag it onto the board. Connect a value dot to an input by dragging between them or selecting each in turn. Select an input to see replacement values, including variables and functions in scope. Connecting a variable uses its name. Reusing an expression copies it, so a call used twice runs twice.
+- **Control the order.** Connect an arrow to the top of the step that should come next. Use the properties panel to move, duplicate or remove steps, change parameters and reorder list items. Open a branch or loop to edit its body. Dragging a title only changes the layout.
+- **Review and apply.** Changes stay in a temporary draft until **Apply to code**. Connect or remove loose values first. **Download code** saves a copy of the generated file or the selected cell. Applying updates only the current source, records the edit in **History** and leaves previous notebook results visible until you run again. Closing or switching back to the map asks before discarding a changed draft. Positions last for the editing session.
+
+Clover generates C by default. Choose a `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh` or `.hxx` filename for C++ blocks such as namespaces, streams and range loops. Clover’s built-in compiler runs C. Download C++ source to build with a C++ compiler.
+
+The visual editor preserves unrecognized constructs as **Source** or **Expression** blocks. It keeps untouched formatting and comments, and uses the editor’s indentation setting for new code. Renaming a declaration updates direct references it can identify in the draft. Check any raw text, other files and ambiguous calls in the review. The board checks connections and fields. Use your compiler to check types and the complete program.
 
 ## Variables and expression watches
 

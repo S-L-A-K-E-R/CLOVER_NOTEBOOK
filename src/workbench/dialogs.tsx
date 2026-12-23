@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { supportsBlocks } from "../codeMap/model";
 import type { Target } from "../editor/symbols";
 import type { Doc, Workspace } from "../model";
 import { basename, dirname } from "../paths";
@@ -51,10 +52,12 @@ export function NameDialog({
   folder?: string;
   folders: string[];
   // Returns the problem to show, or undefined once the name is accepted.
-  submit: (name: string, folder: string) => string | undefined;
+  submit: (name: string, folder: string, visual: boolean) => string | undefined;
 }) {
   const [name, setName] = useState(initial);
   const [location, setLocation] = useState(folder);
+  const [visual, startVisual] = useState(false);
+  const offerVisual = purpose === "New file" && supportsBlocks(name.trim());
   const kind = purpose.endsWith("workspace")
     ? "Workspace"
     : purpose.endsWith("folder")
@@ -66,7 +69,7 @@ export function NameDialog({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          setError(submit(name, location));
+          setError(submit(name, location, offerVisual && visual));
         }}
       >
         <label>
@@ -111,6 +114,16 @@ export function NameDialog({
           <p className="muted">
             Any file type works, such as main.c, list.h, lab.ccnb or Makefile.
           </p>
+        )}
+        {offerVisual && (
+          <label className="visual-new">
+            <input
+              type="checkbox"
+              checked={visual}
+              onChange={(event) => startVisual(event.target.checked)}
+            />
+            Start with blocks in an empty file
+          </label>
         )}
         {error && <p className="error">{error}</p>}
         <div className="actions">

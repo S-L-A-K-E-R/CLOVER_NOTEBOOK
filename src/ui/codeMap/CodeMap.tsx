@@ -15,6 +15,7 @@ import {
 } from "../../codeMap/layout";
 import {
   isCall,
+  isCpp,
   isVariable,
   mapSources,
   type CodeGraph,
@@ -431,7 +432,7 @@ export default function CodeMap({
                     {...result}
                     original={request.source}
                     line={line}
-                    cpp={/\.(cpp|cc|cxx|hh|hpp|hxx)$/i.test(doc.name)}
+                    cpp={isCpp(doc.name)}
                     indent={indent}
                     busy={busy}
                     onDirty={onDirty}

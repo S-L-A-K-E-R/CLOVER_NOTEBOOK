@@ -1,3 +1,11 @@
+.modal-body form label.visual-new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.modal-body form label.visual-new input {
+  margin: 0;
+}
 .open-code-map {
   font-size: 12px;
   color: var(--soft);
