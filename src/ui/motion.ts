@@ -342,6 +342,7 @@ export function blendColors(root: HTMLElement, next: Record<string, string>) {
       frames[name] = [from, value];
   }
   colors?.cancel();
+  delete root.dataset.settling;
   if (!motionAllowed() || !Object.keys(frames).length) return;
   for (const name of Object.keys(frames)) {
     if (registered.has(name)) continue;
@@ -448,7 +449,9 @@ function scrollAlong(
   const start = performance.now();
   function step(now: number) {
     if (signal.aborted) return;
-    const remaining = Math.max(0, 1 - (now - start) / duration);
+    // A frame's time can be slightly before the start.
+    const passed = Math.max(0, now - start) / duration;
+    const remaining = Math.max(0, 1 - passed);
     if (!remaining) {
       stop.abort();
       return arrive();

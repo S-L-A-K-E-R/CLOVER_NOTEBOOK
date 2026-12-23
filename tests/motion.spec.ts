@@ -435,6 +435,22 @@ test("the animation speed applies to every kind of movement and is kept", async 
   expect(Math.max(...Object.values(await lengths()))).toBe(0);
 });
 
+test("a theme blend cut short by Instant does not switch off transitions", async ({
+  page,
+}) => {
+  await chooseSpeed(page, "Home", "Very slow");
+  await page.keyboard.press("Control+,");
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  await settled(page);
+  // The first theme is still blending when the other two changes arrive.
+  await page.getByRole("button", { name: "Light", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-settling");
+  await page.getByRole("slider", { name: "Animation speed" }).press("End");
+  await page.getByRole("button", { name: "Dark", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).not.toHaveAttribute("data-settling");
+});
+
 test("a tab outside the bar scrolls into view at the chosen speed", async ({
   page,
 }) => {
