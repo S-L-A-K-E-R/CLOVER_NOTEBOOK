@@ -36,6 +36,31 @@ test("menus are solid for people who ask for more contrast", async ({
   });
 });
 
+test("menus are solid for people who ask for less transparency", async ({
+  page,
+}) => {
+  const browser = await page.context().newCDPSession(page);
+  await browser.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+  });
+  await page.goto("./");
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  expect(await look(page.getByRole("menu"))).toEqual({
+    opacity: 1,
+    blurred: false,
+  });
+});
+
+test("the position menu of the terminal stays solid", async ({ page }) => {
+  await page.goto("./");
+  await page.locator(".term-trigger").click();
+  await page.getByRole("button", { name: "Terminal position" }).click();
+  const menu = page.locator(".dock-menu");
+  await expect(menu).toBeVisible();
+  // It cannot blur the code behind it, which would show through sharply.
+  expect((await look(menu)).opacity).toBe(1);
+});
+
 test("the description beside a suggestion stays solid", async ({ page }) => {
   await page.goto("./");
   await page.locator(".cm-line").nth(3).click();
@@ -90,6 +115,25 @@ test("liquid glass gives way to solid menus for more contrast", async ({
   page,
 }) => {
   await page.emulateMedia({ contrast: "more" });
+  await page.goto("./");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Liquid glass menus" }).check();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  expect(await look(page.getByRole("menu"))).toEqual({
+    opacity: 1,
+    blurred: false,
+  });
+});
+
+test("liquid glass gives way to solid menus for less transparency", async ({
+  page,
+}) => {
+  const browser = await page.context().newCDPSession(page);
+  await browser.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+  });
   await page.goto("./");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Theme", exact: true }).click();

@@ -36,6 +36,11 @@
       }
     }
 
+    /* Solid for the same reason as in glass.css. */
+    [data-glass="liquid"] .popover.dock-menu {
+      --liquid-tint: var(--pop);
+    }
+
     [data-glass="liquid"] .popover[data-lens] {
       overflow: clip;
       background: none;

@@ -43,8 +43,8 @@ import { prefixEnd } from "../notebook";
 import { Editor, type EditorProps } from "./Editor";
 import { IconButton, Modal, TextOnly } from "./common";
 import { Pictures, Sounds } from "./Media";
-import { liquidGlass } from "./liquidGlass/liquidGlass";
-import { fade, pop } from "./motion";
+import { liquidGlass, popGlass } from "./liquidGlass/liquidGlass";
+import { fade } from "./motion";
 import { NotebookMinimap } from "./NotebookMinimap";
 import { Plots } from "./Plot";
 import { Rearrange } from "./Rearrange";
@@ -626,7 +626,7 @@ export function Notebook({
                       <div className="curtain" onClick={() => setMenu("")} />
                       <div
                         className="popover cell-menu"
-                        ref={pop}
+                        ref={popGlass}
                         style={
                           above
                             ? { top: "auto", bottom: "calc(100% - 8px)" }

@@ -38,8 +38,7 @@ import { previewPaste, type Paste } from "../runtime/paste";
 import { PastePreview } from "./PastePreview";
 import { viewOf } from "./childWindow";
 import { IconButton, download } from "./common";
-import { popGlass } from "./liquidGlass/liquidGlass";
-import { terminalMotion } from "./motion";
+import { pop, terminalMotion } from "./motion";
 import { interfaceScale, rem } from "./scale";
 
 export const docks: Dock[] = ["Bottom", "Right", "Floating", "Full screen"];
@@ -589,7 +588,7 @@ export function Terminal({
         {menu && (
           <>
             <div className="curtain" onPointerDown={() => toggle(false)} />
-            <div className="popover dock-menu" ref={popGlass}>
+            <div className="popover dock-menu" ref={pop}>
               {docks.map((d, i) => {
                 const Icon = dockIcons[i];
                 return (

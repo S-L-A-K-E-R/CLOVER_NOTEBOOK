@@ -80,16 +80,19 @@ function shapeFilter(lens: Lens) {
   document.body.append(holder);
 }
 
-// The parts of the page behind a menu. An element cannot show a copy of
-// something that it is part of itself.
-const behind = (menu: HTMLElement, app: Element) =>
-  [...app.children].filter(
+// The parts of the page behind a menu. None when the menu is inside one of them,
+// because an element cannot show a copy of something that it is part of itself.
+// A native popover is painted above the page, so it never is.
+function behind(menu: HTMLElement, app: Element) {
+  const parts = [...app.children].filter(
     (part): part is HTMLElement =>
       part instanceof HTMLElement &&
       part.offsetWidth > 0 &&
-      !part.matches(".curtain, .popover, .toast, .progress, dialog") &&
-      (menu.matches(":popover-open") || !part.contains(menu)),
+      !part.matches(".curtain, .popover, .toast, .progress, dialog"),
   );
+  const inside = parts.some((part) => part.contains(menu));
+  return inside && !menu.matches(":popover-open") ? [] : parts;
+}
 
 function copyPage(menu: HTMLElement, parts: HTMLElement[]) {
   // From its layout, because it may still be moving into place.
