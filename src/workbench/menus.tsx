@@ -295,6 +295,9 @@ export function paletteActions(c: Commands, s: Settings): Action[] {
     ...(c.detachTerminal
       ? [{ label: "Open terminal in new window", do: c.detachTerminal }]
       : []),
+    ...(c.pinTerminal
+      ? [{ label: "Keep terminal window on top", do: c.pinTerminal }]
+      : []),
     {
       label: "Search workspace",
       key: "Ctrl Shift F",

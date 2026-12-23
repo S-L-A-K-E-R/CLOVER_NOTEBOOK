@@ -52,6 +52,7 @@ export type Dialog =
         | "keys"
         | "open-repository"
         | "palette"
+        | "pin-terminal"
         | "sync"
         | "workspaces";
     }
@@ -117,6 +118,8 @@ export type Commands = {
   showPanel: (panel: Panel) => void;
   // Missing where the browser cannot give the terminal its own window.
   detachTerminal?: () => void;
+  // The same window, kept above all others. Missing where it cannot be.
+  pinTerminal?: () => void;
   toggleFocus: () => void;
   changeSettings: (patch: Partial<Settings>) => void;
   zoom: (change: ZoomChange) => void;
