@@ -19,13 +19,14 @@ type OpenMenu = {
   items: Action[];
   left: number;
   top: number;
-  // The zoom when it opened.
+  // The zoom and compact view when it opened.
   zoom: number;
+  compact: boolean;
   // Set for the code menu, which returns focus to its editor.
   view?: EditorView;
 };
 
-export function useMenu(zoom: number) {
+export function useMenu(zoom: number, compact: boolean) {
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   function openMenu(
     id: string,
@@ -38,7 +39,7 @@ export function useMenu(zoom: number) {
       height = (48 + items.length * 35) * scale;
     const left = Math.max(6, Math.min(innerWidth - 258 * scale, x)),
       top = Math.max(6, Math.min(innerHeight - height, y));
-    setMenu({ id, items, left, top, zoom, view });
+    setMenu({ id, items, left, top, zoom, compact, view });
   }
   function menuAt(id: string, items: Action[], e: MouseEvent, right = false) {
     const b = e.currentTarget.getBoundingClientRect();
@@ -55,6 +56,7 @@ export type MenuAt = ReturnType<typeof useMenu>["menuAt"];
 
 export function Menu({
   menu,
+  items,
   zoom,
   changeZoom,
   close,
@@ -62,6 +64,8 @@ export function Menu({
   beforeAction,
 }: {
   menu: OpenMenu;
+  // Up to date, unlike the ones in `menu`, which show the state when it opened.
+  items: Action[];
   zoom: number;
   changeZoom: (change: ZoomChange) => void;
   close: () => void;
@@ -74,8 +78,8 @@ export function Menu({
     if (menu.view)
       ref.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus();
   }, [menu]);
-  // Zooming from the menu resizes everything behind it. Keep the menu itself
-  // still, so the button stays under the pointer for the next click.
+  // Zoom and compact view resize everything behind the menu. Keep the menu
+  // itself still, so the button stays under the pointer for the next click.
   const ratio = menu.zoom / zoom;
   const keepSize: CSSProperties | undefined =
     ratio === 1
@@ -106,6 +110,7 @@ export function Menu({
             : "popover app-menu"
         }
         ref={ref}
+        data-compact={menu.compact || undefined}
         role="menu"
         aria-label={menu.view ? "Code actions" : undefined}
         onKeyDown={(e) => {
@@ -135,7 +140,7 @@ export function Menu({
         }}
         style={{ top: menu.top, left: menu.left, ...keepSize }}
       >
-        {menu.items.map((item) =>
+        {items.map((item) =>
           item.zoomRow ? (
             <ZoomControl key={item.label} zoom={zoom} change={changeZoom} />
           ) : (
@@ -159,6 +164,7 @@ export function Menu({
               }
               key={item.label}
               onClick={() => {
+                if (item.keepOpen) return item.do();
                 beforeAction();
                 menu.view?.focus();
                 close();
@@ -185,7 +191,7 @@ export function Menu({
             </button>
           ),
         )}
-        {menu.items.some((item) => item.comingSoon) && (
+        {items.some((item) => item.comingSoon) && (
           <span id="standard-hint" role="tooltip">
             {comingSoon}
           </span>

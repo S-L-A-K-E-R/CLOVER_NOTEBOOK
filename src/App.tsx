@@ -75,7 +75,7 @@ import { StatusBar } from "./workbench/StatusBar";
 import { SyncDialog } from "./workbench/SyncDialog";
 import { TabBar } from "./workbench/TabBar";
 import { TopBar } from "./workbench/TopBar";
-import type { Action, Commands, Dialog } from "./workbench/types";
+import type { Action, Commands, Dialog, MenuName } from "./workbench/types";
 import { useAutosave } from "./workbench/useAutosave";
 import { useConnection, type ConnectionState } from "./workbench/useConnection";
 import { useEditorNavigation } from "./workbench/useEditorNavigation";
@@ -173,7 +173,10 @@ function Workbench({
     root.current!.dataset.ready = "";
   }, []);
   const [dialog, showDialog] = useState<Dialog | null>(null);
-  const { menu, openMenu, menuAt, closeMenu } = useMenu(s.zoom);
+  const { menu, openMenu, menuAt, closeMenu } = useMenu(
+    s.zoom,
+    s.density !== "default",
+  );
   const { notice, notify, dismissNotice } = useNotice();
   const [dragging, setDragging] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -797,6 +800,7 @@ function Workbench({
       {menu && (
         <Menu
           menu={menu}
+          items={menus[menu.id as MenuName] ?? menu.items}
           zoom={s.zoom}
           changeZoom={(step) =>
             changeSettings({ zoom: changeZoom(s.zoom, step) })

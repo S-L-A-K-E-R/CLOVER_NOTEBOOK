@@ -53,12 +53,15 @@ test("resizing panels follows the pointer on a large window", async ({
   // The bar eases to its final width after the drag.
   await expect(page.locator(".rail-body")).not.toHaveAttribute("data-easing");
   const rail = await width(page, ".rail");
-  expect(rail).toBeGreaterThan(280);
+  // The bar ends after its longest title, 1.25 times larger here.
+  expect(rail).toBeGreaterThan(180);
+  expect(rail).toBeLessThanOrEqual(165 * 1.25);
   await page.reload();
   expect(await width(page, ".rail")).toBeCloseTo(rail, 0);
-  // The saved width is a design size, so it shrinks with a smaller window.
+  // The bar shrinks with a smaller window.
   await page.setViewportSize({ width: 1440, height: 900 });
-  expect(await width(page, ".rail")).toBeCloseTo(rail / 1.25, 0);
+  // Letters do not scale exactly, and the bar is as wide as its longest title.
+  expect(Math.abs((await width(page, ".rail")) - rail / 1.25)).toBeLessThan(2);
 });
 
 test("menus stay inside a large window", async ({ page }) => {

@@ -13,6 +13,8 @@ export type Action = {
   icon?: ReactNode;
   disabled?: boolean;
   checked?: boolean;
+  // Leaves the menu open, so it can be switched back with another click.
+  keepOpen?: boolean;
   divider?: boolean;
   comingSoon?: boolean;
   year?: number;
