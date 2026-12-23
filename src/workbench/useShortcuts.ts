@@ -9,6 +9,7 @@ const inEditor = (e: KeyboardEvent) =>
 // useSearchShortcuts owns Ctrl+F. Keep shortcuts.ts in step for the help dialog.
 export function useShortcuts({
   dialogOpen,
+  terminalView,
   commands,
   onEscape,
   onSave,
@@ -16,6 +17,8 @@ export function useShortcuts({
   closeMenu,
 }: {
   dialogOpen: boolean;
+  // The terminal's own window, if it has one.
+  terminalView?: Window;
   commands: Commands;
   onEscape: (e: KeyboardEvent) => void;
   onSave: () => void;
@@ -25,7 +28,8 @@ export function useShortcuts({
   // A layout effect, so shortcuts already work when the editor first appears.
   useLayoutEffect(() => {
     const handle = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return onEscape(e);
+      const inMainWindow = e.currentTarget === window;
+      if (e.key === "Escape") return inMainWindow && onEscape(e);
       const mod = e.ctrlKey || e.metaKey,
         k = e.key.toLowerCase();
       if (mod && k === "s" && !e.altKey && !e.isComposing) {
@@ -43,11 +47,14 @@ export function useShortcuts({
         return commands.zoom(zoom);
       }
       if (dialogOpen) return;
-      if (e.key === "F2" && inEditor(e)) commands.renameSymbol();
-      else if (e.key === "F8" && !mod && !e.altKey) {
+      if (e.key === "F8" && !mod && !e.altKey) {
         if (e.shiftKey) commands.stop();
         else commands.run();
-      } else if (mod && k === "k") commands.showDialog({ type: "palette" });
+      } else if (mod && k === "enter" && !inEditor(e)) commands.runCurrent();
+      // The rest acts on the main window, which may be out of sight.
+      else if (!inMainWindow) return;
+      else if (e.key === "F2" && inEditor(e)) commands.renameSymbol();
+      else if (mod && k === "k") commands.showDialog({ type: "palette" });
       else if (mod && k === "o") commands.pickFiles();
       else if (mod && k === "b") commands.toggleSidebar();
       else if (mod && e.altKey && k === "n") commands.create();
@@ -55,12 +62,15 @@ export function useShortcuts({
       else if (mod && (e.code === "Backquote" || k === "`"))
         commands.togglePanel();
       else if (e.altKey && e.shiftKey && k === "f") commands.format();
-      else if (mod && k === "enter" && !inEditor(e)) commands.runCurrent();
       else return;
       closeMenu();
       e.preventDefault();
     };
     window.addEventListener("keydown", handle);
-    return () => window.removeEventListener("keydown", handle);
+    terminalView?.addEventListener("keydown", handle);
+    return () => {
+      window.removeEventListener("keydown", handle);
+      terminalView?.removeEventListener("keydown", handle);
+    };
   });
 }

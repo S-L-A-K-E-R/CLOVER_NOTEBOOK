@@ -22,6 +22,8 @@ import {
   PanelRight,
   PanelsTopLeft,
   ExternalLink,
+  AppWindow,
+  Undo2,
 } from "lucide-react";
 import type { Runner, Panel } from "../runtime/useRunner";
 import type { Settings, Dock, Doc } from "../model";
@@ -32,6 +34,7 @@ import { Pictures, Sounds } from "./Media";
 import { Plots } from "./Plot";
 import { previewPaste, type Paste } from "../runtime/paste";
 import { PastePreview } from "./PastePreview";
+import { viewOf } from "./childWindow";
 import { IconButton, download } from "./common";
 import { pop, terminalMotion } from "./motion";
 import { interfaceScale, rem } from "./scale";
@@ -174,6 +177,10 @@ type Props = {
   s: Settings;
   openSource: (file: Doc) => void;
   dock: (d: Dock) => void;
+  // Moves the terminal to a window of its own, where the browser can.
+  detach?: () => void;
+  // Set while it is in that window: moves it back.
+  reattach?: () => void;
   jumpToAnalysis: (cell: number, line: number) => void;
   onProblem: (p: Problem) => void;
   notify: (m: string) => void;
@@ -204,8 +211,9 @@ function Console({ r }: { r: Runner }) {
     <div
       className="console"
       ref={scroll}
-      onClick={() => {
-        if (!window.getSelection()?.toString()) ref.current?.focus();
+      onClick={(e) => {
+        const page = e.currentTarget.ownerDocument;
+        if (!page.getSelection()?.toString()) ref.current?.focus();
       }}
     >
       {!r.log.length && (
@@ -373,6 +381,8 @@ export function Terminal({
   s,
   openSource,
   dock,
+  detach,
+  reattach,
   onProblem,
   notify,
   jumpToAnalysis,
@@ -380,9 +390,10 @@ export function Terminal({
   const [menu, toggle] = useState(false),
     ref = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState([0, 0]);
-  const side = s.dock === "Right",
-    floating = s.dock === "Floating",
-    max = s.dock === "Full screen";
+  const detached = !!reattach;
+  const side = !detached && s.dock === "Right",
+    floating = !detached && s.dock === "Floating",
+    max = !detached && s.dock === "Full screen";
   const prev = useRef<Dock>("Bottom");
   useLayoutEffect(() => {
     try {
@@ -429,7 +440,15 @@ export function Terminal({
       ref={ref}
       className={
         "terminal " +
-        (side ? "right" : floating ? "floating" : max ? "max" : "bottom")
+        (detached
+          ? "detached"
+          : side
+            ? "right"
+            : floating
+              ? "floating"
+              : max
+                ? "max"
+                : "bottom")
       }
       style={
         floating
@@ -437,7 +456,7 @@ export function Terminal({
           : undefined
       }
     >
-      {!max && !floating && (
+      {!max && !floating && !detached && (
         <div
           className="resizer"
           onPointerDown={(e) => resizeStart(e, ref, side)}
@@ -467,7 +486,8 @@ export function Terminal({
                 textLabel="Copy"
                 onClick={async () => {
                   try {
-                    await navigator.clipboard.writeText(
+                    // The clipboard only accepts the window in use.
+                    await viewOf(ref.current!).navigator.clipboard.writeText(
                       r.log
                         .map((e) => e.text + (e.kind === "out" ? "" : "\n"))
                         .join(""),
@@ -489,38 +509,50 @@ export function Terminal({
               </IconButton>
             </>
           )}
-          <button
-            className="dock-button"
-            aria-label="Terminal position"
-            title="Terminal position"
-            onClick={() => toggle(!menu)}
-          >
-            {s.density === "text" ? (
-              "Dock"
-            ) : (
-              <>
-                <PanelBottom />
-                <ChevronDown size={11} />
-              </>
-            )}
-          </button>
-          <IconButton
-            label={max ? "Restore terminal" : "Maximize terminal"}
-            textLabel={max ? "Restore" : "Max"}
-            onClick={() => {
-              if (!max) prev.current = s.dock;
-              dock(max ? prev.current : "Full screen");
-            }}
-          >
-            {max ? <Minimize2 /> : <Maximize2 />}
-          </IconButton>
-          <IconButton
-            label="Close panel"
-            textLabel="Close"
-            onClick={() => r.setPanel(null)}
-          >
-            <X />
-          </IconButton>
+          {reattach ? (
+            <IconButton
+              label="Return to main window"
+              textLabel="Return"
+              onClick={reattach}
+            >
+              <Undo2 />
+            </IconButton>
+          ) : (
+            <>
+              <button
+                className="dock-button"
+                aria-label="Terminal position"
+                title="Terminal position"
+                onClick={() => toggle(!menu)}
+              >
+                {s.density === "text" ? (
+                  "Dock"
+                ) : (
+                  <>
+                    <PanelBottom />
+                    <ChevronDown size={11} />
+                  </>
+                )}
+              </button>
+              <IconButton
+                label={max ? "Restore terminal" : "Maximize terminal"}
+                textLabel={max ? "Restore" : "Max"}
+                onClick={() => {
+                  if (!max) prev.current = s.dock;
+                  dock(max ? prev.current : "Full screen");
+                }}
+              >
+                {max ? <Minimize2 /> : <Maximize2 />}
+              </IconButton>
+              <IconButton
+                label="Close panel"
+                textLabel="Close"
+                onClick={() => r.setPanel(null)}
+              >
+                <X />
+              </IconButton>
+            </>
+          )}
         </div>
         {menu && (
           <>
@@ -542,6 +574,18 @@ export function Terminal({
                   </button>
                 );
               })}
+              {detach && (
+                <button
+                  className="menu-divider"
+                  onClick={() => {
+                    toggle(false);
+                    detach();
+                  }}
+                >
+                  <AppWindow />
+                  New window
+                </button>
+              )}
             </div>
           </>
         )}

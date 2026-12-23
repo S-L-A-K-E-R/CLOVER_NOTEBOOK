@@ -6,6 +6,7 @@ import { Variables } from "./ui/Variables";
 import { listenForHints } from "./editor/hints";
 import "./ui/focus.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, CloudCheck, LoaderCircle, Minimize } from "lucide-react";
 import { included, includeLine } from "./catalog";
 import { clangFormat } from "./editor/clangFormat";
@@ -46,7 +47,7 @@ import { ExecutionModeDialog, Notebook } from "./ui/Notebook";
 import { Preferences } from "./ui/Preferences";
 import { LibraryCheck } from "./ui/LibraryCheck";
 import { RenameSymbol } from "./ui/RenameSymbol";
-import { Sidebar, type Side } from "./ui/Sidebar";
+import { Sidebar, type Location, type Side } from "./ui/Sidebar";
 import { Terminal } from "./ui/Terminal";
 import { useFileSelection, useFileTree } from "./ui/useFileTree";
 import { useSearchShortcuts } from "./ui/useSearchShortcuts";
@@ -102,6 +103,11 @@ import { useShortcuts } from "./workbench/useShortcuts";
 import { useSignIn, type SignInState } from "./workbench/useSignIn";
 import { useSync } from "./workbench/useSync";
 import { useSymbolCommands } from "./workbench/useSymbolCommands";
+import {
+  terminalWindowAvailable,
+  useTerminalWindow,
+  type TerminalWindow,
+} from "./workbench/useTerminalWindow";
 import { useZoom } from "./workbench/useZoom";
 import {
   closeTabs,
@@ -137,6 +143,8 @@ export default function App({
     connection.connection?.token,
     signIn.signedIn,
   );
+  // Here, so that it stays open when another workspace opens.
+  const terminalWindow = useTerminalWindow();
   return (
     <Workbench
       key={current.epoch}
@@ -145,6 +153,7 @@ export default function App({
       signIn={signIn}
       connection={connection}
       repositoryKeys={repositoryKeys}
+      terminalWindow={terminalWindow}
       switched={current.epoch > 0}
       activate={(data) => activate({ data, epoch: current.epoch + 1 })}
     />
@@ -159,6 +168,7 @@ function Workbench({
   signIn,
   connection,
   repositoryKeys,
+  terminalWindow,
   switched,
   activate,
 }: {
@@ -167,6 +177,7 @@ function Workbench({
   signIn: SignInState;
   connection: ConnectionState;
   repositoryKeys: RepositoryKeys;
+  terminalWindow: TerminalWindow;
   switched: boolean;
   activate: (next: Saved) => void;
 }) {
@@ -212,6 +223,11 @@ function Workbench({
   const tree = useFileTree(w);
   const selection = useFileSelection(w, tree.rows);
   const r = useRunner(w, setWorkspace, s, notify);
+  const terminalView = terminalWindow.view;
+  // Makes room for the editor, unless the terminal has its own window.
+  const hideTerminal = () => {
+    if (!terminalView) r.setPanel(null);
+  };
   const save = useAutosave({
     data: { workspace: w, settings: s, versions, others: savedOthers },
     initial: switched ? undefined : initial,
@@ -260,7 +276,7 @@ function Workbench({
     file,
     onOpen: (location) => {
       if (location.line) fileViews.showText(location.doc);
-      if (s.dock === "Full screen") r.setPanel(null);
+      if (s.dock === "Full screen") hideTerminal();
       hideOverlay();
     },
   });
@@ -368,8 +384,8 @@ function Workbench({
       match ? f.id === r.owner : f.name === p.file,
     );
     if (!doc) return r.show("Terminal");
-    if (s.dock === "Full screen" || narrow) r.setPanel(null);
-    open({
+    if (s.dock === "Full screen" || narrow) hideTerminal();
+    openFromTerminal({
       doc,
       cell: match ? doc.cells?.[+match[1] - 1]?.id : undefined,
       line: p.line,
@@ -458,7 +474,24 @@ function Workbench({
     showSide: setSide,
     searchWorkspace,
     toggleSidebar: () => setSide(side ? null : "Explorer"),
-    togglePanel: () => r.setPanel(r.panel ? null : "Terminal"),
+    togglePanel: () => {
+      if (terminalView) terminalView.focus();
+      else r.setPanel(r.panel ? null : "Terminal");
+    },
+    showPanel: (panel) => {
+      r.show(panel);
+      terminalView?.focus();
+    },
+    detachTerminal: terminalWindowAvailable()
+      ? () => {
+          if (!terminalWindow.open())
+            return notify(
+              "Your browser blocked the window. Allow pop-ups for this site, then try again.",
+            );
+          // So that the terminal is back in its place when the window closes.
+          if (!r.panel) r.show("Terminal");
+        }
+      : undefined,
     toggleFocus,
     changeSettings,
     zoom: (step) => {
@@ -497,6 +530,7 @@ function Workbench({
   }
   useShortcuts({
     dialogOpen: !!dialog,
+    terminalView,
     commands,
     closeMenu,
     onEscape: (e) => {
@@ -589,12 +623,44 @@ function Workbench({
       behavior: motionAllowed() ? "smooth" : "instant",
     });
   }, [file?.name, w.active]);
+  // The editor can be behind the terminal's own window. Browsers may ignore
+  // this, and then the user switches windows.
+  const openFromTerminal = (location: Location) => {
+    open(location);
+    if (terminalView) window.focus();
+  };
+  const terminal = (
+    <Terminal
+      r={r}
+      s={s}
+      onProblem={onProblem}
+      openSource={(doc) => openFromTerminal({ doc })}
+      jumpToAnalysis={(cell, line) => {
+        const source = r.coverage?.file ?? r.profile?.file;
+        const doc = w.files.find((f) => f.id === source?.id);
+        if (doc) openFromTerminal({ doc, cell: doc.cells?.[cell]?.id, line });
+      }}
+      dock={(dock) => changeSettings({ dock })}
+      detach={commands.detachTerminal}
+      reattach={terminalView && terminalWindow.close}
+      notify={notify}
+    />
+  );
+  const toast = notice && (
+    <div role="status" className="toast" ref={rise} onClick={dismissNotice}>
+      <Check />
+      {notice}
+    </div>
+  );
+  const appearance = {
+    "data-density": s.density,
+    style: { "--font": rem(s.font) } as React.CSSProperties,
+  };
   const layout = (
     <div
       ref={root}
-      data-density={s.density}
+      {...appearance}
       className={focused ? "app focus-view" : "app"}
-      style={{ "--font": rem(s.font) } as React.CSSProperties}
       onClickCapture={(e) => {
         if (!selection.selecting || dialog) return;
         const target = e.target as Element;
@@ -825,21 +891,7 @@ function Workbench({
             ) : (
               <StartPage workspace={w} commands={commands} />
             )}
-            {r.panel && (
-              <Terminal
-                r={r}
-                s={s}
-                onProblem={onProblem}
-                openSource={(doc) => open({ doc })}
-                jumpToAnalysis={(cell, line) => {
-                  const source = r.coverage?.file ?? r.profile?.file;
-                  const doc = w.files.find((f) => f.id === source?.id);
-                  if (doc) open({ doc, cell: doc.cells?.[cell]?.id, line });
-                }}
-                dock={(dock) => changeSettings({ dock })}
-                notify={notify}
-              />
-            )}
+            {r.panel && !terminalView && terminal}
           </div>
         </main>
       </div>
@@ -1035,7 +1087,7 @@ function Workbench({
         <button
           className="progress"
           ref={rise}
-          onClick={() => r.show("Terminal")}
+          onClick={() => commands.showPanel("Terminal")}
         >
           <LoaderCircle className="spin" />
           {r.status}
@@ -1047,12 +1099,15 @@ function Workbench({
           keep typing.
         </div>
       )}
-      {notice && (
-        <div role="status" className="toast" ref={rise} onClick={dismissNotice}>
-          <Check />
-          {notice}
-        </div>
-      )}
+      {toast}
+      {terminalView &&
+        createPortal(
+          <div className="app" {...appearance}>
+            {terminal}
+            {toast}
+          </div>,
+          terminalView.document.getElementById("root")!,
+        )}
     </div>
   );
   return (

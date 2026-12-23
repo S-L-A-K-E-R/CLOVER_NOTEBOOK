@@ -4,6 +4,7 @@ import { describe, type Chart } from "../charts";
 import type { Series } from "../model";
 import { download, IconButton, Modal } from "./common";
 import { measure, paint, readAt, seriesColor } from "./paintChart";
+import { viewOf } from "./childWindow";
 import { interfaceScale, rem } from "./scale";
 import { ThemePalette } from "./useTheme";
 
@@ -36,12 +37,13 @@ function Plot({ chart, large = false }: { chart: Chart; large?: boolean }) {
   const series = chart.kind === "heatmap" ? [] : chart.series;
 
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(([entry]) => {
-      const scale = interfaceScale();
+    const canvas = ref.current!;
+    const observer = new (viewOf(canvas).ResizeObserver)(([entry]) => {
+      const scale = interfaceScale(canvas);
       const { width, height } = entry.contentRect;
       resize({ width: width / scale, height: height / scale, scale });
     });
-    observer.observe(ref.current!);
+    observer.observe(canvas);
     return () => observer.disconnect();
   }, []);
   function draw(canvas: HTMLCanvasElement, scale: number, inspect = false) {
@@ -52,7 +54,8 @@ function Plot({ chart, large = false }: { chart: Chart; large?: boolean }) {
     paint(c, view, size, colors, inspect ? pointer : undefined);
   }
   useLayoutEffect(() => {
-    draw(ref.current!, (window.devicePixelRatio || 1) * size.scale, true);
+    const canvas = ref.current!;
+    draw(canvas, (viewOf(canvas).devicePixelRatio || 1) * size.scale, true);
   });
   function save() {
     const canvas = document.createElement("canvas");

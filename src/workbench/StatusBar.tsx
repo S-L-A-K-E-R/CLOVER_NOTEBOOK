@@ -79,7 +79,7 @@ export function StatusBar({
         <SquareTerminal />
         Terminal
       </button>
-      <button onClick={() => r.show("Problems")} title="Problems">
+      <button onClick={() => c.showPanel("Problems")} title="Problems">
         {textOnly ? <span>Errors</span> : <CircleX />}
         {r.problems.filter((d) => d.severity === "error").length}
         {textOnly ? <span>Warnings</span> : <TriangleAlert />}
@@ -87,7 +87,7 @@ export function StatusBar({
       </button>
       <button
         className={r.busy ? "busy" : ""}
-        onClick={() => (r.busy ? r.show("Terminal") : c.showSettings(1))}
+        onClick={() => (r.busy ? c.showPanel("Terminal") : c.showSettings(1))}
       >
         {r.busy ? <LoaderCircle className="spin" /> : <i className="dot" />}
         {r.busy ? r.status : "Clang 22"}
