@@ -4,7 +4,7 @@ import picture from "./pdf.webp";
 
 const update: Update = {
   title: "PDF viewer",
-  text: "Keep a data sheet or a specification next to your code. PDFs now open as pages, and stay smooth when they are long.",
+  text: "Keep a data sheet or a specification with your code. PDFs now open as pages, and stay smooth when they are long.",
   details: [
     <>
       Press <kbd>Ctrl</kbd> <kbd>F</kbd> to search the whole file. You can also
@@ -19,7 +19,7 @@ const update: Update = {
     </>,
   ],
   Banner: () => (
-    <Banner tone="string">
+    <Banner tone="meta">
       <Lines
         count={16}
         line={(t) => `M${40 + t * 300} 0L${-20 + t * 300} 80`}
