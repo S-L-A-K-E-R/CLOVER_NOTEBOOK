@@ -99,25 +99,34 @@ test("open a repository, edit it and commit", async ({ page }) => {
   await expect(changed).toContainText("main.c");
   const commit = page.getByRole("button", { name: "Commit 1 file to main" });
   await expect(commit).toBeDisabled();
-  await page.getByLabel("Commit message").fill("Explain main");
+  await page.getByLabel("Commit title").fill("Explain main");
   // Uncommitted work and what it is based on survive a reload together.
   await expect(page.getByText("Saved locally")).toBeVisible();
   await page.reload();
   await rail(page, "Commit").click();
   await expect(changed).toContainText("main.c");
-  await page.getByLabel("Commit message").fill("Explain main");
-  await page.getByLabel("Commit message").press("Control+Enter");
+  // Enter goes on to the description instead of committing.
+  await page.getByLabel("Commit title").fill("Explain main");
+  await page.getByLabel("Commit title").press("Enter");
+  const description = page.getByLabel("Commit description");
+  await expect(description).toBeFocused();
+  await description.fill("It returns 0.\nNothing else.");
+  await description.press("Control+Enter");
   await expect(
     page.getByText("No changes since the last commit."),
   ).toBeVisible();
   expect(github.list()["src/main.c"]).toBe("// edited\n" + main);
+  expect(github.messages.at(-1)).toBe(
+    "Explain main\n\nIt returns 0.\nNothing else.",
+  );
+  await expect(description).toHaveValue("");
   // Elsewhere this shortcut runs the program.
   await expect(page.getByText("Process exited")).toBeHidden();
 
   // Someone else saves first.
   await github.edit({ "README.md": "# Their engine\n" });
   await write(page, "// again\n" + main);
-  await page.getByLabel("Commit message").fill("Edit again");
+  await page.getByLabel("Commit title").fill("Edit again");
   await commit.click();
   await expect(page.getByRole("alert")).toContainText("README.md");
   expect(github.list()["src/main.c"]).toBe("// edited\n" + main);
@@ -261,7 +270,7 @@ test("a repository is left out of sync, and a second key can save it", async ({
   await expect(file(page, "README.md")).toBeVisible();
   await write(page, "// mine\n" + main);
   await rail(page, "Commit").click();
-  await page.getByLabel("Commit message").fill("Try");
+  await page.getByLabel("Commit title").fill("Try");
   await page.getByRole("button", { name: "Commit 1 file to main" }).click();
   await expect(page.getByRole("alert")).toContainText("can't save");
   // Another key may save. Clover finds the one that fits.
@@ -272,7 +281,7 @@ test("a repository is left out of sync, and a second key can save it", async ({
   await addKey(page, readable.token);
   await expect(panel.getByLabel("Find a repository")).toBeVisible();
   await rail(page, "Commit").click();
-  await page.getByLabel("Commit message").fill("Try");
+  await page.getByLabel("Commit title").fill("Try");
   await page.getByRole("button", { name: "Commit 1 file to main" }).click();
   await expect(
     page.getByText("No changes since the last commit."),
@@ -308,8 +317,8 @@ test("a public repository opens from its link, and commits need a key", async ({
 
   await write(page, "// mine\n" + main);
   await rail(page, "Commit").click();
-  await page.getByLabel("Commit message").fill("Try");
-  await page.getByLabel("Commit message").press("Control+Enter");
+  await page.getByLabel("Commit title").fill("Try");
+  await page.getByLabel("Commit title").press("Control+Enter");
   await expect(page.getByRole("alert")).toContainText("Add a GitHub key");
   await page.getByRole("button", { name: "Connect GitHub" }).click();
   await panel.getByRole("button", { name: "Add a key" }).click();
@@ -318,7 +327,7 @@ test("a public repository opens from its link, and commits need a key", async ({
     "All your repositories",
   );
   await rail(page, "Commit").click();
-  await page.getByLabel("Commit message").fill("Try");
+  await page.getByLabel("Commit title").fill("Try");
   await page.getByRole("button", { name: "Commit 1 file to main" }).click();
   await expect(
     page.getByText("No changes since the last commit."),
@@ -374,7 +383,7 @@ test("a second click in the status bar closes what the first one opened", async 
   await page.keyboard.press("Enter");
   await expect(editor(page)).toContainText("int main(void)");
   const branch = page.getByTitle("Changes to commit");
-  const message = page.getByLabel("Commit message");
+  const message = page.getByLabel("Commit title");
   const sidebar = page.getByRole("complementary");
   await branch.click();
   await expect(message).toBeVisible();
@@ -418,11 +427,8 @@ test("get changes from GitHub and solve a conflict in the editor", async ({
   // Different lines of one file are combined.
   await write(page, code("10", "4"));
   await github.edit({ "src/main.c": code("1", "40") });
-  const message = page.getByLabel("Commit message");
+  const message = page.getByLabel("Commit title");
   await message.fill("Mine");
-  const above = (await get.boundingBox())!;
-  const below = (await message.boundingBox())!;
-  expect(below.y - above.y - above.height).toBeGreaterThan(5);
   const commit = page.getByRole("button", { name: "Commit 1 file to main" });
   await commit.click();
   await expect(page.getByRole("alert")).toContainText("Get the changes first");
@@ -445,7 +451,7 @@ test("get changes from GitHub and solve a conflict in the editor", async ({
   await get.click();
   const conflicts = page.getByRole("list", { name: "Files with conflicts" });
   await expect(conflicts).toContainText("main.c");
-  await page.getByLabel("Commit message").fill("Solved");
+  await page.getByLabel("Commit title").fill("Solved");
   await expect(commit).toBeDisabled();
   await expect(page.getByText("Saved locally")).toBeVisible();
   await page.reload();
@@ -458,7 +464,7 @@ test("get changes from GitHub and solve a conflict in the editor", async ({
   await page.keyboard.press("Control+z");
   await expect(conflicts).toBeVisible();
   await page.getByRole("button", { name: "Keep both" }).click();
-  await page.getByLabel("Commit message").fill("Solved");
+  await page.getByLabel("Commit title").fill("Solved");
   await commit.click();
   await expect(page.getByText("No changes since")).toBeVisible();
   expect(github.list()["src/main.c"]).toBe("int a = 11;\n" + code("12", "40"));

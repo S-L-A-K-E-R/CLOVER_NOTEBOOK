@@ -153,28 +153,107 @@
 .commit-panel {
   overflow-wrap: anywhere;
 }
-/* Get changes */
-.commit-panel > :is(.border, .primary) {
-  margin-bottom: 10px;
-}
-.commit-panel textarea {
-  display: block;
-  width: 100%;
-  padding: 7px 10px;
+.commit-repository {
+  margin: 4px 0 12px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--field);
-  color: inherit;
-  font: inherit;
-  font-size: 13px;
-  resize: vertical;
+  overflow: hidden;
 }
-.commit-panel textarea:focus-visible {
+.commit-repository > * {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.commit-repository a {
+  gap: 10px;
+  padding: 9px 11px;
+  color: inherit;
+  text-decoration: none;
+}
+.commit-repository a:hover {
+  background: var(--hover);
+}
+.commit-repository svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.commit-repository a > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+.commit-repository span {
+  min-width: 0;
+  line-height: 1.4;
+}
+.commit-repository b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg);
+  font-weight: 600;
+}
+.commit-repository b svg {
+  color: var(--muted);
+}
+.commit-repository small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.commit-repository > div {
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px 4px 13px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.commit-repository > div span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.commit-repository button {
+  flex: none;
+  gap: 6px;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+.commit-text {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  overflow: hidden;
+}
+.commit-text:focus-within {
   outline: 2px solid var(--focus);
   outline-offset: -1px;
 }
-.commit-panel textarea::placeholder {
+.commit-panel .commit-text > * {
+  display: block;
+  width: 100%;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+.commit-panel .commit-text input {
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+.commit-panel .commit-text textarea {
+  min-height: 60px;
+  resize: vertical;
+}
+.commit-text ::placeholder {
   color: var(--dull);
+  font-weight: 400;
 }
 .commit-panel .error {
   color: var(--bad);

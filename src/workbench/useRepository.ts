@@ -9,9 +9,11 @@ import {
 import type { OpenedRepository, Workspace } from "../model";
 import {
   commitChanges,
+  commitMessage,
   listChanges,
   recordCommit,
   type Change,
+  type CommitText,
 } from "../repositories/commit";
 import { filesWithConflicts } from "../repositories/conflicts";
 import { forReading, withKeys } from "../repositories/keys";
@@ -29,6 +31,8 @@ import {
 import { freeWorkspaceName } from "../workspace";
 import type { RepositoryKeys } from "./useRepositoryKeys";
 import type { Notify } from "../notice";
+
+const noText: CommitText = { title: "", description: "" };
 
 // Opens repositories as workspaces, and commits the current one.
 export function useRepository({
@@ -58,7 +62,7 @@ export function useRepository({
   notify: Notify;
 }) {
   const [changes, setChanges] = useState<Change[]>([]);
-  const [message, setMessage] = useState("");
+  const [text, setText] = useState(noText);
   const [busy, setBusy] = useState<"committing" | "getting">();
   // Whether the last commit was refused because GitHub has newer changes.
   const [behind, setBehind] = useState(false);
@@ -193,11 +197,11 @@ export function useRepository({
           sessionFor(token, repository),
           live.current.workspace,
           repository,
-          message.trim(),
+          commitMessage(text),
         ),
       );
       setWorkspace((old) => recordCommit(old, next));
-      setMessage("");
+      setText(noText);
       setReport(undefined);
       notify(`Committed to ${next.branch} on GitHub`);
     } catch (problem) {
@@ -248,8 +252,8 @@ export function useRepository({
     opened: repository,
     connected: keys.all.length > 0,
     changes,
-    message,
-    setMessage,
+    text,
+    setText,
     busy,
     error,
     behind,

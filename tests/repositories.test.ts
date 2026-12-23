@@ -10,6 +10,7 @@ import {
 } from "../src/model.ts";
 import {
   commitChanges,
+  commitMessage,
   listChanges,
   recordCommit,
 } from "../src/repositories/commit.ts";
@@ -333,4 +334,14 @@ test("links to a repository are understood", () => {
     "ada/..",
   ])
     assert.equal(readLink(text), undefined, text);
+});
+
+test("a commit message has a title and an optional description", () => {
+  const message = (title: string, description: string) =>
+    commitMessage({ title, description });
+  assert.equal(message(" Fix the parser ", ""), "Fix the parser");
+  assert.equal(
+    message("Fix the parser", "It lost\nthe last line.\n"),
+    "Fix the parser\n\nIt lost\nthe last line.",
+  );
 });

@@ -1,5 +1,12 @@
-import { useState } from "react";
-import { ArrowDownToLine, ChevronDown, ChevronRight } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  FolderGit2,
+  GitBranch,
+  RefreshCw,
+} from "lucide-react";
 import type { Change } from "../repositories/commit";
 import type { PullReport } from "../repositories/pull";
 import { basename, dirname } from "../paths";
@@ -26,6 +33,8 @@ export function CommitPanel({
   chooseRepository: () => void;
 }) {
   const [showSkipped, setShowSkipped] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const description = useRef<HTMLTextAreaElement>(null);
   const { opened, changes } = r;
   if (!opened)
     return (
@@ -42,25 +51,40 @@ export function CommitPanel({
   const count = changes.length === 1 ? "1 file" : `${changes.length} files`;
   return (
     <div className="side-body commit-panel">
-      <p>
+      <header className="commit-repository">
         <a
           href={`https://github.com/${opened.path}/tree/${opened.branch}`}
           target="_blank"
           rel="noreferrer"
+          title={`Open ${opened.path} on GitHub`}
         >
-          {opened.path}
-        </a>{" "}
-        · {opened.branch} · {opened.isPrivate ? "Private" : "Public"}
-      </p>
-      <button
-        className={r.behind ? "primary" : "border"}
-        disabled={!!r.busy || r.conflicts.length > 0}
-        title="Get what others changed on GitHub"
-        onClick={() => void r.getChanges()}
-      >
-        <ArrowDownToLine />
-        {r.busy === "getting" ? "Getting changes…" : "Get changes"}
-      </button>
+          <FolderGit2 />
+          <span>
+            <b>
+              {basename(opened.path)}
+              <ExternalLink />
+            </b>
+            <small>
+              {dirname(opened.path)} · {opened.isPrivate ? "Private" : "Public"}
+            </small>
+          </span>
+        </a>
+        <div>
+          <span title="Branch">
+            <GitBranch />
+            {opened.branch}
+          </span>
+          <button
+            className={r.behind ? "primary" : undefined}
+            disabled={!!r.busy || r.conflicts.length > 0}
+            title="Get what others changed on GitHub"
+            onClick={() => void r.getChanges()}
+          >
+            <RefreshCw className={r.busy === "getting" ? "spin" : undefined} />
+            {r.busy === "getting" ? "Getting changes…" : "Get changes"}
+          </button>
+        </div>
+      </header>
       {r.conflicts.length > 0 && (
         <div role="list" aria-label="Files with conflicts">
           <p>
@@ -88,25 +112,44 @@ export function CommitPanel({
       )}
       {r.report && <Report report={r.report} />}
       <form
+        ref={form}
         onSubmit={(e) => {
           e.preventDefault();
           void r.commit();
         }}
       >
-        <textarea
-          aria-label="Commit message"
-          placeholder="Describe your changes"
-          rows={3}
-          value={r.message}
-          onChange={(e) => r.setMessage(e.target.value)}
+        <div
+          className="commit-text"
           onKeyDown={(e) => {
-            if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
+            if (e.key !== "Enter") return;
+            if (e.ctrlKey || e.metaKey) {
+              // Elsewhere this shortcut runs the program.
+              e.stopPropagation();
+              form.current?.requestSubmit();
+            } else if (e.target === description.current) return;
+            // Enter in the title must not commit by accident.
+            else description.current?.focus();
             e.preventDefault();
-            // Elsewhere this shortcut runs the program.
-            e.stopPropagation();
-            e.currentTarget.form?.requestSubmit();
           }}
-        />
+        >
+          <input
+            aria-label="Commit title"
+            placeholder="Title"
+            autoComplete="off"
+            value={r.text.title}
+            onChange={(e) => r.setText({ ...r.text, title: e.target.value })}
+          />
+          <textarea
+            ref={description}
+            aria-label="Commit description"
+            placeholder="Description (optional)"
+            rows={3}
+            value={r.text.description}
+            onChange={(e) =>
+              r.setText({ ...r.text, description: e.target.value })
+            }
+          />
+        </div>
         {r.connected ? (
           <button
             className="primary"
@@ -114,7 +157,7 @@ export function CommitPanel({
               !!r.busy ||
               r.conflicts.length > 0 ||
               !changes.length ||
-              !r.message.trim()
+              !r.text.title.trim()
             }
           >
             {r.busy === "committing"
