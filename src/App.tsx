@@ -399,8 +399,8 @@ function Workbench({
     renameSymbol: () => symbols.renameSymbol(),
     goToDefinition: () => symbols.goToDefinition(),
     findReferences: () => symbols.findReferences(),
-    codeMap: (unit = currentId(), offset) =>
-      showDialog({ type: "code-map", unit, offset }),
+    codeMap: (unit = currentId(), offset, edit = false) =>
+      showDialog({ type: "code-map", unit, offset, edit }),
     format: () => void format(),
     run,
     runCurrent,
@@ -489,6 +489,7 @@ function Workbench({
           definition: () => symbols.goToDefinition(id, offset),
           references: () => symbols.findReferences(id, offset),
           codeMap: () => commands.codeMap(id, offset),
+          editVisually: () => commands.codeMap(id, offset, true),
           find: () => searchEditor(view),
           format: () => format(id),
           busy: r.busy,
@@ -817,6 +818,12 @@ function Workbench({
           files={w.files}
           project={s.project}
           cursor={dialog}
+          indent={s.indent}
+          busy={r.busy}
+          commit={(doc) => {
+            fileCommands.snapshot([file]);
+            update(doc);
+          }}
           open={open}
           close={close}
         />

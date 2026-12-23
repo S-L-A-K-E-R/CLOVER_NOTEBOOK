@@ -2,6 +2,7 @@ import { toggleComment } from "@codemirror/commands";
 import type { EditorView } from "@codemirror/view";
 import {
   ArrowRightToLine,
+  Blocks,
   ClipboardPaste,
   Copy,
   ListTree,
@@ -18,6 +19,7 @@ type Commands = {
   definition: () => void;
   references: () => void;
   codeMap: () => void;
+  editVisually: () => void;
   find: () => void;
   format: () => void;
   notify: (message: string) => void;
@@ -93,6 +95,7 @@ export function codeActions(
       icon: <Waypoints />,
       do: commands.codeMap,
     },
+    { label: "Visual editor", icon: <Blocks />, do: commands.editVisually },
     {
       label: "Cut",
       key: "Ctrl X",

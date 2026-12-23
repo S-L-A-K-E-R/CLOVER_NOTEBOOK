@@ -1,5 +1,12 @@
 import { useMemo, useState } from "react";
-import { ArrowUpRight, ChevronRight, Pin, PinOff, Search } from "lucide-react";
+import {
+  ArrowUpRight,
+  Blocks,
+  ChevronRight,
+  Pin,
+  PinOff,
+  Search,
+} from "lucide-react";
 import { rem } from "../scale";
 import { cardId, type Diagram } from "../../codeMap/layout";
 import {
@@ -152,6 +159,7 @@ export function Details({
   jump,
   pinned,
   togglePin,
+  edit,
 }: Actions & {
   selected: MapSymbol;
   graph: CodeGraph;
@@ -159,6 +167,7 @@ export function Details({
   files: Map<string, Doc>;
   pinned: boolean;
   togglePin: () => void;
+  edit?: () => void;
 }) {
   const [query, search] = useState("");
   const term = query.trim().toLowerCase();
@@ -252,6 +261,12 @@ export function Details({
                 title="Open in editor"
               >
                 {label(site, files)} <ArrowUpRight />
+              </button>
+            )}
+            {edit && (
+              <button className="link" onClick={edit}>
+                <Blocks />
+                Edit visually
               </button>
             )}
           </div>

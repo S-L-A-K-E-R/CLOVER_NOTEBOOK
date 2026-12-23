@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { LoaderCircle, TriangleAlert, Waypoints } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Blocks, LoaderCircle, TriangleAlert, Waypoints } from "lucide-react";
 import {
   arrange,
   cardId,
@@ -21,6 +21,11 @@ import {
   type Site,
 } from "../../codeMap/model";
 import type { Doc } from "../../model";
+import type { EditRequest } from "../../codeMap/map.worker";
+import type { readProgram } from "../../visual/read";
+import { applyVisual, visualSource } from "../../visual/document";
+import { changedLines } from "../../visual/emit";
+import { VisualEditor } from "../visual/VisualEditor";
 import { basename } from "../../paths";
 import { sameSource } from "../../workspace";
 import { FileIcon, Modal } from "../common";
@@ -29,7 +34,7 @@ import { Canvas } from "./Canvas";
 import { Details } from "./Details";
 import "./map.css";
 
-type Cursor = { unit: string; offset?: number };
+type Cursor = { unit: string; offset?: number; edit?: boolean };
 
 function initialSymbol(graph: CodeGraph, file: Doc, { unit, offset }: Cursor) {
   if (offset !== undefined) {
@@ -61,12 +66,14 @@ function Explorer({
   file,
   files,
   cursor,
+  edit,
   jump,
 }: {
   graph: CodeGraph;
   file: Doc;
   files: Map<string, Doc>;
   cursor: Cursor;
+  edit: (site: Site) => void;
   jump: (site: Site) => void;
 }) {
   const all = useMemo(() => diagram(graph), [graph]);
@@ -151,6 +158,11 @@ function Explorer({
             reveal((n) => n + 1);
           }}
           jump={jump}
+          edit={
+            selected.site?.file === file.id
+              ? () => edit(selected.site!)
+              : undefined
+          }
           pinned={pinned}
           togglePin={() =>
             position(
@@ -182,28 +194,26 @@ function Explorer({
   );
 }
 
-function Analysis({
-  file,
-  files,
-  project,
-  cursor,
-  jump,
+type Result<Request> = Request extends Doc[]
+  ? CodeGraph
+  : ReturnType<typeof readProgram>;
+
+// Each mount reads one immutable snapshot. Closing the dialog, changing
+// modes or selecting another cell cancels even a long parse.
+function Analysis<T extends Doc[] | EditRequest>({
+  request,
+  children,
 }: {
-  file: Doc;
-  files: Doc[];
-  project: boolean;
-  cursor: Cursor;
-  jump: (site: Site) => void;
+  request: T;
+  children: (result: Result<T>) => ReactNode;
 }) {
-  const [result, receive] = useState<CodeGraph | { error: string }>();
-  const byId = useMemo(() => new Map(files.map((f) => [f.id, f])), [files]);
+  const [result, receive] = useState<Result<T> | { error: string }>();
   useEffect(() => {
     let worker: Worker | undefined;
     const timer = window.setTimeout(() => {
       stop();
       receive({
-        error:
-          "The map took too long to analyze. Try fewer files or a smaller document.",
+        error: "Analysis took too long. Try fewer files or a smaller document.",
       });
     }, 20000);
     function stop() {
@@ -213,7 +223,7 @@ function Analysis({
     function failed() {
       stop();
       receive({
-        error: "Could not load code analysis. Close the map and try again.",
+        error: "Could not load code analysis. Close the dialog and try again.",
       });
     }
     try {
@@ -227,12 +237,12 @@ function Analysis({
       };
       worker.onerror = failed;
       worker.onmessageerror = failed;
-      worker.postMessage(mapSources(file, files, project));
+      worker.postMessage(request);
     } catch {
       failed();
     }
     return stop;
-  }, [file, files, project]);
+  }, [request]);
   if (!result)
     return (
       <div className="map-message" role="status">
@@ -245,33 +255,8 @@ function Analysis({
         {result.error}
       </div>
     );
-  return (
-    <>
-      {result.warnings.length > 0 && (
-        <div role="status" className="map-warning">
-          <TriangleAlert />
-          {result.warnings.join(" ")}
-        </div>
-      )}
-      {result.symbols.length ? (
-        <Explorer
-          file={file}
-          graph={result}
-          files={byId}
-          cursor={cursor}
-          jump={jump}
-        />
-      ) : (
-        <div className="map-message">
-          <Waypoints />
-          <b>No symbols to map</b>
-          <span>
-            Add a function, a variable or a code cell, then open the map again.
-          </span>
-        </div>
-      )}
-    </>
-  );
+
+  return children(result);
 }
 
 export function CodeMap({
@@ -281,6 +266,9 @@ export function CodeMap({
   cursor,
   open,
   close,
+  indent,
+  busy,
+  commit,
 }: {
   file: Doc;
   files: Doc[];
@@ -288,64 +276,220 @@ export function CodeMap({
   cursor: Cursor;
   open: (where: Location) => void;
   close: () => void;
+  indent: number;
+  busy: boolean;
+  commit: (doc: Doc) => void;
 }) {
   // A run can still produce new notebook outputs while this dialog is open.
   // Analyze once, then navigate using the current file only if it still matches.
   const [snapshot] = useState({ file, files });
+  const doc = snapshot.file;
+  const byId = useMemo(
+    () => new Map(snapshot.files.map((f) => [f.id, f])),
+    [snapshot],
+  );
   const multi =
-    !snapshot.file.cells &&
-    /\.[ch]$/.test(snapshot.file.name) &&
-    snapshot.files.some(
-      (f) => f.id !== snapshot.file.id && f.name.endsWith(".c"),
-    );
+    !doc.cells &&
+    /\.[ch]$/.test(doc.name) &&
+    snapshot.files.some((f) => f.id !== doc.id && f.name.endsWith(".c"));
   const [allC, include] = useState(multi && project);
   const [stale, markStale] = useState(false);
+  const [editing, showEditor] = useState(!!cursor.edit);
+  const [dirty, onDirty] = useState(false);
+  const [pending, confirm] = useState<"map" | "close">();
+  const cells = doc.cells?.filter((c) => c.kind !== "markdown");
+  const [unit, choose] = useState(
+    cells?.find((c) => c.id === cursor.unit)?.id ?? cells?.[0]?.id ?? doc.id,
+  );
+  const [line, focus] = useState(() =>
+    cursor.offset !== undefined && (!cells || cells.length)
+      ? visualSource(doc, unit).slice(0, cursor.offset).split("\n").length
+      : undefined,
+  );
+  const sources = useMemo(
+    () => mapSources(doc, snapshot.files, allC),
+    [snapshot, doc, allC],
+  );
+  const request = useMemo(
+    () =>
+      !doc.cells ||
+      doc.cells.some((c) => c.kind !== "markdown" && c.id === unit)
+        ? {
+            source: visualSource(doc, unit),
+            cell: doc.cells?.find((c) => c.id === unit)?.kind === "code",
+          }
+        : undefined,
+    [doc, unit],
+  );
+
   function jump({ file: id, cell, line, col, len }: Site) {
-    const doc = files.find((f) => f.id === id);
-    const original = snapshot.files.find((f) => f.id === id);
-    if (!doc || !original || !sameSource(original, doc)) return markStale(true);
+    const current = files.find((f) => f.id === id);
+    const original = byId.get(id);
+    if (!current || !original || !sameSource(original, current))
+      return markStale(true);
     close();
-    open({ doc, cell, line, col, len });
+    open({ doc: current, cell, line, col, len });
+  }
+  function edit(site: Site) {
+    choose(site.cell ?? doc.id);
+    focus(site.line);
+    showEditor(true);
+  }
+  function leave(action: "map" | "close", discard = false) {
+    if (dirty && !discard) return confirm(action);
+    if (action === "close") return close();
+    confirm(undefined);
+    onDirty(false);
+    showEditor(false);
+    focus(undefined);
+  }
+  function apply(source: string) {
+    if (busy)
+      throw Error("Wait for the current run to finish before applying.");
+    const changed = applyVisual(doc, file, unit, source);
+    const line = changedLines(visualSource(doc, unit), source).start + 1;
+    if (changed !== file) commit(changed);
+    close();
+    open({ doc: changed, cell: doc.cells ? unit : undefined, line });
   }
   return (
-    <Modal
-      title="Code map"
-      close={close}
-      wide
-      tools={
-        <>
-          <div className="map-file">
-            <FileIcon name={snapshot.file.name} />
-            <span>{snapshot.file.name}</span>
-          </div>
-          {multi && (
-            <label className="map-all">
-              <input
-                type="checkbox"
-                checked={allC}
-                onChange={(e) => include(e.target.checked)}
-              />
-              All C files
-            </label>
+    <>
+      <Modal
+        title={editing ? "Visual editor" : "Code map"}
+        close={() => leave("close")}
+        wide
+        tools={
+          <>
+            <div className="map-file">
+              <FileIcon name={doc.name} />
+              <span>{doc.name}</span>
+            </div>
+            {editing && cells && cells.length > 0 && (
+              <select
+                className="map-cell"
+                aria-label="Source cell"
+                disabled={dirty}
+                value={unit}
+                onChange={(event) => {
+                  choose(event.target.value);
+                  focus(undefined);
+                }}
+              >
+                {cells.map((cell) => (
+                  <option key={cell.id} value={cell.id}>
+                    Cell {doc.cells!.indexOf(cell) + 1} · {cell.kind}
+                  </option>
+                ))}
+              </select>
+            )}
+            {!editing && multi && (
+              <label className="map-all">
+                <input
+                  type="checkbox"
+                  checked={allC}
+                  onChange={(e) => include(e.target.checked)}
+                />
+                All C files
+              </label>
+            )}
+            {editing ? (
+              <button className="map-export" onClick={() => leave("map")}>
+                <Waypoints />
+                Code map
+              </button>
+            ) : (
+              <button className="map-export" onClick={() => showEditor(true)}>
+                <Blocks />
+                Visual editor
+              </button>
+            )}
+          </>
+        }
+      >
+        <div className="code-map">
+          {stale && (
+            <div className="map-warning" role="alert">
+              Source changed. Close and reopen the map to refresh it.
+            </div>
           )}
-        </>
-      }
-    >
-      <div className="code-map">
-        {stale && (
-          <div className="map-warning" role="alert">
-            Source changed. Close and reopen the map to refresh it.
+          {editing ? (
+            request ? (
+              <Analysis key={unit} request={request}>
+                {(result) => (
+                  <VisualEditor
+                    {...result}
+                    original={request.source}
+                    line={line}
+                    cpp={/\.(cpp|cc|cxx|hh|hpp|hxx)$/i.test(doc.name)}
+                    indent={indent}
+                    busy={busy}
+                    onDirty={onDirty}
+                    apply={apply}
+                  />
+                )}
+              </Analysis>
+            ) : (
+              <div className="map-message">
+                Add a code or declarations cell to edit it visually.
+              </div>
+            )
+          ) : (
+            <Analysis key={String(allC)} request={sources}>
+              {(result) => (
+                <>
+                  {result.warnings.length > 0 && (
+                    <div role="status" className="map-warning">
+                      <TriangleAlert />
+                      {result.warnings.join(" ")}
+                    </div>
+                  )}
+                  {result.symbols.length ? (
+                    <Explorer
+                      file={doc}
+                      graph={result}
+                      files={byId}
+                      cursor={cursor}
+                      jump={jump}
+                      edit={edit}
+                    />
+                  ) : (
+                    <div className="map-message">
+                      <Waypoints />
+                      <b>No symbols to map</b>
+                      <span>
+                        Add a function, a variable or a code cell, then open the
+                        map again.
+                      </span>
+                      <button
+                        className="primary"
+                        onClick={() => showEditor(true)}
+                      >
+                        Start with blocks
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </Analysis>
+          )}
+        </div>
+      </Modal>
+      {pending && (
+        <Modal title="Discard visual changes?" close={() => confirm(undefined)}>
+          <p>
+            Your visual draft has changes. Discarding it leaves the original
+            source untouched.
+          </p>
+          <div className="actions">
+            <button data-focus onClick={() => confirm(undefined)}>
+              Keep editing
+            </button>
+            <button className="danger" onClick={() => leave(pending, true)}>
+              Discard changes
+            </button>
           </div>
-        )}
-        <Analysis
-          key={String(allC)}
-          file={snapshot.file}
-          files={snapshot.files}
-          project={allC}
-          cursor={cursor}
-          jump={jump}
-        />
-      </div>
-    </Modal>
+        </Modal>
+      )}
+    </>
   );
 }

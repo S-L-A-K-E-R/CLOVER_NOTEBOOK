@@ -2,6 +2,7 @@ import { redo, toggleComment, undo } from "@codemirror/commands";
 import { gotoLine } from "@codemirror/search";
 import {
   BookOpen,
+  Blocks,
   Camera,
   ClipboardCopy,
   ClipboardPaste,
@@ -162,6 +163,12 @@ export function applicationMenus(
         do: () => c.codeMap(),
         disabled: !canMap(file),
         icon: <Waypoints />,
+      },
+      {
+        label: "Visual editor",
+        do: () => c.codeMap(undefined, undefined, true),
+        disabled: !canMap(file),
+        icon: <Blocks />,
       },
       { label: "Go to line", do: c.editAction(gotoLine), key: "Ctrl G" },
       {
