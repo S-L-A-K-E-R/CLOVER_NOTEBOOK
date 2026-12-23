@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { listAll } from "../repositories/keys";
+import { readLink } from "../repositories/link";
 import { err } from "../runtime/protocol";
 import { listRepositories, type RepositoryInfo } from "../sync/github";
 import { Modal } from "../ui/common";
 import { KeyField } from "./KeyField";
-import { SignInButton, SignInPage } from "./SignIn";
+import { SignInButton } from "./SignIn";
 import "./repository.css";
 import type { RepositoryState } from "./useRepository";
 import type { RepositoryKeys } from "./useRepositoryKeys";
@@ -31,32 +32,13 @@ type Props = {
 
 export function OpenRepositoryDialog(p: Props) {
   const [adding, setAdding] = useState(false);
-  const offerSignIn = p.signIn.available && !adding;
-  const page = !adding && p.keys.all.length ? 2 : offerSignIn ? 0 : 1;
   return (
-    <Modal title="Open GitHub repository" close={p.close} page={page}>
-      {page === 0 && (
-        <SignInPage
-          signIn={p.signIn}
-          place="open-repository"
-          useKey={() => setAdding(true)}
-        >
-          Open a repository as a workspace, edit it and commit your changes.
-        </SignInPage>
+    <Modal title="Open GitHub repository" close={p.close} page={adding ? 1 : 0}>
+      {adding ? (
+        <AddKey keys={p.keys} notify={p.notify} done={() => setAdding(false)} />
+      ) : (
+        <Choose {...p} addKey={() => setAdding(true)} />
       )}
-      {page === 1 && (
-        <AddKey
-          keys={p.keys}
-          notify={p.notify}
-          done={() => setAdding(false)}
-          back={
-            p.keys.all.length || p.signIn.available
-              ? () => setAdding(false)
-              : undefined
-          }
-        />
-      )}
-      {page === 2 && <Choose {...p} addKey={() => setAdding(true)} />}
     </Modal>
   );
 }
@@ -65,12 +47,10 @@ function AddKey({
   keys,
   notify,
   done,
-  back,
 }: {
   keys: RepositoryKeys;
   notify: Props["notify"];
   done: () => void;
-  back?: () => void;
 }) {
   const [key, setKey] = useState("");
   const [error, setError] = useState("");
@@ -78,8 +58,7 @@ function AddKey({
   return (
     <>
       <p>
-        Open a repository as a workspace, edit it and commit your changes.
-        Clover needs a key for the repositories you choose.
+        A key lets Clover open your own repositories and commit your changes.
       </p>
       <ol className="sync-steps">
         <li>
@@ -124,11 +103,9 @@ function AddKey({
           </p>
         )}
         <div className="actions">
-          {back && (
-            <button type="button" onClick={back}>
-              Back
-            </button>
-          )}
+          <button type="button" onClick={done}>
+            Back
+          </button>
           <button className="primary" disabled={checking}>
             {checking ? "Checking…" : "Add key"}
           </button>
@@ -159,6 +136,10 @@ function Choose({
     // Closing the window stops the download.
     const abort = new AbortController();
     stop.current = abort;
+    if (!allKeys) {
+      setFound([]);
+      return () => abort.abort();
+    }
     listAll(allKeys.split("\n"), signIn.fetcher, abort.signal).then(
       setFound,
       (problem) => {
@@ -226,26 +207,39 @@ function Choose({
 
   const choose = (path: string) =>
     repository.copiesOf(path).length ? setChosen(path) : void open(path);
-  const wanted = filter.trim().replace(/^https:\/\/github\.com\//, "");
+  const connected = keys.all.length > 0;
+  const link = readLink(filter);
+  const wanted = (link?.path ?? filter.trim()).toLowerCase();
   const shown = (found ?? []).filter(({ path }) =>
-    path.toLowerCase().includes(wanted.toLowerCase()),
+    path.toLowerCase().includes(wanted),
   );
-  // Another person's repository, or one that GitHub leaves out of the list.
-  const typed = wanted.match(/^([\w.-]+\/[\w.-]+?)(\.git)?\/?$/)?.[1];
-  const offerTyped =
-    typed &&
-    !shown.some(({ path }) => path.toLowerCase() === typed.toLowerCase());
+  // Any public repository, or one that GitHub leaves out of the list.
+  const offerLink =
+    link && !shown.some(({ path }) => path.toLowerCase() === wanted);
   return (
     <>
       {busy && <p>Finish or stop the current run first.</p>}
+      {!connected && (
+        <p>
+          Paste the link of any public repository to edit and run it here. To
+          open your own repositories and commit, connect your GitHub account.
+        </p>
+      )}
       <input
         aria-label="Find a repository"
-        placeholder="Find, or type owner/name"
+        placeholder={
+          connected ? "Find, or paste a link" : "https://github.com/owner/name"
+        }
         autoCapitalize="none"
         spellCheck={false}
         data-focus
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" || busy) return;
+          if (offerLink) choose(link.path);
+          else if (shown.length === 1) choose(shown[0].path);
+        }}
       />
       {error && (
         <p className="error" role="alert">
@@ -254,9 +248,10 @@ function Choose({
       )}
       {!found && <p role="status">Loading your repositories…</p>}
       <div className="repository-list">
-        {offerTyped && (
-          <button disabled={busy} onClick={() => choose(typed)}>
-            <span>Open {typed}</span>
+        {offerLink && (
+          <button disabled={busy} onClick={() => choose(link.path)}>
+            <span>Open {link.path}</span>
+            {link.hasBranch && <small>Default branch</small>}
           </button>
         )}
         {shown.map(({ repository: id, path, isPrivate }) => (
@@ -266,32 +261,38 @@ function Choose({
           </button>
         ))}
       </div>
-      {found && !error && !shown.length && !offerTyped && (
-        <p>
-          {signIn.signedIn && !found.length
-            ? "Choose on GitHub which repositories Clover can use. GitHub brings you back here."
-            : "No repository found. Type its full name, such as owner/name."}
+      {found &&
+        !error &&
+        !shown.length &&
+        !offerLink &&
+        (connected || filter) && (
+          <p>
+            {signIn.signedIn && !found.length && !filter
+              ? "Choose on GitHub which repositories Clover can use. GitHub brings you back here."
+              : "No repository found. Paste its link, or type owner/name."}
+          </p>
+        )}
+      {connected && (
+        <p className="muted">
+          A repository is missing, or you can’t commit to it?{" "}
+          {signIn.signedIn ? (
+            <>
+              Choose <b>Choose repositories</b> to let Clover use it.
+            </>
+          ) : (
+            <>
+              <a
+                href="https://github.com/settings/personal-access-tokens"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Add it to your key on GitHub
+              </a>
+              , or add another key.
+            </>
+          )}
         </p>
       )}
-      <p className="muted">
-        A repository is missing, or you can’t commit to it?{" "}
-        {signIn.signedIn ? (
-          <>
-            Choose <b>Choose repositories</b> to let Clover use it.
-          </>
-        ) : (
-          <>
-            <a
-              href="https://github.com/settings/personal-access-tokens"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Add it to your key on GitHub
-            </a>
-            , or add another key.
-          </>
-        )}
-      </p>
       <div className="actions">
         {keys.hasOwn && (
           <button
@@ -317,7 +318,13 @@ function Choose({
           </>
         ) : (
           <>
-            <button onClick={addKey}>Add another key</button>
+            <button onClick={addKey}>
+              {connected
+                ? "Add another key"
+                : signIn.available
+                  ? "Use a key"
+                  : "Add a key"}
+            </button>
             {signIn.available && (
               <SignInButton signIn={signIn} place="open-repository" />
             )}

@@ -12,7 +12,7 @@ import {
   recordCommit,
   type Change,
 } from "../repositories/commit";
-import { withKeys } from "../repositories/keys";
+import { forReading, withKeys } from "../repositories/keys";
 import { openRepository } from "../repositories/open";
 import { err } from "../runtime/protocol";
 import type { Project } from "../storage";
@@ -71,7 +71,7 @@ export function useRepository({
     onProgress: (done: number, total: number) => void,
     signal: AbortSignal,
   ) {
-    const next = await withKeys(keys.all, async (token) => {
+    const next = await withKeys(forReading(keys.all), async (token) => {
       const info = await findRepository(token, path, fetcher, signal);
       const session = new Repository({ token, ...info }, fetcher, "open");
       const { workspace, others } = live.current;
@@ -130,6 +130,7 @@ export function useRepository({
 
   return {
     opened: repository,
+    connected: keys.all.length > 0,
     changes,
     message,
     setMessage,

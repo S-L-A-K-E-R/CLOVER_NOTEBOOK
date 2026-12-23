@@ -14,8 +14,14 @@ import {
   recordCommit,
 } from "../src/repositories/commit.ts";
 import { listAll, withKeys } from "../src/repositories/keys.ts";
+import { readLink } from "../src/repositories/link.ts";
 import { openRepository } from "../src/repositories/open.ts";
-import { findRepository, GitHubError, Repository } from "../src/sync/github.ts";
+import {
+  findRepository,
+  GitHubError,
+  noKey,
+  Repository,
+} from "../src/sync/github.ts";
 import {
   deleteFiles,
   insertFile,
@@ -33,8 +39,12 @@ async function project(files: Record<string, string | Uint8Array>) {
   await github.edit(files);
   return github;
 }
-async function open(github: FakeGitHub, taken: string[] = []) {
-  const { token, path } = github;
+async function open(
+  github: FakeGitHub,
+  taken: string[] = [],
+  token = github.token,
+) {
+  const { path } = github;
   const info = await findRepository(token, path, github.fetch);
   const session = new Repository({ token, ...info }, github.fetch, "open");
   const w = (await openRepository(session, info, taken)) as Opened;
@@ -276,4 +286,51 @@ test("an expired key does not hide the repositories of another", async () => {
     ["ada/engine"],
   );
   await assert.rejects(listAll(["expired"], github.fetch), /does not accept/);
+});
+
+test("a public repository opens without a key", async () => {
+  const github = await project({
+    "src/two words #1.c": "int a;\n",
+    "logo.png": Uint8Array.from([0, 255]),
+    "README.md": "# Engine\n",
+  });
+  const { w, changes, commit } = await open(github, [], noKey);
+  assert.equal(find(w, "src/two words #1.c").source, "int a;\n");
+  assert.deepEqual(await changes(), []);
+  // The API answers only 60 requests an hour, so files must not count.
+  const files = github.requests.filter((r) => r.startsWith("GET https://raw"));
+  assert.equal(files.length, 3);
+  assert.ok(github.requests.length - files.length <= 5);
+  await assert.rejects(commit(write(w, "src/two words #1.c", "int b;\n")));
+
+  github.isPrivate = true;
+  await assert.rejects(open(github, [], noKey), /no public repository/);
+});
+
+test("links to a repository are understood", () => {
+  for (const text of [
+    "ada/engine",
+    " ada/engine/ ",
+    "github.com/ada/engine",
+    "https://github.com/ada/engine",
+    "https://www.github.com/ada/engine.git",
+    "http://github.com/ada/engine/issues/3?q=a#b",
+    "https://github.com/ada/engine#readme",
+    "git@github.com:ada/engine.git",
+    "ssh://git@github.com/ada/engine.git",
+  ])
+    assert.deepEqual(readLink(text), { path: "ada/engine", hasBranch: false });
+  assert.deepEqual(readLink("https://github.com/ada/a.b/tree/dev/src"), {
+    path: "ada/a.b",
+    hasBranch: true,
+  });
+  for (const text of [
+    "",
+    "engine",
+    "src/lib/a.c",
+    "https://github.com/ada",
+    "https://gitlab.com/ada/engine",
+    "ada/..",
+  ])
+    assert.equal(readLink(text), undefined, text);
 });

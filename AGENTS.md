@@ -22,7 +22,7 @@ Clover is a free, open source (MIT) IDE for C that runs entirely in the browser.
 | **Not a learning tool**                     | Do not add lessons, exercises or tutorials, or write interface text for students. Learning will be a separate product.                                                      |
 | C only for now                              | Do not add C++ support until Celeste says C is finished. `cppLanguage` in the code is only the parser used to read C.                                                       |
 | C23 is on hold                              | It exists only in a developer preview build. Do not expose it in the normal build.                                                                                          |
-| Everything is bundled                       | No Clover account and no CDN. The only other sites are GitHub, once the user connects their account, and the helper that signs them in. Source code goes to GitHub at most. |
+| Everything is bundled                       | No Clover account and no CDN. The only other sites are GitHub, once the user opens or syncs with it, and the helper that signs them in. Source code goes to GitHub at most. |
 | A desktop app in Rust comes later           | Do not start it. Keep logic separate from React and browser APIs where that is natural, so it can be reused.                                                                |
 
 ## Set up and check your work
