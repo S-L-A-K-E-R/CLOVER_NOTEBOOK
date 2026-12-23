@@ -1,11 +1,17 @@
 import { parents } from "../src/paths.ts";
 import { blobSha, type HashKind } from "../src/sync/blob.ts";
 
-// The part of GitHub's REST API that sync uses, for one private repository. It is
+// The part of GitHub's REST API that Clover uses, for one repository. It is
 // as strict as the real one where that matters: Git calls fail while the
 // repository is empty, and a branch only moves forward.
 export class FakeGitHub {
   token = "github_pat_test";
+  id = 7;
+  path = "ada/clover-workspaces";
+  // Whether the key may save, as opposed to only read.
+  canWrite = true;
+  // Files that are not ordinary ones, such as scripts: "100755".
+  modes = new Map<string, string>();
   isPrivate = true;
   kind: HashKind = "SHA-1";
   online = true;
@@ -72,20 +78,24 @@ export class FakeGitHub {
     if (headers.get("authorization") !== "Bearer " + this.token)
       return fail(401, "Bad credentials");
     if (path === "/user") return Response.json({ login: "ada" });
-    const root = "/repos/ada/clover-workspaces";
-    if (path === root)
-      return Response.json({
-        id: 7,
-        full_name: "ada/clover-workspaces",
-        private: this.isPrivate,
-        default_branch: "main",
-      });
+    const root = "/repos/" + this.path;
+    const info = {
+      id: this.id,
+      full_name: this.path,
+      private: this.isPrivate,
+      default_branch: "main",
+    };
+    if (path.startsWith("/user/repos?")) return Response.json([info]);
+    if (path === root) return Response.json(info);
     if (!path.startsWith(root + "/")) return fail(404, "Not Found");
+    if (method !== "GET" && !this.canWrite)
+      return fail(403, "Resource not accessible by personal access token");
     const route = path.slice(root.length + 1);
     if (method === "PUT" && route === "contents/README.md") {
       await this.edit({ "README.md": atob(body.content) });
       return Response.json({ commit: { sha: this.head } }, { status: 201 });
     }
+    if (!this.head && route.startsWith("branches")) return Response.json([]);
     if (!this.head) return fail(409, "Git Repository is empty.");
     if (route === "git/ref/heads/main")
       return Response.json({ object: { sha: this.stale ?? this.head } });
@@ -98,7 +108,7 @@ export class FakeGitHub {
         truncated: false,
         tree: [...this.trees.get(sha)!].map(([path, blob]) => ({
           path,
-          mode: "100644",
+          mode: this.modes.get(path) ?? "100644",
           type: "blob",
           sha: blob,
           size: this.blobs.get(blob)!.length,
@@ -119,8 +129,10 @@ export class FakeGitHub {
         if (entry.sha === null) {
           if (!files.delete(entry.path))
             return fail(422, "GitRPC::BadObjectState");
-        } else
+        } else {
+          this.modes.set(entry.path, entry.mode);
           files.set(entry.path, entry.sha ?? (await this.#blob(entry.content)));
+        }
       const names = [
         ...files.keys(),
         ...body.tree.map((entry: { path: string }) => entry.path),

@@ -42,6 +42,28 @@ export type Workspace = {
   recent?: string[];
   // Present once the workspace has been synced with GitHub.
   sync?: SyncState;
+  // Present if the workspace is one branch of a repository on GitHub. Such a
+  // workspace is saved with commits and is left out of sync.
+  repository?: OpenedRepository;
+};
+// The branch as it was when it was opened or last committed to. The workspace's
+// changes are its differences from this.
+export type OpenedRepository = {
+  // GitHub's number for the repository, which survives renaming it.
+  id: number;
+  // "owner/name"
+  path: string;
+  branch: string;
+  isPrivate: boolean;
+  commit: string;
+  // Git blob hash of each file, by path.
+  files: Record<string, string>;
+  // Notebooks that Clover writes differently from the file on GitHub, for
+  // example without outputs. This is the hash of Clover's version, so that
+  // opening one is not taken for an edit.
+  rewritten: Record<string, string>;
+  // Files that Clover can't open. They stay as they are on GitHub.
+  skipped: string[];
 };
 // What this device and GitHub had in common after the last sync. It is saved with
 // the workspace it describes: a newer or older copy would make a sync mistake old

@@ -14,7 +14,7 @@ import { basename, dirname, isInside, join, parents } from "./paths.ts";
 // Pure workspace updates. Keep React and the DOM out of this module so that
 // every rule here stays testable with plain `node --test`.
 
-const maxWorkspaceName = 48;
+export const maxWorkspaceName = 48;
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 // A folder outlives the files that leave it, so remember every folder that the

@@ -90,14 +90,20 @@ export function useSync({
       stopped = false;
       setStatus({ state: "syncing" });
       const { workspace, others } = live.current;
+      const all = [workspace, ...others.map((project) => project.workspace)];
+      // A repository the user opened is saved there, with commits.
+      const synced = all.flatMap((w, i) => (w.repository ? [] : [i]));
       try {
         const next = await sync(
           repository,
-          [workspace, ...others.map((project) => project.workspace)],
+          synced.map((i) => all[i]),
           {
             isUntouched,
-            update(index, change) {
+            update(position, change) {
               if (abort.signal.aborted) return;
+              // Workspaces that arrived during this sync come after all others.
+              const index =
+                synced[position] ?? all.length + position - synced.length;
               if (index === 0) setWorkspace(change);
               else
                 setOthers((old) =>

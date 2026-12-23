@@ -1,0 +1,77 @@
+import { docFromBytes } from "../contents.ts";
+import type { Workspace } from "../model.ts";
+import { basename } from "../paths.ts";
+import { hashKind } from "../sync/blob.ts";
+import { readContents } from "../sync/content.ts";
+import {
+  GitHubError,
+  type Repository,
+  type RepositoryInfo,
+} from "../sync/github.ts";
+import { readTree } from "../sync/tree.ts";
+import {
+  freeWorkspaceName,
+  maxWorkspaceName,
+  startFile,
+} from "../workspace.ts";
+
+// The same limits as for an imported project.
+const maxFiles = 1000;
+const maxBytes = 128 * 1024 * 1024;
+
+// Turn the latest commit of a branch into a new workspace.
+export async function openRepository(
+  repository: Repository,
+  { isPrivate }: Pick<RepositoryInfo, "isPrivate">,
+  takenNames: string[],
+  onProgress: (done: number, total: number) => void = () => {},
+): Promise<Workspace> {
+  const head = await repository.head();
+  const { files, blocked } = readTree(head.entries);
+  const bytes = head.entries
+    .filter((entry) => files.has(entry.path))
+    .reduce((sum, entry) => sum + (entry.size ?? 0), 0);
+  if (files.size > maxFiles || bytes > maxBytes)
+    throw new GitHubError(
+      "other",
+      `This repository is too large. Clover opens up to ${maxFiles} files and 128 MiB, and it has ${files.size} files and ${Math.ceil(bytes / 1024 / 1024)} MiB.`,
+    );
+  const total = new Set(files.values()).size;
+  let done = 0;
+  onProgress(done, total);
+  const contents = await repository.readAll(files.values(), () =>
+    onProgress(++done, total),
+  );
+
+  const { repository: id, path, branch } = repository.connection;
+  const docs = [...files].map(([name, sha]) =>
+    docFromBytes(name, contents.get(sha)!),
+  );
+  const start = startFile(docs);
+  const workspace: Workspace = {
+    name: freeWorkspaceName(
+      basename(path).slice(0, maxWorkspaceName),
+      takenNames,
+    ),
+    files: docs,
+    tabs: start ? [start.id] : [],
+    active: start?.id ?? "",
+  };
+  const rewritten: Record<string, string> = {};
+  const written = await readContents(workspace, hashKind(head.commit));
+  for (const [name, { sha }] of written)
+    if (sha !== files.get(name)) rewritten[name] = sha;
+  return {
+    ...workspace,
+    repository: {
+      id,
+      path,
+      branch,
+      isPrivate,
+      commit: head.commit,
+      files: Object.fromEntries(files),
+      rewritten,
+      skipped: [...blocked],
+    },
+  };
+}

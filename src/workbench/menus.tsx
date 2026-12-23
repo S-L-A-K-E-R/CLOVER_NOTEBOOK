@@ -10,6 +10,7 @@ import {
   CopyPlus,
   Download,
   FilePlus2,
+  FolderGit2,
   FolderInput,
   FolderOpen,
   FolderPlus,
@@ -107,6 +108,12 @@ export function applicationMenus(
         label: "Export workspace ZIP",
         do: c.exportWorkspace,
         disabled: !w.files.length && !w.folders?.length,
+      },
+      {
+        label: "Open GitHub repository…",
+        icon: <FolderGit2 />,
+        do: () => c.showDialog({ type: "open-repository" }),
+        disabled: r.busy,
       },
       {
         label: "Sync with GitHub…",
@@ -277,6 +284,7 @@ export function paletteActions(c: Commands, s: Settings): Action[] {
       key: "Ctrl Shift F",
       do: c.searchWorkspace,
     },
+    { label: "Commit", do: () => c.showSide("Commit") },
     { label: "Variables", do: () => c.showSide("Variables") },
     { label: "TODO Explorer", do: () => c.showSide("TODO Explorer") },
     { label: "Libraries", do: () => c.showSide("Libraries") },

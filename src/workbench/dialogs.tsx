@@ -258,6 +258,8 @@ export function WorkspacesDialog({
           onClick={() => switchTo(project)}
         >
           {project.workspace.name} · {project.workspace.files.length} files
+          {project.workspace.repository &&
+            ` · ${project.workspace.repository.path}`}
         </button>
       ))}
     </Modal>

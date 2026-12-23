@@ -4,6 +4,7 @@ import {
   Boxes,
   Eye,
   Files,
+  GitCommitVertical,
   History,
   Keyboard,
   ListTodo,
@@ -22,6 +23,7 @@ import type { Side } from "./Sidebar";
 const panels: [Side, LucideIcon][] = [
   ["Explorer", Files],
   ["Search", Search],
+  ["Commit", GitCommitVertical],
   ["Libraries", Boxes],
   ["History", History],
   ["Extensions", Blocks],
@@ -32,6 +34,7 @@ const panels: [Side, LucideIcon][] = [
 const captions: Record<Side, string> = {
   Explorer: "Files",
   Search: "Search",
+  Commit: "Commit",
   Libraries: "Libs",
   History: "History",
   Extensions: "Add-ons",

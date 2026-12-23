@@ -43,6 +43,7 @@ export type Dialog =
         | "execution"
         | "keys"
         | "news"
+        | "open-repository"
         | "palette"
         | "sync"
         | "workspaces";

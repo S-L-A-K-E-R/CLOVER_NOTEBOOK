@@ -16,14 +16,14 @@ Celeste owns the project and makes the product decisions. If Celeste's request c
 
 Clover is a free, open source (MIT) IDE for C that runs entirely in the browser. It should feel like CLion or VS Code with everything already bundled: open the page, write C, run it. It also has notebooks (`.ccnb`).
 
-| Decision                                    | What it means for your work                                                                                                                                                                |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| For people building real, larger C projects | Prefer features that hold up with many files and long sources.                                                                                                                             |
-| **Not a learning tool**                     | Do not add lessons, exercises or tutorials, or write interface text for students. Learning will be a separate product.                                                                     |
-| C only for now                              | Do not add C++ support until Celeste says C is finished. `cppLanguage` in the code is only the parser used to read C.                                                                      |
-| C23 is on hold                              | It exists only in a developer preview build. Do not expose it in the normal build.                                                                                                         |
-| Everything is bundled                       | No server, no Clover account and no CDN. The only request to another site is to GitHub, after the user connects their own account to sync. Otherwise source code never leaves the browser. |
-| A desktop app in Rust comes later           | Do not start it. Keep logic separate from React and browser APIs where that is natural, so it can be reused.                                                                               |
+| Decision                                    | What it means for your work                                                                                                                                                        |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| For people building real, larger C projects | Prefer features that hold up with many files and long sources.                                                                                                                     |
+| **Not a learning tool**                     | Do not add lessons, exercises or tutorials, or write interface text for students. Learning will be a separate product.                                                             |
+| C only for now                              | Do not add C++ support until Celeste says C is finished. `cppLanguage` in the code is only the parser used to read C.                                                              |
+| C23 is on hold                              | It exists only in a developer preview build. Do not expose it in the normal build.                                                                                                 |
+| Everything is bundled                       | No server, no Clover account and no CDN. The only request to another site is to GitHub, after the user connects their own account. Otherwise source code never leaves the browser. |
+| A desktop app in Rust comes later           | Do not start it. Keep logic separate from React and browser APIs where that is natural, so it can be reused.                                                                       |
 
 ## Set up and check your work
 
@@ -76,6 +76,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/editor/`                        | Code intelligence and CodeMirror extensions: symbols, completion, signatures, diagnostics |
 | `src/runtime/`                       | Compiling, running, sessions, coverage, profiler, variables, visualizer                   |
 | `src/sync/`                          | Syncing with a private repository: GitHub calls, storage format, merging                  |
+| `src/repositories/`                  | Opening a GitHub repository as a workspace and committing to it                           |
 | `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |
 | `src/extensions/`                    | Sandbox for user extensions                                                               |
 | `src/headers/`                       | C headers written for Clover                                                              |
@@ -120,11 +121,12 @@ Breaking one of these can pass a quick check and still harm users.
 ### Sync
 
 - **`Workspace.sync` describes the workspace it is stored in.** Always save both together. If one is newer than the other, sync mistakes old code for an edit. Copy it with `...workspace` when you build a changed workspace, and leave it out of a new one.
-- **Only save to a private repository.** Check it before every save: its owner can publish it at any time.
+- **Only sync to a private repository.** Check it before every save: its owner can publish it at any time. A repository the user opens can be public, and the Commit panel says so.
 - **Read and write contents through `src/contents.ts`.** `syncedBytes` in `src/sync/content.ts` only leaves out notebook outputs.
 - **Never drop a version.** When both sides changed a file, keep both. An edit wins over a deletion. Anything missing or unreadable on GitHub must not delete local work.
-- **Send the key only to `api.github.com`.** It has its own record in storage and must never enter a workspace, an export or a log.
-- **Keep `src/sync/` free of React.** `tests/fakeGitHub.ts` stands in for GitHub in both kinds of test.
+- **Send the key only to `api.github.com`.** Each kind of key has its own record in storage and must never enter a workspace, an export or a log.
+- **A workspace with `repository` is one branch on GitHub.** It is saved by the user's commits and never synced. Its changes are its differences from `repository.files`, so update that only with what a commit really saved. Never commit on top of work the user has not seen.
+- **Keep `src/sync/` and `src/repositories/` free of React.** `tests/fakeGitHub.ts` stands in for GitHub in both kinds of test.
 
 ### Running C code
 
