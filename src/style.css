@@ -314,8 +314,16 @@ footer {
 .rail-body:not([data-expanded]) .rail-items {
   width: calc(var(--compact-width) - 1px);
 }
+.rail-body[data-expanded] {
+  max-width: max-content;
+}
+.rail-body[data-expanded] .rail-items {
+  padding-inline: var(--rail-margin);
+  /* In a low window, a scrollbar would cut off the longest title. */
+  scrollbar-width: none;
+}
 .rail-body[data-expanded] .icon {
-  width: calc(100% - 2 * var(--rail-margin));
+  width: 100%;
   justify-content: flex-start;
   padding: 0 var(--rail-padding);
   gap: 11px;

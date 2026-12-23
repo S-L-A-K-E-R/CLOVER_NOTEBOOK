@@ -179,14 +179,25 @@ test("the tree shows folders first and hides what is inside collapsed ones", () 
     " src/lib",
     "  src/lib/b.h",
     " src/a.c",
-    "z.c",
     "a.c",
+    "z.c",
   ]);
-  assert.deepEqual(labels(["src"]), ["docs", "src", "z.c", "a.c"]);
+  assert.deepEqual(labels(["src"]), ["docs", "src", "a.c", "z.c"]);
   assert.deepEqual(
     [...revealed(new Set(["src", "src/lib", "docs"]), "src/lib/b.h")],
     ["docs"],
   );
+});
+
+test("the tree sorts files by name, ignoring case and counting numbers", () => {
+  const w = workspace(["b10.c", "Main.c", "b2.c", "src/z.c", "a.c", "src/B.c"]);
+  assert.deepEqual(
+    treeRows(w, new Set()).map((row) =>
+      row.type === "folder" ? row.path : row.doc.name,
+    ),
+    ["src", "src/B.c", "src/z.c", "a.c", "b2.c", "b10.c", "Main.c"],
+  );
+  assert.equal(w.files[0].name, "b10.c");
 });
 
 test("includes resolve beside the file, then from the root, without escaping", () => {

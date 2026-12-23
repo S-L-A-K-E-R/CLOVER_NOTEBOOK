@@ -7,6 +7,17 @@
   font-weight: 600;
 }
 
+/* An open menu keeps its size when compact view changes behind it. */
+.app .app-menu[data-compact] :is(button, .zoom-row) {
+  height: 28px;
+  font-size: 12px;
+}
+@media (pointer: coarse) {
+  .app .app-menu[data-compact] button {
+    height: 34px;
+  }
+}
+
 /* Compact the workbench, leaving editor fonts, outputs and plots alone. */
 .app:is([data-density="compact"], [data-density="text"]) {
   --bar-height: 41px;
@@ -106,10 +117,6 @@
   & .terminal.max {
     inset-block: var(--bar-height) var(--footer-height);
   }
-  & .app-menu button {
-    height: 28px;
-    font-size: 12px;
-  }
   & svg.lucide {
     max-width: 13px;
     max-height: 13px;
@@ -130,8 +137,7 @@
   @media (pointer: coarse) {
     & .rail .icon,
     & .file-check,
-    & .file-row > button,
-    & .app-menu button {
+    & .file-row > button {
       height: 34px;
     }
   }

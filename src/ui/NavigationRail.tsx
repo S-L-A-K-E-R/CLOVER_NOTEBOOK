@@ -42,17 +42,15 @@ const captions: Record<Side, string> = {
 // Widths here are design sizes. The interface scale is applied on display.
 const storageKey = "clover.railWidth";
 const revealAt = 115;
-// Just wide enough for the longest title, "TODO Explorer".
-const minExpanded = 165;
-const maxWidth = 264;
+// Fits the longest title, "TODO Explorer". CSS ends the bar sooner when the
+// titles are smaller, as in compact view.
+const expandedWidth = 165;
 // A little longer than the width transition in motion.css.
 const collapseTime = 190;
 
 // Zero lets CSS choose the compact width for the current breakpoint.
 function snap(width: number) {
-  return Number.isFinite(width) && width >= revealAt
-    ? Math.max(minExpanded, Math.min(maxWidth, Math.round(width)))
-    : 0;
+  return width >= revealAt ? expandedWidth : 0;
 }
 
 function savedWidth() {
@@ -207,7 +205,7 @@ export function NavigationRail(p: Props) {
           aria-controls="rail-items"
           aria-orientation="vertical"
           aria-valuemin={0}
-          aria-valuemax={maxWidth}
+          aria-valuemax={expandedWidth}
           aria-valuenow={size}
           aria-valuetext={
             labels
@@ -217,26 +215,20 @@ export function NavigationRail(p: Props) {
                 : "Icons only"
           }
           title="Drag to resize navigation · Double-click to toggle labels"
-          onDoubleClick={() => commit(width ? 0 : minExpanded)}
+          onDoubleClick={() => commit(width ? 0 : expandedWidth)}
           onKeyDown={(e) => {
             if (e.altKey || e.ctrlKey || e.metaKey || drag) return;
             switch (e.key) {
               case "Home":
+              case "ArrowLeft":
                 commit(0);
                 break;
               case "End":
-                commit(maxWidth);
-                break;
               case "ArrowRight":
-                commit(width ? width + 10 : minExpanded);
-                break;
-              case "ArrowLeft":
-                commit(
-                  width <= minExpanded ? 0 : Math.max(minExpanded, width - 10),
-                );
+                commit(expandedWidth);
                 break;
               case "Enter":
-                commit(width ? 0 : minExpanded);
+                commit(width ? 0 : expandedWidth);
                 break;
               default:
                 return;
@@ -264,7 +256,7 @@ export function NavigationRail(p: Props) {
               width: Math.max(
                 0,
                 Math.min(
-                  maxWidth,
+                  expandedWidth,
                   Math.round(e.clientX / interfaceScale() + drag.offset),
                 ),
               ),
