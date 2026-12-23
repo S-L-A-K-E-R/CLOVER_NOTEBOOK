@@ -94,6 +94,8 @@ import { CommitPanel } from "./workbench/CommitPanel";
 import { AddKeyDialog } from "./workbench/AddKeyDialog";
 import { AccountPicture } from "./workbench/GitHubAccount";
 import { GitHubPanel } from "./workbench/GitHubPanel";
+import { basename } from "./paths";
+import { NewRepositoryDialog } from "./workbench/NewRepositoryDialog";
 import { RemoveRepositoryDialog } from "./workbench/RemoveRepositoryDialog";
 import { Palette } from "./workbench/Palette";
 import { NewsDialog } from "./workbench/news/NewsDialog";
@@ -591,7 +593,10 @@ function Workbench({
       setSide("GitHub");
       // After the panel appears and the menu has given its focus back.
       requestAnimationFrame(() =>
-        document.getElementById("find-repository")?.focus(),
+        (
+          document.getElementById("find-repository") ??
+          document.querySelector<HTMLElement>(".github-panel button")
+        )?.focus(),
       );
     },
     searchWorkspace,
@@ -643,6 +648,24 @@ function Workbench({
   async function signOut() {
     await sync.stopUsingSignIn();
     await signIn.signOut();
+  }
+  function accountMenu(e: React.MouseEvent, beside: "right" | "below") {
+    if (!account) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const actions = accountActions(
+      commands,
+      account,
+      signIn.signedIn
+        ? {
+            chooseRepositories: () =>
+              signIn.chooseRepositories("open-repository"),
+            signOut: () => void signOut(),
+          }
+        : undefined,
+    );
+    if (beside === "right")
+      openMenu("account", actions, box.right + 6, box.top);
+    else openMenu("account", actions, box.left, box.bottom + 6);
   }
   const explorerActions = (files: Doc[]) =>
     fileActions(commands, files, explorerState);
@@ -877,25 +900,7 @@ function Workbench({
             account && {
               login: account.login,
               picture: <AccountPicture account={account} />,
-              open: (e) => {
-                const { right, top } = e.currentTarget.getBoundingClientRect();
-                openMenu(
-                  "account",
-                  accountActions(
-                    commands,
-                    account,
-                    signIn.signedIn
-                      ? {
-                          chooseRepositories: () =>
-                            signIn.chooseRepositories("open-repository"),
-                          signOut: () => void signOut(),
-                        }
-                      : undefined,
-                  ),
-                  right + 6,
-                  top,
-                );
-              },
+              open: (e) => accountMenu(e, "right"),
             }
           }
         />
@@ -982,7 +987,9 @@ function Workbench({
                 keys={repositoryKeys}
                 signIn={signIn}
                 account={account}
+                accountMenu={(e) => accountMenu(e, "below")}
                 signOut={signOut}
+                newRepository={() => showDialog({ type: "new-repository" })}
                 repository={repository}
                 list={repositoryList}
                 busy={r.busy}
@@ -1292,6 +1299,21 @@ function Workbench({
       )}
       {dialog?.type === "add-key" && (
         <AddKeyDialog keys={repositoryKeys} notify={notify} close={close} />
+      )}
+      {dialog?.type === "new-repository" && (
+        <NewRepositoryDialog
+          keys={repositoryKeys.all}
+          signedIn={signIn.signedIn}
+          login={account?.login}
+          taken={(repositoryList.found ?? []).map(({ path }) => basename(path))}
+          fetcher={signIn.fetcher}
+          onCreate={({ path }) => {
+            void repository.open(path);
+            // It must be there to click on if it can't be opened yet.
+            repositoryList.load();
+          }}
+          close={close}
+        />
       )}
       {dialog?.type === "remove-repository" && (
         <RemoveRepositoryDialog

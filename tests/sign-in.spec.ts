@@ -92,7 +92,8 @@ test("sign in, choose repositories and open one", async ({ page }) => {
   await page.reload();
   await openRepositories(page);
   await expect(panel.getByRole("button", { name: /^engine/ })).toBeVisible();
-  await panel.getByRole("button", { name: "Sign out" }).click();
+  await panel.getByRole("button", { name: "Account options" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(
     panel.getByRole("button", { name: "Sign in with GitHub" }),
   ).toBeVisible();
@@ -129,6 +130,65 @@ test("the connected account shows with its picture, and can sign out", async ({
   await expect(panel).not.toContainText("Connected as");
 });
 
+test("create a repository without typing anything", async ({ page }) => {
+  const github = new FakeGitHub();
+  github.path = "ada/my-project";
+  await github.edit({ "main.c": main });
+  await start(page, new FakeSignIn(github));
+  const panel = page.locator(".github-panel");
+  await openRepositories(page);
+  await panel.getByRole("button", { name: "Sign in with GitHub" }).click();
+  await expect(
+    panel.getByRole("button", { name: /^my-project/ }),
+  ).toBeVisible();
+  await panel.getByRole("button", { name: "New repository" }).click();
+  const dialog = page.getByRole("dialog", { name: "New repository" });
+  const name = dialog.getByLabel("Name");
+  await expect(name).toHaveValue("my-project-2");
+  await dialog.getByRole("button", { name: "Create and open" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("heading", { name: "my-project-2" }),
+  ).toBeVisible();
+  expect(github.created).toEqual([
+    { name: "my-project-2", description: "", private: true, auto_init: true },
+  ]);
+
+  // Everything else is there for those who want it.
+  await openRepositories(page);
+  await panel.getByRole("button", { name: "New repository" }).click();
+  await name.fill("my-project-2");
+  await dialog.getByRole("button", { name: "Create and open" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("already a repository");
+  await name.fill("steam engine");
+  await expect(dialog).toContainText("Created as steam-engine");
+  await dialog.getByLabel("Private").uncheck();
+  await dialog.getByRole("button", { name: "Advanced options" }).click();
+  await dialog.getByLabel("Description").fill("Pistons in C");
+  await dialog.getByLabel("Owner").selectOption("engines");
+  // Until the user accepts the permission, GitHub's own page does it.
+  github.canCreate = false;
+  await dialog.getByRole("button", { name: "Create and open" }).click();
+  const alert = dialog.getByRole("alert");
+  await expect(alert).toContainText("may not create repositories in engines");
+  const link = await alert
+    .getByRole("link", { name: "create it on GitHub" })
+    .getAttribute("href");
+  expect(Object.fromEntries(new URL(link!).searchParams)).toEqual({
+    owner: "engines",
+    name: "steam-engine",
+    description: "Pistons in C",
+    visibility: "public",
+  });
+  github.canCreate = true;
+  await dialog.getByRole("button", { name: "Create and open" }).click();
+  await expect(
+    page.getByRole("heading", { name: "steam-engine" }),
+  ).toBeVisible();
+  expect(github.path).toBe("engines/steam-engine");
+  expect(github.isPrivate).toBe(false);
+});
+
 test("sync with a sign-in, and sign in again when it ends", async ({
   page,
 }) => {
@@ -156,7 +216,8 @@ test("sync with a sign-in, and sign in again when it ends", async ({
   // Signing out also ends the sync that depends on it.
   await page.keyboard.press("Escape");
   await openRepositories(page);
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Account options" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
   await status.click();
   await expect(
     dialog.getByRole("button", { name: "Sign in with GitHub" }),
