@@ -321,6 +321,9 @@ export const isCEditor = (file: Doc, id: string) =>
 export const isRunnable = (file?: Doc) =>
   !!file?.cells || (!!file?.name.endsWith(".c") && !file.bytes);
 
+export const isMarkdown = (file: Doc) =>
+  !file.bytes && /\.(md|markdown)$/i.test(file.name);
+
 // The file to show when a whole project opens: its program, if it has one.
 export const startFile = (files: Doc[]) =>
   files.find((f) => f.name === "main.c") ??

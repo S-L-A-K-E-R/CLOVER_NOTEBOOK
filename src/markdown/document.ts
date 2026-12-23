@@ -220,7 +220,7 @@ export function markdownDocument(html: string, from: string, images: Images) {
 }
 
 /** Finds the place that a link such as #usage leads to. */
-export function anchor(root: ShadowRoot, hash: string) {
+export function anchor(root: ParentNode, hash: string) {
   const id = CSS.escape(idPrefix + hash);
   const lower = CSS.escape(idPrefix + hash.toLowerCase());
   return root.querySelector(`#${id}, #${lower}, a[name="${id}"]`);

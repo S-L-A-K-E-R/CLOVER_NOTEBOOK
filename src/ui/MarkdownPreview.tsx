@@ -1,48 +1,16 @@
 import { useContext, useLayoutEffect, useRef } from "react";
 import darkCss from "github-markdown-css/github-markdown-dark.css?inline";
 import lightCss from "github-markdown-css/github-markdown-light.css?inline";
-import { fileBytes } from "../contents";
 import { drawDiagrams } from "../markdown/diagrams";
 import { anchor, markdownDocument } from "../markdown/document";
+import { workspaceImages } from "../markdown/images";
 import { fileLink, linkedFile } from "../markdown/links";
 import { renderMarkdown } from "../markdown/render";
-import type { Doc } from "../model";
 import { contrast } from "../theme";
 import type { FileViewProps } from "./fileViews";
 import pageCss from "./markdownPage.css?inline";
 import "./markdownPreview.css";
 import { ThemePalette } from "./useTheme";
-
-const imageTypes: Record<string, string> = {
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  webp: "image/webp",
-  avif: "image/avif",
-  bmp: "image/bmp",
-  ico: "image/x-icon",
-  svg: "image/svg+xml",
-};
-
-// Addresses of workspace images, valid until release.
-function imageUrls(files: Doc[]) {
-  const urls = new Map<string, string>();
-  return {
-    find(path: string) {
-      const known = urls.get(path);
-      if (known) return known;
-      const file = files.find((doc) => doc.name === path);
-      const type = imageTypes[path.split(".").at(-1)!.toLowerCase()];
-      if (!file || !type) return;
-      const bytes = Uint8Array.from(fileBytes(file));
-      const url = URL.createObjectURL(new Blob([bytes], { type }));
-      urls.set(path, url);
-      return url;
-    },
-    release: () => urls.forEach((url) => URL.revokeObjectURL(url)),
-  };
-}
 
 // Loaded with the first formula, and then ready for the next page at once.
 let formulas: typeof import("../markdown/formulas") | undefined;
@@ -63,7 +31,8 @@ async function drawMath(root: ShadowRoot, signal: AbortSignal) {
     return;
   }
   if (signal.aborted) return;
-  formulas.drawFormulas(root, found);
+  root.adoptedStyleSheets = [formulas.formulaStyles()];
+  formulas.drawFormulas(found);
 }
 
 // Where each file was scrolled to, for coming back to its tab.
@@ -92,7 +61,7 @@ export default function MarkdownPreview({ file, files, open }: FileViewProps) {
     style.textContent = (dark ? darkCss : lightCss) + pageCss;
     const article = document.createElement("article");
     article.className = "markdown-body";
-    const images = imageUrls(files);
+    const images = workspaceImages(files);
     article.append(
       markdownDocument(renderMarkdown(file.source), file.name, {
         find: images.find,
@@ -107,7 +76,7 @@ export default function MarkdownPreview({ file, files, open }: FileViewProps) {
     root.replaceChildren(style, article);
     const leaving = new AbortController();
     void drawMath(root, leaving.signal);
-    drawDiagrams(root.querySelectorAll(".diagram"), dark, leaving.signal);
+    void drawDiagrams(root.querySelectorAll(".diagram"), dark, leaving.signal);
     return () => {
       leaving.abort();
       images.release();
