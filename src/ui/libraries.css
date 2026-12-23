@@ -54,19 +54,32 @@
 .catalog-name[data-included]:is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--accent) 15%, transparent);
 }
+.catalog-name[data-unavailable] {
+  background: color-mix(in srgb, var(--bad) 7%, transparent);
+}
+.catalog-name[data-unavailable]:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
+}
 .catalog-name span {
+  margin-right: auto;
   overflow-wrap: anywhere;
   white-space: normal;
 }
+.catalog-group small {
+  margin-left: auto;
+}
 .catalog-name svg,
 .catalog small {
-  margin-left: auto;
   color: var(--muted);
   font-size: 10px;
   font-weight: 500;
 }
 .catalog small.warning {
   color: var(--warn);
+}
+.catalog small.unavailable,
+.catalog-detail .unavailable {
+  color: var(--bad);
 }
 .catalog-check {
   margin: 0 12px 12px;
