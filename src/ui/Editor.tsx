@@ -153,11 +153,11 @@ function headerCompletions(
     files,
     quoted,
     edition(settings.standard),
-  ).map(({ name, detail, own }): Completion => ({
+  ).map(({ name, detail, likely }): Completion => ({
     label: name,
     detail,
     type: "text",
-    boost: own ? 5 : 0,
+    boost: likely ? 5 : 0,
     apply(view, option, from, to) {
       const closed = view.state.sliceDoc(to, to + 1) === close;
       view.dispatch({

@@ -14,9 +14,10 @@ test("#include suggests library and workspace headers and closes the name", asyn
   await code.click();
   await page.keyboard.press("Control+a");
   const list = page.locator(".cm-tooltip-autocomplete");
-  await page.keyboard.type("#include <stdi");
-  await expect(list.locator("li").first()).toContainText("stdi");
-  await page.keyboard.type("o");
+  // The C library comes before Clover's stats.h and stb_ds.h.
+  await page.keyboard.type("#include <st");
+  await expect(list.locator("li").first()).toContainText("Standard C");
+  await page.keyboard.type("dio");
   await expect(list.locator("li").first()).toContainText("stdio.h");
   await page.keyboard.press("Tab");
   await expect(code).toContainText("#include <stdio.h>");
