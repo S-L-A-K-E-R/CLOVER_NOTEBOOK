@@ -86,3 +86,48 @@ test("manual help sees declarations across cells and Off suppresses every trigge
   await expect(page.locator(".cm-parameter-hint")).toHaveCount(0);
   await page.keyboard.up("Control");
 });
+
+test("a library that Clover cannot compile shows its parameters, loaded once a file includes it", async ({
+  page,
+}) => {
+  const lists: string[] = [];
+  page.on("request", (request) => {
+    const name = /on-demand\/(\w+)-[^/]*\.js$/.exec(request.url())?.[1];
+    if (name) lists.push(name);
+  });
+  await page.goto("./");
+  await expect(page.locator(".plot canvas")).toBeVisible();
+  const open = async (name: string, source: string) => {
+    await page.locator('input[type="file"]').setInputFiles({
+      name,
+      mimeType: "text/plain",
+      buffer: Buffer.from(source),
+    });
+    await expect(page.locator(".tab.current")).toContainText(name);
+  };
+  const call =
+    "static int rsqrt(mpfr_t r, mpfr_t x, mpfr_rnd_t rnd) {\n  return mpfr_rec_sqrt(r, x, rnd);\n}\n";
+  const name = page.getByText("mpfr_rec_sqrt", { exact: true });
+  const tip = page.locator(".cm-signature");
+  await open("without.c", call);
+  await name.hover();
+  await page.keyboard.down("Control");
+  await page.waitForTimeout(500);
+  await expect(tip).toHaveCount(0);
+  expect(lists).toEqual([]);
+  await page.keyboard.up("Control");
+  await open("with.c", "#include <math.h>\n#include <mpfr.h>\n" + call);
+  await name.hover();
+  await page.keyboard.down("Control");
+  await expect(tip).toHaveText(
+    "int mpfr_rec_sqrt(mpfr_t rop, mpfr_t op, mpfr_rnd_t rnd)",
+  );
+  await expect(page.locator(".cm-parameter-hint")).toHaveText([
+    "rop:",
+    "op:",
+    "rnd:",
+  ]);
+  await page.keyboard.up("Control");
+  await expect(tip).toHaveCount(0);
+  expect(lists.sort()).toEqual(["gmp", "mpfr"]);
+});

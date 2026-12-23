@@ -181,7 +181,7 @@ The visualizer accepts up to 128 KiB of C source and limits the added instrument
 
 ## Function parameters
 
-Signature help covers direct calls in C files and notebooks. It reads workspace declarations and included headers, plus an offline index generated from the packaged Clang headers. Built-in signatures are reference information and may also appear before an include has been added. The compiler determines availability in your selected C standard. Some headers omit argument names. In those cases Clover displays types and common argument roles where known. Macro-generated declarations and indirect calls can be missed.
+Signature help covers direct calls in C files and notebooks. It reads workspace declarations and included headers, plus an offline index generated from the packaged Clang headers. For 30 sets of headers that Clover cannot compile, such as MPFR, GMP, POSIX, zlib, curl, OpenSSL, SDL2, OpenGL and GSL, it downloads a list of functions once a file includes them. They only help you write: such a program still has to be built elsewhere. Built-in signatures are reference information and may also appear before an include has been added. The compiler determines availability in your selected C standard. Some headers omit argument names. In those cases Clover displays types and common argument roles where known. Macro-generated declarations and indirect calls can be missed.
 
 ## Included libraries
 

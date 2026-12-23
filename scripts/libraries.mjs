@@ -6,10 +6,10 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 const commit =
-  "4bf55f3d1d0d6de638d346057f960e5b275d336b3ba54c62f65b8ed98d6fdd27";
+  "3eda801b459f836e73247b061f3fff239b67f4633cd6bf55f33826d0ece5868b";
 // SHA-256 of libraries.json, which lists the checksum of every other file.
 const listHash =
-  "da8131ff20c2064067afc0a8515d4c575dbf679f96aaadec85f8cfbd4647de2e";
+  "a2eb23f0775c2728586672893513e6a5c17535c2e9d72627b21b82246ca6ece5";
 const address = `https://raw.githubusercontent.com/clover-notebook/web-ide-libraries/${commit}/`;
 export const libraryFile = (path) => "libraries/" + path;
 
