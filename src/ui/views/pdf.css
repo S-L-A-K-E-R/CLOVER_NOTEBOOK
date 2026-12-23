@@ -1,0 +1,170 @@
+.pdf-view {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  /* Always there, so that fitting the width does not make it come and go. */
+  overflow: auto scroll;
+  overflow-anchor: none;
+  background: var(--rail);
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+}
+.pdf-pages {
+  position: relative;
+  overflow: clip;
+}
+/* Pages are white paper in every theme, so their colors are fixed. */
+.pdf-page {
+  position: absolute;
+  left: 50%;
+  overflow: clip;
+  background: #fff;
+  color: #566275;
+  box-shadow: 0 1px 6px #0004;
+}
+.pdf-page-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  margin: 0;
+  place-items: center;
+}
+.pdf-paper {
+  position: absolute;
+  inset: 0;
+
+  & canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+/* What PDF.js expects of its text layer, as in its pdf_viewer.css. It sizes the
+   text with these variables, and the text itself stays invisible. */
+.pdf-text {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: 1;
+  letter-spacing: normal;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+
+  & span,
+  & br {
+    position: absolute;
+    color: transparent;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0 0;
+    user-select: text;
+  }
+  & span {
+    --font-height: 0;
+    --scale-x: 1;
+    --rotate: 0deg;
+    z-index: 1;
+    font-size: calc(var(--text-scale-factor) * var(--font-height));
+    transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+      scale(var(--min-font-size-inv));
+  }
+  & ::selection {
+    background: #2f7df666;
+    color: transparent;
+  }
+  & br::selection {
+    background: transparent;
+  }
+  &[data-main-rotation="90"] {
+    transform: rotate(90deg) translateY(-100%);
+  }
+  &[data-main-rotation="180"] {
+    transform: rotate(180deg) translate(-100%, -100%);
+  }
+  &[data-main-rotation="270"] {
+    transform: rotate(270deg) translateX(-100%);
+  }
+}
+.pdf-text-end {
+  position: absolute;
+  inset: 100% 0 0;
+  cursor: default;
+  user-select: none;
+
+  [data-selecting] > & {
+    top: 0;
+  }
+}
+::highlight(pdf-match) {
+  background-color: #ffc80073;
+}
+::highlight(pdf-current-match) {
+  background-color: #ff780080;
+}
+.pdf-link {
+  position: absolute;
+  z-index: 2;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+
+  &:hover {
+    background: #2f7df626;
+  }
+  &:focus-visible {
+    outline: 2px solid #2f7df6;
+  }
+}
+.pdf-tools {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+
+  & form,
+  & .pdf-zoom {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  & input {
+    width: 150px;
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  & .pdf-page-number input {
+    text-align: right;
+  }
+  & .pdf-page-number,
+  & .pdf-result {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  & > :last-child {
+    margin-left: auto;
+  }
+}
+.pdf-scale {
+  min-width: 50px;
+  padding: 5px 6px;
+  font-variant-numeric: tabular-nums;
+}
+.pdf-password {
+  display: flex;
+  gap: 8px;
+}

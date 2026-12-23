@@ -59,6 +59,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/notebook.ts`                    | Turns notebook cells into one C program, parses Clang diagnostics                         |
 | `src/charts.ts`, `src/media.ts`      | Charts, pictures and sounds made by programs: types, limits and reading saved ones        |
 | `src/csv.ts`                         | Reads CSV and TSV text, finds its separator, header and mistakes                          |
+| `src/pdf/`                           | Reading and drawing PDFs with PDF.js, and which pages are on screen                       |
 | `src/themes.ts`                      | The built-in themes as data. Add a preset here.                                           |
 | `src/theme.ts`                       | Switching themes, custom colors and contrast checks                                       |
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
@@ -100,6 +101,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 **How charts, pictures and sound work:** `execute.ts` provides the functions of `plot.h`, `picture.h` and `sound.h`. `chartRecorder.ts` and `mediaRecorder.ts` check and collect the data, and `Plot.tsx` and `Media.tsx` show it.
 
 **How formulas and diagrams in Markdown work:** `math.ts` finds formulas by GitHub's rules, which `tests/markdown/math.md` records, and `formulas.ts` draws them with KaTeX. `diagrams.ts` has Mermaid draw in a worker and shows the result only as an image, so that a file can't run scripts. Keep it that way. Browsers download both on first use: `vite.config.ts` puts such code in `assets/on-demand/`, which `public/sw.js` keeps for offline use only once it was used.
+
+**How the PDF viewer stays light:** `src/pdf/document.ts` is the only module that loads PDF.js. Import it only with `import()`, once a PDF is opened. PDF.js reads and draws in two workers, and `views/pdf.tsx` keeps only the pages near the visible one.
 
 **How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
 
