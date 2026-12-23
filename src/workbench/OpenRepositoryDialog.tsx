@@ -10,6 +10,7 @@ import "./repository.css";
 import type { RepositoryState } from "./useRepository";
 import type { RepositoryKeys } from "./useRepositoryKeys";
 import type { SignInState } from "./useSignIn";
+import type { Notify } from "../notice";
 
 const newKey =
   "https://github.com/settings/personal-access-tokens/new?" +
@@ -26,7 +27,7 @@ type Props = {
   signOut: () => Promise<void>;
   repository: RepositoryState;
   busy: boolean;
-  notify: (message: string) => void;
+  notify: Notify;
   close: () => void;
 };
 
@@ -84,6 +85,7 @@ function AddKey({
             if (!(await keys.add(key.trim())))
               notify(
                 "This browser can't remember the key. Add it again next time.",
+                "error",
               );
             done();
           } catch (problem) {
@@ -300,6 +302,7 @@ function Choose({
               if (!(await keys.forget()))
                 notify(
                   "The keys could not be removed. Clear this site's data.",
+                  "error",
                 );
             }}
           >

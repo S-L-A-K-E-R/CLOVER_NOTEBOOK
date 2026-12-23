@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import type { Runner, Panel } from "../runtime/useRunner";
 import type { Settings, Dock, Doc } from "../model";
+import type { Notify } from "../notice";
 import type { Problem } from "../notebook";
 import { basename } from "../paths";
 import { textFont } from "../runtime/graphics";
@@ -183,7 +184,7 @@ type Props = {
   reattach?: () => void;
   jumpToAnalysis: (cell: number, line: number) => void;
   onProblem: (p: Problem) => void;
-  notify: (m: string) => void;
+  notify: Notify;
 };
 function Console({ r }: { r: Runner }) {
   const [line, edit] = useState("");
@@ -499,7 +500,7 @@ export function Terminal({
                     );
                     notify("Terminal copied");
                   } catch {
-                    notify("Clipboard unavailable");
+                    notify("Clipboard unavailable", "error");
                   }
                 }}
               >

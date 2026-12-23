@@ -43,6 +43,7 @@ import type { Picture, Sound } from "../media";
 import { fileBytes } from "../contents";
 import { basename } from "../paths";
 import { isRunnable, programPath } from "../workspace";
+import type { NoticeKind, Notify } from "../notice";
 import { planNotebook, prefixEnd, type Problem, type Step } from "../notebook";
 import { download } from "../ui/common";
 import type { Paste } from "./paste";
@@ -80,7 +81,7 @@ export function useRunner(
   workspace: Workspace,
   setWorkspace: Update,
   s: Settings,
-  notify: (message: string) => void,
+  notify: Notify,
 ) {
   // Object spread preserves this runner's marker across stale edits.
   // Structured clones, exports and a fresh runner all start a new session.
@@ -218,7 +219,7 @@ export function useRunner(
     setFocus("");
     ticket.current = undefined;
   }
-  function stop(reason = "Stopped") {
+  function stop(reason = "Stopped", kind: NoticeKind = "hint") {
     if (!running.current) return;
     if (!executor.current) {
       compiler.current?.terminate();
@@ -226,14 +227,14 @@ export function useRunner(
       setReady(false);
     }
     append(reason, "error");
-    notify(reason);
+    notify(reason, kind);
     finish();
   }
   function arm(limit: number) {
     clearTimeout(timeout.current);
     if (limit)
       timeout.current = window.setTimeout(
-        () => stop(`Time limit reached (${limit}s)`),
+        () => stop(`Time limit reached (${limit}s)`, "error"),
         limit * 1000,
       );
   }
@@ -318,7 +319,7 @@ export function useRunner(
     const builtRevision = revision.current;
     const notebook = file.cells;
     if (!isRunnable(file))
-      return notify("Open a .c file or a notebook to run.");
+      return notify("Open a .c file or a notebook to run.", "hint");
     const ordered = file.executionMode === "top-to-bottom";
     const chosen = selection?.target === file.id ? selection : undefined;
     if (
@@ -328,6 +329,7 @@ export function useRunner(
       show("Problems");
       return notify(
         "A selected source was removed. Reset the file selection in Problems.",
+        "error",
       );
     }
     const session = sessions.get(file.id);
@@ -363,7 +365,7 @@ export function useRunner(
           !!notebook,
         );
     } catch (e) {
-      notify(err(e));
+      notify(err(e), "error");
       return;
     }
     const timing = profiled,
@@ -495,7 +497,7 @@ export function useRunner(
     };
     const fail = (message: string) => {
       append(message, "error");
-      notify(message.slice(0, 130));
+      notify(message.slice(0, 130), "error");
       if (s.reveal !== "Manual") show("Terminal");
       finish();
     };
@@ -543,7 +545,7 @@ export function useRunner(
                 setStepIndex(0);
                 setVisualization(view);
                 show("Visualizer");
-              } else notify("No supported functions were called.");
+              } else notify("No supported functions were called.", "hint");
             }
             break;
           case "cell":
@@ -632,7 +634,7 @@ export function useRunner(
             );
             if (e.code !== 0) {
               if (s.reveal !== "Manual") show("Terminal");
-              notify(`Exited with code ${e.code}`);
+              notify(`Exited with code ${e.code}`, "error");
             } else if (!analyze && plan && e.traces) {
               const next = {
                 steps: plan.steps,
@@ -644,6 +646,7 @@ export function useRunner(
                 ordered
                   ? "Notebook exited before the last cell finished."
                   : "Notebook exited early. The previous session is unchanged.",
+                "error",
               );
             }
             if (e.files.length)
@@ -776,7 +779,7 @@ export function useRunner(
         }
         if (s.reveal !== "Manual")
           show(current && e.problems.length ? "Problems" : "Terminal");
-        notify(issue?.message || "Build failed. See terminal.");
+        notify(issue?.message || "Build failed. See terminal.", "error");
         finish();
       } else if (action !== "run" && !analyze) {
         if (action === "wasm")

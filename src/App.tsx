@@ -7,7 +7,7 @@ import { listenForHints } from "./editor/hints";
 import "./ui/focus.css";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, CloudCheck, LoaderCircle, Minimize } from "lucide-react";
+import { CloudCheck, LoaderCircle, Minimize } from "lucide-react";
 import { included, includeLine } from "./catalog";
 import { clangFormat } from "./editor/clangFormat";
 import { onSymbol } from "./editor/symbols";
@@ -23,6 +23,7 @@ import {
   type Kind,
   type Settings,
 } from "./model";
+import { Notice } from "./workbench/Notice";
 import type { Problem } from "./notebook";
 import { err } from "./runtime/protocol";
 import { useRunner } from "./runtime/useRunner";
@@ -251,7 +252,7 @@ function Workbench({
     if (!returned) return;
     clearReturned();
     showDialog({ type: returned.place });
-    if (returned.problem) notify(returned.problem);
+    if (returned.problem) notify(returned.problem, "error");
   }, [returned]);
   const sync = useSync({
     connection,
@@ -320,7 +321,7 @@ function Workbench({
     notify,
   });
   function switchTo(project: Project) {
-    if (r.busy) return notify("Finish or stop the current run first.");
+    if (r.busy) return notify("Finish or stop the current run first.", "hint");
     activate({
       ...project,
       settings: s,
@@ -440,7 +441,7 @@ function Workbench({
   async function format(id = currentId()) {
     const view = editors.current.get(id);
     if (!view || !file || !isCEditor(file, id))
-      return notify("Select C code first.");
+      return notify("Select C code first.", "hint");
     try {
       const formatted = await clangFormat(view, {
         indent: s.indent,
@@ -451,19 +452,17 @@ function Workbench({
           editCause.current = undefined;
         },
       });
-      notify(
-        formatted
-          ? "Formatted with clang-format"
-          : "Code changed. Format again.",
-      );
+      if (formatted) notify("Formatted with clang-format");
+      else notify("Code changed. Format again.", "hint");
     } catch (e) {
-      notify("Format failed · " + err(e));
+      notify("Format failed · " + err(e), "error");
     }
   }
   function include(header: string) {
     if (!file || !isCSource(file))
-      return notify("Select a C file or notebook first.");
-    if (included(file).has(header)) return notify("Header already included.");
+      return notify("Select a C file or notebook first.", "hint");
+    if (included(file).has(header))
+      return notify("Header already included.", "hint");
     update(prependLine(file, includeLine(header), selected));
     notify("Added " + header);
     hideOverlay();
@@ -481,7 +480,7 @@ function Workbench({
       setWorkspace((old) => moveTabs(old, files, before)),
     editAction: (run) => () => {
       const view = currentEditor();
-      if (!view) return notify("Select an editor first.");
+      if (!view) return notify("Select an editor first.", "hint");
       view.focus();
       run(view);
     },
@@ -511,6 +510,7 @@ function Workbench({
           if (!terminalWindow.open())
             return notify(
               "Your browser blocked the window. Allow pop-ups for this site, then try again.",
+              "error",
             );
           // So that the terminal is back in its place when the window closes.
           if (!r.panel) r.show("Terminal");
@@ -669,10 +669,7 @@ function Workbench({
     />
   );
   const toast = notice && (
-    <div role="status" className="toast" ref={rise} onClick={dismissNotice}>
-      <Check />
-      {notice}
-    </div>
+    <Notice notice={notice} dismiss={dismissNotice} ref={rise} />
   );
   const appearance = {
     "data-density": s.density,
@@ -795,7 +792,7 @@ function Workbench({
               renameFolder: naming.renameFolder,
               move: (entry, folder) => {
                 const problem = naming.moveEntry(entry, folder);
-                if (problem) notify(problem);
+                if (problem) notify(problem, "error");
               },
             }}
             importFiles={commands.pickFiles}
@@ -958,7 +955,7 @@ function Workbench({
           jumpTo={(location) => {
             close();
             if (!dialog.files.every((f) => w.files.includes(f)))
-              return notify("A file changed. Find references again.");
+              return notify("A file changed. Find references again.", "hint");
             open(location);
           }}
         />

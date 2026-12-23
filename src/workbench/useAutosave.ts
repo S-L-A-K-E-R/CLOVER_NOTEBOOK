@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { persist, StorageConflict, type Saved } from "../storage";
 import { motionAllowed, motionTime } from "../ui/motion";
+import type { Notify } from "../notice";
 
 const savedLocally = "Saved locally";
 const writeDelay = 180;
@@ -22,7 +23,7 @@ export function useAutosave({
   // What storage already holds, or undefined to write as soon as possible.
   initial?: Saved;
   writable: boolean;
-  notify: (message: string) => void;
+  notify: Notify;
   dialogOpen: boolean;
   noticeOpen: boolean;
 }) {
@@ -74,6 +75,7 @@ export function useAutosave({
               e instanceof StorageConflict
                 ? "Newer work in another tab. Export these edits before reloading."
                 : "Storage unavailable. Download a copy.",
+              "error",
             );
           }
         },
