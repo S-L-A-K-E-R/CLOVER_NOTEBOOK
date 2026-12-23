@@ -119,9 +119,20 @@ test("the connected account shows with its picture, and can sign out", async ({
     await picture.evaluate((img: HTMLImageElement) => img.naturalWidth),
   ).toBeGreaterThan(0);
 
-  await account.click();
   const menu = page.getByRole("menu");
+  const repositories = menu.getByRole("menuitem", {
+    name: "Your repositories",
+  });
+  // The panel shows them already.
+  await panel.getByRole("button", { name: "Account options" }).click();
   await expect(menu).toContainText("Connected as" + "ada");
+  await expect(repositories).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+
+  await account.click();
+  await expect(menu).toContainText("Connected as" + "ada");
+  await expect(repositories).toBeVisible();
   await expect(
     menu.getByRole("menuitem", { name: "View profile on GitHub" }),
   ).toBeVisible();
