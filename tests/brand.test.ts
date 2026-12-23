@@ -22,7 +22,9 @@ test("the install icons exist and have the size the manifest says", () => {
 test("every image the page names is in the published site", () => {
   const page = read("index.html").toString();
   const local = [...page.matchAll(/(?:href|src)="\.\/([^"]+)"/g)];
-  const social = page.match(/og:image" content="[^"]+\/IDE_website\/([^"]+)"/);
+  const social = page.match(
+    /og:image" content="https:\/\/clover-notebook\.net\/([^"]+)"/,
+  );
   assert.ok(local.length >= 5 && social);
   for (const [, path] of [...local, social])
     assert.ok(existsSync(new URL("public/" + path, root)), path);

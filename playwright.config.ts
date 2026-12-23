@@ -1,11 +1,10 @@
 import { defineConfig } from "@playwright/test";
-const base = "/IDE_website/";
-const baseURL = "http://127.0.0.1:4173" + base;
+const baseURL = "http://127.0.0.1:4173/";
 export function preview(outDir = "dist") {
   return {
     // Vite's lock outlives a run for a moment, which stops a run that follows
     // directly, as in CI. --strictPort still refuses two servers at once.
-    command: `npm run preview -- --outDir ${outDir} --base ${base} --port 4173 --host 127.0.0.1 --strictPort --bypass-lock`,
+    command: `npm run preview -- --outDir ${outDir} --base / --port 4173 --host 127.0.0.1 --strictPort --bypass-lock`,
     url: baseURL,
   };
 }

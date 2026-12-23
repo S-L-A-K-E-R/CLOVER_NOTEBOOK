@@ -17,9 +17,9 @@ Opening that address shows `{"error":"wrong_site"}`. That is correct: it only an
 
 ## 2. Create the GitHub app
 
-1. Open [this form, already filled in](https://github.com/organizations/clover-notebook/settings/apps/new?name=Clover+Notebook&url=https%3A%2F%2Fclover-notebook.github.io%2FIDE_website%2F&callback_urls%5B%5D=https%3A%2F%2Fclover-notebook.github.io%2FIDE_website%2F&setup_url=https%3A%2F%2Fclover-notebook.github.io%2FIDE_website%2F&setup_on_update=true&request_oauth_on_install=false&public=true&webhook_active=false&contents=write).
+1. Open [this form, already filled in](https://github.com/organizations/clover-notebook/settings/apps/new?name=Clover+Notebook&url=https%3A%2F%2Fclover-notebook.net%2F&callback_urls%5B%5D=https%3A%2F%2Fclover-notebook.net%2F&setup_url=https%3A%2F%2Fclover-notebook.net%2F&setup_on_update=true&request_oauth_on_install=false&public=true&webhook_active=false&contents=write).
 2. Check these points, then choose **Create GitHub App**:
-   - **Callback URL** and **Setup URL** are both `https://clover-notebook.github.io/IDE_website/`, with the slash at the end.
+   - **Callback URL** and **Setup URL** are both `https://clover-notebook.net/`, with the slash at the end.
    - **Expire user authorization tokens** is on.
    - **Webhook → Active** is off.
    - **Repository permissions → Contents** is **Read and write**. Metadata is added by itself. Nothing else is needed.
@@ -47,6 +47,6 @@ The same pull request adds the button to the README and to “What’s new”. A
 
 - **Limits:** the free plan answers [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/). A signed-in browser needs about one every 8 hours of use. If the limit is reached, new sign-ins wait until midnight UTC. Keys keep working.
 - **Changing the helper:** a merged change to `helper/sign-in.js` does not reach Cloudflare by itself. Paste the new version as in part 1.
-- **Moving the site:** change `site` in the helper and both addresses in the GitHub app.
+- **Moving the site:** change `site` in the helper, paste the helper at Cloudflare again, and change the homepage, callback and setup addresses in the GitHub app.
 - **Turning it off:** empty the three values. People can still use a key.
 - **Workflow files:** GitHub refuses commits that change `.github/workflows` without another permission, which Clover does not ask for.
