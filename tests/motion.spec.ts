@@ -78,6 +78,22 @@ test("the sidebar slides and the editor follows it both ways", async ({
   expect(between(opening, open, closed).length).toBeGreaterThan(1);
 });
 
+test("NOTEBOOK slides in and out of the logo", async ({ page }) => {
+  const wordWidth = () =>
+    document.querySelector(".brand-extension")!.getBoundingClientRect().width;
+  const open = await page.evaluate(wordWidth);
+  const closing = await record(page, wordWidth, () =>
+    page.locator(".file-name", { hasText: "main.c" }).click(),
+  );
+  expect(closing.at(-1)).toBe(0);
+  expect(between(closing, open, 0).length).toBeGreaterThan(1);
+  const opening = await record(page, wordWidth, () =>
+    page.locator(".file-name", { hasText: "signals.ccnb" }).click(),
+  );
+  expect(opening.at(-1)).toBe(open);
+  expect(between(opening, open, 0).length).toBeGreaterThan(1);
+});
+
 test("toggling a panel faster than it moves leaves exactly one", async ({
   page,
 }) => {

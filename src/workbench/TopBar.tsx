@@ -44,7 +44,7 @@ export function TopBar({
   const canRun = isRunnable(file);
   return (
     <header className="top">
-      <BrandSignature />
+      <BrandSignature notebook={!!file?.cells} />
       <nav className="menubar">
         {Object.entries(menus).map(([label, items]) => (
           <button
