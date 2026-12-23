@@ -26,6 +26,7 @@ import { emit } from "../../visual/emit";
 import { bodies, type Block, type Group } from "../../visual/model";
 import { IconButton } from "../common";
 import { BoardView } from "./Board";
+import type { BoardMemory } from "./useBoard";
 import { Inspector } from "./Inspector";
 import { Palette } from "./Palette";
 import { Review } from "./Review";
@@ -72,6 +73,7 @@ export function VisualEditor({
   const [frame, setFrame] = useState(() => start(program, line));
   const [pending, choosePort] = useState<string>();
   const [message, tell] = useState("");
+  const [layouts] = useState<BoardMemory>(() => new Map());
   const [review, showReview] = useState(false);
   const [panel, setPanel] = useState<"blocks" | "properties" | "none">(
     "blocks",
@@ -106,9 +108,13 @@ export function VisualEditor({
     tell("");
     setFrame(next);
   }
-  function edit(action: () => Frame, typing?: string) {
+  function edit(action: (base: Frame) => Frame, typing?: string) {
     try {
-      const next = action();
+      const log = history.current;
+      // Recompute the same field from its pre-edit bindings. An intermediate
+      // name typed on the way to a longer one may shadow an unrelated name.
+      const base = typing && typing === log.typing ? log.past.at(-1)! : frame;
+      const next = action(base);
       if (next.draft === draft) return;
       const check = indexDraft(next.draft);
       if (
@@ -118,13 +124,13 @@ export function VisualEditor({
         throw Error(
           "This change exceeds the visual editor limit. Split the program into smaller files.",
         );
-      const log = history.current;
       if (!typing || typing !== log.typing)
         log.past = [...log.past.slice(-79), frame];
       log.typing = typing;
       log.future = [];
       show(next);
       setPanel("properties");
+      return next;
     } catch (error) {
       tell((error as Error).message);
     }
@@ -170,8 +176,30 @@ export function VisualEditor({
     if (key.startsWith("input:")) setPanel("blocks");
   }
   const input = pending?.startsWith("input:") ? pending.slice(6) : undefined;
-  const add = (choice: Choice, socket = input, at?: number) =>
-    edit(() => placeBlock(frame, index, choice, cpp, socket, at));
+  const add = (choice: Choice, socket = input, at?: number, branch?: Group) =>
+    edit(() => {
+      const target = branch
+        ? {
+            draft,
+            scope: branch.id,
+            selected: index.owner.get(branch.id)!.id,
+            page: 0,
+          }
+        : frame;
+      const order = pending?.startsWith("next:")
+        ? scope.items.findIndex((n) => n.id === pending.slice(5)) + 1
+        : pending?.startsWith("before:")
+          ? scope.items.findIndex((n) => n.id === pending.slice(7))
+          : undefined;
+      return placeBlock(
+        target,
+        index,
+        choice,
+        cpp,
+        socket,
+        branch ? undefined : (at ?? order),
+      );
+    });
 
   if (review)
     return (
@@ -294,11 +322,12 @@ export function VisualEditor({
           index={index}
           scope={scope}
           frame={frame}
-          replace={!!input}
+          replace={input}
           add={add}
         />
         <BoardView
           key={scope.id + ":" + page}
+          layouts={layouts}
           {...{ board, scope, pending, port, select, open, connect }}
           selected={selected.id}
           drop={add}

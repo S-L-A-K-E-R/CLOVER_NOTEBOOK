@@ -216,3 +216,140 @@ test("only the chosen notebook cell changes and its old output remains available
   );
   await expect(page.locator(".output pre")).toHaveText("2");
 });
+
+test("make and call a helper from the palette with named parameters, without entering source", async ({
+  page,
+}) => {
+  const click = (name: string) => button(page, name).click();
+  await load(page, "helper.c", "");
+  await edit(page);
+  await click("Add Main");
+  await click("Up one board");
+  await click("Add Function");
+  await field(page, "Name").fill("twice");
+  await field(page, "Parameter 1 name").fill("amount");
+  await click("Connect Value of Return");
+  await click("Add Operation");
+  await field(page, "Operator").selectOption("*");
+  await field(page, "Right").fill("2");
+  await click("Replace Left");
+  await click("Add amount");
+  await click("Up one board");
+  await click("Open Body of main()");
+  await click("Add Print number");
+  await click("Replace Value 1");
+  await click("Add twice()");
+  await click("Inspect twice()");
+  await field(page, "Argument 1").fill("21");
+  await click("Review code");
+  await expect(generated(page)).toContainText("int twice(int amount)");
+  await expect(generated(page)).toContainText("return (amount * 2);");
+  await expect(generated(page)).toContainText('printf("%d\\n", twice(21));');
+  await click("Apply to code");
+  await page.keyboard.press("F8");
+  await expect(page.locator(".terminal")).toContainText("42");
+});
+
+test("append values and variable wires to a list, rearrange the items and retain the layout through review", async ({
+  page,
+}) => {
+  await load(
+    page,
+    "array.c",
+    "int main(void){\n  int offset=4;\n  int items[]={1, 2};\n  return 0;\n}\n",
+  );
+  await edit(page);
+  await button(page, "Output of offset").dragTo(
+    button(page, "Connect new list item"),
+  );
+  await expect(field(page, "Item 3")).toHaveValue("offset");
+  await button(page, "Add Number").dragTo(button(page, "Inspect List"));
+  await field(page, "Item 4").fill("6");
+  await button(page, "Move item 4 up").click();
+  await button(page, "Remove item 1").click();
+  const list = button(page, "Inspect List");
+  await list.press("Shift+ArrowLeft");
+  const x = (await list.boundingBox())!.x;
+  await button(page, "Review code").click();
+  await expect(generated(page)).toContainText("int items[]={2, 6, offset};");
+  await button(page, "Back to blocks").click();
+  await expect
+    .poll(async () => (await list.boundingBox())!.x)
+    .toBeCloseTo(x, 0);
+  await button(page, "Inspect offset").click();
+  await field(page, "Name").fill("delta");
+  await button(page, "Review code").click();
+  await expect(generated(page)).toContainText("int items[]={2, 6, delta};");
+});
+
+test("build C++ stream output and a range loop using only blocks", async ({
+  page,
+}) => {
+  const click = (name: string) => button(page, name).click();
+  await load(page, "fresh.cpp", "");
+  await edit(page);
+  await click("Add Main");
+  await click("Add For each");
+  await button(page, "Add Print number").dragTo(
+    button(page, "Open Body of For each · item"),
+  );
+  await click("Inspect Start · For each · item");
+  await field(page, "Name").fill("entry");
+  await click("Review code");
+  await expect
+    .poll(() => generated(page).textContent())
+    .toBe(
+      '#include <iostream>\nint main() {\n    int items[] = {1, 2, 3};\n    for (const auto& entry : items) {\n        std::cout << entry << "\\n";\n    }\n    return 0;\n}\n',
+    );
+  await click("Apply to code");
+  await edit(page);
+  await click("Open Body of For each · entry");
+  await click("Inspect std::cout");
+  await expect(field(page, "Value 1")).toHaveValue("entry");
+});
+
+test.describe("touch boards", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test("switch between blocks and properties on a phone and pinch to zoom", async ({
+    page,
+  }) => {
+    const tap = (name: string) => button(page, name).tap();
+    await load(page, "phone.c", "");
+    await edit(page);
+    await tap("Add Main");
+    await tap("Blocks");
+    await tap("Add Print text");
+    await field(page, "Text").fill("Touch");
+    const stage = page.getByRole("region", { name: "Programming board" });
+    const zoom = button(page, "Reset zoom");
+    const before = parseInt(await zoom.innerText());
+    const area = (await stage.boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    const points = (d: number) =>
+      [1, -1].map((sign, i) => ({
+        id: i + 1,
+        x: area.x + area.width / 2 + d * sign,
+        y: area.y + 80,
+      }));
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: points(25),
+    });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: points(55),
+    });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await expect
+      .poll(async () => parseInt(await zoom.innerText()))
+      .toBeGreaterThan(before);
+    await tap("Fit board");
+    await tap("Review code");
+    await expect(generated(page)).toContainText('puts("Touch");');
+    await tap("Apply to code");
+    await expect(page.locator(".cm-content")).toContainText('puts("Touch");');
+  });
+});

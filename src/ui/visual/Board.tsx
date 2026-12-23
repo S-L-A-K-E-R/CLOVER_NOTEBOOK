@@ -26,10 +26,11 @@ import {
 } from "../../visual/board";
 import { emit } from "../../visual/emit";
 import { isValue, named, type Block, type Group } from "../../visual/model";
-import type { Choice } from "../../visual/actions";
+import type { Choice, Frame } from "../../visual/actions";
 import { rem } from "../scale";
 import { IconButton } from "../common";
-import { useBoard } from "./useBoard";
+import { useBoard, type BoardMemory } from "./useBoard";
+import { valueTool } from "../../visual/palette";
 import { dropType } from "./Palette";
 
 type Props = {
@@ -41,7 +42,13 @@ type Props = {
   open: (group: Group) => void;
   port: (key: string) => void;
   connect: (a: string, b: string) => void;
-  drop: (choice: Choice, socket?: string, at?: number) => void;
+  drop: (
+    choice: Choice,
+    socket?: string,
+    at?: number,
+    branch?: Group,
+  ) => Frame | undefined;
+  layouts: BoardMemory;
 };
 
 function badge(node: Block) {
@@ -193,7 +200,11 @@ function Node({
           className="visual-slot"
           data-input={value.id}
           style={{ height: rem(row) }}
-          onClick={() => select(value.id)}
+          onClick={() =>
+            pending?.startsWith("value:")
+              ? port(portKey("input", value.id))
+              : select(value.id)
+          }
           aria-label={"Inspect " + label + " of " + item.title}
           title={emit(value)}
         >
@@ -210,6 +221,7 @@ function Node({
         <button
           key={part.id}
           className="visual-branch"
+          data-branch={part.id}
           style={{ height: rem(row) }}
           onClick={() => open(part)}
           aria-label={"Open " + part.label + " of " + item.title}
@@ -219,6 +231,20 @@ function Node({
           <span>{part.items.length}</span>
         </button>
       ))}
+      {item.append && (
+        <>
+          <button
+            className="visual-slot link"
+            data-input={item.append}
+            style={{ height: rem(row) }}
+            onClick={() => port(portKey("input", item.append!))}
+          >
+            <Plus />
+            Append item
+          </button>
+          {socket("input", item.append, "Connect new list item")}
+        </>
+      )}
       {step && socket("before", node.id, "Before " + item.title)}
       {(start || step) && socket("next", node.id, "Next after " + item.title)}
       {item.output && socket("value", node.id, "Output of " + item.title)}
@@ -243,12 +269,20 @@ export function BoardView(props: Props) {
     events,
     view,
     positions,
+    position,
+    droppedAt,
     dragging,
     zoomTo,
     reset,
     fit,
     centerSelection,
-  } = useBoard(board, selected, connect);
+  } = useBoard(
+    board,
+    selected,
+    connect,
+    props.layouts,
+    scope.id + ":" + board.first,
+  );
   const zoom = view.zoom;
   const grid = rem(Math.max(8, 22 * zoom));
   const transform = `translate(${rem(view.x)}, ${rem(view.y)}) scale(${zoom})`;
@@ -275,11 +309,39 @@ export function BoardView(props: Props) {
       ? port.slice(6)
       : target.closest<HTMLElement>("[data-input]")?.dataset.input;
     const key = target.closest<HTMLElement>("[data-node]")?.dataset.node;
-    const card = key && board.cards.get(key);
-    const replaced = card && card.role === "value" ? card.node.id : undefined;
+    const card = key ? board.cards.get(key) : undefined;
+    const value = valueTool(choice.tool);
+    const branchId =
+      target.closest<HTMLElement>("[data-branch]")?.dataset.branch;
+    const branch = !value
+      ? card?.branches.find((part) => part.id === branchId)
+      : undefined;
+    const socket = value
+      ? (input ??
+        card?.append ??
+        (card?.role === "value" ? card.node.id : undefined))
+      : undefined;
     const step = key ? scope.items.findIndex((n) => n.id === key) : -1;
-    const offset = port?.startsWith("before:") ? 0 : 1;
-    drop(choice, input ?? replaced, step >= 0 ? step + offset : undefined);
+    const offset =
+      port?.startsWith("before:") || (card?.node.kind === "Return" && !port)
+        ? 0
+        : 1;
+    const atStep =
+      step >= 0
+        ? step + offset
+        : card?.role === "start"
+          ? board.first
+          : undefined;
+    const at = droppedAt(event);
+    const next = drop(choice, socket, atStep, branch);
+    if (next && !card && !socket && next.scope === scope.id && !pending) {
+      // A drop onto empty space belongs at the pointer. Connections and
+      // drops onto existing statements continue to use automatic layout.
+      position(next.selected, {
+        x: at.x - (value ? 95 : 121),
+        y: at.y - head / 2,
+      });
+    }
   }
 
   return (

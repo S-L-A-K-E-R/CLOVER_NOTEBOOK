@@ -41,7 +41,7 @@ export function Palette({
   cpp: boolean;
   scope: Group;
   frame: Frame;
-  replace: boolean;
+  replace?: string;
   add: (choice: Choice) => void;
 }) {
   const [query, search] = useState("");
@@ -50,6 +50,7 @@ export function Palette({
     index,
     scope,
     insertion(index, scope, frame.selected),
+    replace,
   );
   const sections: {
     category: string;

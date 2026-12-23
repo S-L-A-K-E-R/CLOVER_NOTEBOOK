@@ -41,7 +41,7 @@ import {
 import { number, parameter, uniqueName } from "../../visual/palette";
 import { IconButton } from "../common";
 
-type Edit = (action: () => Frame, typing?: string) => void;
+type Edit = (action: (base: Frame) => Frame, typing?: string) => void;
 
 const types = [
   "int",
@@ -181,9 +181,9 @@ export function Inspector({
         {...{ node: target, field, label, index, blur }}
         change={(value) =>
           edit(
-            () => ({
+            (base) => ({
               ...frame,
-              draft: changeField(draft, target.id, field.label, value),
+              draft: changeField(base.draft, target.id, field.label, value),
             }),
             target.id + ":" + field.label,
           )

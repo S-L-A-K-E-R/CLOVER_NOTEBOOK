@@ -10,6 +10,10 @@ import { extent, point, type Board } from "../../visual/board";
 import { interfaceScale } from "../scale";
 
 type View = Point & { zoom: number };
+export type BoardMemory = Map<
+  string,
+  { camera?: View; positions: Map<string, Point> }
+>;
 type Drag = Point & {
   pointer: number;
   start: View;
@@ -32,11 +36,20 @@ export function useBoard(
   board: Board,
   selected: string,
   connect: (a: string, b: string) => void,
+  layouts: BoardMemory,
+  key: string,
 ) {
   const ref = useRef<HTMLDivElement>(null);
   const [size, resize] = useState({ width: 700, height: 560 });
-  const [positions, place] = useState(() => new Map<string, Point>());
-  const [camera, move] = useState<View>();
+  const [positions, place] = useState(
+    () => layouts.get(key)?.positions ?? new Map<string, Point>(),
+  );
+  const [camera, move] = useState(() => layouts.get(key)?.camera);
+  // Positions survive a visit to a branch or the review screen, but never
+  // become a part of the user's file or workspace.
+  useLayoutEffect(() => {
+    layouts.set(key, { positions, camera });
+  }, [key, positions, camera, layouts]);
   const [link, draw] = useState<{ port: string; end: Point }>();
   const drag = useRef<Drag | null>(null);
   const pinch = useRef<Pinch | null>(null);
@@ -133,9 +146,13 @@ export function useBoard(
     drag.current = null;
     draw(undefined);
     if (action.port && moved.current && !cancel) {
-      const other = document
-        .elementFromPoint(e.clientX, e.clientY)
-        ?.closest<HTMLElement>("[data-port]")?.dataset.port;
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const input = target?.closest<HTMLElement>("[data-input]")?.dataset.input;
+      const other =
+        target?.closest<HTMLElement>("[data-port]")?.dataset.port ??
+        (input && action.port.startsWith("value:")
+          ? "input:" + input
+          : undefined);
       if (other && action.port !== other) connect(action.port, other);
     }
   }
@@ -247,6 +264,12 @@ export function useBoard(
     events,
     view,
     positions,
+    droppedAt: (event: { clientX: number; clientY: number }) =>
+      world(local(event)),
+    position: (id: string, at: Point) => {
+      move(view);
+      setPosition(id, at);
+    },
     zoomTo,
     reset: () => {
       place(new Map());

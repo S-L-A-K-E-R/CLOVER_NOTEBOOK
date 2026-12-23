@@ -102,16 +102,27 @@ export function insertion(index: Index, scope: Group, selected: string) {
   return at;
 }
 
-export function choices(index: Index, scope: Group, at: number) {
+export function choices(
+  index: Index,
+  scope: Group,
+  at: number,
+  socket?: string,
+) {
   // At the end of a group there isn't a following statement to look up.
   // Use the last one and include the declaration it just introduced.
   const owner = index.owner.get(scope.id)!;
   const last = scope.items[at - 1];
   const anchor = scope.items[at] ?? last;
-  const names = available(index, (anchor ?? owner).id);
-  if (!anchor && (owner.kind === "For" || owner.kind === "Range"))
+  // Inside an initializer only earlier names are valid. A disconnected
+  // block has no parent yet, so use the names at the insertion point.
+  let parent = socket;
+  while (parent && index.owner.has(parent))
+    parent = index.owner.get(parent)!.id;
+  const connected = parent && index.nodes.get(parent)?.kind === "Program";
+  const names = available(index, connected ? socket! : (anchor ?? owner).id);
+  if (!connected && !anchor && (owner.kind === "For" || owner.kind === "Range"))
     names.set(named(owner), owner);
-  if (!anchor && owner.kind === "Function") {
+  if (!connected && !anchor && owner.kind === "Function") {
     names.set(named(owner), owner);
     for (const part of owner.parts)
       if (
@@ -122,6 +133,7 @@ export function choices(index: Index, scope: Group, at: number) {
         for (const p of part.items) names.set(named(p), p);
   }
   if (
+    !connected &&
     last &&
     at === scope.items.length &&
     ["Variable", "Array", "Function", "Define"].includes(last.kind)
@@ -159,7 +171,7 @@ export function placeBlock(
   )
     throw Error("Choose a block from this palette.");
   const pos = at ?? insertion(index, scope, frame.selected);
-  const { variables, functions } = choices(index, scope, pos);
+  const { variables, functions } = choices(index, scope, pos, socket);
   const bound =
     binding && [...variables, ...functions].find((node) => node.id === binding);
   if (binding && !bound) throw Error("Choose a name from this board.");
@@ -203,7 +215,10 @@ export function placeBlock(
     } else {
       draft = { ...draft, loose: [...draft.loose, { node, scope: scope.id }] };
     }
-    const selected = socket && bound ? index.owner.get(socket)!.id : node.id;
+    const selected =
+      socket && (bound || index.lists.has(socket))
+        ? index.owner.get(socket)!.id
+        : node.id;
     return { ...frame, draft, selected };
   }
   if (socket) throw Error("Choose a value block for this input.");
@@ -246,7 +261,8 @@ export function wire(frame: Frame, index: Index, a: string, b: string): Frame {
     const target = scope.items.findIndex((n) => n.id === to);
     if ((source < 0 && index.owner.get(scope.id)?.id !== from) || target < 0)
       throw Error("Connect steps on this board.");
-    const after = source + (target < source ? 0 : 1);
+    const after =
+      source < 0 ? frame.page * pageSize : source + (target < source ? 0 : 1);
     return {
       ...frame,
       draft: move(frame.draft, to, scope.id, after),

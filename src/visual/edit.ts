@@ -15,7 +15,7 @@ import {
   type Index,
   type Part,
 } from "./model.ts";
-import { callFor, number, reference } from "./palette.ts";
+import { callFor, number, reference, uniqueName } from "./palette.ts";
 
 export type Draft = {
   program: Block;
@@ -172,6 +172,16 @@ export function duplicate(draft: Draft, id: string) {
   if (!list) throw Error("Choose a block to duplicate.");
   const node = copy(index.nodes.get(id)!);
   const at = list.items.findIndex((n) => n.id === id);
+  if (
+    ["Variable", "Array", "Define", "Record", "Namespace"].includes(node.kind)
+  ) {
+    const name = uniqueName(index, named(node));
+    node.parts = node.parts.map((p) =>
+      typeof p !== "string" && p.tag === "field" && p.label === "Name"
+        ? { ...p, text: name }
+        : p,
+    );
+  }
   return { draft: add(draft, list.id, node, at + 1), id: node.id };
 }
 
@@ -255,7 +265,7 @@ export function available(index: Index, id: string) {
     const name = named(node);
     if (isBinding(node) && !scope.has(name)) scope.set(name, node);
   }
-  let node = index.nodes.get(id);
+  let node = index.nodes.get(id) ?? index.owner.get(id);
   while (node) {
     const list = index.listOf.get(node.id);
     if (list && isBody(list)) {
@@ -353,6 +363,8 @@ function replaceInput(
   value: Block,
 ) {
   const parent = index.owner.get(socket);
+  if (index.lists.get(socket)?.role === "items")
+    return add(draft, socket, value);
   if (!parent || !inputs(parent).some((p) => p.value.id === socket))
     throw Error("Choose an input socket.");
   if (!isValue(value)) throw Error("Only a value can be connected here.");
@@ -372,7 +384,10 @@ export function setInput(draft: Draft, socket: string, value: Block): Draft {
 export function connect(draft: Draft, from: string, socket: string) {
   const index = indexDraft(draft);
   const source = index.nodes.get(from);
-  if (!source || !index.nodes.has(socket))
+  if (
+    !source ||
+    (!index.nodes.has(socket) && index.lists.get(socket)?.role !== "items")
+  )
     throw Error("Choose two sockets in this program.");
   if (
     (source.kind !== "Function" &&

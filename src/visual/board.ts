@@ -22,6 +22,7 @@ export type Card = Box & {
   branches: Group[];
   parameters: Block[];
   output: boolean;
+  append?: string;
   more: number;
 };
 export type End = { card: string; port: string; x: number; y: number };
@@ -165,6 +166,7 @@ function card(node: Block, role: Card["role"], scope: Group): Card {
     ? (groups(node).find((g) => g.role === "parameters")?.items ?? [])
     : [];
   const branches = start ? [] : bodies(node);
+  const append = groups(node).find((p) => p.role === "items")?.id;
   const subtitle = start
     ? node.kind === "Program"
       ? scope.role === "file"
@@ -177,7 +179,11 @@ function card(node: Block, role: Card["role"], scope: Group): Card {
   const height =
     head +
     (subtitle ? sub : 0) +
-    row * (Math.min(8, count) + Number(!!more) + branches.length) +
+    row *
+      (Math.min(8, count) +
+        Number(!!more) +
+        branches.length +
+        Number(!!append)) +
     8;
   return {
     node,
@@ -192,6 +198,7 @@ function card(node: Block, role: Card["role"], scope: Group): Card {
     branches,
     parameters: parameters.slice(0, 8),
     more,
+    append,
     output: start
       ? hasCounter(node)
       : role !== "step" || ["Variable", "Array", "Define"].includes(node.kind),
@@ -292,6 +299,7 @@ export function arrangeBoard(
         step || item.role === "start" ? 0 : item.width,
         head / 2,
       );
+    if (item.append) put("input", item.append, 0, item.height - 8 - row / 2);
     item.parameters.forEach((v, i) =>
       put("value", v.id, 0, inset(item) + (i + 0.5) * row),
     );
