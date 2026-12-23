@@ -86,7 +86,7 @@ export type CodeGraph = {
 export function canMap(doc?: Doc) {
   return (
     !!doc &&
-    !("bytes" in doc && doc.bytes) &&
+    !doc.bytes &&
     (isCSource(doc) || /\.(txt|cpp|cc|cxx|hh|hpp|hxx)$/i.test(doc.name))
   );
 }

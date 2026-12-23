@@ -11,7 +11,7 @@ import {
   type Diagram,
 } from "../../codeMap/layout";
 import type { MapSymbol, SymbolKind } from "../../codeMap/model";
-import type { Palette } from "../../theme";
+import type { Palette } from "../../themes";
 import { download } from "../common";
 import { ThemePalette } from "../useTheme";
 
