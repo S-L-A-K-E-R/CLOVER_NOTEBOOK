@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { characterAt, createGrid } from "../src/loading/grid.ts";
-import { defaultLook, parseLook } from "../src/loading/look.ts";
+import { defaultLooks, parseLook } from "../src/loading/look.ts";
+import { defaultTheme } from "../src/theme.ts";
+import { themes } from "../src/themes.ts";
 import { randomFrom } from "../src/loading/math.ts";
 import { previewedScene } from "../src/loading/preview.ts";
 import { sceneIds, scenes, shuffled } from "../src/loading/scenes.ts";
@@ -73,13 +75,20 @@ test("a random order shows every scene once", () => {
 
 test("a damaged saved look falls back to the default", () => {
   for (const text of [null, "", "{", "null", "[]", '{"bg":"red","motion":-1}'])
-    assert.deepEqual(parseLook(text), defaultLook);
+    assert.deepEqual(parseLook(text, defaultLooks.light), defaultLooks.light);
   const look = { bg: "#ffffff", fg: "#000000", accent: "#00835d", motion: 0 };
-  assert.deepEqual(parseLook(JSON.stringify(look)), look);
+  assert.deepEqual(parseLook(JSON.stringify(look), defaultLooks.light), look);
 });
 
 test("only ?loading opens the preview", () => {
   assert.equal(previewedScene("?loading"), "");
   assert.equal(previewedScene("?loading=meadow"), "meadow");
   assert.equal(previewedScene("?code=1"), undefined);
+});
+
+test("a first visit loads in the colors of its default theme", () => {
+  for (const system of ["dark", "light"] as const) {
+    const { bg, fg, accent } = themes[defaultTheme(system).theme].colors;
+    assert.deepEqual(defaultLooks[system], { bg, fg, accent, motion: 1 });
+  }
 });

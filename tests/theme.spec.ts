@@ -17,6 +17,32 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator(".tab.current")).toContainText("signals.ccnb");
 });
 
+test("the theme follows the computer until one is chosen", async ({ page }) => {
+  const root = page.locator("html");
+  const saved = page.locator(".saved");
+  await expect(root).toHaveAttribute("data-theme", "gray");
+  await expect(saved).toHaveText("Saved locally");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", "light");
+
+  // A color is a choice too: it belongs to the theme it was made for.
+  const dialog = await openThemeSettings(page);
+  await dialog.getByRole("button", { name: "Pink accent" }).click();
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(saved).toHaveText("Saved locally");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", "light");
+
+  await page.getByLabel("Toggle theme", { exact: true }).click();
+  await expect(root).toHaveAttribute("data-theme", "gray");
+  await expect(saved).toHaveText("Saved locally");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", "gray");
+});
+
 test("Monokai Soft covers the app and survives a reload", async ({ page }) => {
   const root = page.locator("html");
   const dialog = await openThemeSettings(page);
@@ -77,6 +103,7 @@ test("custom colors apply to one theme, persist and reset", async ({
   page,
 }) => {
   let dialog = await openThemeSettings(page);
+  await dialog.getByRole("button", { name: "Dark", exact: true }).click();
   const reset = dialog.getByRole("button", { name: "Reset all" });
   await expect(reset).toBeDisabled();
   await dialog.getByRole("button", { name: "Pink accent" }).click();
@@ -104,7 +131,9 @@ test("a color that disappears into the background shows a warning", async ({
   page,
 }) => {
   const dialog = await openThemeSettings(page);
-  const warning = dialog.getByRole("status");
+  const warning = dialog
+    .getByRole("status")
+    .filter({ hasText: "Hard to read" });
   await expect(warning).toHaveCount(0);
   await dialog.getByLabel("Comments", { exact: true }).fill("#15171d");
   await expect(warning).toContainText("Comments");
@@ -123,7 +152,7 @@ test("a plot redraws in the new theme's colors at once", async ({ page }) => {
           return true;
       return false;
     }, rgb);
-  await expect.poll(() => has([36, 43, 58])).toBe(true);
+  await expect.poll(() => has([55, 55, 55])).toBe(true);
   await page.getByLabel("Toggle theme", { exact: true }).click();
   await expect.poll(() => has([223, 229, 236])).toBe(true);
 });

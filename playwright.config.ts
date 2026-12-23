@@ -18,6 +18,8 @@ export default defineConfig({
   expect: { timeout: 25000 },
   use: {
     baseURL,
+    // Clover starts in Gray on a dark computer and in Light on a light one.
+    colorScheme: "dark",
     viewport: { width: 1440, height: 900 },
     screenshot: "only-on-failure",
     launchOptions: process.env.CHROMIUM_PATH
