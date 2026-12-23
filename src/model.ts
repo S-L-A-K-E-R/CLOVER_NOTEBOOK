@@ -2,6 +2,7 @@ import { basename, dirname, join, parents, splitExtension } from "./paths.ts";
 import { readCharts, readSeries, type Chart } from "./charts.ts";
 import { mediaLimits, readPictures, type Picture } from "./media.ts";
 import { joinFormat, splitFormat, type TextFormat } from "./textFormat.ts";
+import { defaultGlassTransparency } from "./glassTransparency.ts";
 import { defaultMinimapLook, type MinimapLook } from "./minimap.ts";
 import { defaultMotionSpeed, type MotionSpeed } from "./motionSpeed.ts";
 import type { ThemeSettings } from "./theme.ts";
@@ -127,8 +128,9 @@ export type Settings = ThemeSettings & {
   // Percent of the automatic interface size. One of zoomLevels in zoom.ts.
   zoom: number;
   motionSpeed: MotionSpeed;
-  // An experiment, see ui/liquidGlass.
+  // See ui/liquidGlass.
   liquidGlass: boolean;
+  glassTransparency: number;
   font: number;
   indent: number;
   parameterHelp: "Hold Alt" | "Automatic" | "Off";
@@ -155,6 +157,7 @@ export const defaults: Settings = {
   zoom: defaultZoom,
   motionSpeed: defaultMotionSpeed,
   liquidGlass: false,
+  glassTransparency: defaultGlassTransparency,
   font: 14,
   indent: 4,
   parameterHelp: "Hold Alt",

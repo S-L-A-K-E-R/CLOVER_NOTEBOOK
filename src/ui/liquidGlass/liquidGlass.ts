@@ -3,9 +3,8 @@ import { interfaceScale } from "../scale";
 import { lensMap, type Lens } from "./lens";
 import "./liquidGlass.css";
 
-// Menus like thick, clear glass whose edge bends the page behind it. It is an
-// experiment that Settings turns on. To remove it, delete this folder, its
-// calls and the `liquidGlass` setting.
+// Menus like thick, clear glass whose edge bends the page behind it. Settings
+// turns them on.
 //
 // CSS alone gives every browser frosted glass. The bent edge needs an SVG
 // filter over the page, which browsers offer in different ways:
@@ -94,25 +93,40 @@ function behind(menu: HTMLElement, app: Element) {
   return inside && !menu.matches(":popover-open") ? [] : parts;
 }
 
+// Numbers the parts, since Settings copies its sample while the page has ids.
+let copied = 0;
+
 function copyPage(menu: HTMLElement, parts: HTMLElement[]) {
   // From its layout, because it may still be moving into place.
   const zoom = Number(menu.style.scale) || 1;
   const place = getComputedStyle(menu);
-  const left = parseFloat(place.left) + menu.clientLeft * zoom;
-  const top = parseFloat(place.top) + menu.clientTop * zoom;
+  // A menu of the page has a place in the window. The sample in Settings has one
+  // among its neighbors, and the window around it may still be growing.
+  const fixed = place.position === "fixed";
+  const left =
+    (fixed ? parseFloat(place.left) : menu.offsetLeft) + menu.clientLeft * zoom;
+  const top =
+    (fixed ? parseFloat(place.top) : menu.offsetTop) + menu.clientTop * zoom;
   const margin = copyMargin * interfaceScale();
   const images: string[] = [];
   const positions: string[] = [];
   const sizes: string[] = [];
-  parts.forEach((part, i) => {
-    part.id ||= `behind-glass-${i}`;
-    const at = part.getBoundingClientRect();
+  for (const part of parts) {
+    part.id ||= `behind-glass-${copied++}`;
+    const at = fixed
+      ? part.getBoundingClientRect()
+      : {
+          left: part.offsetLeft,
+          top: part.offsetTop,
+          width: part.offsetWidth,
+          height: part.offsetHeight,
+        };
     images.push(`-moz-element(#${CSS.escape(part.id)})`);
     positions.push(
       `${(at.left - left) / zoom + margin}px ${(at.top - top) / zoom + margin}px`,
     );
     sizes.push(`${at.width / zoom}px ${at.height / zoom}px`);
-  });
+  }
   menu.style.setProperty("--behind", images.join());
   menu.style.setProperty("--behind-at", positions.join());
   menu.style.setProperty("--behind-size", sizes.join());

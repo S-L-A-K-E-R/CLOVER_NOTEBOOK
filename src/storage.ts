@@ -11,6 +11,7 @@ import {
 } from "./model";
 import type { Connection } from "./sync/github";
 import type { SignIn } from "./sync/signIn";
+import { restoreGlassTransparency } from "./glassTransparency";
 import { restoreMinimapLook } from "./minimap";
 import { restoreMotionSpeed } from "./motionSpeed";
 import { restoreTheme } from "./theme";
@@ -90,6 +91,9 @@ export async function restore(): Promise<Saved> {
   settings.standard = restoreStandard(settings.standard);
   settings.zoom = restoreZoom(settings.zoom);
   settings.motionSpeed = restoreMotionSpeed(settings.motionSpeed);
+  settings.glassTransparency = restoreGlassTransparency(
+    settings.glassTransparency,
+  );
   settings.minimapLook = restoreMinimapLook(settings.minimapLook);
   return {
     ...upgradeProject(result),
