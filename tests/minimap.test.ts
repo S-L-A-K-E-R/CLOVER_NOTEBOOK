@@ -7,6 +7,7 @@ import { colorSpans } from "../src/editor/codeColors.ts";
 import {
   lineRuns,
   mapLayout,
+  restoreMinimapLook,
   scrollByDrag,
   scrollToPoint,
 } from "../src/minimap.ts";
@@ -103,4 +104,16 @@ test("colors follow the code, documentation and task tags", () => {
     ["BUG", "task-bug"],
     [" */", "doc-comment"],
   ]);
+});
+
+test("the saved look is kept, and anything unknown becomes the usual one", () => {
+  const usual = { transparency: 0, size: 100 };
+  assert.deepEqual(restoreMinimapLook(undefined), usual);
+  assert.deepEqual(restoreMinimapLook(null), usual);
+  assert.deepEqual(restoreMinimapLook({ transparency: 40, size: 150 }), {
+    transparency: 40,
+    size: 150,
+  });
+  assert.deepEqual(restoreMinimapLook({ transparency: 100, size: 60 }), usual);
+  assert.deepEqual(restoreMinimapLook({ transparency: "10" }), usual);
 });

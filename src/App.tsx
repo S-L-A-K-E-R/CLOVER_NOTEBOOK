@@ -31,7 +31,7 @@ import type { Project, Saved } from "./storage";
 import { chooseTheme } from "./theme";
 import { themes } from "./themes";
 import { codeActions } from "./ui/codeMenu";
-import { rem } from "./ui/scale";
+import { interfaceScale, rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
 import { Editor, type EditorProps } from "./ui/Editor";
 import { Extensions } from "./ui/Extensions";
@@ -45,6 +45,7 @@ import {
   rise,
   useMotionSpeed,
 } from "./ui/motion";
+import { useMinimapLook } from "./ui/MinimapControls";
 import { NavigationRail } from "./ui/NavigationRail";
 import { ExecutionModeDialog, Notebook } from "./ui/Notebook";
 import { Preferences } from "./ui/Preferences";
@@ -72,6 +73,7 @@ import {
   applicationMenus,
   fileActions,
   folderActions,
+  minimapActions,
   paletteActions,
   workspaceActions,
 } from "./workbench/menus";
@@ -656,6 +658,7 @@ function Workbench({
 
   const palette = useTheme(s);
   useMotionSpeed(s.motionSpeed);
+  useMinimapLook(s.minimapLook);
   useEffect(() => {
     document.title = (file ? file.name + " · " : "") + "CLOVER NOTEBOOK";
     const tab = document.querySelector(".tab.current");
@@ -896,7 +899,21 @@ function Workbench({
             }
             commands={commands}
           />
-          <div className={"content " + (s.dock === "Right" ? "split" : "")}>
+          <div
+            className={"content " + (s.dock === "Right" ? "split" : "")}
+            onContextMenu={(e) => {
+              const map = (e.target as Element).closest(".minimap");
+              if (!map) return;
+              e.preventDefault();
+              // Beside the map, so that every change can be seen on it.
+              openMenu(
+                "minimap",
+                minimapActions(commands, s),
+                map.getBoundingClientRect().left - 254 * interfaceScale(),
+                e.clientY,
+              );
+            }}
+          >
             {file ? (
               file.cells ? (
                 <Notebook
@@ -950,7 +967,10 @@ function Workbench({
         <Menu
           menu={menu}
           items={
-            menus[menuButtons[menu.id] ?? (menu.id as MenuName)] ?? menu.items
+            menu.id === "minimap"
+              ? minimapActions(commands, s)
+              : (menus[menuButtons[menu.id] ?? (menu.id as MenuName)] ??
+                menu.items)
           }
           zoom={s.zoom}
           changeZoom={(step) =>

@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useLayoutEffect,
   useRef,
   useState,
@@ -36,7 +37,9 @@ export function useMenu(zoom: number, compact: boolean) {
     view?: EditorView,
   ) {
     const scale = interfaceScale(),
-      height = (48 + items.length * 35) * scale;
+      // Own content is about as tall as three buttons.
+      rows = items.reduce((sum, { content }) => sum + (content ? 3 : 1), 0),
+      height = (48 + rows * 35) * scale;
     const left = Math.max(6, Math.min(innerWidth - 258 * scale, x)),
       top = Math.max(6, Math.min(innerHeight - height, y));
     setMenu({ id, items, left, top, zoom, compact, view });
@@ -143,6 +146,8 @@ export function Menu({
         {items.map((item) =>
           item.zoomRow ? (
             <ZoomControl key={item.label} zoom={zoom} change={changeZoom} />
+          ) : item.content ? (
+            <Fragment key={item.label}>{item.content}</Fragment>
           ) : (
             <button
               role={
