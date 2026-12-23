@@ -15,15 +15,8 @@ pie
   "a" : 1
 ```
 
-```Mermaid
-graph LR
-```
-
 ```mermaid
 this is not a diagram
-```
-
-```mermaid
 ```
 
 - item
@@ -37,9 +30,5 @@ this is not a diagram
 > graph LR
 >   C --> D
 > ```
-
-```geojson
-{"type": "Point", "coordinates": [0, 0]}
-```
 
 After

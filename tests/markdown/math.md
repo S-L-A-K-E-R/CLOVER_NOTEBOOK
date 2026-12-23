@@ -95,3 +95,63 @@ $unclosed and more
 
 $$unclosed
 
+In a line: $a \\ b$ and $a^*b^*$ and $a$b$ and $x$$ and $$y$ and $\$$ and $``p`q``$ and x$`r`$x.
+
+$$a \\ b \{c\} \$ d$$
+
+$$a_{1}*b*c$$
+
+$$
+\text{**bold** $x$}
+$$
+
+$$a$$ $$b$$
+
+$$a$$.
+
+$$
+a
+$$.
+
+$$a$b$$
+
+$$ a$$
+
+$$a
+b$$
+
+- one
+
+  $$a$$
+
+- ```math
+  a < b
+  ```
+
+> $$a$$
+
+> [!NOTE]
+> $$
+> a \\
+> b
+> $$
+
+<details>
+
+$$
+a
+$$
+
+</details>
+
+<p>$$a$$</p>
+
+<b>$a$</b> and $:tada:$ and :tada:
+
+[^1]
+
+[^1]: $x$ and
+
+    $$
+    y
+    $$
