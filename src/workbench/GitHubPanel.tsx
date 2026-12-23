@@ -7,11 +7,13 @@ import {
 } from "lucide-react";
 import type { Workspace } from "../model";
 import { basename, dirname } from "../paths";
+import type { Account } from "../sync/github";
 import { listChanges } from "../repositories/commit";
 import { readLink } from "../repositories/link";
 import { IconButton } from "../ui/common";
 import { Rearrange } from "../ui/Rearrange";
 import "./repository.css";
+import { ConnectedAs } from "./GitHubAccount";
 import { SignInButton } from "./SignIn";
 import type { RepositoryState } from "./useRepository";
 import type { RepositoryKeys } from "./useRepositoryKeys";
@@ -25,6 +27,7 @@ const manageKeys = "https://github.com/settings/personal-access-tokens";
 // GitHub. Only the ones the user opens are downloaded.
 export function GitHubPanel({
   keys,
+  account,
   signIn,
   signOut,
   repository: r,
@@ -36,6 +39,8 @@ export function GitHubPanel({
   menu,
 }: {
   keys: RepositoryKeys;
+  // Unknown until GitHub has answered.
+  account?: Account;
   signIn: SignInState;
   signOut: () => Promise<void>;
   repository: RepositoryState;
@@ -81,6 +86,7 @@ export function GitHubPanel({
   return (
     <div className="github-panel">
       <div className="github-top">
+        {account && <ConnectedAs account={account} />}
         {!connected && (
           <>
             <p>

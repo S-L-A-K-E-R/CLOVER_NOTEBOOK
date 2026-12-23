@@ -38,6 +38,7 @@ import type { Problem } from "./notebook";
 import { err } from "./runtime/protocol";
 import { useRunner } from "./runtime/useRunner";
 import type { Project, Saved } from "./storage";
+import type { Account } from "./sync/github";
 import { chooseTheme } from "./theme";
 import { themes } from "./themes";
 import { codeActions } from "./ui/codeMenu";
@@ -85,11 +86,13 @@ import {
   folderActions,
   minimapActions,
   paletteActions,
+  accountActions,
   repositoryActions,
   workspaceActions,
 } from "./workbench/menus";
 import { CommitPanel } from "./workbench/CommitPanel";
 import { AddKeyDialog } from "./workbench/AddKeyDialog";
+import { AccountPicture } from "./workbench/GitHubAccount";
 import { GitHubPanel } from "./workbench/GitHubPanel";
 import { RemoveRepositoryDialog } from "./workbench/RemoveRepositoryDialog";
 import { Palette } from "./workbench/Palette";
@@ -127,6 +130,7 @@ import {
   type RepositoryList,
 } from "./workbench/useRepositoryList";
 import { useShortcuts } from "./workbench/useShortcuts";
+import { useGitHubAccount } from "./workbench/useGitHubAccount";
 import { useSignIn, type SignInState } from "./workbench/useSignIn";
 import { useSync } from "./workbench/useSync";
 import { useSymbolCommands } from "./workbench/useSymbolCommands";
@@ -180,6 +184,7 @@ export default function App({
     signIn.signedIn,
   );
   const repositoryList = useRepositoryList(repositoryKeys, signIn.fetcher);
+  const account = useGitHubAccount(repositoryKeys, signIn.fetcher);
   // Here, so that it stays open when another workspace opens.
   const terminalWindow = useTerminalWindow();
   return (
@@ -191,6 +196,7 @@ export default function App({
       connection={connection}
       repositoryKeys={repositoryKeys}
       repositoryList={repositoryList}
+      account={account}
       terminalWindow={terminalWindow}
       switched={current.epoch > 0}
       startSide={current.side}
@@ -210,6 +216,7 @@ function Workbench({
   connection,
   repositoryKeys,
   repositoryList,
+  account,
   terminalWindow,
   switched,
   startSide = "Explorer",
@@ -221,6 +228,7 @@ function Workbench({
   connection: ConnectionState;
   repositoryKeys: RepositoryKeys;
   repositoryList: RepositoryList;
+  account?: Account;
   terminalWindow: TerminalWindow;
   switched: boolean;
   // The side panel that is open at first.
@@ -629,6 +637,10 @@ function Workbench({
     canPaste: fileCommands.canPaste,
     hasFolders: folders.length > 0,
   };
+  async function signOut() {
+    await sync.stopUsingSignIn();
+    await signIn.signOut();
+  }
   const explorerActions = (files: Doc[]) =>
     fileActions(commands, files, explorerState);
   function contextMenu(
@@ -858,6 +870,31 @@ function Workbench({
           nextScheme={themes[s.otherTheme].scheme}
           toggleTheme={() => changeSettings(chooseTheme(s, s.otherTheme))}
           settings={() => commands.showSettings()}
+          account={
+            account && {
+              login: account.login,
+              picture: <AccountPicture account={account} />,
+              open: (e) => {
+                const { right, top } = e.currentTarget.getBoundingClientRect();
+                openMenu(
+                  "account",
+                  accountActions(
+                    commands,
+                    account,
+                    signIn.signedIn
+                      ? {
+                          chooseRepositories: () =>
+                            signIn.chooseRepositories("open-repository"),
+                          signOut: () => void signOut(),
+                        }
+                      : undefined,
+                  ),
+                  right + 6,
+                  top,
+                );
+              },
+            }
+          }
         />
         {side && narrow && (
           <div
@@ -941,10 +978,8 @@ function Workbench({
               <GitHubPanel
                 keys={repositoryKeys}
                 signIn={signIn}
-                signOut={async () => {
-                  await sync.stopUsingSignIn();
-                  await signIn.signOut();
-                }}
+                account={account}
+                signOut={signOut}
                 repository={repository}
                 list={repositoryList}
                 busy={r.busy}

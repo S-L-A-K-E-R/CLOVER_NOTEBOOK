@@ -73,6 +73,12 @@ type Props = {
   nextScheme: Scheme;
   toggleTheme: () => void;
   settings: () => void;
+  // Once Clover is connected to one.
+  account?: {
+    login: string;
+    picture: React.ReactNode;
+    open: (e: React.MouseEvent) => void;
+  };
 };
 
 export function NavigationRail(p: Props) {
@@ -145,10 +151,11 @@ export function NavigationRail(p: Props) {
 
   function item(
     label: string,
-    Icon: LucideIcon,
+    icon: React.ReactNode,
     caption: string,
-    action: () => void,
+    action: (e: React.MouseEvent) => void,
     active?: boolean,
+    title = label,
   ) {
     return (
       <IconButton
@@ -157,13 +164,14 @@ export function NavigationRail(p: Props) {
         textLabel={labels ? label : caption}
         className={active ? "on" : ""}
         aria-pressed={active}
-        onClick={() => {
+        title={title}
+        onClick={(e) => {
           if (overlay) resizeTo(0);
-          action();
+          action(e);
         }}
       >
-        <Icon />
-        {expanded && <span>{label}</span>}
+        {icon}
+        {expanded && <span>{title}</span>}
       </IconButton>
     );
   }
@@ -186,21 +194,30 @@ export function NavigationRail(p: Props) {
           {panels.map(([name, Icon]) =>
             item(
               name,
-              Icon,
+              <Icon />,
               captions[name],
               () => p.select(name),
               p.side === name,
             ),
           )}
           <span className="fill" />
-          {item("Shortcuts", Keyboard, "Shortcuts", p.shortcuts)}
+          {item("Shortcuts", <Keyboard />, "Shortcuts", p.shortcuts)}
           {item(
             "Toggle theme",
-            p.nextScheme === "light" ? Sun : Moon,
+            p.nextScheme === "light" ? <Sun /> : <Moon />,
             "Theme",
             p.toggleTheme,
           )}
-          {item("Settings", Settings, "Settings", p.settings)}
+          {p.account &&
+            item(
+              "GitHub account",
+              p.account.picture,
+              "Account",
+              p.account.open,
+              undefined,
+              p.account.login,
+            )}
+          {item("Settings", <Settings />, "Settings", p.settings)}
         </div>
         <div
           className="rail-size"

@@ -165,6 +165,22 @@ export async function connect(
   return { token, repository, path: found.path, branch };
 }
 
+export type Account = { login: string; name?: string; picture?: string };
+
+// Whose key or sign-in this is.
+export async function findAccount(
+  token: string,
+  fetcher: Fetch = fetch,
+  signal?: AbortSignal,
+): Promise<Account> {
+  const user = await (await send(fetcher, token, "/user", { signal })).json();
+  return {
+    login: user.login,
+    name: user.name || undefined,
+    picture: user.avatar_url || undefined,
+  };
+}
+
 export type RepositoryInfo = {
   repository: number;
   // "owner/name"

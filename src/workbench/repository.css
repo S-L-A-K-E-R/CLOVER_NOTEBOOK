@@ -1,3 +1,48 @@
+.account-picture {
+  flex: none;
+  border-radius: 50%;
+}
+.connected-as {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.connected-as .account-picture {
+  width: 32px;
+  height: 32px;
+}
+.connected-as span {
+  min-width: 0;
+  line-height: 1.35;
+}
+.connected-as :is(small, b) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.connected-as small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.connected-as b {
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
+}
+.github-top .connected-as {
+  margin: 2px 0 12px;
+}
+.app-menu .connected-as {
+  padding: 6px 9px 10px;
+}
+.rail .icon .account-picture {
+  flex: none;
+  width: 23px;
+  height: 23px;
+  margin-inline: -1px;
+}
 .github-panel {
   display: flex;
   flex: 1;

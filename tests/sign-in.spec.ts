@@ -52,6 +52,12 @@ async function start(page: Page, signIn: FakeSignIn) {
       return route.fulfill(goTo(back.href));
     },
   );
+  await page.route("https://avatars.githubusercontent.com/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><path fill="#a5e" d="M0 0h8v8H0z"/><circle fill="#fff" cx="4" cy="3" r="1.6"/><circle fill="#fff" cx="4" cy="8" r="3"/></svg>',
+    }),
+  );
   page.on("pageerror", (error) => {
     throw error;
   });
@@ -90,6 +96,37 @@ test("sign in, choose repositories and open one", async ({ page }) => {
   await expect(
     panel.getByRole("button", { name: "Sign in with GitHub" }),
   ).toBeVisible();
+});
+
+test("the connected account shows with its picture, and can sign out", async ({
+  page,
+}) => {
+  const github = new FakeGitHub();
+  await start(page, new FakeSignIn(github));
+  const account = page
+    .getByRole("navigation", { name: "Workspace navigation" })
+    .getByRole("button", { name: "GitHub account" });
+  const panel = page.locator(".github-panel");
+  await openRepositories(page);
+  await expect(panel).not.toContainText("Connected as");
+  await expect(account).toBeHidden();
+  await panel.getByRole("button", { name: "Sign in with GitHub" }).click();
+  await expect(panel).toContainText("Connected as" + "ada");
+  const picture = panel.locator("img.account-picture");
+  await expect(picture).toHaveJSProperty("complete", true);
+  expect(
+    await picture.evaluate((img: HTMLImageElement) => img.naturalWidth),
+  ).toBeGreaterThan(0);
+
+  await account.click();
+  const menu = page.getByRole("menu");
+  await expect(menu).toContainText("Connected as" + "ada");
+  await expect(
+    menu.getByRole("menuitem", { name: "View profile on GitHub" }),
+  ).toBeVisible();
+  await menu.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(account).toBeHidden();
+  await expect(panel).not.toContainText("Connected as");
 });
 
 test("sync with a sign-in, and sign in again when it ends", async ({
