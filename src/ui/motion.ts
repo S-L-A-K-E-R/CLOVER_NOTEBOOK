@@ -50,10 +50,16 @@ function copyOf(node: HTMLElement) {
     to.removeAttribute("data-cell");
     if (from.scrollTop || from.scrollLeft)
       scrolled.push([to, from.scrollLeft, from.scrollTop]);
-    if (from instanceof HTMLCanvasElement && from.width && from.height)
-      (to as HTMLCanvasElement).getContext("2d")?.drawImage(from, 0, 0);
-    if (from instanceof HTMLSelectElement)
-      (to as HTMLSelectElement).selectedIndex = from.selectedIndex;
+    // By name, because an element of another window has classes of its own.
+    if (from.localName === "canvas") {
+      const canvas = from as HTMLCanvasElement;
+      if (canvas.width && canvas.height)
+        (to as HTMLCanvasElement).getContext("2d")?.drawImage(canvas, 0, 0);
+    }
+    if (from.localName === "select")
+      (to as HTMLSelectElement).selectedIndex = (
+        from as HTMLSelectElement
+      ).selectedIndex;
   });
   copy.classList.add("leaving");
   copy.inert = true;
@@ -135,7 +141,8 @@ export const rise = asRef((node) => {
 
 export function dialogIn(node: HTMLDialogElement) {
   // One dialog replaces another without both being on screen.
-  for (const old of document.querySelectorAll("dialog.leaving")) old.remove();
+  for (const old of node.ownerDocument.querySelectorAll("dialog.leaving"))
+    old.remove();
   if (!motionAllowed()) return;
   enter(node, { opacity: [0, 1], scale: [0.96, 1] });
   node.animate(
@@ -147,10 +154,11 @@ export function dialogIn(node: HTMLDialogElement) {
 // A dialog leaves the browser's top layer as soon as it closes, so its copy
 // and backdrop are placed over the app at the same position.
 export function dialogOut(node: HTMLDialogElement) {
-  const app = document.querySelector(".app");
+  const page = node.ownerDocument;
+  const app = page.querySelector(".app");
   if (!app || !motionAllowed() || !shown(node)) return;
   const { left, top, width, height } = node.getBoundingClientRect();
-  const backdrop = document.createElement("div");
+  const backdrop = page.createElement("div");
   backdrop.className = "leaving leaving-backdrop";
   app.append(backdrop);
   const dim = backdrop.animate(
@@ -222,6 +230,7 @@ export function sidebarMotion(node: HTMLElement) {
 // The terminal can change position while it is open, so look again on leaving.
 export function terminalMotion(node: HTMLElement) {
   const edge = (): Edge | undefined => {
+    if (node.ownerDocument !== document) return;
     if (getComputedStyle(node).position === "fixed") return;
     const { flexDirection } = getComputedStyle(node.parentElement!);
     return flexDirection === "row" ? "right" : "bottom";

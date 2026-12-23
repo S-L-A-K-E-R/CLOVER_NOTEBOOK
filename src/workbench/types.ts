@@ -4,6 +4,7 @@ import type { RenamePlan, Target } from "../editor/symbols";
 import type { ImportBatch } from "../imports";
 import type { Doc, Settings } from "../model";
 import type { Location, Side } from "../ui/Sidebar";
+import type { Panel } from "../runtime/useRunner";
 import type { ZoomChange } from "../zoom";
 
 export type Action = {
@@ -112,6 +113,9 @@ export type Commands = {
   searchWorkspace: () => void;
   toggleSidebar: () => void;
   togglePanel: () => void;
+  showPanel: (panel: Panel) => void;
+  // Missing where the browser cannot give the terminal its own window.
+  detachTerminal?: () => void;
   toggleFocus: () => void;
   changeSettings: (patch: Partial<Settings>) => void;
   zoom: (change: ZoomChange) => void;

@@ -279,6 +279,9 @@ export function paletteActions(c: Commands, s: Settings): Action[] {
     { label: "Reset zoom", key: "Alt Shift 0", do: () => c.zoom("reset") },
     { label: "Toggle sidebar", key: "Ctrl B", do: c.toggleSidebar },
     { label: "Toggle terminal", key: "Ctrl `", do: c.togglePanel },
+    ...(c.detachTerminal
+      ? [{ label: "Open terminal in new window", do: c.detachTerminal }]
+      : []),
     {
       label: "Search workspace",
       key: "Ctrl Shift F",

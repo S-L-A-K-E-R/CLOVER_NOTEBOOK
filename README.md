@@ -113,7 +113,7 @@ C23 and GNU23 are marked **Coming soon** until the full library is ready. Worksp
 
 A program uses the active `.c` and workspace headers. Turn on **Link all C files** to build multiple translation units with one `main`. Notebooks build independently. The Run menu also supports building without execution and downloading the linked WebAssembly module. Programs using CLOVER imports need a matching host.
 
-**Terminal settings** control when the panel opens and whether it sits below the editor, docks on the right, floats, or fills the workbench. Drag a dock divider to resize. In manual mode use the status bar to answer an input request. On narrow screens the right panel stacks below the editor.
+**Terminal settings** control when the panel opens and whether it sits below the editor, docks on the right, floats, or fills the workbench. Drag a dock divider to resize. Choose **New window** in the same menu to move it to a browser window of its own, for example on a second screen. It stays connected: output, input, F8 and Shift+F8 work there. Close that window to put the terminal back. It closes with the main window, where the program runs. In manual mode use the status bar to answer an input request. On narrow screens the right panel stacks below the editor.
 
 **Virtual files** are isolated to one program run or notebook session. The other workspace files, except notebooks, are readable via `fopen`. New or modified top-level files up to 4 MiB each appear in the terminal's Files panel for download, up to 50 files. They do not overwrite workspace files.
 

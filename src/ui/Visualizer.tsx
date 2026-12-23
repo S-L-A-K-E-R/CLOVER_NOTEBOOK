@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ChevronRight,
@@ -10,6 +10,7 @@ import {
   StepForward,
 } from "lucide-react";
 import type { Playback, Snapshot } from "../runtime/recording";
+import { viewOf } from "./childWindow";
 import { IconButton, TextOnly } from "./common";
 import "./visualizer.css";
 
@@ -26,6 +27,7 @@ export function Visualizer({
   const [playing, play] = useState(false);
   const [depth, inspect] = useState(0);
   const [delay, speed] = useState(850);
+  const section = useRef<HTMLElement>(null);
   const last = view.steps.length - 1;
   const step = view.steps[index];
   const stack: Snapshot[] = [];
@@ -43,12 +45,18 @@ export function Visualizer({
       play(false);
       return;
     }
-    const timer = window.setTimeout(() => setIndex(index + 1), delay);
-    return () => window.clearTimeout(timer);
+    // Browsers slow down the timers of a window that is covered.
+    const shownIn = viewOf(section.current!);
+    const timer = shownIn.setTimeout(() => setIndex(index + 1), delay);
+    return () => shownIn.clearTimeout(timer);
   }, [playing, index, delay, last, setIndex]);
 
   return (
-    <section className="visualizer" aria-label="Execution playback">
+    <section
+      ref={section}
+      className="visualizer"
+      aria-label="Execution playback"
+    >
       <div className="viz-controls">
         <IconButton
           label="First step"
