@@ -809,6 +809,7 @@ function Workbench({
   );
   const appearance = {
     "data-density": s.density,
+    "data-ligatures": s.ligatures ? undefined : "off",
     "data-glass": s.liquidGlass ? "liquid" : undefined,
     style: {
       "--font": rem(s.font),

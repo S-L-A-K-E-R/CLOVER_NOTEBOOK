@@ -136,6 +136,8 @@ export type Settings = ThemeSettings & {
   liquidGlass: boolean;
   glassTransparency: number;
   font: number;
+  // Draw pairs such as != as one symbol.
+  ligatures: boolean;
   indent: number;
   parameterHelp: ParameterHelp;
   wrap: boolean;
@@ -161,6 +163,7 @@ export const defaults: Settings = {
   liquidGlass: true,
   glassTransparency: defaultGlassTransparency,
   font: 14,
+  ligatures: false,
   indent: 4,
   parameterHelp: "Hold Ctrl",
   wrap: false,
