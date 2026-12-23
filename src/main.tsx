@@ -1,8 +1,7 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
-import { restore, starter } from "./storage";
+import { firstSettings, restore, starter } from "./storage";
 import { previewedScene } from "./loading/preview";
-import { defaults } from "./model";
 import { loadLibraryFunctions } from "./editor/signatures";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-700.css";
@@ -22,7 +21,11 @@ if (previewedScene(location.search) === undefined) {
       () => {
         root.render(
           <App
-            initial={{ workspace: starter(), settings: defaults, versions: [] }}
+            initial={{
+              workspace: starter(),
+              settings: firstSettings(),
+              versions: [],
+            }}
             writable={false}
           />,
         );

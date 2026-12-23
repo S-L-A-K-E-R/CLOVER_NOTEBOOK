@@ -179,7 +179,8 @@ test("right-click and Settings choose the same transparency and size, and they a
   await openFile(page, "long.c", longFile);
   await expect(map(page)).toBeVisible();
   const width = await mapWidth(page);
-  const opacity = await canvasOpacity(page);
+  // It starts 20% transparent.
+  const opacity = (await canvasOpacity(page)) / 0.8;
 
   await map(page).click({ button: "right" });
   const menu = page.getByRole("menu");
