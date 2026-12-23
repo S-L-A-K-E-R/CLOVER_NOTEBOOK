@@ -36,6 +36,12 @@ async function notebook(p: Page, name: string, sources: string[]) {
     }),
   });
   await expect(p.locator(".tab.current")).toContainText(name);
+  // The notebook moves a few pixels while it opens.
+  await expect
+    .poll(() =>
+      p.locator(".notebook").evaluate((node) => node.getAnimations().length),
+    )
+    .toBe(0);
 }
 async function source(p: Page, text: string, index = 0) {
   const area = p.locator(".cm-content").nth(index);

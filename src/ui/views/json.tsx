@@ -25,6 +25,7 @@ import {
 import { basename } from "../../paths";
 import type { FileViewProps, FileViewType } from "../fileViews";
 import { IconButton } from "../common";
+import { Rearrange } from "../Rearrange";
 import "./json.css";
 
 // How many rows a file shows when it is first opened.
@@ -228,22 +229,25 @@ function Tree({
         role="presentation"
         style={{ "--rows": rows.length } as React.CSSProperties}
       >
-        {drawn.map(({ row, index }) => (
-          <Row
-            key={row.path}
-            row={row}
-            index={index}
-            open={open.has(row.path)}
-            active={index === current}
-            onClick={() => {
-              setActive(row.path);
-              if (row.node.children?.length) toggle(row);
-            }}
-            onDoubleClick={() => {
-              if (!row.node.children?.length) goToText(row);
-            }}
-          />
-        ))}
+        {/* Only folding changes the number of rows, not scrolling. */}
+        <Rearrange order={String(rows.length)}>
+          {drawn.map(({ row, index }) => (
+            <Row
+              key={row.path}
+              row={row}
+              index={index}
+              open={open.has(row.path)}
+              active={index === current}
+              onClick={() => {
+                setActive(row.path);
+                if (row.node.children?.length) toggle(row);
+              }}
+              onDoubleClick={() => {
+                if (!row.node.children?.length) goToText(row);
+              }}
+            />
+          ))}
+        </Rearrange>
       </div>
     </div>
   );
@@ -270,6 +274,7 @@ function Row({
   return (
     <div
       id={`json-row-${index}`}
+      data-item={row.path}
       className={"json-row" + (active ? " active" : "")}
       role="treeitem"
       aria-level={row.depth + 1}

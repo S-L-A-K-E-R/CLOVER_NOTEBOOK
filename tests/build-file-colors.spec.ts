@@ -16,7 +16,10 @@ async function expectColor(page: Page, word: string, variable: string) {
   const token = page.locator(".cm-line span", { hasText: word }).first();
   const expected = await page.evaluate((name) => {
     const sample = document.body.appendChild(document.createElement("i"));
-    sample.style.color = `var(--${name})`;
+    // The theme's own value, not a step of the blend after a theme change.
+    sample.style.color = document.documentElement.style.getPropertyValue(
+      "--" + name,
+    );
     const { color } = getComputedStyle(sample);
     sample.remove();
     return color;

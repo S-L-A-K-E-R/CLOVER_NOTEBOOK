@@ -15,6 +15,11 @@ export type News = {
 
 export const news: News[] = [
   {
+    date: "2026-12-23",
+    title: "Smooth animations",
+    text: "Panels, tabs, folders, menus and theme colors now glide into place. To keep everything still, turn on reduced motion in your system settings.",
+  },
+  {
     date: "2026-12-22",
     title: "New C libraries",
     text: "Show pictures, play sound, draw bar charts and heatmaps, use SQLite databases, train neural networks and test your code. Open Libraries for an example of each.",

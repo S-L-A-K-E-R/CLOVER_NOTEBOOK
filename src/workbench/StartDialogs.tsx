@@ -19,8 +19,8 @@ export function GuideDialog({
   const next = guides[(index + 1) % guides.length];
   const { action } = guide;
   return (
-    <Modal title={guide.title} close={close}>
-      <ol className="guide-steps">
+    <Modal title={guide.title} close={close} page={index}>
+      <ol className="guide-steps" key={id}>
         {guide.steps.map((step, i) => (
           <li key={i}>{step}</li>
         ))}

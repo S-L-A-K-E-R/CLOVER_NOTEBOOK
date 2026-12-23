@@ -10,6 +10,7 @@ import {
 import type { Doc, Workspace } from "../model";
 import { basename, dirname } from "../paths";
 import { FileIcon, IconButton, TextOnly } from "../ui/common";
+import { Rearrange } from "../ui/Rearrange";
 import type { MenuAt } from "./Menu";
 import type { Commands, Menus } from "./types";
 import type { Autosave } from "./useAutosave";
@@ -38,10 +39,11 @@ export function TabBar({
     open.some((g) => g !== f && basename(g.name) === basename(f.name));
   return (
     <div className="tabline">
-      <div className="tabs">
+      <Rearrange className="tabs" order={w.tabs.join()}>
         {open.map((f) => (
           <div
             key={f.id}
+            data-item={f.id}
             className={"tab " + (f === file ? "current" : "")}
             onContextMenu={(e) => fileMenu(e, [f])}
             onAuxClick={(e) => {
@@ -64,7 +66,7 @@ export function TabBar({
             </IconButton>
           </div>
         ))}
-      </div>
+      </Rearrange>
       <IconButton
         label="New…"
         textLabel="New"

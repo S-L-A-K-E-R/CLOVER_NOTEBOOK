@@ -21,7 +21,11 @@ const newKey =
 
 export function SyncDialog({ sync, close }: { sync: Sync; close: () => void }) {
   return (
-    <Modal title="Sync with GitHub" close={close}>
+    <Modal
+      title="Sync with GitHub"
+      close={close}
+      page={sync.connection ? 1 : 0}
+    >
       {sync.connection ? <Connected sync={sync} /> : <Connect sync={sync} />}
     </Modal>
   );

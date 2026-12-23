@@ -17,6 +17,10 @@ test("the View menu zooms the whole interface and stays under the pointer", asyn
   await openView(page);
   await expect(value(page)).toHaveText("100%");
   const plus = page.getByRole("menuitem", { name: "Zoom in" });
+  // The menu moves a few pixels while it opens.
+  await page.waitForFunction(
+    () => !document.querySelector(".app-menu")!.getAnimations().length,
+  );
   const start = (await plus.boundingBox())!;
   const x = start.x + start.width / 2,
     y = start.y + start.height / 2;
