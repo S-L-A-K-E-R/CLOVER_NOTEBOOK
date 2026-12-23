@@ -1,5 +1,6 @@
 import { execute, supportsJSPI } from "./execute.ts";
-import { err, type Answer, type Event, type Execute } from "./protocol.ts";
+import type { Answer, Event, Execute } from "./protocol.ts";
+import { explainCrash } from "./crash.ts";
 import { textFont } from "./graphics.ts";
 const send = (event: Event) => self.postMessage(event);
 // Same font as the Graphics panel. Old browsers fall back to an estimate.
@@ -39,6 +40,6 @@ self.onmessage = async ({ data: job }: MessageEvent<Execute>) => {
       },
     });
   } catch (e) {
-    send({ type: "failed", message: err(e) });
+    send({ type: "failed", message: explainCrash(e, !!job.notebook) });
   }
 };
