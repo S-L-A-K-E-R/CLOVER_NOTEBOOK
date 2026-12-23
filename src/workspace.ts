@@ -14,7 +14,7 @@ import { basename, dirname, isInside, join, parents } from "./paths.ts";
 // Pure workspace updates. Keep React and the DOM out of this module so that
 // every rule here stays testable with plain `node --test`.
 
-const maxWorkspaceName = 48;
+export const maxWorkspaceName = 48;
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 // A folder outlives the files that leave it, so remember every folder that the
@@ -93,6 +93,37 @@ export function closeTabs(w: Workspace, docs: Doc[]): Workspace {
     ...[w.active, ...w.tabs].filter((id) => ids.has(id)),
   ]);
   return { ...w, tabs, active, recent };
+}
+
+// Places tabs before the tab with the id `before`, or last when it is null. They
+// keep their order and end up side by side.
+export function moveTabs(
+  w: Workspace,
+  docs: Doc[],
+  before: string | null,
+): Workspace {
+  const ids = new Set(docs.map((f) => f.id));
+  const found = before === null ? -1 : w.tabs.indexOf(before);
+  const at = found === -1 ? w.tabs.length : found;
+  const stays = (id: string) => !ids.has(id);
+  const tabs = [
+    ...w.tabs.slice(0, at).filter(stays),
+    ...w.tabs.filter((id) => ids.has(id)),
+    ...w.tabs.slice(at).filter(stays),
+  ];
+  return tabs.every((id, i) => id === w.tabs[i]) ? w : { ...w, tabs };
+}
+
+// The `before` that moves tabs one place to the left or right.
+export function nextTabPlace(
+  w: Workspace,
+  docs: Doc[],
+  direction: "left" | "right",
+): string | null {
+  const places = docs.map((f) => w.tabs.indexOf(f.id));
+  return direction === "left"
+    ? w.tabs[Math.max(0, Math.min(...places) - 1)]
+    : (w.tabs[Math.max(...places) + 2] ?? null);
 }
 
 export function deleteFiles(w: Workspace, docs: Doc[]): Workspace {
@@ -251,6 +282,10 @@ export function freeWorkspaceName(name: string, taken: string[]) {
   for (let i = 2; taken.some((other) => sameName(other, next)); i++)
     next = name.slice(0, maxWorkspaceName - 6) + " (" + i + ")";
   return next;
+}
+
+export function emptyWorkspace(name: string): Workspace {
+  return { name, files: [], tabs: [], active: "" };
 }
 
 export function workspaceNameProblem(name: string, others: Workspace[]) {

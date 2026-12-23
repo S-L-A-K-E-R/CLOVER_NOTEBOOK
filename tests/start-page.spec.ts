@@ -65,6 +65,77 @@ test("the start page creates files and opens guides, news and credits", async ({
   await expect(page.getByLabel("File name")).toBeVisible();
 });
 
+test("See more opens the article of an update, and pictures load only then", async ({
+  page,
+}) => {
+  const pictures: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith(".webp")) pictures.push(request.url());
+  });
+  await page.goto("./");
+  await closeAllTabs(page);
+  const cards = section(page, "What’s new").getByRole("article");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.locator(".news-banner")).toHaveCount(3);
+  const title = await cards.last().getByRole("heading").innerText();
+  expect(pictures).toEqual([]);
+
+  await cards.last().getByRole("button", { name: "See more" }).click();
+  const news = page.getByRole("dialog", { name: "What’s new" });
+  const article = (name: string) =>
+    news.getByRole("article", { name, exact: true });
+  await expect(article(title).getByRole("heading")).toBeInViewport();
+  await expect(article(title).locator(".news-banner")).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(article(title).getByRole("listitem").first()).toBeVisible();
+
+  await news
+    .getByRole("navigation", { name: "Updates" })
+    .getByRole("button", { name: "Folders in the Explorer" })
+    .click();
+  const folders = article("Folders in the Explorer");
+  await expect(folders.getByRole("heading")).toBeInViewport();
+  const picture = folders.getByRole("img");
+  await expect
+    .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(1200);
+  // The title of the window stays in reach while its articles scroll.
+  await news.getByRole("button", { name: "Close" }).click();
+  await expect(news).toBeHidden();
+});
+
+test("the start page buttons share one shape and the new ones share a color", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await closeAllTabs(page);
+  const looks = await start(page)
+    .locator(".start-actions button")
+    .evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { backgroundColor, borderRadius, clipPath } =
+          getComputedStyle(button);
+        return {
+          name: button.textContent?.trim(),
+          color: backgroundColor,
+          shape: `${borderRadius} ${clipPath} ${button.clientHeight}`,
+        };
+      }),
+    );
+  expect(looks.map((look) => look.name)).toEqual([
+    "New C file",
+    "New notebook",
+    "Open files",
+    "Open repository",
+  ]);
+  expect(new Set(looks.map((look) => look.shape)).size).toBe(1);
+  const [file, notebook, files, repository] = looks.map((look) => look.color);
+  expect(notebook).toBe(file);
+  expect(repository).toBe(files);
+  expect(files).not.toBe(file);
+});
+
 test("the start page fits small windows and scrolls to both ends", async ({
   page,
 }) => {
@@ -80,4 +151,39 @@ test("the start page fits small windows and scrolls to both ends", async ({
   const about = start(page).getByRole("button", { name: "About and credits" });
   await about.scrollIntoViewIfNeeded();
   await expect(about).toBeInViewport({ ratio: 1 });
+});
+
+// Redrawing the waves takes much longer than a frame, so a sliding panel may
+// move them but never change their size.
+test("panels that open beside the start page do not resize its waves", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await closeAllTabs(page);
+  const sizes = () =>
+    start(page)
+      .locator(".start-waves")
+      .evaluateAll((halves) =>
+        halves.map((half) => {
+          const { width, height } = getComputedStyle(half, "::before");
+          return [width, height];
+        }),
+      );
+  const before = await sizes();
+  expect(before).toHaveLength(2);
+  for (const [width] of before) {
+    expect(parseFloat(width)).toBeGreaterThan(400);
+    // A fraction of a pixel also makes the browser draw them again.
+    expect(parseFloat(width) % 1).toBe(0);
+  }
+
+  const sidebar = page.locator(".sidebar:not(.leaving)");
+  const open = await sidebar.count();
+  await page.keyboard.press("Control+b");
+  await expect(sidebar).toHaveCount(open ? 0 : 1);
+  expect(await sizes()).toEqual(before);
+
+  await page.keyboard.press("Control+`");
+  await expect(page.locator(".terminal:not(.leaving)")).toBeVisible();
+  expect(await sizes()).toEqual(before);
 });

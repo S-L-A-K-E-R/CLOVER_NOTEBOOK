@@ -109,12 +109,15 @@ export function applyMerge(
     incoming,
     base,
     repository,
+    combine,
   }: {
     steps: Step[];
     remote: RemoteWorkspace;
     incoming: Incoming;
     base: SyncState | undefined;
     repository: number;
+    // Puts both versions in one file, if it can.
+    combine?: (doc: Doc, theirs: Uint8Array) => Doc | undefined;
   },
 ): Merged {
   let w = old;
@@ -170,8 +173,14 @@ export function applyMerge(
     const next = sha === undefined ? undefined : incoming.get(sha);
     if (action === "keep-both") {
       if (!doc) continue;
-      const copy = add(githubCopyName(path, w.files), next!);
-      conflicts.push({ path, copy });
+      const combined = combine?.(doc, next!);
+      if (combined) {
+        replace(doc, combined);
+        received.push(path);
+      } else {
+        const copy = add(githubCopyName(path, w.files), next!);
+        conflicts.push({ path, copy });
+      }
     } else {
       if (!sameBytes(doc && syncedBytes(doc), expected)) continue;
       if (!next) w = deleteFiles(w, [doc!]);

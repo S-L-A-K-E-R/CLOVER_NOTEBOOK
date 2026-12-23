@@ -7,7 +7,6 @@ import {
   type ButtonHTMLAttributes,
 } from "react";
 import {
-  Notebook,
   FileText,
   X,
   FileImage,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { isCsv } from "../csv";
 import { isImage } from "../images";
+import { BrandMark, LetterMark } from "./Brand";
 import { SmoothHeight } from "./Rearrange";
 import { dialogIn, dialogOut } from "./motion";
 // Short captions replace icons without changing accessible names or tooltips.
@@ -45,8 +45,18 @@ export function IconButton({
 }
 export function FileIcon({ name }: { name: string }) {
   if (useContext(TextOnly)) return null;
-  if (name.endsWith(".ccnb")) return <Notebook size={16} className="mint" />;
-  if (name.endsWith(".c")) return <span className="file-letter c-logo">C</span>;
+  if (name.endsWith(".ccnb"))
+    return (
+      <span className="file-mark">
+        <BrandMark small />
+      </span>
+    );
+  if (name.endsWith(".c"))
+    return (
+      <span className="file-mark c-logo">
+        <LetterMark />
+      </span>
+    );
   if (name.endsWith(".h")) return <span className="file-letter h-logo">H</span>;
   if (isCsv(name)) return <FileSpreadsheet size={16} className="mint" />;
   if (name.endsWith(".json")) return <FileJson size={16} />;
@@ -74,7 +84,8 @@ export function Modal({
   useLayoutEffect(() => {
     const d = ref.current!;
     d.showModal();
-    d.querySelector<HTMLInputElement>("[data-focus]")?.focus();
+    // Outlined even after a mouse click, to show what Enter will do.
+    d.querySelector<HTMLElement>("[data-focus]")?.focus({ focusVisible: true });
     dialogIn(d);
     return () => {
       dialogOut(d);

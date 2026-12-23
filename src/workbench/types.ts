@@ -4,6 +4,7 @@ import type { RenamePlan, Target } from "../editor/symbols";
 import type { ImportBatch } from "../imports";
 import type { Doc, Settings } from "../model";
 import type { Location, Side } from "../ui/Sidebar";
+import type { Panel } from "../runtime/useRunner";
 import type { ZoomChange } from "../zoom";
 
 export type Action = {
@@ -13,6 +14,8 @@ export type Action = {
   icon?: ReactNode;
   disabled?: boolean;
   checked?: boolean;
+  // Leaves the menu open, so it can be switched back with another click.
+  keepOpen?: boolean;
   divider?: boolean;
   comingSoon?: boolean;
   year?: number;
@@ -21,11 +24,18 @@ export type Action = {
 };
 export type MenuName = "File" | "Edit" | "View" | "Run" | "Help";
 export type Menus = Record<MenuName, Action[]>;
+// Buttons elsewhere that open one of these menus. They have their own id, so
+// that only the button that was clicked lights up.
+export const menuButtons: Record<string, MenuName> = {
+  "file-actions": "File",
+  "run-options": "Run",
+};
 
 export type NamePurpose =
   | "New file"
   | "New notebook"
   | "New folder"
+  | "New workspace"
   | "Rename file"
   | "Rename folder"
   | "Rename workspace";
@@ -40,12 +50,15 @@ export type Dialog =
         | "clear"
         | "execution"
         | "keys"
-        | "news"
+        | "open-repository"
         | "palette"
+        | "pin-terminal"
         | "sync"
         | "workspaces";
     }
   | { type: "guide"; id: string }
+  // Starts at the update with this id, or at the newest one.
+  | { type: "news"; id?: string }
   | { type: "settings"; tab: number }
   | {
       type: "name";
@@ -69,6 +82,8 @@ export type Commands = {
   pickFiles: () => void;
   open: (location: Location, docs?: Doc[]) => void;
   closeTabs: (files: Doc[]) => void;
+  // Before the tab with this id, or last when it is null.
+  moveTabs: (files: Doc[], before: string | null) => void;
   duplicate: (files: Doc[]) => void;
   copyFiles: (files: Doc[]) => void;
   pasteFiles: (folder?: string) => void;
@@ -102,6 +117,11 @@ export type Commands = {
   searchWorkspace: () => void;
   toggleSidebar: () => void;
   togglePanel: () => void;
+  showPanel: (panel: Panel) => void;
+  // Missing where the browser cannot give the terminal its own window.
+  detachTerminal?: () => void;
+  // The same window, kept above all others. Missing where it cannot be.
+  pinTerminal?: () => void;
   toggleFocus: () => void;
   changeSettings: (patch: Partial<Settings>) => void;
   zoom: (change: ZoomChange) => void;

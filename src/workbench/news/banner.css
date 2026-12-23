@@ -1,0 +1,53 @@
+/* The drawings of updates. Everything follows --tone, one color of the theme. */
+.news-banner {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  color: var(--tone);
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--tone) 20%, var(--bg)),
+    var(--bg) 75%
+  );
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  & .lines {
+    stroke: currentColor;
+    stroke-width: 0.5;
+    opacity: 0.5;
+  }
+  & .stroke {
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+  & .thin {
+    stroke: currentColor;
+    stroke-width: 1;
+  }
+  & .solid {
+    fill: currentColor;
+  }
+  /* A surface that covers the lines behind it. */
+  & .surface {
+    fill: color-mix(in srgb, var(--tone) 14%, var(--bg));
+    stroke: currentColor;
+    stroke-width: 1.2;
+  }
+  & .soft {
+    opacity: 0.45;
+  }
+  & .ink {
+    fill: var(--fg);
+  }
+  & .paper {
+    stroke: var(--bg);
+    stroke-width: 2;
+  }
+  & text {
+    font: 700 15px var(--mono);
+  }
+}

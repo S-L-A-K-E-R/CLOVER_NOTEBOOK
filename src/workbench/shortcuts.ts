@@ -14,6 +14,7 @@ export const shortcuts = [
   ["Explorer · Duplicate selected", "Ctrl + D"],
   ["Explorer · Download selected", "Ctrl + Shift + S"],
   ["Explorer · Delete selected", "Delete"],
+  ["Tabs · Move left / right", "Ctrl + Shift + Left / Right"],
   ["Highlight autosave status", "Ctrl + S"],
   ["Download active file", "Ctrl + Shift + S"],
   ["Toggle terminal", "Ctrl + `"],

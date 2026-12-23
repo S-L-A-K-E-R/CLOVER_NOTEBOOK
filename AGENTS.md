@@ -7,7 +7,7 @@ Celeste owns the project and makes the product decisions. If Celeste's request c
 ## The five rules that matter most
 
 1. **Work on a branch and open a pull request.** Push to `main` only when Celeste asks for it in the current task. Every push to `main` runs the checks and, if they pass, publishes the live website.
-2. **Never merge your own pull request** unless Celeste tells you to.
+2. **Merge your own pull request only if Celeste has allowed it, and only when every check is green on its last commit.** Claude has this permission for all its pull requests. Ask Celeste first about anything bigger, such as the changes listed under [Make a change](#make-a-change), step 2. Never merge someone else’s pull request unless Celeste asks.
 3. **Never lose or silently change a user's work.** Their files exist only in their browser. See [Rules the code depends on](#rules-the-code-depends-on).
 4. **Never claim something works unless you ran it.** Say which checks you ran, what they returned and what you did not check.
 5. **Do what was asked, completely, and nothing unrelated.** Report other problems you find instead of folding them into the same change.
@@ -16,14 +16,14 @@ Celeste owns the project and makes the product decisions. If Celeste's request c
 
 Clover is a free, open source (MIT) IDE for C that runs entirely in the browser. It should feel like CLion or VS Code with everything already bundled: open the page, write C, run it. It also has notebooks (`.ccnb`).
 
-| Decision                                    | What it means for your work                                                                                                                                                                |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| For people building real, larger C projects | Prefer features that hold up with many files and long sources.                                                                                                                             |
-| **Not a learning tool**                     | Do not add lessons, exercises or tutorials, or write interface text for students. Learning will be a separate product.                                                                     |
-| C only for now                              | The read-only code map can inspect C++ text. Keep other C++ support on hold until Celeste says C is finished.                                                                              |
-| C23 is on hold                              | It exists only in a developer preview build. Do not expose it in the normal build.                                                                                                         |
-| Everything is bundled                       | No server, no Clover account and no CDN. The only request to another site is to GitHub, after the user connects their own account to sync. Otherwise source code never leaves the browser. |
-| A desktop app in Rust comes later           | Do not start it. Keep logic separate from React and browser APIs where that is natural, so it can be reused.                                                                               |
+| Decision                                    | What it means for your work                                                                                                                                                 |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| For people building real, larger C projects | Prefer features that hold up with many files and long sources.                                                                                                              |
+| **Not a learning tool**                     | Do not add lessons, exercises or tutorials, or write interface text for students. Learning will be a separate product.                                                      |
+| C compiler                                  | Code map and Visual editor can read and write C++ text. Keep other C++ support on hold until Celeste says C is finished.                                                      |
+| C23 is on hold                              | It exists only in a developer preview build. Do not expose it in the normal build.                                                                                          |
+| Everything is bundled                       | No Clover account and no CDN. The only other sites are GitHub, once the user opens or syncs with it, and the helper that signs them in. Source code goes to GitHub at most. |
+| A desktop app in Rust comes later           | Do not start it. Keep logic separate from React and browser APIs where that is natural, so it can be reused.                                                                |
 
 ## Set up and check your work
 
@@ -62,20 +62,27 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/themes.ts`                      | The built-in themes as data. Add a preset here.                                           |
 | `src/theme.ts`                       | Switching themes, custom colors and contrast checks                                       |
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
+| `src/history.ts`                     | The lines of History: what changed, how many are kept, going back to one                  |
 | `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |
 | `src/libraries.ts`, `src/catalog.ts` | Library examples and the library picker's data                                            |
+| `src/documentation.ts`               | Links to the documentation of every library                                               |
 | `src/checks/`, `src/webLimits.ts`    | Checks for every library feature, and what the web build cannot offer                     |
 | `src/workspace.ts`                   | Workspace rules without React: tabs, files, folders, name checks, inserting includes      |
-| `src/news.ts`                        | The updates listed under "What’s new" on the start page                                   |
+| `src/minimap.ts`                     | The minimap's layout and colored words. `src/ui/Minimap.ts` draws them.                   |
+| `src/workbench/news/`                | The updates under "What’s new", one file each in `entries/`, and their window             |
 | `src/paths.ts`, `src/explorer.ts`    | Paths and include lookup, the Explorer's visible rows                                     |
 | `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
 | `src/workbench/`                     | The window around the editor: bars, menus, dialogs, shortcuts, autosave, file commands    |
+| `src/ui/Brand.tsx`                   | The logos, drawn inline: icon, title and top bar signature                                |
 | `src/ui/`                            | React components, each with its own CSS file where needed                                 |
 | `src/ui/views/`                      | One module for each type of file that is not shown as text                                |
 | `src/editor/`                        | Code intelligence and CodeMirror extensions: symbols, completion, signatures, diagnostics |
 | `src/codeMap/`, `src/ui/codeMap/`    | Static source analysis and graph layout, then the interactive diagram and SVG export     |
+| `src/visual/`, `src/ui/visual/`      | Lossless block model, source generation and editing operations, then the visual editor     |
 | `src/runtime/`                       | Compiling, running, sessions, coverage, profiler, variables, visualizer                   |
 | `src/sync/`                          | Syncing with a private repository: GitHub calls, storage format, merging                  |
+| `helper/sign-in.js`                  | The one part on a server: exchanges a GitHub sign-in code for a token                     |
+| `src/repositories/`                  | Opening a GitHub repository, committing to it, getting changes and merging them           |
 | `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |
 | `src/extensions/`                    | Sandbox for user extensions                                                               |
 | `src/headers/`                       | C headers written for Clover                                                              |
@@ -86,7 +93,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `tests/*.spec.ts`                    | Browser tests, run by Playwright                                                          |
 | `tests/checks/*.check.ts`            | Full checks of one whole area, run by Playwright with `npm run checks`                    |
 
-**What happens on Run:** `useRunner.ts` prepares the source (`planNotebook` for a notebook) and sends it to `compiler.worker.ts`, which runs Clang and returns WebAssembly. A new `run.worker.ts` then executes it through `execute.ts`, and events come back to `useRunner.ts` for the interface. The message types are all in `runtime/protocol.ts`.
+**What happens on Run:** `useRunner.ts` prepares the source (`planNotebook` for a notebook) and sends it to `compiler.worker.ts`, which runs Clang and returns WebAssembly. A new `run.worker.ts` then executes it through `execute.ts`, and events come back to `useRunner.ts` for the interface. The message types are all in `runtime/protocol.ts`. When only definitions are missing, `linker.ts` names the `.c` files that have them and `useRunner.ts` builds again with those.
 
 **How large libraries work:** `scripts/native-libraries.mjs` compiles them once, before a build, into `public/toolchain/lib/`. `nativeLibraries.ts` decides which ones a program includes, and the compiler worker downloads and links only those. The compiled files stay in `.cache/`, so only a library that changed is compiled again.
 
@@ -94,13 +101,21 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **How charts, pictures and sound work:** `execute.ts` provides the functions of `plot.h`, `picture.h` and `sound.h`. `chartRecorder.ts` and `mediaRecorder.ts` check and collect the data, and `Plot.tsx` and `Media.tsx` show it.
 
+**How formulas and diagrams in Markdown work:** `math.ts` finds formulas by GitHub's rules, which `tests/markdown/math.md` records, and `formulas.ts` draws them with KaTeX. `diagrams.ts` has Mermaid draw in a worker and shows the result only as an image, so that a file can't run scripts. Keep it that way. Browsers download both on first use: `vite.config.ts` puts such code in `assets/on-demand/`, which `public/sw.js` keeps for offline use only once it was used.
+
 **How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
 
 Keep `src/App.tsx` for shared state and connections. Do not add new features inside it: put them in their own module and connect them there. For a new menu item, shortcut or toolbar button, add the action to `Commands` in `src/workbench/types.ts`, then offer it from `menus.tsx` or `useShortcuts.ts`.
 
 User-facing behavior is described in [README.md](README.md), the notebook format in [docs/ccnb.md](docs/ccnb.md) and extensions in [docs/extensions.md](docs/extensions.md).
 
-The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add a short entry at the top of `src/news.ts`, and correct any guide it makes wrong.
+The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add an update as described below, and correct any guide it makes wrong.
+
+**Announce an update** with one new file in `src/workbench/news/entries/`, named like `2026-12-23-0143-glass.tsx` after the date, time and feature. Copy a recent one. There is no shared list to edit, so updates in different pull requests do not conflict. Keep it clear, concise and visual:
+
+- A title, one or two sentences for the start page, and up to three short details for its article.
+- Its own small banner, drawn with `<Banner>` and `<Lines>` in one color of the theme. Make it unlike the recent ones.
+- If it helps, a screenshot of the published look: a WebP file of 1200 × 750 pixels and at most 80 KB beside the entry. It loads only when someone scrolls to it, and is left out of the offline cache.
 
 ## Rules the code depends on
 
@@ -113,6 +128,7 @@ Breaking one of these can pass a quick check and still harm users.
 - **A new setting needs a default** in `defaults` in `model.ts`. `restore()` uses it for people who saved before the setting existed. If you remove an allowed value, convert it on load, as `restoreStandard` does.
 - **`.ccnb` version 1 files must keep opening.** New fields must be optional. Update `docs/ccnb.md` with any format change.
 - **Keep the revision check in `persist()`.** It stops an old tab from overwriting newer work.
+- **History compares workspace states.** `useHistory.ts` records every change of a file by itself. When the reason matters, such as an import, change the workspace through `history.because(…)`.
 - **Dialogs and background work must not write back an old copy.** A file can change while a dialog is open or a program runs. Look it up again by `id` and change only the fields you mean to change.
 - **Opening and saving must not change a file.** Read real files with `docFromBytes` and write them with `fileBytes`, both in `contents.ts`. A file's `source` always uses `\n` and has no byte order mark. A file that is not text has `bytes` and an empty `source`, so never save its `source`.
 - **Treat imported files, notebooks and extensions as untrusted.** Validate them, sanitize rendered HTML and keep extensions in their sandbox.
@@ -120,11 +136,14 @@ Breaking one of these can pass a quick check and still harm users.
 ### Sync
 
 - **`Workspace.sync` describes the workspace it is stored in.** Always save both together. If one is newer than the other, sync mistakes old code for an edit. Copy it with `...workspace` when you build a changed workspace, and leave it out of a new one.
-- **Only save to a private repository.** Check it before every save: its owner can publish it at any time.
+- **Only sync to a private repository.** Check it before every save: its owner can publish it at any time. A repository the user opens can be public, and the Commit panel says so.
 - **Read and write contents through `src/contents.ts`.** `syncedBytes` in `src/sync/content.ts` only leaves out notebook outputs.
 - **Never drop a version.** When both sides changed a file, keep both. An edit wins over a deletion. Anything missing or unreadable on GitHub must not delete local work.
-- **Send the key only to `api.github.com`.** It has its own record in storage and must never enter a workspace, an export or a log.
-- **Keep `src/sync/` free of React.** `tests/fakeGitHub.ts` stands in for GitHub in both kinds of test.
+- **The sign-in helper stays minimal.** `helper/sign-in.js` only exchanges codes and refresh tokens. It must not store, log or receive anything else. The app's secret is stored at Cloudflare: never put it in this repository, a test or a chat. Deploying a change to the helper is a manual step for Celeste, described in [docs/github-sign-in.md](docs/github-sign-in.md).
+- **Use `signedInKey` in place of a signed-in user's token.** `src/sync/signIn.ts` swaps in the real one for each request, because it changes every few hours.
+- **Send the key only to `api.github.com`.** Each kind of key has its own record in storage and must never enter a workspace, an export or a log.
+- **A workspace with `repository` is one branch on GitHub.** It is saved by the user's commits and never synced. Its changes are its differences from `repository.files`, so update that only with what a commit really saved. Never commit on top of work the user has not seen. `pull.ts` brings that work in and moves `repository` to the new commit in the same step.
+- **Keep `src/sync/` and `src/repositories/` free of React.** `tests/fakeGitHub.ts` stands in for GitHub in both kinds of test.
 
 ### Running C code
 
@@ -140,6 +159,7 @@ Breaking one of these can pass a quick check and still harm users.
 ### Site and modules
 
 - **Keep the interface scalable.** `src/ui/scale.css` sets the root font size from the window size, and `scripts/scalable-css.ts` turns px in our stylesheets into rem at build time. Write px in CSS as usual. In TypeScript, use `rem()` for a fixed size and `interfaceScale()` to convert pointer or window pixels, both from `src/ui/scale.ts`. Save panel sizes unscaled.
+- **A new release must never leave Clover on its loading screen.** Browsers keep files for ten minutes, so `public/sw.js` must take every file without a hash in its name from the server. The script in `index.html` repairs a start that fails and offers a button when it is slow. It must work without Clover's own code. `tests/update.spec.ts` tests both with several releases.
 - **Use relative URLs.** The site is served from `/IDE_website/`, not from the root of a domain.
 - **Code used by unit tests must run in plain Node.** Node only strips the types, so use the `.ts` extension in relative imports and avoid enums, constructor parameter properties, JSX and Vite-only imports such as `?raw`.
 - **Logic does not depend on the interface.** Code outside `src/ui/` and the workbench should not import from `src/ui/`. The one existing exception is `download` in `useRunner.ts`.
@@ -151,7 +171,7 @@ Breaking one of these can pass a quick check and still harm users.
 3. **Write it** in the right module, with tests.
 4. **Run the checks,** then read your full diff as if someone else wrote it.
 5. **Update the documentation** that your change makes wrong, including this file.
-6. **Open the pull request** and report the result.
+6. **Open the pull request** and report the result. If you may merge it, solve any conflict first and check afterwards that `main` was published.
 
 Decide small, reversible things yourself and mention them. Ask when the request is unclear in a way that changes the result, or when a step cannot be undone.
 
@@ -171,10 +191,13 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 ### Interface
 
 - Reuse the components in `src/ui/common.tsx` and the color variables defined in `src/themes.ts`, such as `var(--accent)`. Do not write fixed colors for text or surfaces.
+- For a logo, use `src/ui/Brand.tsx`, and never redraw or recolor it. It keeps the brand colors in every theme: mint `#0ae2a2` on dark, jade `#00835d` on light. Dark and Light are built on the same colors. Icons for browsers and installed apps are in `public/icons/`. The kit reserves the mark with open pages under the C for very large displays.
+- The terminal can be in a browser window of its own (`src/ui/childWindow.ts`). Inside it, use the element's own window and document (`viewOf`, `node.ownerDocument`) for the clipboard, observers, timers, selection and pixel sizes, not the global ones.
 - For width breakpoints, use `@container page (max-width: …)` instead of `@media`, so they follow the zoom.
 - Check every theme (at least Light, Dark and Gray), compact view, narrow screens (800 px and below) and keyboard use.
 - Cover the empty, loading, error and success states.
-- Animate what opens, closes or moves with the shared helpers: `src/ui/motion.ts` and `motion.css`, `Fold` for sections and `Rearrange` for lists. State changes at once and only the picture follows, so never delay an action until an animation ends. Keep it under 200 ms and still with reduced motion.
+- Animate what opens, closes or moves with the shared helpers: `src/ui/motion.ts` and `motion.css`, `Fold` for sections and `Rearrange` for lists. State changes at once and only the picture follows, so never delay an action until an animation ends. Keep it under 200 ms at normal speed and still with reduced motion. Users choose the speed in Settings, so never write a fixed duration: use `var(--motion)` or `var(--motion-quick)` in CSS, `motionTime()` in TypeScript and `reveal()` instead of the browser's smooth scrolling. Large artwork beside a sliding panel may move but not change size, because drawing it again is slow. See `.start-waves` in `start.css`.
+- Something new that floats over the page, such as a menu, joins the list in `src/ui/glass.css` for the slight glass look. Dialogs and docked panels stay solid.
 - For a new shortcut, check for conflicts with the browser and the editor, then add it to the in-app list (`src/workbench/shortcuts.ts`) and the README table.
 
 ### Tests
@@ -195,7 +218,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 
 1. Put the header in `src/headers/` if it is written for Clover, or in [web-ide-libraries](https://github.com/clover-notebook/web-ide-libraries) if it is third-party. Follow the README there, push it first, then update the commit and checksum in `scripts/libraries.mjs`.
 2. Register it in `headers` in `src/runtime/compiler.worker.ts`. If it has a small `.c` implementation, link it there as cJSON does. For a larger one, leave this file alone and add an entry to `scripts/native-libraries.mjs` instead, with its license notice. Skip step 4 then.
-3. Add an example to `src/libraries.ts`, then its entry to `extras` in `src/catalog.ts`.
+3. Add an example to `src/libraries.ts`, then its entry to `extras` in `src/catalog.ts` and its documentation to `src/documentation.ts`. Add the same links to `docs/README.md` in web-ide-libraries. A library written for Clover gets its own page there, in `docs/clover/`. Update that page when you change its header.
 4. For third-party code, add its license notice in `scripts/prepare.mjs`.
 5. Add a check for each feature in `src/checks/c/`, named after the header (`src/checks/plan.ts` lists what a check can expect, such as output or charts), and list its public names in `tests/library-names.ts`. Then run `npm run build` and `npm run check:libraries`. List what cannot work in `src/webLimits.ts`.
 6. Add tests and update the library table in the README.

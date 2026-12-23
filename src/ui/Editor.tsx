@@ -7,7 +7,6 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   Compartment,
   Facet,
-  type Range,
   EditorSelection,
   EditorState,
   Prec,
@@ -15,8 +14,6 @@ import {
 import {
   EditorView,
   Decoration,
-  ViewPlugin,
-  type ViewUpdate,
   keymap,
   lineNumbers,
   highlightActiveLine,
@@ -33,10 +30,8 @@ import {
   foldGutter,
   foldKeymap,
   syntaxHighlighting,
-  HighlightStyle,
   syntaxTree,
 } from "@codemirror/language";
-import { tags as t } from "@lezer/highlight";
 import {
   history,
   historyField,
@@ -62,73 +57,16 @@ import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { cpp, cppLanguage } from "@codemirror/lang-cpp";
 import { markdown } from "@codemirror/lang-markdown";
 import { buildFileExtension } from "../editor/buildFiles";
+import { codeHighlight } from "../editor/codeColors";
+import { commentMarks } from "../editor/commentMarks";
+import { conflictActions } from "../editor/conflictActions";
 import { clangOptions, type Suggest } from "../editor/completion";
+import { headerNames } from "../editor/headerNames";
 import type { Problem } from "../notebook";
 import type { Doc, Settings } from "../model";
 import { resolveTheme } from "../theme";
 import { standardWords, edition } from "../editor/standardWords";
-
-const colors = HighlightStyle.define([
-  {
-    tag: [t.keyword, t.controlKeyword, t.modifier, t.definitionKeyword],
-    color: "var(--keyword)",
-  },
-  {
-    tag: [t.typeName, t.standard(t.typeName), t.className],
-    color: "var(--type)",
-  },
-  { tag: [t.comment], color: "var(--comment)", fontStyle: "italic" },
-  {
-    tag: [t.string, t.special(t.string), t.character, t.regexp],
-    color: "var(--string)",
-  },
-  {
-    tag: [t.function(t.variableName), t.function(t.propertyName)],
-    color: "var(--fn)",
-  },
-  {
-    tag: [t.number, t.bool, t.null, t.constant(t.name), t.literal],
-    color: "var(--number)",
-  },
-  { tag: [t.meta, t.processingInstruction, t.macroName], color: "var(--meta)" },
-  { tag: [t.operator, t.punctuation, t.bracket], color: "var(--punct)" },
-  { tag: [t.escape], color: "var(--number)" },
-  { tag: [t.heading, t.strong], fontWeight: "bold", color: "var(--accent)" },
-]);
-// Inspect parsed C comments so markers in strings and ordinary comments
-// stay untouched, even when a block starts above the visible viewport.
-const docMark = Decoration.mark({ class: "cm-doc-comment" });
-function docComments(view: EditorView) {
-  const { state, viewport } = view;
-  const marks: Range<Decoration>[] = [];
-  syntaxTree(state).iterate({
-    ...viewport,
-    enter({ name, from, to }) {
-      if (name !== "LineComment" && name !== "BlockComment") return;
-      const prefix = state.sliceDoc(from, from + 3);
-      if (prefix === "///" || prefix === "/**")
-        marks.push(docMark.range(from, to));
-    },
-  });
-  return Decoration.set(marks);
-}
-const highlightDocComments = ViewPlugin.fromClass(
-  class {
-    decorations;
-    constructor(view: EditorView) {
-      this.decorations = docComments(view);
-    }
-    update(update: ViewUpdate) {
-      if (
-        update.docChanged ||
-        update.viewportChanged ||
-        syntaxTree(update.startState) !== syntaxTree(update.state)
-      )
-        this.decorations = docComments(update.view);
-    }
-  },
-  { decorations: (plugin) => plugin.decorations },
-);
+import { announceChanges, editorMinimap } from "./Minimap";
 
 const snippets = [
   snippetCompletion("for (int ${i} = 0; ${i} < ${n}; ${i}++) {\n\t${}\n}", {
@@ -173,6 +111,38 @@ function withHeader(word: {
     },
   };
 }
+function headerCompletions(
+  context: CompletionContext,
+  opened: { from: number; text: string },
+) {
+  const [getProps] = context.state.facet(semanticSource);
+  const { settings, completionScope } = getProps();
+  const { file, files } = completionScope;
+  const mark = opened.text.search(/[<"]/);
+  const quoted = opened.text[mark] === '"';
+  const close = quoted ? '"' : ">";
+  const options = headerNames(
+    file,
+    files,
+    quoted,
+    edition(settings.standard),
+  ).map(({ name, detail, likely }): Completion => ({
+    label: name,
+    detail,
+    type: "text",
+    boost: likely ? 5 : 0,
+    apply(view, option, from, to) {
+      const closed = view.state.sliceDoc(to, to + 1) === close;
+      view.dispatch({
+        changes: { from, to, insert: closed ? name : name + close },
+        selection: { anchor: from + name.length + 1 },
+        annotations: pickedCompletion.of(option),
+        userEvent: "input.complete",
+      });
+    },
+  }));
+  return { from: opened.from + mark + 1, options, validFor: /^[^<>"\n]*$/ };
+}
 async function completions(context: CompletionContext) {
   const [getProps] = context.state.facet(semanticSource);
   const {
@@ -183,6 +153,9 @@ async function completions(context: CompletionContext) {
   } = getProps();
   const member = context.matchBefore(/(?:\.|->)\s*[a-zA-Z_0-9]*$/);
   const node = syntaxTree(context.state).resolveInner(context.pos, -1);
+  const include = context.matchBefore(/^\s*#\s*include\s*[<"][^<>"]*$/);
+  if (include && !node.name.endsWith("Comment"))
+    return headerCompletions(context, include);
   if (
     [
       "LineComment",
@@ -223,13 +196,14 @@ async function completions(context: CompletionContext) {
   }
   return completeFromList(options)(context);
 }
-function configure(s: Settings) {
+function configure(s: Settings, mini = false) {
   return [
     EditorState.tabSize.of(s.indent),
     indentUnit.of(" ".repeat(s.indent)),
     EditorView.theme({}, { dark: resolveTheme(s).scheme === "dark" }),
     s.inlineErrors ? inlineMessages : [],
     s.wrap ? EditorView.lineWrapping : [],
+    s.minimap && !mini ? editorMinimap : [],
     autocompletion({
       activateOnTyping: s.autoComplete,
       activateOnTypingDelay: 170,
@@ -297,13 +271,14 @@ export function Editor(p: EditorProps) {
       semanticSource.of(() => props.current),
       lineNumbers(),
       coverageMarks,
+      conflictActions,
       highlightSpecialChars(),
       history(),
       drawSelection(),
       rectangularSelection(),
       crosshairCursor(),
       p.mini
-        ? []
+        ? announceChanges
         : [foldGutter(), highlightActiveLineGutter(), highlightActiveLine()],
       p.md
         ? markdown()
@@ -375,10 +350,10 @@ export function Editor(p: EditorProps) {
                 ]),
               ),
               cppLanguage.data.of({ autocomplete: completions }),
-              Prec.highest(highlightDocComments),
+              commentMarks,
             ]
           : buildFileExtension(p.name),
-      syntaxHighlighting(colors),
+      syntaxHighlighting(codeHighlight),
       bracketMatching(),
       indentOnInput(),
       closeBrackets(),
@@ -389,7 +364,7 @@ export function Editor(p: EditorProps) {
         autocorrect: "off",
         autocapitalize: "off",
       }),
-      conf.current.of(configure(p.settings)),
+      conf.current.of(configure(p.settings, p.mini)),
       playback.current.of([]),
       Prec.highest(
         keymap.of([
@@ -470,9 +445,9 @@ export function Editor(p: EditorProps) {
   }, [p.settings.standard]);
   useEffect(() => {
     view.current!.dispatch({
-      effects: conf.current.reconfigure(configure(p.settings)),
+      effects: conf.current.reconfigure(configure(p.settings, p.mini)),
     });
-  }, [p.settings]);
+  }, [p.settings, p.mini]);
   useEffect(() => {
     view.current!.dispatch({ effects: displayCoverage.of(p.coverage ?? []) });
   }, [p.coverage, p.identity, p.name]);

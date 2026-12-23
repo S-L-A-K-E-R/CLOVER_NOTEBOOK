@@ -9,10 +9,11 @@ import {
 } from "../theme";
 import { themeIds, themes, type ThemeId } from "../themes";
 import { IconButton } from "./common";
+import { MotionControl } from "./MotionControl";
 import "./appearance.css";
 
 const accents = [
-  ["Mint", "#64e3af"],
+  ["Mint", "#0ae2a2"],
   ["Blue", "#6cb2ff"],
   ["Purple", "#b79bff"],
   ["Pink", "#ff86ac"],
@@ -91,6 +92,10 @@ export function Appearance({
           />
         ))}
       </div>
+      <MotionControl
+        speed={settings.motionSpeed}
+        change={(motionSpeed) => change({ motionSpeed })}
+      />
       <h3 className="colors-title">
         {themes[theme].name} colors
         <button

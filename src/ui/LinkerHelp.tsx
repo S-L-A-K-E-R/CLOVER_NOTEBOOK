@@ -29,10 +29,17 @@ export function LinkerHelp({
   return (
     <section className="linker" aria-label="Linker help">
       <p>Sources in this build · {built.map((f) => f.name).join(", ")}</p>
-      <details>
-        <summary>Original linker output</summary>
-        <pre>{report.raw}</pre>
-      </details>
+      {report.automatic ? (
+        <p>
+          Clover added the files that define what this program uses. To decide
+          yourself, choose them here.
+        </p>
+      ) : (
+        <details>
+          <summary>Original linker output</summary>
+          <pre>{report.raw}</pre>
+        </details>
+      )}
       <fieldset disabled={r.busy}>
         <legend>Choose files to build</legend>
         <label>

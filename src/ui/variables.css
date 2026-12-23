@@ -72,7 +72,9 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .watch-changed {
-    animation: watch-change 900ms ease-out;
+    /* A highlight more than a movement, so slow motion prolongs it less. */
+    animation: watch-change min(calc(900ms * var(--motion-scale)), 1800ms)
+      ease-out;
   }
 }
 @keyframes watch-change {

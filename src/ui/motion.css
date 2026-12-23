@@ -2,8 +2,10 @@
    everything that React adds, removes or moves. This file covers the changes
    CSS can see by itself. */
 :root {
-  --motion-quick: 120ms;
-  --motion: 170ms;
+  /* From Settings, by motion.ts. */
+  --motion-scale: 1;
+  --motion-quick: calc(120ms * var(--motion-scale));
+  --motion: calc(170ms * var(--motion-scale));
   --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -99,6 +101,7 @@ dialog.leaving {
   .file-bar,
   .csv-value,
   .guide-steps,
+  .task-hint,
   .stdin,
   .pref,
   .modal-body > :is(.theme-cards, .accents, .colors-title, .theme-colors),

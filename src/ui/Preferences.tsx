@@ -179,7 +179,7 @@ export function Preferences({ s, change, close, start }: Props) {
           </Row>
           <Row
             name="Link all C files"
-            detail="Build every .c file together. Use a single main. Notebooks stay separate."
+            detail="Build every .c file, not only the ones a program needs. Use a single main."
           >
             {check("project")}
           </Row>

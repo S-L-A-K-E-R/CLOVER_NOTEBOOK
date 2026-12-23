@@ -57,6 +57,35 @@ function outline(article: Element, colors: boolean) {
     }
     if (!(node instanceof HTMLElement) || node.matches(skipped)) return;
     const tag = node.localName;
+    // Drawn formulas and diagrams are compared by their source.
+    const formula = /\b(?:js-|math-)(inline|display)/.exec(node.className);
+    if (formula) {
+      flush();
+      let tex =
+        node.querySelector("annotation")?.textContent ??
+        node.textContent.replace(/^(\$\$?)([^]*)\1$/, "$2");
+      // GitHub escapes these twice in a line of text.
+      if (tag === "math-renderer")
+        tex = tex
+          .replaceAll("&lt;", "<")
+          .replaceAll("&gt;", ">")
+          .replaceAll("&amp;", "&");
+      return lines.push(
+        `${formula[1]} math ${tex.replace(/\s+/g, " ").trim()}`,
+      );
+    }
+    if (tag === "section" && node.dataset.type === "mermaid") {
+      flush();
+      const { data } = JSON.parse(
+        node.querySelector<HTMLElement>("[data-json]")!.dataset.json!,
+      );
+      return lines.push(`diagram ${data.trim()}`);
+    }
+    if (node.matches(".diagram")) {
+      flush();
+      const source = node.querySelector(":scope > pre")!.textContent;
+      return lines.push(`diagram ${source.trim()}`);
+    }
     if (tag === "img" || node.matches(".missing-image")) {
       flush();
       return lines.push("image");
@@ -103,11 +132,19 @@ for (const { name, colors } of [
   { name: "writing", colors: false },
   { name: "c", colors: true },
   { name: "code", colors: false },
+  { name: "math", colors: false },
+  { name: "diagrams", colors: false },
 ])
   test(`show ${name}.md like GitHub does`, async ({ page }) => {
     await openProject(page, { [`${name}.md`]: strToU8(sample(`${name}.md`)) });
     const article = preview(page, `${name}.md`).locator("article");
     await expect(article).toBeVisible();
+    // Formulas and diagrams appear a moment later.
+    await expect(
+      article.locator(
+        "[aria-busy], :is(.math-inline, .math-display):not(.failed, :has(.katex))",
+      ),
+    ).toHaveCount(0);
     const shown = await article.evaluate(outline, colors);
     const expected = await page.evaluate(
       ([html, source, colors]) => {
@@ -203,4 +240,127 @@ test("switch between the preview and the text", async ({ page }) => {
   await page.getByRole("button", { name: "Preview", exact: true }).click();
   await expect(view.getByRole("heading", { name: "New title" })).toBeVisible();
   await expect(view.getByRole("checkbox")).toBeChecked();
+});
+
+const flowchart = "```mermaid\nflowchart LR\n  A[Read] --> B[Write]\n```";
+
+test("draw formulas and diagrams, also offline", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  await openProject(page, {
+    "a.md": strToU8(`$x^2$\n\n${flowchart}\n`),
+    "z.md": strToU8("Plain text for $5\n"),
+  });
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect(preview(page, "z.md")).toBeVisible();
+  // Most files need neither, so their code is only downloaded on first use.
+  expect(requests.filter((url) => url.includes("on-demand"))).toEqual([]);
+
+  const drawn = async () => {
+    await page.getByTitle("a.md", { exact: true }).first().click();
+    const view = preview(page, "a.md");
+    await expect(view.locator(".katex")).toBeVisible();
+    await expect
+      .poll(() =>
+        view
+          .getByRole("img", { name: "Diagram" })
+          .evaluate((image: HTMLImageElement) => image.naturalWidth),
+      )
+      .toBeGreaterThan(100);
+    // The fonts must load too, or the formulas look wrong.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...document.fonts].some(
+            ({ family, status }) =>
+              family.includes("KaTeX_Math") && status === "loaded",
+          ),
+        ),
+      )
+      .toBe(true);
+    return view;
+  };
+  const view = await drawn();
+  await view.locator(".diagram").hover();
+  await view.getByRole("button", { name: "Copy code to clipboard" }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("flowchart LR\n  A[Read] --> B[Write]");
+
+  await expect(page.getByText("Saved locally")).toBeVisible();
+  await context.setOffline(true);
+  await page.reload();
+  await drawn();
+});
+
+test("explain mistakes in formulas and diagrams", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openProject(page, {
+    "a.md": strToU8(
+      [
+        "$\\frac{1}{2$ and $x$",
+        "```mermaid\nflowchart LR\n  A[ --> B\n```",
+        "```mermaid\nnothing known\n```",
+        flowchart,
+      ].join("\n\n"),
+    ),
+  });
+  const view = preview(page, "a.md");
+  const formula = view.locator(".math-inline.failed");
+  await expect(formula).toHaveText("$\\frac{1}{2$");
+  await expect(formula).toHaveAttribute("title", /expected/);
+  await expect(view.locator(".katex")).toHaveCount(1);
+  await expect(view.locator(".diagram-error")).toHaveCount(2);
+  await expect(view.getByText("Error at line 2")).toBeVisible();
+  await expect(view.getByText("does not name a type of diagram")).toBeVisible();
+  // Copying takes the diagram, not the explanation above it.
+  await view.locator(".diagram").first().hover();
+  await view
+    .getByRole("button", { name: "Copy code to clipboard" })
+    .first()
+    .click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("flowchart LR\n  A[ --> B");
+  // The others are still drawn.
+  await expect(view.getByRole("img", { name: "Diagram" })).toBeVisible();
+});
+
+test("keep formulas and diagrams from running scripts or reaching other sites", async ({
+  page,
+}) => {
+  const outside: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("example.com")) outside.push(request.url());
+  });
+  const attack = "<img src=https://example.com/x onerror=parent.hacked=1>";
+  await openProject(page, {
+    "a.md": strToU8(
+      [
+        "$\\href{javascript:hacked=1}{x}$",
+        "```math\n\\includegraphics{https://example.com/y}\n```",
+        "```math\n\\htmlStyle{background:url(https://example.com/s)}{x}\n```",
+        "```math\n\\text{" + attack + "}\n```",
+        [
+          "```mermaid",
+          '%%{init: {"securityLevel": "loose", "themeCSS": "* { background: url(https://example.com/z) }"}}%%',
+          "flowchart LR",
+          `  A["${attack}<script>parent.hacked=1</script>"] --> B`,
+          '  click A href "javascript:parent.hacked=1"',
+          "  style B fill:url(https://example.com/f)",
+          "```",
+        ].join("\n"),
+        flowchart,
+      ].join("\n\n"),
+    ),
+  });
+  const view = preview(page, "a.md");
+  await expect(view.getByRole("img", { name: "Diagram" }).last()).toBeVisible();
+  await expect(view.locator("[aria-busy]")).toHaveCount(0);
+  // A drawing is only ever an image, so nothing in it can act.
+  await expect(view.locator(".drawing > :not(img)")).toHaveCount(0);
+  await expect(view.locator("script, a[href], [onerror]")).toHaveCount(0);
+  expect(await page.evaluate(() => "hacked" in window)).toBe(false);
+  expect(outside).toEqual([]);
 });

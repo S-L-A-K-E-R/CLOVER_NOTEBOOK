@@ -3,14 +3,90 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-  <meta name="theme-color" content="#111317"/>
+  <meta name="theme-color" content="#131722"/>
   <meta name="description" content="A browser workspace for C programs and interactive .ccnb notebooks. Compile locally with Clang, run cells, plot data and work offline."/>
   <title>CLOVER NOTEBOOK</title>
-  <link rel="icon" href="./clover.svg" type="image/svg+xml">
+  <meta property="og:type" content="website"/>
+  <meta property="og:title" content="CLOVER NOTEBOOK"/>
+  <meta property="og:description" content="Write and run C programs and notebooks in your browser."/>
+  <meta property="og:url" content="https://clover-notebook.github.io/IDE_website/"/>
+  <meta property="og:image" content="https://clover-notebook.github.io/IDE_website/social.jpg"/>
+  <meta property="og:image:width" content="1200"/>
+  <meta property="og:image:height" content="630"/>
+  <meta property="og:image:alt" content="CLOVER NOTEBOOK"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <script>
+    // Gets Clover past a loading screen that stays. It is here, on its own,
+    // because it must work when Clover's scripts cannot load.
+    {
+      // Like a hard refresh, but it also lasts: remove the offline copy and load
+      // the latest version. Saved workspaces are in IndexedDB, which this does
+      // not touch. Without a connection, keep the copy: nothing can replace it.
+      const loadLatest = async () => {
+        try {
+          const options = { cache: "no-store", signal: AbortSignal.timeout(10000) };
+          if (!(await fetch("./sw.js", options)).ok) return false;
+          for (const key of await caches.keys())
+            if (key.startsWith("clover-shell-")) await caches.delete(key);
+          await (await navigator.serviceWorker.getRegistration())?.unregister();
+        } catch {
+          return false;
+        }
+        location.reload();
+        return true;
+      };
+      const help = document.createElement("div");
+      help.id = "loading-help";
+      help.innerHTML = `<style>
+        #loading-help { position: fixed; z-index: 10; inset: auto 1rem 8vh; text-align: center; font: 1rem/1.5 system-ui, sans-serif; color: #e6e9f2 }
+        #loading-help p { margin: 0 auto 1rem; max-width: 30rem }
+        #loading-help button { padding: .6rem 1.2rem; border: 0; border-radius: .5rem; background: #0ae2a2; color: #0e111a; font: inherit; font-weight: 600; cursor: pointer }
+        #loading-help button:disabled { opacity: .6; cursor: default }
+        #loading-help button:focus-visible { outline: 2px solid #e6e9f2; outline-offset: 3px }
+      </style><p role="status"></p><button type="button">Load the latest version</button>`;
+      const button = help.querySelector("button");
+      const explain = (text) => {
+        clearTimeout(slow);
+        document.body.append(help);
+        help.querySelector("p").textContent = text + " Your saved files stay in this browser.";
+      };
+      const slow = setTimeout(() => explain("Clover is taking longer than usual to load."), 5000);
+      button.onclick = async () => {
+        button.disabled = true;
+        if (await loadLatest()) return;
+        button.disabled = false;
+        explain("Clover could not reach its website. Check your connection, then try again.");
+      };
+      // The main script is missing when the offline copy is out of date. Repair
+      // that without asking, but not again and again.
+      const failed = async ({ target }) => {
+        if (!(target instanceof HTMLScriptElement) || target.type !== "module") return;
+        let repair = false;
+        try {
+          repair = Date.now() - Number(sessionStorage.getItem("clover-repaired")) > 60000;
+          if (repair) sessionStorage.setItem("clover-repaired", String(Date.now()));
+        } catch {
+          // Without storage, a second attempt could not be told from the first.
+        }
+        if (!(repair && (await loadLatest()))) explain("Clover could not load.");
+      };
+      addEventListener("error", failed, true);
+      // Sent by main.tsx.
+      addEventListener("clover-ready", () => {
+        clearTimeout(slow);
+        help.remove();
+        removeEventListener("error", failed, true);
+      });
+    }
+  </script>
+  <link rel="icon" href="./icons/favicon.ico" sizes="32x32">
+  <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.webmanifest">
 </head>
-<body style="margin:0;background:#111317">
-  <div id="root"></div>
+<body style="margin:0;background:#0e111a">
+  <!-- React replaces the icon as soon as the workspace is ready. -->
+  <div id="root"><img src="./icons/favicon.svg" alt="Loading CLOVER NOTEBOOK" width="88" height="88" style="position:fixed;inset:0;margin:auto"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

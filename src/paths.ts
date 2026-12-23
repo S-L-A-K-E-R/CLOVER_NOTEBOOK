@@ -41,6 +41,16 @@ export function resolvePath(path: string) {
   return parts.join("/");
 }
 
+// How a file in one folder writes the path of another file: from "src" to
+// "include/list.h" gives "../include/list.h".
+export function relativePath(folder: string, path: string) {
+  const from = folder ? folder.split("/") : [];
+  const to = path.split("/");
+  let shared = 0;
+  while (shared < from.length && from[shared] === to[shared]) shared++;
+  return [...from.slice(shared).map(() => ".."), ...to.slice(shared)].join("/");
+}
+
 // Find a header like Clang does here: next to the including file first, then
 // from the workspace root (-I.).
 export function resolveInclude<T>(

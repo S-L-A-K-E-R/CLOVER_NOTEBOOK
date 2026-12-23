@@ -1,0 +1,89 @@
+.repository-list {
+  max-height: 40dvh;
+  overflow: auto;
+  margin-block: 10px;
+}
+.repository-list button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+}
+.repository-list span {
+  overflow-wrap: anywhere;
+}
+.repository-list small,
+.commit-files small {
+  color: var(--muted);
+}
+.commit-panel {
+  overflow-wrap: anywhere;
+}
+.commit-panel textarea {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+.commit-panel textarea:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+.commit-panel textarea::placeholder {
+  color: var(--dull);
+}
+.commit-panel .error {
+  color: var(--bad);
+}
+.commit-panel form .primary {
+  width: 100%;
+  margin-block: 6px 10px;
+  justify-content: center;
+}
+.commit-panel ul {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+}
+.commit-files button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+.commit-files span,
+.commit-files small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.commit-files span {
+  flex: none;
+  max-width: 70%;
+}
+.commit-files b {
+  margin-left: auto;
+  color: var(--warn);
+}
+.commit-files [data-kind="added"] {
+  color: var(--accent);
+}
+.commit-files [data-kind="deleted"] {
+  color: var(--bad);
+}
+.commit-files {
+  position: relative;
+  margin-bottom: 14px;
+}
+.commit-skipped {
+  padding-inline: 0;
+  font-size: 12px;
+  text-align: left;
+}
+.commit-panel li {
+  font-size: 12px;
+}

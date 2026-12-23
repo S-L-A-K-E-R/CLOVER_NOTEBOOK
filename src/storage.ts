@@ -1,4 +1,5 @@
 import { upgradeDoc } from "./contents";
+import type { HistoryStep } from "./history";
 import sample from "./signals.ccnb?raw";
 import {
   defaults,
@@ -7,9 +8,10 @@ import {
   uid,
   type Workspace,
   type Settings,
-  type Doc,
 } from "./model";
 import type { Connection } from "./sync/github";
+import type { SignIn } from "./sync/signIn";
+import { restoreMotionSpeed } from "./motionSpeed";
 import { restoreTheme } from "./theme";
 import { restoreZoom } from "./zoom";
 
@@ -35,17 +37,11 @@ static inline double clamp(double x, double min, double max) {
     name: "My workspace",
   };
 }
-export type Snapshot = { when: number; file: Doc; id: string };
-export type Project = { workspace: Workspace; versions: Snapshot[] };
+export type Project = { workspace: Workspace; versions: HistoryStep[] };
 export type Saved = Project & {
   settings: Settings;
   others?: Project[];
 };
-export const historyLimit = 20;
-export function backup(versions: Snapshot[], file: Doc) {
-  const copy = { id: uid(), when: Date.now(), file };
-  return [copy, ...versions].slice(0, historyLimit);
-}
 const upgradeProject = <T extends Project>(project: T): T => ({
   ...project,
   workspace: {
@@ -92,29 +88,42 @@ export async function restore(): Promise<Saved> {
   };
   settings.standard = restoreStandard(settings.standard);
   settings.zoom = restoreZoom(settings.zoom);
+  settings.motionSpeed = restoreMotionSpeed(settings.motionSpeed);
   return {
     ...upgradeProject(result),
     settings,
     others: (inactive ?? result.others)?.map(upgradeProject),
   };
 }
-// The GitHub key has a record of its own, so it never travels with a workspace.
-export async function loadConnection(): Promise<Connection | undefined> {
+// GitHub keys have records of their own, so they never travel with a workspace.
+export const loadConnection = () => loadRecord<Connection>("github");
+export const saveConnection = (connection?: Connection) =>
+  saveRecord("github", connection);
+// The keys that open repositories, apart from the one for sync.
+export const loadRepositoryKeys = () => loadRecord<string[]>("github-keys");
+export const saveRepositoryKeys = (keys: string[]) =>
+  saveRecord("github-keys", keys.length ? keys : undefined);
+// The tokens of a user who signed in with GitHub.
+export const loadSignIn = () => loadRecord<SignIn>("github-sign-in");
+export const saveSignIn = (signIn?: SignIn) =>
+  saveRecord("github-sign-in", signIn);
+
+async function loadRecord<T>(name: string): Promise<T | undefined> {
   if (!db) return;
   const store = db.transaction("workbench").objectStore("workbench");
   return new Promise((resolve, reject) => {
-    const req = store.get("github");
+    const req = store.get(name);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
-export async function saveConnection(connection?: Connection) {
+async function saveRecord(name: string, value: unknown) {
   if (!db) return;
   const tx = db.transaction("workbench", "readwrite");
   await new Promise<void>((resolve, reject) => {
     const store = tx.objectStore("workbench");
-    if (connection) store.put(connection, "github");
-    else store.delete("github");
+    if (value === undefined) store.delete(name);
+    else store.put(value, name);
     tx.oncomplete = () => resolve();
     tx.onabort = () => reject(tx.error);
   });

@@ -2,6 +2,7 @@ import { basename, dirname, join, parents, splitExtension } from "./paths.ts";
 import { readCharts, readSeries, type Chart } from "./charts.ts";
 import { mediaLimits, readPictures, type Picture } from "./media.ts";
 import { joinFormat, splitFormat, type TextFormat } from "./textFormat.ts";
+import { defaultMotionSpeed, type MotionSpeed } from "./motionSpeed.ts";
 import type { ThemeSettings } from "./theme.ts";
 import { defaultZoom } from "./zoom.ts";
 
@@ -42,6 +43,28 @@ export type Workspace = {
   recent?: string[];
   // Present once the workspace has been synced with GitHub.
   sync?: SyncState;
+  // Present if the workspace is one branch of a repository on GitHub. Such a
+  // workspace is saved with commits and is left out of sync.
+  repository?: OpenedRepository;
+};
+// The branch as it was when it was opened or last committed to. The workspace's
+// changes are its differences from this.
+export type OpenedRepository = {
+  // GitHub's number for the repository, which survives renaming it.
+  id: number;
+  // "owner/name"
+  path: string;
+  branch: string;
+  isPrivate: boolean;
+  commit: string;
+  // Git blob hash of each file, by path.
+  files: Record<string, string>;
+  // Notebooks that Clover writes differently from the file on GitHub, for
+  // example without outputs. This is the hash of Clover's version, so that
+  // opening one is not taken for an edit.
+  rewritten: Record<string, string>;
+  // Files that Clover can't open. They stay as they are on GitHub.
+  skipped: string[];
 };
 // What this device and GitHub had in common after the last sync. It is saved with
 // the workspace it describes: a newer or older copy would make a sync mistake old
@@ -102,10 +125,12 @@ export type Settings = ThemeSettings & {
   density: "default" | "compact" | "text";
   // Percent of the automatic interface size. One of zoomLevels in zoom.ts.
   zoom: number;
+  motionSpeed: MotionSpeed;
   font: number;
   indent: number;
   parameterHelp: "Hold Alt" | "Automatic" | "Off";
   wrap: boolean;
+  minimap: boolean;
   dock: Dock;
   reveal: "On run" | "On input or error" | "Manual";
   clear: boolean;
@@ -124,10 +149,12 @@ export const defaults: Settings = {
   themeColors: {},
   density: "default",
   zoom: defaultZoom,
+  motionSpeed: defaultMotionSpeed,
   font: 14,
   indent: 4,
   parameterHelp: "Hold Alt",
   wrap: false,
+  minimap: true,
   dock: "Bottom",
   reveal: "On run",
   clear: true,

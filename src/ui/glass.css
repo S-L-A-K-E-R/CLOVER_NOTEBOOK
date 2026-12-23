@@ -1,0 +1,46 @@
+/* A slight glass look for what floats over the page: menus, code suggestions
+   and hints, and notices. The page shows through softly, and light catches the
+   upper edge. Text comes first, so the tint stays strong. Dialogs and docked
+   panels stay solid.
+
+   Without backdrop-filter, sharp text would show through, so everything here
+   depends on it and the solid background of each element remains otherwise. */
+:root {
+  --glass-tint: 80%;
+  /* Dims bright pictures behind light text, and below the reverse. */
+  --glass-filter: saturate(2.4) brightness(0.8);
+  --glass-sheen: #ffffff12;
+  --glass-rim: #ffffff2e;
+  --glass-edge: #ffffff0d;
+}
+[data-scheme="light"] {
+  --glass-tint: 74%;
+  --glass-filter: saturate(2.4) contrast(0.8) brightness(1.11);
+  --glass-sheen: #ffffff99;
+  --glass-rim: #ffffff;
+  --glass-edge: #ffffffb3;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+    .popover,
+    .toast,
+    .progress,
+    .cm-editor .cm-tooltip {
+      background:
+        linear-gradient(var(--glass-sheen), transparent 72px),
+        color-mix(in srgb, var(--pop) var(--glass-tint), transparent);
+      backdrop-filter: blur(14px) var(--glass-filter);
+      border-color: color-mix(in srgb, var(--line) 80%, transparent);
+      box-shadow:
+        inset 0 1px 0 var(--glass-rim),
+        inset 0 0 0 1px var(--glass-edge),
+        var(--shadow);
+    }
+    /* The page cannot be blurred again from inside another glass surface. */
+    .cm-editor .cm-tooltip .cm-tooltip {
+      background: var(--pop);
+      backdrop-filter: none;
+    }
+  }
+}

@@ -11,9 +11,11 @@ import {
   CopyPlus,
   Download,
   FilePlus2,
+  FolderGit2,
   FolderInput,
   FolderOpen,
   FolderPlus,
+  Folders,
   Maximize,
   Minimize,
   Pencil,
@@ -22,6 +24,7 @@ import {
   Trash2,
   Waypoints,
   Workflow,
+  X,
 } from "lucide-react";
 import { canMap } from "../codeMap/model";
 import { serialize, type Doc, type Settings, type Workspace } from "../model";
@@ -76,6 +79,12 @@ export function applicationMenus(
         do: () => c.create("New folder"),
         icon: <FolderPlus />,
       },
+      {
+        label: "New workspace…",
+        do: () => c.create("New workspace"),
+        disabled: r.busy,
+        icon: <Folders />,
+      },
       ...(hasOthers
         ? [
             {
@@ -110,6 +119,12 @@ export function applicationMenus(
         label: "Export workspace ZIP",
         do: c.exportWorkspace,
         disabled: !w.files.length && !w.folders?.length,
+      },
+      {
+        label: "Open GitHub repository…",
+        icon: <FolderGit2 />,
+        do: () => c.showDialog({ type: "open-repository" }),
+        disabled: r.busy,
       },
       {
         label: "Sync with GitHub…",
@@ -183,13 +198,21 @@ export function applicationMenus(
       {
         label: "Compact view",
         checked: compact,
+        keepOpen: true,
         do: () =>
           c.changeSettings({ density: compact ? "default" : "compact" }),
       },
       {
         label: "Hide icons",
         checked: textOnly,
+        keepOpen: true,
         do: () => c.changeSettings({ density: textOnly ? "compact" : "text" }),
+      },
+      {
+        label: "Minimap",
+        checked: s.minimap,
+        keepOpen: true,
+        do: () => c.changeSettings({ minimap: !s.minimap }),
       },
       { label: "Zoom", zoomRow: true, do: () => {} },
       {
@@ -285,11 +308,18 @@ export function paletteActions(c: Commands, s: Settings): Action[] {
     { label: "Reset zoom", key: "Alt Shift 0", do: () => c.zoom("reset") },
     { label: "Toggle sidebar", key: "Ctrl B", do: c.toggleSidebar },
     { label: "Toggle terminal", key: "Ctrl `", do: c.togglePanel },
+    ...(c.detachTerminal
+      ? [{ label: "Open terminal in new window", do: c.detachTerminal }]
+      : []),
+    ...(c.pinTerminal
+      ? [{ label: "Keep terminal window on top", do: c.pinTerminal }]
+      : []),
     {
       label: "Search workspace",
       key: "Ctrl Shift F",
       do: c.searchWorkspace,
     },
+    { label: "Commit", do: () => c.showSide("Commit") },
     { label: "Variables", do: () => c.showSide("Variables") },
     { label: "TODO Explorer", do: () => c.showSide("TODO Explorer") },
     { label: "Libraries", do: () => c.showSide("Libraries") },
@@ -411,12 +441,20 @@ export function fileActions(
 ): Action[] {
   const [f] = files;
   const many = files.length > 1;
+  // Files with a tab are open already, so their menu closes them instead. That
+  // comes first to be far from Delete, which removes the files.
   const items: Action[] = [
-    {
-      label: many ? "Open selected" : "Open",
-      icon: <FolderOpen />,
-      do: () => c.open({ doc: f }, files),
-    },
+    explorer
+      ? {
+          label: many ? "Open selected" : "Open",
+          icon: <FolderOpen />,
+          do: () => c.open({ doc: f }, files),
+        }
+      : {
+          label: many ? "Close selected tabs" : "Close tab",
+          icon: <X />,
+          do: () => c.closeTabs(files),
+        },
   ];
   if (explorer && !many) items.push(...newItems(c, dirname(f.name)));
   if (!many)

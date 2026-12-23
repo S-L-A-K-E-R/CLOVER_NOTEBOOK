@@ -3,8 +3,10 @@ import { newDoc, unique, type Doc, type Workspace } from "../model";
 import { basename, dirname, join } from "../paths";
 import {
   addFolder,
+  emptyWorkspace,
   fileNameProblem,
   folderProblem,
+  freeWorkspaceName,
   insertFile,
   matchFolders,
   moveFiles,
@@ -29,6 +31,7 @@ export function useNaming({
   reveal,
   onPathsChange,
   showDialog,
+  openWorkspace,
   onDone,
 }: {
   workspace: Workspace;
@@ -39,6 +42,8 @@ export function useNaming({
   // Diagnostics and reports name files by path, so they go stale.
   onPathsChange: (file?: Doc) => void;
   showDialog: (dialog: Dialog) => void;
+  // Shows a new workspace and keeps the current one among the others.
+  openWorkspace: (workspace: Workspace) => void;
   onDone: () => void;
 }) {
   // New items start next to the open file unless the request names a folder.
@@ -52,9 +57,14 @@ export function useNaming({
       ? basename(target.name)
       : purpose === "Rename workspace"
         ? w.name
-        : suggested
-          ? basename(unique(join(folder, suggested), w.files, w.folders))
-          : "";
+        : purpose === "New workspace"
+          ? freeWorkspaceName(
+              purpose,
+              [w, ...others].map((other) => other.name),
+            )
+          : suggested
+            ? basename(unique(join(folder, suggested), w.files, w.folders))
+            : "";
     showDialog({ type: "name", purpose, name, target, folder });
   }
 
@@ -69,6 +79,11 @@ export function useNaming({
       const problem = workspaceNameProblem(name, others);
       if (problem) return problem;
       setWorkspace((old) => ({ ...old, name }));
+    } else if (purpose === "New workspace") {
+      const problem = workspaceNameProblem(name, [w, ...others]);
+      if (problem) return problem;
+      openWorkspace(emptyWorkspace(name));
+      return;
     } else if (purpose === "Rename folder" || purpose === "New folder") {
       const from = purpose === "Rename folder" ? folder : undefined;
       const parent = from === undefined ? location : dirname(from);

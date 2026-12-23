@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { FakeGitHub } from "./fakeGitHub";
+import { keysOnly } from "./keysOnly";
 
 const main = "int main(void) { return 0; }\n";
 const status = (page: Page) => page.getByTitle("Sync with GitHub");
@@ -34,6 +35,7 @@ async function serve(context: BrowserContext, github: FakeGitHub) {
   });
 }
 async function open(context: BrowserContext, github: FakeGitHub) {
+  await keysOnly(context);
   await serve(context, github);
   const page = await context.newPage();
   page.on("pageerror", (error) => {

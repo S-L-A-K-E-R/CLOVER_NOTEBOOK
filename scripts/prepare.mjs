@@ -87,7 +87,9 @@ for (const [path, pkg] of Object.entries(packages)) {
   const name = path.split("node_modules/").pop();
   records.push("## " + name + " " + pkg.version + " (" + pkg.license + ")");
   for (const file of readdirSync(path).filter((f) =>
-    /^(LICENSE|LICENCE|THIRD-PARTY-NOTICES|NOTICE|OFL|COPYING)\b/i.test(f),
+    /^(LICENSE|LICENCE|THIRD[-_]PARTY[-_]NOTICES|NOTICE|OFL|COPYING)\b/i.test(
+      f,
+    ),
   )) {
     records.push(readFileSync(path + "/" + file, "utf8"));
   }

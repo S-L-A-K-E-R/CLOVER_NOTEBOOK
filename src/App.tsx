@@ -1,5 +1,6 @@
 // These four come first, in this order, because import order sets the order of
 // their styles in the bundle.
+import { BrandMark } from "./ui/Brand";
 import { ImportPreview } from "./ui/ImportPreview";
 import { Variables } from "./ui/Variables";
 import { listenForHints } from "./editor/hints";
@@ -12,11 +13,13 @@ import {
   useRef,
   useState,
 } from "react";
-import { Check, CloudCheck, LoaderCircle, Minimize } from "lucide-react";
+import { createPortal } from "react-dom";
+import { CloudCheck, LoaderCircle, Minimize } from "lucide-react";
 import { included, includeLine } from "./catalog";
 import { clangFormat } from "./editor/clangFormat";
 import { onSymbol } from "./editor/symbols";
 import type { Extension } from "./extensions/host";
+import { historyLimit, type Cause } from "./history";
 import {
   allFolders,
   availableStandard,
@@ -27,10 +30,11 @@ import {
   type Kind,
   type Settings,
 } from "./model";
+import { Notice } from "./workbench/Notice";
 import type { Problem } from "./notebook";
 import { err } from "./runtime/protocol";
 import { useRunner } from "./runtime/useRunner";
-import { historyLimit, type Project, type Saved } from "./storage";
+import type { Project, Saved } from "./storage";
 import { chooseTheme } from "./theme";
 import { themes } from "./themes";
 import { codeActions } from "./ui/codeMenu";
@@ -42,28 +46,31 @@ import { Extensions } from "./ui/Extensions";
 import { FileContents, useFileViews } from "./ui/fileViews";
 import {
   fade,
-  motionAllowed,
   moveTerminal,
   relayout,
   resizeAll,
+  reveal,
   rise,
+  useMotionSpeed,
 } from "./ui/motion";
 import { NavigationRail } from "./ui/NavigationRail";
 import { ExecutionModeDialog, Notebook } from "./ui/Notebook";
 import { Preferences } from "./ui/Preferences";
 import { LibraryCheck } from "./ui/LibraryCheck";
 import { RenameSymbol } from "./ui/RenameSymbol";
-import { Sidebar, type Side } from "./ui/Sidebar";
+import { Sidebar, type Location, type Side } from "./ui/Sidebar";
 import { Terminal } from "./ui/Terminal";
 import { useFileSelection, useFileTree } from "./ui/useFileTree";
 import { useSearchShortcuts } from "./ui/useSearchShortcuts";
 import { ThemePalette, useTheme } from "./ui/useTheme";
+import { canStayOnTop } from "./ui/childWindow";
 import {
   AboutDialog,
   ClearHistoryDialog,
   DeleteDialog,
   MoveDialog,
   NameDialog,
+  PinTerminalDialog,
   ReferencesDialog,
   ShortcutsDialog,
   WorkspacesDialog,
@@ -76,25 +83,46 @@ import {
   paletteActions,
   workspaceActions,
 } from "./workbench/menus";
+import { CommitPanel } from "./workbench/CommitPanel";
+import { OpenRepositoryDialog } from "./workbench/OpenRepositoryDialog";
 import { Palette } from "./workbench/Palette";
-import { GuideDialog, NewsDialog } from "./workbench/StartDialogs";
+import { NewsDialog } from "./workbench/news/NewsDialog";
+import { GuideDialog } from "./workbench/StartDialogs";
 import { StartPage } from "./workbench/StartPage";
 import { StatusBar } from "./workbench/StatusBar";
 import { SyncDialog } from "./workbench/SyncDialog";
 import { TabBar } from "./workbench/TabBar";
 import { TopBar } from "./workbench/TopBar";
-import type { Action, Commands, Dialog } from "./workbench/types";
+import {
+  menuButtons,
+  type Action,
+  type Commands,
+  type Dialog,
+  type MenuName,
+} from "./workbench/types";
 import { useAutosave } from "./workbench/useAutosave";
 import { useConnection, type ConnectionState } from "./workbench/useConnection";
 import { useEditorNavigation } from "./workbench/useEditorNavigation";
 import { useFileCommands } from "./workbench/useFileCommands";
+import { useHistory } from "./workbench/useHistory";
 import { useImports } from "./workbench/useImports";
 import { useNaming } from "./workbench/useNaming";
 import { useNarrow } from "./workbench/useNarrow";
 import { useNotice } from "./workbench/useNotice";
+import { useRepository } from "./workbench/useRepository";
+import {
+  useRepositoryKeys,
+  type RepositoryKeys,
+} from "./workbench/useRepositoryKeys";
 import { useShortcuts } from "./workbench/useShortcuts";
+import { useSignIn, type SignInState } from "./workbench/useSignIn";
 import { useSync } from "./workbench/useSync";
 import { useSymbolCommands } from "./workbench/useSymbolCommands";
+import {
+  terminalWindowAvailable,
+  useTerminalWindow,
+  type TerminalWindow,
+} from "./workbench/useTerminalWindow";
 import { useZoom } from "./workbench/useZoom";
 import {
   closeTabs,
@@ -102,6 +130,7 @@ import {
   isCEditor,
   isCSource,
   isRunnable,
+  moveTabs,
   prependLine,
   patchDoc,
   sameSource,
@@ -123,13 +152,24 @@ export default function App({
   // Remount the runner, editors and extension host as one boundary. No
   // worker messages, undo stacks or captured values cross workspaces.
   const [current, activate] = useState({ data: initial, epoch: 0 });
+  // First, so that a sign-in that is finishing comes before anything that uses it.
+  const signIn = useSignIn();
   const connection = useConnection();
+  const repositoryKeys = useRepositoryKeys(
+    connection.connection?.token,
+    signIn.signedIn,
+  );
+  // Here, so that it stays open when another workspace opens.
+  const terminalWindow = useTerminalWindow();
   return (
     <Workbench
       key={current.epoch}
       initial={current.data}
       writable={writable}
+      signIn={signIn}
       connection={connection}
+      repositoryKeys={repositoryKeys}
+      terminalWindow={terminalWindow}
       switched={current.epoch > 0}
       activate={(data) => activate({ data, epoch: current.epoch + 1 })}
     />
@@ -141,13 +181,19 @@ export default function App({
 function Workbench({
   initial,
   writable,
+  signIn,
   connection,
+  repositoryKeys,
+  terminalWindow,
   switched,
   activate,
 }: {
   initial: Saved;
   writable: boolean;
+  signIn: SignInState;
   connection: ConnectionState;
+  repositoryKeys: RepositoryKeys;
+  terminalWindow: TerminalWindow;
   switched: boolean;
   activate: (next: Saved) => void;
 }) {
@@ -155,8 +201,8 @@ function Workbench({
   const [savedOthers, setOthers] = useState(initial.others);
   const others = savedOthers ?? noProjects;
   const [w, setWorkspace] = useState(initial.workspace),
-    [s, setSettings] = useState(initial.settings),
-    [versions, setVersions] = useState(initial.versions);
+    [s, setSettings] = useState(initial.settings);
+  const history = useHistory(w, setWorkspace, initial.versions);
   useZoom(s.zoom);
   const narrow = useNarrow();
   const file = w.files.find((f) => f.id === w.active);
@@ -181,7 +227,10 @@ function Workbench({
     root.current!.dataset.ready = "";
   }, []);
   const [dialog, showDialog] = useState<Dialog | null>(null);
-  const { menu, openMenu, menuAt, closeMenu } = useMenu(s.zoom);
+  const { menu, openMenu, menuAt, closeMenu } = useMenu(
+    s.zoom,
+    s.density !== "default",
+  );
   const { notice, notify, dismissNotice } = useNotice();
   const [dragging, setDragging] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -190,19 +239,38 @@ function Workbench({
   const tree = useFileTree(w);
   const selection = useFileSelection(w, tree.rows);
   const r = useRunner(w, setWorkspace, s, notify);
+  const terminalView = terminalWindow.view;
+  // Makes room for the editor, unless the terminal has its own window.
+  const hideTerminal = () => {
+    if (!terminalView) r.setPanel(null);
+  };
   const save = useAutosave({
-    data: { workspace: w, settings: s, versions, others: savedOthers },
+    data: {
+      workspace: w,
+      settings: s,
+      versions: history.steps,
+      others: savedOthers,
+    },
     initial: switched ? undefined : initial,
     writable,
     notify,
     dialogOpen: !!dialog,
     noticeOpen: !!notice,
   });
+  // Back from github.com: continue in the window the user came from.
+  const { returned, clearReturned } = signIn;
+  useEffect(() => {
+    if (!returned) return;
+    clearReturned();
+    showDialog({ type: returned.place });
+    if (returned.problem) notify(returned.problem, "error");
+  }, [returned]);
   const sync = useSync({
     connection,
+    fetcher: signIn.fetcher,
     workspace: w,
     others,
-    setWorkspace,
+    setWorkspace: history.because({ kind: "received" }),
     setOthers: (change) => setOthers((old) => change(old ?? noProjects)),
     onReceive: r.clearProblems,
     notify,
@@ -229,7 +297,7 @@ function Workbench({
     file,
     onOpen: (location) => {
       if (location.line) fileViews.showText(location.doc);
-      if (s.dock === "Full screen") r.setPanel(null);
+      if (s.dock === "Full screen") hideTerminal();
       hideOverlay();
     },
   });
@@ -252,7 +320,9 @@ function Workbench({
   const fileCommands = useFileCommands({
     workspace: w,
     setWorkspace,
-    setVersions,
+    history,
+    patchFile,
+    open,
     file,
     selection,
     sidebarRef,
@@ -262,22 +332,31 @@ function Workbench({
     notify,
   });
   function switchTo(project: Project) {
-    if (r.busy) return notify("Finish or stop the current run first.");
+    if (r.busy) return notify("Finish or stop the current run first.", "hint");
     activate({
       ...project,
       settings: s,
       others: [
-        { workspace: w, versions },
+        { workspace: w, versions: history.flush() },
         ...others.filter((p) => p !== project),
       ],
     });
   }
+  const repository = useRepository({
+    keys: repositoryKeys,
+    fetcher: signIn.fetcher,
+    workspace: w,
+    others,
+    setWorkspace: history.because({ kind: "received" }),
+    switchTo,
+    onReceive: r.clearProblems,
+    notify,
+  });
   const { importFiles, applyImport } = useImports({
     workspace: w,
     liveWorkspace,
     others,
-    setWorkspace,
-    setVersions,
+    history,
     busy: r.busy,
     clearProblems: r.clearProblems,
     switchTo,
@@ -305,12 +384,19 @@ function Workbench({
     view?.focus();
   }
 
+  // Set while a command edits through the editor, which can only report text.
+  const editCause = useRef<Cause>(undefined);
   // Patch the current document. A dialog can stay open while a run delivers
   // outputs, so writing back the copy it opened with would discard them.
-  function patchFile(id: string, patch: (current: Doc) => Doc) {
+  function patchFile(
+    id: string,
+    patch: (current: Doc) => Doc,
+    cause = editCause.current,
+  ) {
     if (r.watches.enabled(id))
       r.watches.message(id, "Source changed. Run to refresh values.");
-    setWorkspace((old) => patchDoc(old, id, patch));
+    const change = cause ? history.because(cause) : setWorkspace;
+    change((old) => patchDoc(old, id, patch));
     if (r.busy || r.profile || r.coverage || r.problems.length)
       r.clearProblems();
   }
@@ -328,8 +414,8 @@ function Workbench({
       match ? f.id === r.owner : f.name === p.file,
     );
     if (!doc) return r.show("Terminal");
-    if (s.dock === "Full screen" || narrow) r.setPanel(null);
-    open({
+    if (s.dock === "Full screen" || narrow) hideTerminal();
+    openFromTerminal({
       doc,
       cell: match ? doc.cells?.[+match[1] - 1]?.id : undefined,
       line: p.line,
@@ -349,6 +435,7 @@ function Workbench({
         r.clearProblems();
     },
     showDialog,
+    openWorkspace: (workspace) => switchTo({ workspace, versions: [] }),
     onDone: () => {
       close();
       hideOverlay();
@@ -365,28 +452,49 @@ function Workbench({
   async function format(id = currentId()) {
     const view = editors.current.get(id);
     if (!view || !file || !isCEditor(file, id))
-      return notify("Select C code first.");
+      return notify("Select C code first.", "hint");
     try {
       const formatted = await clangFormat(view, {
         indent: s.indent,
         finalNewline: !file.cells,
+        apply: (change) => {
+          editCause.current = { kind: "formatted" };
+          view.dispatch(change);
+          editCause.current = undefined;
+        },
       });
-      notify(
-        formatted
-          ? "Formatted with clang-format"
-          : "Code changed. Format again.",
-      );
+      if (formatted) notify("Formatted with clang-format");
+      else notify("Code changed. Format again.", "hint");
     } catch (e) {
-      notify("Format failed · " + err(e));
+      notify("Format failed · " + err(e), "error");
     }
   }
   function include(header: string) {
     if (!file || !isCSource(file))
-      return notify("Select a C file or notebook first.");
-    if (included(file).has(header)) return notify("Header already included.");
+      return notify("Select a C file or notebook first.", "hint");
+    if (included(file).has(header))
+      return notify("Header already included.", "hint");
     update(prependLine(file, includeLine(header), selected));
     notify("Added " + header);
     hideOverlay();
+  }
+
+  async function openTerminalWindow(onTop: boolean) {
+    const result = await terminalWindow.open(onTop);
+    if (result === "blocked")
+      return notify(
+        "Your browser blocked the window. Allow pop-ups for this site, then try again.",
+        "error",
+      );
+    if (result === "failed")
+      return notify("Your browser could not keep the window on top.", "error");
+    if (result === "needs-click") {
+      showDialog({ type: "pin-terminal" });
+      notify("Confirm in the main window to keep the terminal on top.", "hint");
+      return window.focus();
+    }
+    // So that the terminal is back in its place when the window closes.
+    if (!r.panel) r.show("Terminal");
   }
 
   const commands: Commands = {
@@ -397,9 +505,11 @@ function Workbench({
     pickFiles: () => filePicker.current?.click(),
     open,
     closeTabs: (files) => setWorkspace((old) => closeTabs(old, files)),
+    moveTabs: (files, before) =>
+      setWorkspace((old) => moveTabs(old, files, before)),
     editAction: (run) => () => {
       const view = currentEditor();
-      if (!view) return notify("Select an editor first.");
+      if (!view) return notify("Select an editor first.", "hint");
       view.focus();
       run(view);
     },
@@ -418,7 +528,21 @@ function Workbench({
     showSide: setSide,
     searchWorkspace,
     toggleSidebar: () => setSide(side ? null : "Explorer"),
-    togglePanel: () => r.setPanel(r.panel ? null : "Terminal"),
+    togglePanel: () => {
+      if (terminalView) terminalView.focus();
+      else r.setPanel(r.panel ? null : "Terminal");
+    },
+    showPanel: (panel) => {
+      r.show(panel);
+      terminalView?.focus();
+    },
+    detachTerminal: terminalWindowAvailable()
+      ? () => void openTerminalWindow(false)
+      : undefined,
+    pinTerminal:
+      terminalWindowAvailable() && canStayOnTop()
+        ? () => void openTerminalWindow(true)
+        : undefined,
     toggleFocus,
     changeSettings,
     zoom: (step) => {
@@ -457,6 +581,7 @@ function Workbench({
   }
   useShortcuts({
     dialogOpen: !!dialog,
+    terminalView,
     commands,
     closeMenu,
     onEscape: (e) => {
@@ -543,20 +668,49 @@ function Workbench({
   }
 
   const palette = useTheme(s);
+  useMotionSpeed(s.motionSpeed);
   useEffect(() => {
     document.title = (file ? file.name + " · " : "") + "CLOVER NOTEBOOK";
-    document.querySelector(".tab.current")?.scrollIntoView({
-      block: "nearest",
-      inline: "nearest",
-      behavior: motionAllowed() ? "smooth" : "instant",
-    });
+    const tab = document.querySelector(".tab.current");
+    if (tab) reveal(tab);
   }, [file?.name, w.active]);
+  // The editor can be behind the terminal's own window. Browsers may ignore
+  // this, and then the user switches windows.
+  const openFromTerminal = (location: Location) => {
+    open(location);
+    if (terminalView) window.focus();
+  };
+  const terminal = (
+    <Terminal
+      r={r}
+      s={s}
+      onProblem={onProblem}
+      openSource={(doc) => openFromTerminal({ doc })}
+      jumpToAnalysis={(cell, line) => {
+        const source = r.coverage?.file ?? r.profile?.file;
+        const doc = w.files.find((f) => f.id === source?.id);
+        if (doc) openFromTerminal({ doc, cell: doc.cells?.[cell]?.id, line });
+      }}
+      dock={(dock) => changeSettings({ dock })}
+      detach={commands.detachTerminal}
+      pin={commands.pinTerminal}
+      onTop={terminalWindow.onTop}
+      reattach={terminalView && terminalWindow.close}
+      notify={notify}
+    />
+  );
+  const toast = notice && (
+    <Notice notice={notice} dismiss={dismissNotice} ref={rise} />
+  );
+  const appearance = {
+    "data-density": s.density,
+    style: { "--font": rem(s.font) } as React.CSSProperties,
+  };
   const layout = (
     <div
       ref={root}
-      data-density={s.density}
+      {...appearance}
       className={focused ? "app focus-view" : "app"}
-      style={{ "--font": rem(s.font) } as React.CSSProperties}
       onClickCapture={(e) => {
         if (!selection.selecting || dialog) return;
         const target = e.target as Element;
@@ -669,7 +823,7 @@ function Workbench({
               renameFolder: naming.renameFolder,
               move: (entry, folder) => {
                 const problem = naming.moveEntry(entry, folder);
-                if (problem) notify(problem);
+                if (problem) notify(problem, "error");
               },
             }}
             importFiles={commands.pickFiles}
@@ -704,11 +858,24 @@ function Workbench({
               );
               hideOverlay();
             }}
-            versions={versions}
-            restore={(v) => fileCommands.duplicate([v.file])}
-            saveVersion={() => file && fileCommands.snapshot([file])}
-            clear={() => showDialog({ type: "clear" })}
+            history={{
+              steps: history.steps,
+              saveSnapshot: () => file && fileCommands.snapshot([file]),
+              goBack: fileCommands.goBack,
+              openCopy: (step) => fileCommands.duplicate([step.file]),
+              clear: () => showDialog({ type: "clear" }),
+            }}
           >
+            {side === "Commit" && (
+              <CommitPanel
+                repository={repository}
+                open={(path, cell, line) => {
+                  const doc = w.files.find((f) => f.name === path);
+                  if (doc) open({ doc, cell, line });
+                }}
+                chooseRepository={() => showDialog({ type: "open-repository" })}
+              />
+            )}
             {side === "Variables" && (
               <Variables
                 key={file?.id}
@@ -758,6 +925,7 @@ function Workbench({
                   addRef={addCell}
                   focusCell={navigation.focusCell}
                   notify={notify}
+                  minimap={s.minimap}
                 />
               ) : (
                 <FileContents
@@ -777,21 +945,7 @@ function Workbench({
             ) : (
               <StartPage workspace={w} commands={commands} />
             )}
-            {r.panel && (
-              <Terminal
-                r={r}
-                s={s}
-                onProblem={onProblem}
-                openSource={(doc) => open({ doc })}
-                jumpToAnalysis={(cell, line) => {
-                  const source = r.coverage?.file ?? r.profile?.file;
-                  const doc = w.files.find((f) => f.id === source?.id);
-                  if (doc) open({ doc, cell: doc.cells?.[cell]?.id, line });
-                }}
-                dock={(dock) => changeSettings({ dock })}
-                notify={notify}
-              />
-            )}
+            {r.panel && !terminalView && terminal}
           </div>
         </main>
       </div>
@@ -802,11 +956,15 @@ function Workbench({
         runner={r}
         position={navigation.position}
         sync={sync.status}
+        repository={repository}
         commands={commands}
       />
       {menu && (
         <Menu
           menu={menu}
+          items={
+            menus[menuButtons[menu.id] ?? (menu.id as MenuName)] ?? menu.items
+          }
           zoom={s.zoom}
           changeZoom={(step) =>
             changeSettings({ zoom: changeZoom(s.zoom, step) })
@@ -846,7 +1004,7 @@ function Workbench({
           jumpTo={(location) => {
             close();
             if (!dialog.files.every((f) => w.files.includes(f)))
-              return notify("A file changed. Find references again.");
+              return notify("A file changed. Find references again.", "hint");
             open(location);
           }}
         />
@@ -855,7 +1013,7 @@ function Workbench({
         <RenameSymbol
           plan={dialog.plan}
           close={close}
-          commit={(changed) => {
+          commit={(changed, name) => {
             const current = w.files.filter(isCSource);
             if (
               r.busy ||
@@ -867,9 +1025,12 @@ function Workbench({
               throw Error(
                 `This changes ${changed.length} files, and History can only keep ${historyLimit} of them.`,
               );
-            const ids = changed.map((f) => f.id);
-            fileCommands.snapshot(current.filter((f) => ids.includes(f.id)));
-            changed.forEach(update);
+            const cause: Cause = {
+              kind: "symbol",
+              detail: `${dialog.plan.target.name} → ${name}`,
+              keep: true,
+            };
+            for (const f of changed) patchFile(f.id, () => f, cause);
             close();
           }}
         />
@@ -928,8 +1089,18 @@ function Workbench({
       {dialog?.type === "clear" && (
         <ClearHistoryDialog
           confirm={() => {
-            setVersions([]);
+            history.clear();
             close();
+          }}
+          close={close}
+        />
+      )}
+      {dialog?.type === "pin-terminal" && (
+        <PinTerminalDialog
+          confirm={() => {
+            close();
+            dismissNotice();
+            commands.pinTerminal?.();
           }}
           close={close}
         />
@@ -965,18 +1136,35 @@ function Workbench({
           close={close}
         />
       )}
-      {dialog?.type === "sync" && <SyncDialog sync={sync} close={close} />}
+      {dialog?.type === "sync" && (
+        <SyncDialog sync={sync} signIn={signIn} close={close} />
+      )}
+      {dialog?.type === "open-repository" && (
+        <OpenRepositoryDialog
+          keys={repositoryKeys}
+          signIn={signIn}
+          signOut={async () => {
+            await sync.stopUsingSignIn();
+            await signIn.signOut();
+          }}
+          repository={repository}
+          notify={notify}
+          busy={r.busy}
+          close={close}
+        />
+      )}
       {dialog?.type === "library-check" && (
         <LibraryCheck header={dialog.header} close={close} />
       )}
       {dialog?.type === "keys" && <ShortcutsDialog close={close} />}
       {dialog?.type === "about" && <AboutDialog close={close} />}
-      {dialog?.type === "news" && <NewsDialog close={close} />}
+      {dialog?.type === "news" && <NewsDialog id={dialog.id} close={close} />}
       {dialog?.type === "guide" && (
         <GuideDialog id={dialog.id} commands={commands} close={close} />
       )}
       {dragging && (
         <div className="drop" ref={fade}>
+          <BrandMark />
           Drop files to open
         </div>
       )}
@@ -984,7 +1172,7 @@ function Workbench({
         <button
           className="progress"
           ref={rise}
-          onClick={() => r.show("Terminal")}
+          onClick={() => commands.showPanel("Terminal")}
         >
           <LoaderCircle className="spin" />
           {r.status}
@@ -996,12 +1184,15 @@ function Workbench({
           keep typing.
         </div>
       )}
-      {notice && (
-        <div role="status" className="toast" ref={rise} onClick={dismissNotice}>
-          <Check />
-          {notice}
-        </div>
-      )}
+      {toast}
+      {terminalView &&
+        createPortal(
+          <div className="app" {...appearance}>
+            {terminal}
+            {toast}
+          </div>,
+          terminalView.document.getElementById("root")!,
+        )}
     </div>
   );
   return (

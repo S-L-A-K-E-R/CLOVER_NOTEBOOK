@@ -3,8 +3,57 @@
   display: flex;
   min-width: 0;
   min-height: 0;
-  overflow: auto;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
   container: start / inline-size;
+}
+/* The waves of the brand wallpaper, one half at each side. Drawing their
+   hundreds of lines takes far longer than a frame, so while a panel slides they
+   may only move. Each half is therefore a layer of its own, and its size comes
+   from the window instead of the page beside the panel. Whole pixels keep the
+   browser from drawing it again at every step between two pixels. */
+.start-waves {
+  --half: round(max(46vw, 100vh * 8 / 9), 1px);
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  left: 0;
+  width: 50%;
+  overflow: clip;
+  pointer-events: none;
+  &::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - var(--half) * 9 / 16);
+    left: 0;
+    width: var(--half);
+    aspect-ratio: 8 / 9;
+    will-change: transform;
+    background: var(--brand-waves) left / 200% auto no-repeat;
+  }
+  & + & {
+    left: 50%;
+  }
+  & + &::before {
+    left: auto;
+    right: 0;
+    background-position: right;
+  }
+}
+/* The waves stay in place while this scrolls, and fade out before they reach
+   the text. */
+.start-scroll {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  overflow: auto;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--bg) calc(50% - 400px) calc(50% + 400px),
+    transparent
+  );
 }
 /* Auto margins center the page and, unlike justify-content, keep its top within
    reach when it is taller than the window. */
@@ -14,13 +63,18 @@
   padding: 36px 28px 24px;
 }
 .start-page h2 {
-  margin: 0 0 26px;
+  margin: 0 0 14px;
   line-height: 0;
   text-align: center;
 }
-.start-page .wordmark {
-  width: 236px;
+.start-page .brand-title {
+  width: 300px;
   max-width: 80%;
+}
+.start-page .start-tagline {
+  margin-bottom: 24px;
+  text-align: center;
+  font-size: 14px;
 }
 .start-actions {
   display: flex;
@@ -29,9 +83,15 @@
   gap: 8px;
 }
 .start-actions button {
-  padding: 9px 14px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  clip-path: none;
+  font-weight: 550;
+}
+.start-actions button:not(.primary) {
   color: var(--soft);
-  border: 1px solid var(--line);
+  border-color: var(--line);
   background: var(--panel);
 }
 .start-columns {
@@ -45,8 +105,7 @@
 }
 .start-page h3 {
   margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--muted);
 }
 .start-page p {
   margin: 0;
@@ -67,7 +126,7 @@
   justify-content: flex-start;
   color: var(--soft);
 }
-.start-page li svg {
+.start-page li svg.lucide {
   color: var(--accent);
 }
 .start-page li .file-letter {
@@ -81,7 +140,7 @@
   color: var(--muted);
   font-size: 12px;
 }
-.start-columns section:first-child li span:not(.file-letter) {
+.start-columns section:first-child li span:not(.file-letter, .file-mark) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -104,13 +163,37 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
 }
+.start-news article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.start-news .news-banner {
+  margin-bottom: 10px;
+}
+/* The whole card opens the update, not only its small button. */
+.start-news article button {
+  position: static;
+  margin-top: auto;
+  padding: 6px 0;
+  color: var(--accent);
+}
+.start-news article button:hover {
+  background: none;
+  text-decoration: underline;
+}
+.start-news article button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
 .start-news h4 {
   margin: 3px 0 4px;
   font-size: 13px;
   font-weight: 600;
 }
-.start-page time,
-.news-entry time {
+.start-page time {
   color: var(--muted);
   font-size: 12px;
 }
@@ -168,25 +251,41 @@
   font-size: 12px;
   white-space: nowrap;
 }
-.news-entry + .news-entry {
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid var(--edge);
+/* The credits open with the title on the brand's artwork. */
+.about-brand {
+  margin: -20px -20px 18px;
+  padding: 34px 20px 26px;
+  text-align: center;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  background: var(--brand-waves) center / cover no-repeat;
 }
-.news-entry h3 {
-  margin: 2px 0 4px;
-  font-size: 14px;
+.about-brand .brand-title {
+  width: 250px;
+  max-width: 80%;
 }
-.news-entry p {
-  margin: 0;
-  color: var(--soft);
+.about-brand p {
+  margin: 14px 0 0;
+  font: 12px/1.5 var(--mono);
 }
-.news-entry a {
-  display: inline-block;
-  margin-top: 6px;
+@container page (max-width: 680px) {
+  /* The dialog has less padding here. */
+  .about-brand {
+    margin: -14px -14px 14px;
+  }
+}
+.about-list {
+  margin: 20px 0 0;
+}
+.about-list dt {
+  color: var(--muted);
+}
+.about-list dd {
+  margin: 2px 0 14px;
 }
 .about-links {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
+  margin-bottom: 0;
 }

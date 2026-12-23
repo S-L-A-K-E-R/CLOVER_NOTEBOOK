@@ -16,6 +16,7 @@ import {
   type Settings,
 } from "../model";
 import type { Runner } from "../runtime/useRunner";
+import { BrandSignature } from "../ui/Brand";
 import { IconButton, TextOnly } from "../ui/common";
 import { isRunnable } from "../workspace";
 import type { MenuAt } from "./Menu";
@@ -43,10 +44,7 @@ export function TopBar({
   const canRun = isRunnable(file);
   return (
     <header className="top">
-      <div className="brand">
-        <img src="./clover.svg" alt="" />
-        CLOVER<span>NOTEBOOK</span>
-      </div>
+      <BrandSignature notebook={!!file?.cells} />
       <nav className="menubar">
         {Object.entries(menus).map(([label, items]) => (
           <button
@@ -142,7 +140,9 @@ export function TopBar({
         <button
           title="Run options"
           aria-label="Run options"
-          onClick={(e) => menuAt("Run", menus.Run, e, true)}
+          aria-haspopup="menu"
+          aria-expanded={openMenu === "run-options"}
+          onClick={(e) => menuAt("run-options", menus.Run, e, true)}
         >
           {textOnly ? "More" : <ChevronDown />}
         </button>

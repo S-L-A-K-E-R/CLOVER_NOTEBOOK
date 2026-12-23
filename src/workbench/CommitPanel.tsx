@@ -1,0 +1,229 @@
+import { useState } from "react";
+import { ArrowDownToLine, ChevronDown, ChevronRight } from "lucide-react";
+import type { Change } from "../repositories/commit";
+import type { PullReport } from "../repositories/pull";
+import { basename, dirname } from "../paths";
+import { FileIcon } from "../ui/common";
+import { Fold } from "../ui/Fold";
+import { Rearrange } from "../ui/Rearrange";
+import "./repository.css";
+import type { RepositoryState } from "./useRepository";
+
+const marks: Record<Change["kind"], string> = {
+  added: "A",
+  changed: "M",
+  deleted: "D",
+  renamed: "R",
+};
+
+export function CommitPanel({
+  repository: r,
+  open,
+  chooseRepository,
+}: {
+  repository: RepositoryState;
+  open: (path: string, cell?: string, line?: number) => void;
+  chooseRepository: () => void;
+}) {
+  const [showSkipped, setShowSkipped] = useState(false);
+  const { opened, changes } = r;
+  if (!opened)
+    return (
+      <div className="side-body">
+        <p>
+          This workspace is not from a GitHub repository. Open one to edit it
+          here and commit your changes.
+        </p>
+        <button className="border" onClick={chooseRepository}>
+          Open repository
+        </button>
+      </div>
+    );
+  const count = changes.length === 1 ? "1 file" : `${changes.length} files`;
+  return (
+    <div className="side-body commit-panel">
+      <p>
+        <a
+          href={`https://github.com/${opened.path}/tree/${opened.branch}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {opened.path}
+        </a>{" "}
+        · {opened.branch} · {opened.isPrivate ? "Private" : "Public"}
+      </p>
+      <button
+        className={r.behind ? "primary" : "border"}
+        disabled={!!r.busy || r.conflicts.length > 0}
+        title="Get what others changed on GitHub"
+        onClick={() => void r.getChanges()}
+      >
+        <ArrowDownToLine />
+        {r.busy === "getting" ? "Getting changes…" : "Get changes"}
+      </button>
+      {r.conflicts.length > 0 && (
+        <div role="list" aria-label="Files with conflicts">
+          <p>
+            Changed by you and on GitHub in the same place. Open each file and
+            choose what to keep.
+          </p>
+          <div className="commit-files">
+            {r.conflicts.map(({ doc, cell, line }) => (
+              <div role="listitem" key={doc.id}>
+                <button
+                  title={doc.name}
+                  onClick={() => open(doc.name, cell, line)}
+                >
+                  <FileIcon name={doc.name} />
+                  <span>{basename(doc.name)}</span>
+                  <small>{dirname(doc.name)}</small>
+                  <b aria-label="conflict" title="conflict">
+                    !
+                  </b>
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {r.report && <Report report={r.report} />}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void r.commit();
+        }}
+      >
+        <textarea
+          aria-label="Commit message"
+          placeholder="Describe your changes"
+          rows={3}
+          value={r.message}
+          onChange={(e) => r.setMessage(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
+            e.preventDefault();
+            // Elsewhere this shortcut runs the program.
+            e.stopPropagation();
+            e.currentTarget.form?.requestSubmit();
+          }}
+        />
+        {r.connected ? (
+          <button
+            className="primary"
+            disabled={
+              !!r.busy ||
+              r.conflicts.length > 0 ||
+              !changes.length ||
+              !r.message.trim()
+            }
+          >
+            {r.busy === "committing"
+              ? "Committing…"
+              : changes.length
+                ? `Commit ${count} to ${opened.branch}`
+                : "Commit"}
+          </button>
+        ) : (
+          <>
+            <p>
+              You can edit and run this repository. To commit, connect a GitHub
+              account that may change it.
+            </p>
+            <button
+              type="button"
+              className="primary"
+              onClick={chooseRepository}
+            >
+              Connect GitHub
+            </button>
+          </>
+        )}
+      </form>
+      {r.error && (
+        <p className="error" role="alert">
+          {r.error}
+        </p>
+      )}
+      {!opened.isPrivate && changes.length > 0 && (
+        <p>This repository is public. Anyone can read what you commit.</p>
+      )}
+      {changes.length ? (
+        <div role="list" aria-label="Changed files">
+          <Rearrange
+            className="commit-files"
+            order={changes.map(({ path }) => path).join("\n")}
+          >
+            {changes.map(({ path, kind, from }) => (
+              <div role="listitem" key={path} data-item={path}>
+                <button
+                  disabled={kind === "deleted"}
+                  title={from ? `${from} → ${path}` : path}
+                  onClick={() => open(path)}
+                >
+                  <FileIcon name={path} />
+                  <span>{basename(path)}</span>
+                  <small>{dirname(path)}</small>
+                  <b data-kind={kind} aria-label={kind} title={kind}>
+                    {marks[kind]}
+                  </b>
+                </button>
+              </div>
+            ))}
+          </Rearrange>
+        </div>
+      ) : (
+        <p>No changes since the last commit.</p>
+      )}
+      {opened.skipped.length > 0 && (
+        <>
+          <button
+            className="commit-skipped"
+            aria-expanded={showSkipped}
+            onClick={() => setShowSkipped(!showSkipped)}
+          >
+            {showSkipped ? <ChevronDown /> : <ChevronRight />}
+            {opened.skipped.length === 1
+              ? "1 file is only on GitHub"
+              : `${opened.skipped.length} files are only on GitHub`}
+          </button>
+          <Fold open={showSkipped}>
+            <p>
+              Clover can’t open these because of their size, name or type.
+              Commits leave them as they are.
+            </p>
+            <ul>
+              {opened.skipped.map((path) => (
+                <li key={path}>{path}</li>
+              ))}
+            </ul>
+          </Fold>
+        </>
+      )}
+    </div>
+  );
+}
+
+// What the user should know after getting changes, besides conflicts.
+function Report({ report }: { report: PullReport }) {
+  const lines = [
+    ...report.copies.map(
+      ({ path, copy }) =>
+        `${path} changed on both sides. GitHub’s version is in ${copy}. Copy what you need, then delete the one you don’t want.`,
+    ),
+    ...report.deletedThere.map(
+      (path) =>
+        `${path} was deleted on GitHub, but you changed it, so it is still here.`,
+    ),
+    ...report.deletedHere.map(
+      (path) => `You deleted ${path}, but it changed on GitHub, so it is back.`,
+    ),
+  ];
+  if (!lines.length) return;
+  return (
+    <ul aria-label="Changes from GitHub">
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+}

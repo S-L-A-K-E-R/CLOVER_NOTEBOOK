@@ -1,5 +1,5 @@
 import { TodoExplorer } from "./TodoExplorer";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronRight,
   ChevronDown,
@@ -7,27 +7,26 @@ import {
   FolderPlus,
   ListChecks,
   FolderOpen,
-  Plus,
-  Clock3,
   FileCode2,
   Text,
   Braces,
-  RotateCcw,
   PanelLeftClose,
   X,
 } from "lucide-react";
+import { outlineFunctions } from "../editor/outline";
 import type { Doc, Workspace } from "../model";
-import type { Snapshot } from "../storage";
 import { Libraries } from "./Libraries";
 import { IconButton } from "./common";
 import { FileTree, type ExplorerCommands } from "./FileTree";
 import { Fold } from "./Fold";
+import { HistoryPanel, type HistoryCommands } from "./History";
 import { easeWidth, sidebarMotion } from "./motion";
 import type { useFileSelection, useFileTree } from "./useFileTree";
 import { interfaceScale, rem } from "./scale";
 export type Side =
   | "Explorer"
   | "Search"
+  | "Commit"
   | "Libraries"
   | "History"
   | "Extensions"
@@ -45,7 +44,7 @@ type Props = {
   children?: React.ReactNode;
   workspace: Workspace;
   file?: Doc;
-  versions: Snapshot[];
+  history: HistoryCommands;
   narrow: boolean;
   close: () => void;
   open: (l: Location) => void;
@@ -66,9 +65,6 @@ type Props = {
   insert: (name: string) => void;
   example: (name: string, text: string) => void;
   checkLibraries: (header?: string) => void;
-  saveVersion: () => void;
-  restore: (snapshot: Snapshot) => void;
-  clear: () => void;
 };
 function Search({ w, open }: { w: Workspace; open: Props["open"] }) {
   const [q, set] = useState("");
@@ -140,6 +136,8 @@ export function Sidebar(p: Props) {
     if (document.activeElement?.closest(".side-title")) el.current?.focus();
     p.selection.selectAll(on);
   }
+  const source = side === "Explorer" ? file?.source : undefined;
+  const functions = useMemo(() => outlineFunctions(source ?? ""), [source]);
   let codeNumber = 0;
   const outlineItems =
     file?.cells?.map((c) => ({
@@ -152,13 +150,12 @@ export function Sidebar(p: Props) {
       cell: c.id,
       line: 1,
     })) ??
-    file?.source.split("\n").flatMap((line, i) => {
-      const fn = line.match(/^\s*(?:[\w*]+\s+)+\**(\w+)\s*\([^;]*\)\s*\{?\s*$/);
-      return fn
-        ? [{ label: fn[1] + "()", Icon: Braces, line: i + 1, cell: undefined }]
-        : [];
-    }) ??
-    [];
+    functions.map(({ name, line }) => ({
+      label: name + "()",
+      Icon: Braces,
+      line,
+      cell: undefined,
+    }));
   return (
     <aside
       ref={el}
@@ -304,33 +301,7 @@ export function Sidebar(p: Props) {
           check={p.checkLibraries}
         />
       )}
-      {side === "History" && (
-        <div className="side-body">
-          <button className="border" disabled={!file} onClick={p.saveVersion}>
-            <Plus />
-            Save snapshot
-          </button>
-          <p>
-            The last 20 snapshots and deleted files are stored here. Restore
-            opens a new copy.
-          </p>
-          {p.versions.map((v) => (
-            <button className="match" key={v.id} onClick={() => p.restore(v)}>
-              <b>
-                <Clock3 />
-                {v.file.name}
-                <RotateCcw />
-              </b>
-              <small>{new Date(v.when).toLocaleString()}</small>
-            </button>
-          ))}
-          {p.versions.length > 0 && (
-            <button className="link" onClick={p.clear}>
-              Clear history
-            </button>
-          )}
-        </div>
-      )}
+      {side === "History" && <HistoryPanel file={file} {...p.history} />}
       {p.children}
       <div
         className="side-size"

@@ -3,6 +3,11 @@ import test from "node:test";
 import { splitFrontMatter } from "../src/markdown/frontMatter.ts";
 import { highlight } from "../src/markdown/highlight.ts";
 import { fileLink } from "../src/markdown/links.ts";
+import {
+  displayMath,
+  formulaSource,
+  inlineMath,
+} from "../src/markdown/math.ts";
 import { renderMarkdown, slug } from "../src/markdown/render.ts";
 
 test("name headings like GitHub", () => {
@@ -65,4 +70,39 @@ test("color code without changing it", () => {
 test("keep code in Markdown away from HTML", () => {
   const html = renderMarkdown("```x\n<img onerror=1>\n```\n<script>1</script>");
   assert.doesNotMatch(html, /<(img|script)/);
+});
+
+test("find formulas like GitHub", () => {
+  const found = (text: string) =>
+    inlineMath(text)
+      .filter(({ math }) => math)
+      .map((piece) => piece.text);
+  assert.deepEqual(found("Let $x$, ($y$) and $$z$$."), ["$x$", "$y$", "$$z$$"]);
+  assert.deepEqual(found("It costs $5 or $6, US$7 or 8$"), []);
+  assert.deepEqual(found("$x$1 a$x$ $ x$ $\\$"), []);
+  assert.deepEqual(found("$$$$"), []);
+  assert.deepEqual(found("$a \\$ b$"), ["$a \\$ b$"]);
+  assert.equal(displayMath("$$a$$ b"), undefined);
+  assert.equal(displayMath("$$$$"), undefined);
+  assert.deepEqual(
+    displayMath("$$\na\n$$\n$$b$$")?.map((piece) => piece.text),
+    ["$$\na\n$$", "\n", "$$b$$"],
+  );
+  // Nothing is lost around the formulas.
+  const text = "a $x$ b $$y$$ $z";
+  const pieces = inlineMath(text).map((piece) => piece.text);
+  assert.equal(pieces.join(""), text);
+  assert.equal(formulaSource("$$a$b$$"), "a$b");
+});
+
+test("mark formulas and diagrams in code blocks", () => {
+  assert.match(
+    renderMarkdown("```math\na < b\n```"),
+    /<div class="math-display">\$\$a &lt; b\$\$<\/div>/,
+  );
+  assert.match(
+    renderMarkdown("```mermaid\nA --> B\n```"),
+    /<div class="diagram"><pre>A --&gt; B<\/pre><\/div>/,
+  );
+  assert.match(renderMarkdown("```mermaid\n```"), /<pre><code>/);
 });

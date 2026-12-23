@@ -92,9 +92,9 @@ export const guides: Guide[] = [
         <code>#include "../include/list.h"</code>.
       </>,
       <>
-        To build all your C files into one program, turn on{" "}
-        <b>Link all C files</b> in the compiler settings. Only one of them can
-        have a <code>main</code>.
+        Run the file that contains <code>main</code>. Clover finds the other C
+        files it needs and names them in the terminal. <b>Choose C files</b>{" "}
+        there lets you decide yourself.
       </>,
       <>
         Programs can read files from the workspace, for example with{" "}
@@ -154,7 +154,7 @@ export const guides: Guide[] = [
     steps: [
       <>
         Clover saves as you type, in this browser only. Your files are never
-        sent anywhere, unless you turn on sync.
+        sent anywhere, unless you turn on sync or commit to a repository.
       </>,
       <>
         To keep them in a private repository on your own GitHub account and open
@@ -162,7 +162,8 @@ export const guides: Guide[] = [
       </>,
       <>
         Before a big change, choose <b>File</b>, then <b>Save snapshot</b>.{" "}
-        <b>History</b> keeps the last 20 snapshots and deleted files.
+        <b>History</b> lists what you did to your files, and a click on a line
+        goes back to it.
       </>,
       <>
         Clearing the site’s data in your browser also deletes your files, so

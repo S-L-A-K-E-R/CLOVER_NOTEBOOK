@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { persist, StorageConflict, type Saved } from "../storage";
+import { motionAllowed, motionTime } from "../ui/motion";
+import type { Notify } from "../notice";
 
 const savedLocally = "Saved locally";
 const writeDelay = 180;
@@ -21,7 +23,7 @@ export function useAutosave({
   // What storage already holds, or undefined to write as soon as possible.
   initial?: Saved;
   writable: boolean;
-  notify: (message: string) => void;
+  notify: Notify;
   dialogOpen: boolean;
   noticeOpen: boolean;
 }) {
@@ -73,6 +75,7 @@ export function useAutosave({
               e instanceof StorageConflict
                 ? "Newer work in another tab. Export these edits before reloading."
                 : "Storage unavailable. Download a copy.",
+              "error",
             );
           }
         },
@@ -120,7 +123,7 @@ export type Autosave = ReturnType<typeof useAutosave>;
 
 function glow(badge: HTMLElement) {
   for (const animation of badge.getAnimations()) animation.cancel();
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const moving = motionAllowed();
   const lit = {
     offset: 0.3,
     color: "var(--save-highlight)",
@@ -128,13 +131,14 @@ function glow(badge: HTMLElement) {
       "drop-shadow(0 0 3px color-mix(in srgb, currentColor 40%, transparent))",
   };
   badge.animate(
-    reduced
-      ? [lit]
-      : [
+    moving
+      ? [
           { offset: 0.15, transform: "translateX(-1.5px)" },
           { ...lit, transform: "translateX(1px)" },
           { offset: 0.5, transform: "none" },
-        ],
-    { duration: 540, easing: "ease-out" },
+        ]
+      : [lit],
+    // The glow also confirms a save when nothing may move.
+    { duration: moving ? motionTime(540) : 540, easing: "ease-out" },
   );
 }

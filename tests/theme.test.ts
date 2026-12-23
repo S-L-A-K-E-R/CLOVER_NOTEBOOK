@@ -4,11 +4,12 @@ import {
   chooseTheme,
   contrast,
   hardToRead,
+  mix,
   resolveTheme,
   restoreTheme,
   withColor,
 } from "../src/theme.ts";
-import { themeIds, themes, type ThemeId } from "../src/themes.ts";
+import { taskColors, themeIds, themes, type ThemeId } from "../src/themes.ts";
 
 test("every built-in theme keeps text readable on its background", () => {
   for (const id of themeIds) {
@@ -19,10 +20,8 @@ test("every built-in theme keeps text readable on its background", () => {
   }
 });
 
-test("text in the presets is readable on every surface it is used on", () => {
-  // Light and Dark predate this stricter check.
-  const presets = themeIds.filter((id) => id !== "light" && id !== "dark");
-  for (const id of presets) {
+test("text is readable on every surface it is used on", () => {
+  for (const id of themeIds) {
     const { colors } = themes[id];
     for (const key of [
       "fg",
@@ -51,6 +50,21 @@ test("text in the presets is readable on every surface it is used on", () => {
   }
 });
 
+test("TODO, FIXME and BUG are readable in every theme", () => {
+  for (const id of themeIds) {
+    const { colors, scheme } = themes[id];
+    for (const [name, color] of Object.entries(taskColors[scheme]))
+      for (const surface of ["bg", "side", "cell", "panel"] as const) {
+        const ratio = contrast(color, colors[surface]);
+        assert.ok(ratio >= 4.2, `${id}: ${name} on ${surface}: ${ratio}`);
+        // The editor writes the word on a 30% tint of its color.
+        const tint = mix(colors[surface], color, 0.3);
+        const word = contrast(colors.fg, tint);
+        assert.ok(word >= 4.2, `${id}: text on ${name}, ${surface}: ${word}`);
+      }
+  }
+});
+
 test("each theme is as light or dark as it says", () => {
   for (const id of themeIds) {
     const { bg } = themes[id].colors;
@@ -59,10 +73,31 @@ test("each theme is as light or dark as it says", () => {
   }
 });
 
-test("Gray is neutral and clearly lighter than Dark", () => {
-  const { bg } = themes.gray.colors;
-  assert.match(bg, /^#(..)\1\1$/);
-  assert.ok(contrast(bg, themes.dark.colors.bg) > 1.5);
+test("Gray is dark without being black, and has no tint", () => {
+  const { colors } = themes.gray;
+  for (const key of [
+    "bg",
+    "bar",
+    "side",
+    "rail",
+    "panel",
+    "cell",
+    "chart",
+    "pop",
+    "field",
+    "edge",
+    "line",
+    "select",
+    "fg",
+    "soft",
+    "muted",
+    "dull",
+    "hint",
+  ] as const)
+    assert.match(colors[key], /^#(..)\1\1$/, key);
+  assert.ok(contrast(colors.bg, "#000000") > 1.25);
+  assert.ok(contrast(colors.bg, "#ffffff") > 15);
+  assert.ok(contrast(colors.bg, themes.dark.colors.bg) > 1.15);
 });
 
 test("the theme button goes back and forth between two favorites", () => {
@@ -89,7 +124,7 @@ test("a custom background moves the surfaces around it", () => {
   });
   assert.equal(scheme, "dark");
   assert.equal(colors.bg, "#211318");
-  assert.equal(colors.bar, "#27191f");
+  assert.equal(colors.bar, "#261920");
   assert.equal(colors.fg, themes.dark.colors.fg);
 });
 

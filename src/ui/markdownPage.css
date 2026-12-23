@@ -81,7 +81,7 @@
   cursor: pointer;
   opacity: 0;
 }
-:is(.highlight, .snippet-clipboard-content):hover .copy-code,
+:is(.highlight, .snippet-clipboard-content, .diagram):hover .copy-code,
 .copy-code:focus-visible,
 .copy-code.done {
   opacity: 1;
@@ -97,6 +97,68 @@
 }
 .done .copied {
   display: block;
+}
+/* A formula is read from left to right in every language. */
+.math-inline,
+.math-display {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.math-inline {
+  display: inline-block;
+}
+.math-display {
+  display: block;
+  overflow: auto hidden;
+}
+div.math-display {
+  margin-bottom: 16px;
+}
+.math-display > .katex-display {
+  margin: 0;
+  /* Room for what reaches out of the line, which would be cut off. */
+  padding: 4px 0;
+}
+.math-inline.failed,
+.math-display.failed {
+  color: light-dark(#d1242f, #f85149);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 85%;
+  white-space: pre-wrap;
+}
+.diagram {
+  position: relative;
+  margin-bottom: 16px;
+}
+.diagram:not(.failed) > pre {
+  display: none;
+}
+.diagram[aria-busy]::before {
+  content: "Drawing the diagram…";
+  display: grid;
+  place-items: center;
+  min-height: 100px;
+  color: light-dark(#59636e, #9198a1);
+}
+.drawing {
+  overflow-x: auto;
+  text-align: center;
+}
+/* A wide diagram shrinks to fit until its text gets too small to read. */
+.markdown-body .drawing img {
+  width: var(--width);
+  min-width: calc(var(--width) * 0.6);
+  height: auto;
+  background: none;
+}
+.diagram-error {
+  padding: 8px 16px;
+  border-left: 4px solid light-dark(#cf222e, #da3633);
+}
+.markdown-body .diagram-error pre {
+  margin: 4px 0 0;
+  padding: 0;
+  background: none;
 }
 .missing-image {
   display: inline-block;

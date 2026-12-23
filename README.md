@@ -1,16 +1,23 @@
-# CLOVER NOTEBOOK
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/title-on-dark.svg">
+    <img src="docs/brand/title-on-light.svg" alt="CLOVER NOTEBOOK" width="380">
+  </picture>
+</h1>
 
-CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser, unless you connect your GitHub account to [sync your workspaces](#sync-between-devices).
+CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser, unless you connect your GitHub account to [sync your workspaces](#sync-between-devices) or [commit to a repository](#open-a-github-repository).
 
 [Open on GitHub Pages](https://clover-notebook.github.io/IDE_website/) · [Build and deployment](https://github.com/clover-notebook/IDE_website/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md)
 
 ## Try it
 
-- **Start page** — Close every tab to see your recent files, short guides to Clover, the latest updates and links to the source and credits.
+- **Start page** — Close every tab to see your recent files, short guides to Clover, the latest updates and links to the source and credits. **See more** opens an update as a short article with pictures.
 - **Large screens** — Text, icons and panels grow with windows wider than 1600 px, up to 150%, and notebooks use more of the width. The font size in Settings and the browser zoom still work on top of this.
 - **Compact view** — Choose **View → Compact view** for smaller icons and tighter spacing. **View → Hide icons** switches to short text labels. Drag the navigation divider right to see full names. Turn off **Compact view** to return to the standard layout. Both commands are also available through **Ctrl+K**.
+- **Minimap** — A small colored preview of the whole file sits beside the scrollbar, with TODO, FIXME and BUG in their colors. A notebook has one for all of its cells, outputs and charts. Click it or drag it to move. It hides when the code has little room, and **View → Minimap** turns it off.
 - **Zoom** — Choose **View → Zoom** and press **−** or **+** to resize the whole interface from 70% to 200%, code included. Click the percentage to return to 100%, the size Clover picks for your window. Clover remembers the zoom, and it is separate from the browser zoom. When a large zoom leaves little room, the layout switches to the one for small windows. If the menu bar is hidden, use the shortcuts or **Ctrl+K**.
 - **Themes** — Open **Settings → Theme** to choose Light, Dark, Gray, Monokai Soft, Nord, Dracula, One Dark, Solarized Dark or Solarized Light, pick an accent and change the background, text and syntax colors. Each theme keeps its own colors, and you can reset one color or all of them. **Toggle theme** in the left rail switches between the light and the dark theme you used last.
+- **Animation speed** — A slider in **Settings → Theme** goes from very slow to instant. If your system asks for reduced motion, everything is instant.
 - **Notebook** — Open `signals.ccnb`, change `amplitude`, and press **Run All**. Click a series in the legend to hide it, hover to inspect samples, or download a PNG.
 - **Insert a cell** — Hover between two cells and choose **+ Code** or **+ Markdown**. You can also tab to the buttons. The buttons at the bottom always append a cell.
 - **Execution mode** — Choose **Free** (the default) or **Top to bottom** in the notebook toolbar. Press **Ctrl+Enter** to run just the selected cell in Free mode, or start fresh and run through that cell in Top to bottom mode. **Run All** always starts at the top. The mode is saved with each notebook. [How notebook sessions work](docs/ccnb.md#execution-order)
@@ -18,31 +25,34 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Code map** — Choose **Code map** beside the tabs to see functions, calls and variables without running the program. Select a block to trace its inputs and jump to the source. [Explore a map](#code-map)
 - **Visualize execution** — Open the arrow beside Run and choose **Visualize execution** for a C file or **Visualize all cells** for a notebook. [Try the factorial example](#execution-visualizer).
 - **Input** — `scanf`, `fgets`, and `getchar` wait for input in the terminal. Press Enter to submit a line and Ctrl+D to send EOF. Use Shift+F8 to stop a program.
+- **History** — The clock icon on the left lists what happened to your files, newest first: created, edited with the lines added and removed, renamed, moved, formatted, deleted, imported and more. Click a line to go back to that version. The version you had stays in the list, so you can return to it. The copy button on a line opens that version as a separate file. Typing in one file stays one line for two minutes. History keeps the last 20 snapshots and deletions, and up to 60 other lines or 4 MB of them. Save a snapshot before a major edit. Opening or running a file is not listed, because it changes nothing.
 - **Files** — Drop files onto the workspace or use **File → Open files**. Press Ctrl+Shift+S to download the current file or choose **File → Export workspace ZIP** for a portable backup. Review ZIP files, skipped paths and naming conflicts before opening them. A new workspace preserves paths and keeps the original files separate. Use **File → Switch workspace** to return. Switching ends live sessions. Editor undo is temporary. Replace overwrites conflicting files. Keep both previews new names but leaves C references unchanged.
 - **Any file type** — Clover opens every file. C files, notebooks and Markdown get their own tools. Makefiles (`Makefile`, `.mk`) and CMake files (`CMakeLists.txt`, `.cmake`) get syntax colors from your theme, but Clover does not run them. In a Makefile, the Tab key inserts the real tab that `make` needs. Any other text, such as `.gitignore` or `.py`, opens in the plain editor. Line endings and the text encoding stay as they were. A file that is not text shows its size and a download button. Clover keeps it byte for byte, and programs can read it with `fopen`. A damaged notebook opens as text so that you can repair it. Each file can hold up to 4 MiB.
 - **Image viewer** — PNG, JPEG, WebP and BMP images open as pictures, with zoom, fit to window and a checkerboard behind transparent parts. So do PPM, PGM and PBM files, the simplest formats for a C program to write. When one is stored as text, a switch above the picture opens it in the editor. A damaged PPM file says what is wrong with it.
 - **JSON tree** — A `.json` file opens as a tree that you can fold, with numbers and text exactly as written in the file. Switch between **Tree** and **Text** above it. Double-click a value, or press Enter on it, to edit it in the text. If the file is not valid JSON, Clover says what is wrong and takes you to the line. Files with more than 300,000 values or 500 levels open as text only.
-- **Folders** — Choose **New folder** at the top of Explorer, or right-click a folder, a file or the empty space. Typing `src/list.c` as a new file name creates `src` too. Drag files and folders to move them, or use **Move to…**. A ZIP keeps its folders in both directions.
+- **Folders** — Choose **New folder** at the top of Explorer, or right-click a folder, a file or the empty space. Typing `src/list.c` as a new file name creates `src` too. Drag files and folders to move them, or use **Move to…**. Folders come first, and everything is sorted by name. A ZIP keeps its folders in both directions. For a separate project, choose **File → New workspace**, which starts empty, and return with **File → Switch workspace**.
 - **Relative paths** — `#include "../include/list.h"` starts from the file that contains it, and `#include "include/list.h"` also works from the workspace root. A notebook’s includes start from its own folder. At run time the working directory is the workspace root, so any program can open `data/input.txt` with `fopen("data/input.txt", "r")`. Moving or renaming does not edit your `#include` lines.
 - **Hex viewer** — A file that is not text opens with its bytes and text side by side. Find text or bytes, go to an offset, select and copy bytes as hex, and read the selected position as each C type, from `int8_t` to `double`, in either byte order.
 - **CSV and TSV files** — They open as a table with fixed column names and line numbers. Clover finds the separator and the header row, and you can change both above the table. **Ctrl+F** filters the rows. Click a cell to see its full value and press Ctrl+C to copy it. Choose **Text** to edit the file, or double-click a cell to edit its line. A warning below the table points to rows with missing or extra values and to quotes that are never closed.
+- **Arrange tabs** — Drag the tab of an open file to move it. Ctrl/Cmd+click selects several tabs and Shift+click selects a range, starting from the open file. Drag one of them to move them all, or right-click one to close them all, which keeps their files, or for other actions of the group. Press Esc or click elsewhere to clear the selection.
 - **Select files** — Hover over a row in Explorer or use Tab to reveal its checkbox. On a touchscreen, tap **Select files**. Check one file to reveal all boxes. Shift+click selects a range and Ctrl/Cmd+click toggles individual files. Open a file normally or click elsewhere in the workspace to clear the selection.
 - **Work with a selection** — Right-click a checked row, open its **…** menu or click the selected count to open, copy, duplicate, download, snapshot or delete the group. An unchecked row’s menu acts on that file alone. Paste creates independent copies in the same workspace and selects them. The file clipboard lasts until you reload or close the tab.
 - **Documentation comments** — Use `///` for one line or `/** … */` for a block. Clover shows these comments in bold teal in C files, headers and notebook code cells.
-- **Markdown files** — A `.md` file opens as a page with the look of GitHub: tables, task lists, alerts, footnotes, emoji and colored code. Choose **Text** above it to edit and **Preview** to return. Links to other files open them here, and images come from the workspace. Clover does not load images from other sites, such as build badges, and shows their description instead. Math and Mermaid diagrams appear as plain text for now.
+- **Markdown files** — A `.md` file opens as a page with the look of GitHub: tables, task lists, alerts, footnotes, emoji and colored code. Choose **Text** above it to edit and **Preview** to return. Links to other files open them here, and images come from the workspace. Clover does not load images from other sites, such as build badges, and shows their description instead. Formulas (`$x^2$`, `$$…$$` or a `math` code block) and `mermaid` diagrams are drawn by GitHub’s rules, so what works here works there. In a list, use a `math` code block for a formula on its own lines, because GitHub does not draw `$$` there. A mistake in a formula shows when you point at it, and one in a diagram appears above its text.
 - **Libraries** — The boxes icon opens the library picker. Insert a header or open a standalone example. The example runs when you press Run.
-- **TODO Explorer** — Open the checklist in the left rail. Browse TODO, FIXME and BUG comments grouped by file, filter by tag or text, and click a task to jump to the marker. Only C comments in files, headers and notebook code are indexed.
+- **TODO Explorer** — Open the checklist in the left rail. Browse TODO, FIXME and BUG comments grouped by file, filter by tag or text, and click a task to jump to the marker. **How to add a task** at the bottom unfolds to show the comments to write. Only C comments in files, headers and notebook code are indexed. In the code, the words TODO, FIXME and BUG have a background in the same three colors, which stay the same in every theme.
 - **Extensions** — Open the blocks icon on the left. Choose **Download example**, then **Load extension** and pick the downloaded file. Select a few lines and click **Run extension** to preview a change. [Write a local extension](docs/extensions.md)
 
-CLOVER autosaves to IndexedDB in the current browser profile. If another tab saves newer work, export your pending changes before reloading. Save a snapshot before a major edit. History keeps the last 20 snapshots and deletions. Restore opens a separate copy. Clearing site data removes local work. For a shared computer, download your work and clear the site data when finished.
+CLOVER autosaves to IndexedDB in the current browser profile. If another tab saves newer work, export your pending changes before reloading. Clearing site data removes local work. For a shared computer, download your work and clear the site data when finished.
 
 ## Sync between devices
 
-Choose **File → Sync with GitHub** or click **GitHub** in the status bar. Clover saves your workspaces in a private repository on your own GitHub account, and your other devices load them from there. There is no Clover server: the browser talks to GitHub directly.
+Choose **File → Sync with GitHub** or click **GitHub** in the status bar. Clover saves your workspaces in a private repository on your own GitHub account, and your other devices load them from there. The browser talks to GitHub directly, so your code never passes through a server of Clover.
 
-1. **Create the repository.** The link fills in the name `clover-workspaces` and makes it private. You do this once.
-2. **Create a key.** The link fills in everything except the repository. Under **Repository access**, choose **Only select repositories** and pick `clover-workspaces`, so the key opens nothing else. Choose **Generate token** and copy it.
-3. **Paste the key into Clover** and choose **Connect**. On your other devices, only this step is needed, with the same key or a new one.
+1. **Sign in with GitHub** and approve Clover.
+2. **Create the repository.** The link fills in the name `clover-workspaces` and makes it private. You do this once.
+3. **Let Clover use it.** Choose **All repositories** or only the ones you want. You also do this once.
+4. Choose **Connect**. On your other devices, sign in and connect.
 
 - **When it syncs** — A few seconds after you stop typing, every minute, and when you return to the tab. The status bar shows the state. Without a connection you keep working, and Clover sends the changes later. Only one tab syncs at a time.
 - **On a new device** — If you have not changed the example workspace, one of your workspaces replaces it. Find the others in **File → Switch workspace**.
@@ -50,7 +60,21 @@ Choose **File → Sync with GitHub** or click **GitHub** in the status bar. Clov
 - **Which files** — Every type, including images and other files that are not text, byte for byte. Files on GitHub larger than 4 MiB, or with a name that Clover can’t use, stay there untouched and are listed in the sync window. If one device has a file where another has a folder of the same name, the file gets a new name.
 - **On GitHub** — Each workspace is a folder of ordinary files. You can edit them there too. Clover leaves everything else in the repository alone. Deleting a workspace’s folder on GitHub does not delete the workspace: a connected device saves it again.
 - **What stays on the device** — Notebook outputs, History and settings.
-- **Privacy** — Clover refuses a public repository and checks again before every save. The key is stored in this browser until you choose **Disconnect**, so do that on a shared computer. Other sites published under the same `github.io` address could read it.
+- **Privacy** — Clover refuses a public repository and checks again before every save. Clover can only read and write files, and only in the repositories you chose. A small [helper](helper/sign-in.js) completes the sign-in. It stores nothing and never receives your code. The sign-in is kept in this browser until you choose **Sign out**, so do that on a shared computer. Other sites published under the same `github.io` address could read it. To end it everywhere, remove Clover under [Applications](https://github.com/settings/installations) on GitHub.
+- **With a key instead** — If you can’t or don’t want to sign in, choose **Use a key instead** and follow the steps in the window.
+
+## Open a GitHub repository
+
+Choose **File → Open GitHub repository** and paste the link of any public repository. It opens as a workspace of its own, without an account. To open your own repositories, private ones included, and to commit, sign in with GitHub. Edit and run it like any other workspace, then open **Commit** in the bar on the left, describe your changes and commit them to the branch.
+
+- **Without an account** — GitHub allows about 60 requests an hour from one internet connection, and opening a repository takes a few. You can edit and run the code, but not commit it.
+- **Choosing repositories** — Clover lists those you let it use on GitHub. Choose **Choose repositories** to add more, also for an organization. Its owner may have to approve this.
+- **Key** — You can use a key instead of signing in. Create one with the link in the window and choose the repositories you want to edit. A key belongs to one account or organization, chosen under **Resource owner**, so add a second key for a second organization. The key for sync also works for any repository you add to it on GitHub.
+- **What a commit contains** — Every file you added, changed, renamed or deleted since you opened the repository or last committed. Files you did not touch stay byte for byte the same. Notebooks are saved without their outputs once you edit them.
+- **Getting changes** — Choose **Get changes** under Commit to bring in what others committed. Changes in different lines are combined, and your own stay uncommitted on top. If the branch has changes you don’t have, Clover asks you to get them before it commits.
+- **Conflicts** — If you and someone else changed the same lines, the file shows both versions. Choose **Keep yours**, **Keep GitHub’s** or **Keep both** above them. You can commit once every conflict is solved. For pictures and other files that are not text, GitHub’s version is added next to yours, as `logo-github.png`. If one side deleted a file that the other changed, the changed file stays.
+- **Limits** — Up to 1,000 files and 128 MiB. Files over 4 MiB, links, submodules and names that Clover can’t use are listed under Commit and stay on GitHub as they are. Clover opens the default branch.
+- **Not synced** — A repository’s workspace is not copied to `clover-workspaces`. Changes you have not committed are only in this browser.
 
 ## Workspace
 
@@ -70,7 +94,7 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Ctrl+K | Search files and commands |
 | Ctrl+Shift+F | Find text across the workspace |
 | Ctrl+F / Ctrl+G | Find and replace in an editor / go to line. In the hex viewer, find / go to offset |
-| Ctrl+Space / Ctrl+/ | Complete a word / toggle a comment |
+| Ctrl+Space / Ctrl+/ | Complete a word, or a header name after `#include` / toggle a comment |
 | Alt+Shift+F | Format the active C file or cell with clang-format |
 | F8 / Shift+F8 | Run the program or all cells / stop |
 | Ctrl+Enter / Shift+Enter | Run the current cell / run it and advance |
@@ -80,6 +104,7 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Right / Left on a folder | Open / close it |
 | Ctrl/Cmd+C / Ctrl/Cmd+V in Explorer | Copy selected files / paste copies |
 | Ctrl/Cmd+D in Explorer | Duplicate selected files |
+| Ctrl/Cmd+Shift+Left / Right on a tab | Move the focused or selected tabs |
 | Ctrl/Cmd+S | Highlight the local autosave status without downloading anything |
 | Ctrl/Cmd+Shift+S | Download the active file, or the checked files in Explorer (multiple files become one ZIP) |
 | Delete in Explorer | Review the checked files and confirm deletion |
@@ -95,9 +120,9 @@ The rename covers every file that shares the name: a header and the files that i
 
 C23 and GNU23 are marked **Coming soon** until the full library is ready. Workspaces previously set to C23 open in C17, and GNU23 workspaces open in GNU17. Files are unchanged. In C17, include `<stdbool.h>` for `bool`, `true` and `false`, and use `printf("%d", hey)` for a boolean’s numeric value.
 
-A program uses the active `.c` and workspace headers. Turn on **Link all C files** to build multiple translation units with one `main`. Notebooks build independently. The Run menu also supports building without execution and downloading the linked WebAssembly module. Programs using CLOVER imports need a matching host.
+Run the `.c` file that contains `main`. When a function or global variable is defined in another `.c` file, Clover links that file too and lists it in the terminal under **Linked automatically**. **Choose C files** below the output lets you pick the files yourself, until you reload. Clover does not guess when two files define the same name, and never adds a file that has its own `main`. Turn on **Link all C files** to build every `.c` file together instead. Notebooks build independently. The Run menu also supports building without execution and downloading the linked WebAssembly module. Programs using CLOVER imports need a matching host.
 
-**Terminal settings** control when the panel opens and whether it sits below the editor, docks on the right, floats, or fills the workbench. Drag a dock divider to resize. In manual mode use the status bar to answer an input request. On narrow screens the right panel stacks below the editor.
+**Terminal settings** control when the panel opens and whether it sits below the editor, docks on the right, floats, or fills the workbench. Drag a dock divider to resize. Choose **New window** in the same menu to move it to a browser window of its own, for example on a second screen. It stays connected: output, input, F8 and Shift+F8 work there. Press its pin, or choose **Window on top** in the menu, to keep it above all other windows. Firefox, Chrome and Edge can do this. Close that window to put the terminal back. It closes with the main window, where the program runs. In manual mode use the status bar to answer an input request. On narrow screens the right panel stacks below the editor.
 
 **Virtual files** are isolated to one program run or notebook session. The other workspace files, except notebooks, are readable via `fopen`. New or modified top-level files up to 4 MiB each appear in the terminal's Files panel for download, up to 50 files. They do not overwrite workspace files.
 
@@ -167,7 +192,9 @@ Signature help covers direct calls in C files and notebooks. It reads workspace 
 
 Use **Libraries** to filter by header, keyword or common function name. Standard C lists the 31 ISO headers through C23 with their introduction dates. A check mark means an explicit include is already present. The panel explains why unsupported headers are unavailable. In Free mode an include goes into the selected C cell when possible. In Top to bottom mode it goes into the first C cell. Run the edited cell before using that header elsewhere.
 
-A yellow **Partial** or **Unavailable** label marks headers with features that this web build cannot offer. Open the entry to see which ones. **Check libraries** runs a small C program for each feature of every library in your browser and lists what works. It only runs when you ask for it.
+A yellow **Partial** label marks headers with some features that this web build cannot offer. A red **Unavailable** label marks headers that it cannot offer at all. Open the entry to see which ones. **Check libraries** runs a small C program for each feature of every library in your browser and lists what works. It only runs when you ask for it.
+
+Each entry links to its documentation: a list of all functions and, where there is one, a guide. Standard C headers open [cppreference](https://en.cppreference.com/w/c/header.html). Clover's own libraries are described in the [library documentation](https://github.com/clover-notebook/web-ide-libraries/blob/main/docs/README.md), which also lists the links of all others.
 
 | Header | Available functionality |
 | --- | --- |

@@ -9,7 +9,12 @@ import { useWatches } from "./useWatches";
 import { unpack, watchSource } from "./watch";
 import { profileSource, type Profile } from "./profiler";
 import { coverSource, coverageLines, type Coverage } from "./coverage";
-import { explainLinks, type LinkReport } from "../editor/linker";
+import {
+  automaticLinks,
+  explainLinks,
+  type LinkReport,
+  type NeededFile,
+} from "../editor/linker";
 import { explainFormats } from "../editor/format";
 import { completionSource } from "../editor/completion";
 import { instrument } from "./instrument";
@@ -38,6 +43,7 @@ import type { Picture, Sound } from "../media";
 import { fileBytes } from "../contents";
 import { basename } from "../paths";
 import { isRunnable, programPath } from "../workspace";
+import type { NoticeKind, Notify } from "../notice";
 import { planNotebook, prefixEnd, type Problem, type Step } from "../notebook";
 import { download } from "../ui/common";
 import type { Paste } from "./paste";
@@ -75,7 +81,7 @@ export function useRunner(
   workspace: Workspace,
   setWorkspace: Update,
   s: Settings,
-  notify: (message: string) => void,
+  notify: Notify,
 ) {
   // Object spread preserves this runner's marker across stale edits.
   // Structured clones, exports and a fresh runner all start a new session.
@@ -112,6 +118,9 @@ export function useRunner(
     [workspace.files],
   );
   useEffect(() => selectSources(undefined), [s.project]);
+  // The files Run found for each program, so that the next build starts with
+  // them instead of failing first.
+  const neededFiles = useRef(new Map<string, NeededFile[]>());
   useEffect(() => {
     if (selection && !sources.some((f) => f.id === selection.target))
       selectSources(undefined);
@@ -210,7 +219,7 @@ export function useRunner(
     setFocus("");
     ticket.current = undefined;
   }
-  function stop(reason = "Stopped") {
+  function stop(reason = "Stopped", kind: NoticeKind = "hint") {
     if (!running.current) return;
     if (!executor.current) {
       compiler.current?.terminate();
@@ -218,14 +227,14 @@ export function useRunner(
       setReady(false);
     }
     append(reason, "error");
-    notify(reason);
+    notify(reason, kind);
     finish();
   }
   function arm(limit: number) {
     clearTimeout(timeout.current);
     if (limit)
       timeout.current = window.setTimeout(
-        () => stop(`Time limit reached (${limit}s)`),
+        () => stop(`Time limit reached (${limit}s)`, "error"),
         limit * 1000,
       );
   }
@@ -310,7 +319,7 @@ export function useRunner(
     const builtRevision = revision.current;
     const notebook = file.cells;
     if (!isRunnable(file))
-      return notify("Open a .c file or a notebook to run.");
+      return notify("Open a .c file or a notebook to run.", "hint");
     const ordered = file.executionMode === "top-to-bottom";
     const chosen = selection?.target === file.id ? selection : undefined;
     if (
@@ -320,6 +329,7 @@ export function useRunner(
       show("Problems");
       return notify(
         "A selected source was removed. Reset the file selection in Problems.",
+        "error",
       );
     }
     const session = sessions.get(file.id);
@@ -355,7 +365,7 @@ export function useRunner(
           !!notebook,
         );
     } catch (e) {
-      notify(err(e));
+      notify(err(e), "error");
       return;
     }
     const timing = profiled,
@@ -408,22 +418,31 @@ export function useRunner(
     const siblings = workspace.files.filter(
       (f) => f.id !== file.id && !f.cells,
     );
-    const linked = notebook
-      ? []
-      : sources.filter(
-          (f) =>
-            f.id !== file.id &&
-            (chosen ? chosen.extra.includes(f.id) : s.project),
-        );
+    const others = notebook ? [] : sources.filter((f) => f.id !== file.id);
+    const automatic = !notebook && !chosen && !s.project;
+    // Drop a file once nothing mentions the symbol it was added for.
+    let needed = (neededFiles.current.get(file.id) ?? []).filter(
+      ({ id, symbol }) =>
+        automatic &&
+        workspace.files.some((f) => f.id !== id && f.source.includes(symbol)),
+    );
+    let remembered = needed.length > 0;
+    const linkedFiles = () =>
+      others.filter((f) =>
+        chosen
+          ? chosen.extra.includes(f.id)
+          : s.project || needed.some(({ id }) => id === f.id),
+      );
+    let linked = linkedFiles();
     if (chosen)
       append(
         "Selected sources · " + [file, ...linked].map((f) => f.name).join(", "),
         "info",
       );
-    const files = [
-      ...siblings.filter((f) => f.name.endsWith(".h")),
-      ...linked,
-    ].map((f) => ({ path: f.name, content: f.source }));
+    const buildFiles = () =>
+      [...siblings.filter((f) => f.name.endsWith(".h")), ...linked].map(
+        (f) => ({ path: f.name, content: f.source }),
+      );
     const build: Build = {
       base: new URL("./toolchain/", document.baseURI).href,
       settings: s,
@@ -436,7 +455,7 @@ export function useRunner(
         file.source,
       notebook: !!plan,
       fileName,
-      files,
+      files: buildFiles(),
     };
     setPhase(ready ? "Compiling" : "Loading");
     arm(120);
@@ -478,7 +497,7 @@ export function useRunner(
     };
     const fail = (message: string) => {
       append(message, "error");
-      notify(message.slice(0, 130));
+      notify(message.slice(0, 130), "error");
       if (s.reveal !== "Manual") show("Terminal");
       finish();
     };
@@ -526,7 +545,7 @@ export function useRunner(
                 setStepIndex(0);
                 setVisualization(view);
                 show("Visualizer");
-              } else notify("No supported functions were called.");
+              } else notify("No supported functions were called.", "hint");
             }
             break;
           case "cell":
@@ -615,7 +634,7 @@ export function useRunner(
             );
             if (e.code !== 0) {
               if (s.reveal !== "Manual") show("Terminal");
-              notify(`Exited with code ${e.code}`);
+              notify(`Exited with code ${e.code}`, "error");
             } else if (!analyze && plan && e.traces) {
               const next = {
                 steps: plan.steps,
@@ -627,6 +646,7 @@ export function useRunner(
                 ordered
                   ? "Notebook exited before the last cell finished."
                   : "Notebook exited early. The previous session is unchanged.",
+                "error",
               );
             }
             if (e.files.length)
@@ -695,6 +715,26 @@ export function useRunner(
         fail(e.message);
         return;
       }
+      if (!e.bytes && automatic) {
+        // Nothing has run yet, so building again repeats no input or output.
+        const more = explainLinks(
+          e.problems,
+          e.text,
+          [file, ...linked],
+          sources,
+        ).needed;
+        const outdated =
+          remembered && e.problems.some((p) => p.file !== fileName);
+        if (more.length || outdated) {
+          // Remembered files may no longer fit, so look for them again.
+          needed = more.length ? [...needed, ...more] : [];
+          if (!more.length) remembered = false;
+          linked = linkedFiles();
+          build.files = buildFiles();
+          c.postMessage(build);
+          return;
+        }
+      }
       if (!e.bytes && watched && build.code !== original) {
         // A probe that cannot compile must never block the original build.
         // No program has executed yet, so retrying cannot duplicate I/O.
@@ -710,10 +750,21 @@ export function useRunner(
       const explained =
         current && !notebook && !e.bytes
           ? explainLinks(e.problems, e.text, [file, ...linked], sources)
-          : { problems: e.problems };
+          : { problems: e.problems, report: undefined };
       if (current) {
         setLinkReport(explained.report);
         setProblems(explainFormats(explained.problems, file, workspace.files));
+      }
+      if (e.bytes && automatic) {
+        neededFiles.current.set(file.id, needed);
+        if (linked.length) {
+          const built = [file, ...linked];
+          append(
+            "Linked automatically · " + built.map((f) => f.name).join(", "),
+            "info",
+          );
+          setLinkReport(automaticLinks(built, sources));
+        }
       }
       if (e.text) append(e.text, e.bytes ? "info" : "error");
       if (!e.bytes) {
@@ -728,7 +779,7 @@ export function useRunner(
         }
         if (s.reveal !== "Manual")
           show(current && e.problems.length ? "Problems" : "Terminal");
-        notify(issue?.message || "Build failed. See terminal.");
+        notify(issue?.message || "Build failed. See terminal.", "error");
         finish();
       } else if (action !== "run" && !analyze) {
         if (action === "wasm")
@@ -806,7 +857,8 @@ export function useRunner(
     clear: () => setLog([]),
     clearProblems: () => {
       revision.current++;
-      setLinkReport(undefined);
+      // An edit does not change which files the last run linked.
+      setLinkReport((report) => (report?.automatic ? report : undefined));
       setProfile(undefined);
       setCoverage(undefined);
       setProblems([]);

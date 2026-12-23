@@ -56,8 +56,8 @@ button {
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background 0.12s,
-    color 0.12s;
+    background var(--motion-quick),
+    color var(--motion-quick);
   user-select: none;
   flex: none;
 }
@@ -182,29 +182,6 @@ footer {
   background: var(--bar);
   position: relative;
 }
-.brand {
-  font-size: 15px;
-  font-weight: 790;
-  letter-spacing: 1.05px;
-  color: var(--fg);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-right: 15px;
-  flex: none;
-}
-.brand img {
-  width: 27px;
-  height: 27px;
-  margin-right: 4px;
-}
-.brand span {
-  font-size: 12px;
-  letter-spacing: 1.15px;
-  font-weight: 530;
-  color: var(--muted);
-  margin-top: 1px;
-}
 .menubar {
   display: flex;
   color: var(--soft);
@@ -255,7 +232,6 @@ footer {
   height: 14px;
 }
 .run {
-  border-radius: 7px;
   background: var(--solid);
   display: flex;
   align-items: center;
@@ -283,6 +259,13 @@ footer {
 .run.stop button:hover {
   background: #ffc9c9;
   color: #521214;
+}
+/* Lit as a whole while its options are open. */
+.run:has([aria-expanded="true"]) {
+  background: var(--solid-hover);
+}
+.run.stop:has([aria-expanded="true"]) {
+  background: #ffc9c9;
 }
 .run button:first-child svg {
   width: 13px;
@@ -338,8 +321,16 @@ footer {
 .rail-body:not([data-expanded]) .rail-items {
   width: calc(var(--compact-width) - 1px);
 }
+.rail-body[data-expanded] {
+  max-width: max-content;
+}
+.rail-body[data-expanded] .rail-items {
+  padding-inline: var(--rail-margin);
+  /* In a low window, a scrollbar would cut off the longest title. */
+  scrollbar-width: none;
+}
 .rail-body[data-expanded] .icon {
-  width: calc(100% - 2 * var(--rail-margin));
+  width: 100%;
   justify-content: flex-start;
   padding: 0 var(--rail-padding);
   gap: 11px;
@@ -401,10 +392,6 @@ footer {
 .popover > small {
   display: flex;
   align-items: center;
-  font-size: 11px;
-  letter-spacing: 1.15px;
-  font-weight: 650;
-  text-transform: uppercase;
   flex: none;
   color: var(--muted);
 }
@@ -557,7 +544,6 @@ footer {
 }
 .c-logo {
   color: var(--type);
-  font-weight: 850;
 }
 .h-logo {
   color: var(--keyword);
@@ -843,11 +829,15 @@ main {
 }
 .notebook-scroll {
   flex: 1;
+  display: flex;
+  align-items: flex-start;
   overflow: auto;
   scroll-padding: 22px;
   overscroll-behavior: contain;
 }
 .sheet {
+  flex: 1;
+  min-width: 0;
   position: relative;
   max-width: 1480px;
   margin: 0 auto;
@@ -896,7 +886,7 @@ main {
   position: relative;
   background: var(--cell);
   border: 1px solid var(--line);
-  transition: border-color 0.15s;
+  transition: border-color var(--motion);
 }
 .cell.active .block:not(.rendered),
 .block:focus-within:not(.rendered),
@@ -1142,7 +1132,7 @@ main {
   height: 26px;
   gap: 6px;
   opacity: 0;
-  transition: opacity 0.12s;
+  transition: opacity var(--motion-quick);
 }
 .add-between button {
   padding: 2px 7px;
@@ -1203,6 +1193,26 @@ main {
 .editor .cm-doc-comment {
   color: var(--doc-comment);
   font-weight: 700;
+}
+/* Colors the background instead of the word. The shadow widens it without moving
+   the code. */
+.editor .cm-task {
+  --tint: color-mix(in srgb, var(--tag) 30%, transparent);
+  border-radius: 2px;
+  background: var(--tint);
+  box-shadow: 0 0 0 2px var(--tint);
+  color: var(--fg);
+  font-weight: 700;
+}
+/* A tag has the same color in the code and in the TODO Explorer. */
+[data-tag="TODO"] {
+  --tag: var(--task-todo);
+}
+[data-tag="FIXME"] {
+  --tag: var(--task-fixme);
+}
+[data-tag="BUG"] {
+  --tag: var(--task-bug);
 }
 .editor .cm-cursor {
   border-left: 2px solid var(--accent);

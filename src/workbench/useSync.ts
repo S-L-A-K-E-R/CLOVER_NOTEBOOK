@@ -7,9 +7,16 @@ import {
 } from "react";
 import { serialize, type Doc, type Workspace } from "../model";
 import { starter, type Project } from "../storage";
-import { connect, GitHubError, Repository } from "../sync/github";
+import {
+  connect,
+  GitHubError,
+  Repository,
+  signedInKey,
+  type Fetch,
+} from "../sync/github";
 import { sync, type SyncReport } from "../sync/sync";
 import type { ConnectionState } from "./useConnection";
+import type { Notify } from "../notice";
 
 // Send soon after the user pauses, and look for other devices' work regularly.
 const pause = 8_000;
@@ -36,6 +43,7 @@ export function isUntouched(w: Workspace) {
 
 export function useSync({
   connection: { connection, turn, change },
+  fetcher,
   workspace,
   others,
   setWorkspace,
@@ -44,13 +52,14 @@ export function useSync({
   notify,
 }: {
   connection: ConnectionState;
+  fetcher: Fetch;
   workspace: Workspace;
   others: Project[];
   setWorkspace: Dispatch<SetStateAction<Workspace>>;
   setOthers: (change: (old: Project[]) => Project[]) => void;
   // Files of the open workspace changed under the editor.
   onReceive: () => void;
-  notify: (message: string) => void;
+  notify: Notify;
 }) {
   const [status, setStatus] = useState<SyncStatus>({ state: "off" });
   const [report, setReport] = useState<SyncReport>();
@@ -72,7 +81,7 @@ export function useSync({
       });
       return;
     }
-    const repository = new Repository(connection);
+    const repository = new Repository(connection, fetcher);
     const abort = new AbortController();
     repository.withSignal(abort.signal);
     let running = false,
@@ -90,14 +99,20 @@ export function useSync({
       stopped = false;
       setStatus({ state: "syncing" });
       const { workspace, others } = live.current;
+      const all = [workspace, ...others.map((project) => project.workspace)];
+      // A repository the user opened is saved there, with commits.
+      const synced = all.flatMap((w, i) => (w.repository ? [] : [i]));
       try {
         const next = await sync(
           repository,
-          [workspace, ...others.map((project) => project.workspace)],
+          synced.map((i) => all[i]),
           {
             isUntouched,
-            update(index, change) {
+            update(position, change) {
               if (abort.signal.aborted) return;
+              // Workspaces that arrived during this sync come after all others.
+              const index =
+                synced[position] ?? all.length + position - synced.length;
               if (index === 0) setWorkspace(change);
               else
                 setOthers((old) =>
@@ -151,7 +166,7 @@ export function useSync({
           state: failure === "offline" ? "offline" : "failed",
           message,
         });
-        if (stopped) live.current.notify("Sync stopped · " + message);
+        if (stopped) live.current.notify("Sync stopped · " + message, "error");
       } finally {
         running = false;
         if (again && !abort.signal.aborted) {
@@ -182,7 +197,7 @@ export function useSync({
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("online", onOnline);
     };
-  }, [connection, turn]);
+  }, [connection, turn, fetcher]);
 
   const automatic = useRef<() => void>(() => {});
   automatic.current = () => {
@@ -200,14 +215,29 @@ export function useSync({
     connection,
     syncNow: () => start.current(),
     async connect(token: string, repository: string) {
-      const remembered = await change(await connect(token, repository));
+      const remembered = await change(
+        await connect(token, repository, fetcher),
+      );
       if (!remembered)
-        notify("This browser can't remember the key. Connect again next time.");
+        notify(
+          "This browser can't remember this. Connect again next time.",
+          "error",
+        );
+    },
+    usesSignIn: connection?.token === signedInKey,
+    // Signing out would leave a connection that can only fail.
+    async stopUsingSignIn() {
+      if (connection?.token !== signedInKey) return;
+      setReport(undefined);
+      await change();
     },
     async disconnect() {
       setReport(undefined);
       if (!(await change()))
-        notify("The key could not be removed. Clear this site's data.");
+        notify(
+          "The key could not be removed. Clear this site's data.",
+          "error",
+        );
     },
   };
 }

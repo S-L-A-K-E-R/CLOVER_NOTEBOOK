@@ -251,6 +251,111 @@ test("an empty TODO Explorer shows one colored example for each tag", async ({
   }
 });
 
+test("only the tag of a task is tinted in the code, with its color from the TODO Explorer", async ({
+  page,
+}) => {
+  await load(
+    page,
+    "tags.c",
+    [
+      "// TODO: first",
+      "/// fixme in documentation",
+      "/*",
+      " * BUG: third, not DEBUG",
+      " */",
+      'char *text = "// TODO"; int BUG;',
+    ].join("\n"),
+  );
+  const marks = page.locator(".cm-content .cm-task");
+  await expect(marks).toHaveText(["TODO", "fixme", "BUG"]);
+  await page
+    .getByRole("button", { name: "TODO Explorer", exact: true })
+    .click();
+  const listed = page
+    .getByRole("region", { name: "Workspace tasks" })
+    .locator(".task-item [data-tag]");
+  const colors = (tags: typeof marks) =>
+    tags.evaluateAll((all) => all.map((tag) => getComputedStyle(tag).color));
+  // The word has the normal text color, on a tint of the color it has in the list.
+  const tints = () =>
+    marks.evaluateAll((all) =>
+      all.map((tag) => {
+        const { backgroundColor, color } = getComputedStyle(tag);
+        const probe = document.body.appendChild(document.createElement("i"));
+        const resolve = (value: string) => {
+          probe.style.color = value;
+          return getComputedStyle(probe).color;
+        };
+        const tint = (name: string) =>
+          resolve(`color-mix(in srgb, var(--task-${name}) 30%, transparent)`);
+        const name = ["todo", "fixme", "bug"].find(
+          (name) => tint(name) === backgroundColor,
+        );
+        const plain = resolve("var(--fg)") === color;
+        probe.remove();
+        return plain ? name : `${name}, colored`;
+      }),
+    );
+  const dark = [
+    "rgb(108, 184, 255)",
+    "rgb(255, 181, 46)",
+    "rgb(255, 133, 133)",
+  ];
+  const light = ["rgb(11, 98, 214)", "rgb(152, 92, 0)", "rgb(208, 24, 47)"];
+  await expect.poll(() => colors(listed)).toEqual(dark);
+  await expect.poll(tints).toEqual(["todo", "fixme", "bug"]);
+  await page.getByLabel("Toggle theme", { exact: true }).click();
+  await expect.poll(() => colors(listed)).toEqual(light);
+  await expect.poll(tints).toEqual(["todo", "fixme", "bug"]);
+
+  await load(page, "tags.ccnb", ["int x; // BUG here"]);
+  await expect(marks).toHaveText(["BUG"]);
+});
+
+test("the TODO hint moves below the tasks, folded until opened, and remembers it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 500 });
+  await load(page, "hint.c", "int main(void) { return 0; }");
+  const rail = page.getByRole("button", { name: "TODO Explorer", exact: true });
+  await rail.click();
+  const panel = page.getByRole("region", { name: "Workspace tasks" });
+  const heading = panel.getByRole("button", { name: "How to add a task" });
+  const examples = panel.getByRole("listitem");
+  await expect(examples).toHaveCount(3);
+  await expect(heading).toHaveCount(0);
+
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.insertText("// TODO: many\n".repeat(40));
+  await expect(panel.locator(".task-item")).toHaveCount(40);
+  await expect(heading).toHaveAttribute("aria-expanded", "false");
+  await expect(examples).toHaveCount(0);
+  await heading.click();
+  await expect(heading).toHaveAttribute("aria-expanded", "true");
+  await expect(examples).toHaveCount(3);
+  // A long list scrolls behind the hint instead of pushing it away.
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await panel.locator(".task-item").last().scrollIntoViewIfNeeded();
+  await expect(panel.locator(".task-item").last()).toBeInViewport();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+
+  await rail.click();
+  await expect(panel).toHaveCount(0);
+  await rail.click();
+  await expect(heading).toHaveAttribute("aria-expanded", "true");
+  await heading.press("Enter");
+  await expect(heading).toHaveAttribute("aria-expanded", "false");
+  await expect(examples).toHaveCount(0);
+
+  // Without tasks, the examples return to their place even when folded.
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.insertText("int x;");
+  await expect(heading).toHaveCount(0);
+  await expect(examples).toHaveCount(3);
+});
+
 test("format assistance explains actual Clang warnings without inserting code", async ({
   page,
 }) => {

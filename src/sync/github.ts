@@ -1,15 +1,18 @@
 import { blobSha, hashKind } from "./blob.ts";
 
-// The few GitHub REST calls that sync needs. api.github.com accepts requests from
+// The few GitHub REST calls that Clover needs. api.github.com accepts requests from
 // any website, so the browser talks to it directly and nothing sits in between.
 
 export type Connection = {
-  // A fine-grained personal access token that the user made for one repository.
+  // A fine-grained personal access token that the user made for one repository,
+  // `signedInKey` or `noKey`.
   token: string;
   repository: number;
   // "owner/name"
   path: string;
   branch: string;
+  // Set when the user expects it to be private: a save fails once it is not.
+  isPrivate?: boolean;
 };
 export type TreeEntry = {
   path: string;
@@ -18,8 +21,9 @@ export type TreeEntry = {
   sha: string;
   size?: number;
 };
-// No content means delete.
-export type FileChange = { path: string; content?: Uint8Array };
+// No content means delete. A renamed file says where it came from, so that a
+// script stays executable.
+export type FileChange = { path: string; content?: Uint8Array; from?: string };
 export type Head = { commit: string; tree: string; entries: TreeEntry[] };
 
 export type Failure =
@@ -29,7 +33,7 @@ export type Failure =
   | "public"
   | "limit"
   | "offline"
-  | "moved" // another device saved first
+  | "moved" // someone else saved first
   | "other";
 export class GitHubError extends Error {
   failure: Failure;
@@ -39,7 +43,18 @@ export class GitHubError extends Error {
   }
 }
 
+// Stands for the token of a signed-in user, which changes every few hours. The
+// session in signIn.ts puts the current one in its place, so it is never copied.
+export const signedInKey = "signed-in";
+
+// Reads public repositories, without an account.
+export const noKey = "";
+
+// Serves the files of public repositories. Without an account the API answers only
+// 60 requests an hour, which one repository would use up.
+const publicFiles = "https://raw.githubusercontent.com";
 const api = "https://api.github.com";
+const parallelDownloads = 6;
 const treeBatch = 4 * 1024 * 1024;
 const defaultRepository = "clover-workspaces";
 
@@ -69,13 +84,13 @@ async function send(
         Accept: raw
           ? "application/vnd.github.raw+json"
           : "application/vnd.github+json",
-        Authorization: "Bearer " + token,
+        ...(token === noKey ? {} : { Authorization: "Bearer " + token }),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (error) {
-    if (signal?.aborted) throw error;
+    if (signal?.aborted || error instanceof GitHubError) throw error;
     throw new GitHubError("offline", "GitHub can't be reached.");
   }
   if (response.ok) return response;
@@ -83,15 +98,18 @@ async function send(
     (answer) => String(answer?.message ?? ""),
     () => "",
   );
-  throw explain(response, detail);
+  throw explain(response, detail, token);
 }
 
-function explain(response: Response, detail: string) {
+function explain(response: Response, detail: string, token: string) {
+  const signedIn = token === signedInKey;
   const { status, headers } = response;
   if (status === 401)
     return new GitHubError(
       "key",
-      "GitHub does not accept this key. It may have expired. Create a new one.",
+      signedIn
+        ? "GitHub does not accept your sign-in. Sign out, then sign in again."
+        : "GitHub does not accept this key. It may have expired. Create a new one.",
     );
   if (
     status === 429 ||
@@ -101,17 +119,25 @@ function explain(response: Response, detail: string) {
   )
     return new GitHubError(
       "limit",
-      "GitHub asked Clover to slow down. Sync will try again in a few minutes.",
+      token === noKey
+        ? "GitHub answers only a few requests an hour without an account. Connect yours, or try again later."
+        : "GitHub asked Clover to slow down for a few minutes.",
     );
   if (status === 403)
     return new GitHubError(
       "permission",
-      "This key can't save to the repository. Give it read and write access to Contents.",
+      signedIn
+        ? "Clover can't save to this repository. Add it to the repositories Clover can use on GitHub, and check that you can change it yourself."
+        : "This key can't save to the repository. Give it read and write access to Contents.",
     );
   if (status === 404)
     return new GitHubError(
       "missing",
-      "GitHub can't find this repository, or the key has no access to it.",
+      token === noKey
+        ? "GitHub has no public repository with this name. To open a private one, connect your account first."
+        : signedIn
+          ? "GitHub can't find this repository, or Clover may not use it yet."
+          : "GitHub can't find this repository, or the key has no access to it.",
     );
   return new GitHubError(
     "other",
@@ -122,43 +148,117 @@ function explain(response: Response, detail: string) {
 const encodePath = (path: string) =>
   path.split("/").map(encodeURIComponent).join("/");
 
-// `repository` is a name in the user's own account, or "owner/name".
+// `name` is a repository in the user's own account, or "owner/name".
 export async function connect(
   token: string,
-  repository = "",
+  name = "",
   fetcher: Fetch = fetch,
 ): Promise<Connection> {
-  let path = repository.trim() || defaultRepository;
+  let path = name.trim() || defaultRepository;
   if (!path.includes("/")) {
     const user = await (await send(fetcher, token, "/user")).json();
     path = user.login + "/" + path;
   }
-  return inspect({ token, path }, fetcher);
+  const found = await findRepository(token, path, fetcher);
+  checkPrivate(found);
+  const { repository, branch } = found;
+  return { token, repository, path: found.path, branch };
 }
 
-async function inspect(
-  { token, path }: { token: string; path: string },
-  fetcher: Fetch,
+export type RepositoryInfo = {
+  repository: number;
+  // "owner/name"
+  path: string;
+  // The default branch.
+  branch: string;
+  isPrivate: boolean;
+};
+const readInfo = (found: {
+  id: number;
+  full_name: string;
+  default_branch: string;
+  private: boolean;
+}): RepositoryInfo => ({
+  repository: found.id,
+  path: found.full_name,
+  branch: found.default_branch,
+  isPrivate: found.private,
+});
+
+export async function findRepository(
+  token: string,
+  path: string,
+  fetcher: Fetch = fetch,
   signal?: AbortSignal,
-): Promise<Connection> {
-  const found = await (
-    await send(fetcher, token, "/repos/" + encodePath(path), { signal })
-  ).json();
-  if (!found.private)
+) {
+  const answer = await send(fetcher, token, "/repos/" + encodePath(path), {
+    signal,
+  });
+  return readInfo(await answer.json());
+}
+
+const perPage = 100;
+const maxPages = 5;
+type Listed = Parameters<typeof readInfo>[0] & { pushed_at?: string | null };
+
+// What the key can open, last changed first.
+export async function listRepositories(
+  token: string,
+  fetcher: Fetch = fetch,
+  signal?: AbortSignal,
+) {
+  async function list<T>(path: string, read: (answer: any) => T[]) {
+    const result: T[] = [];
+    for (let page = 1; page <= maxPages; page++) {
+      const query = `per_page=${perPage}&page=${page}`;
+      const url = path + (path.includes("?") ? "&" : "?") + query;
+      const answer = await send(fetcher, token, url, { signal });
+      const found = read(await answer.json());
+      result.push(...found);
+      if (found.length < perPage) break;
+    }
+    return result;
+  }
+  if (token !== signedInKey)
+    return (
+      await list<Listed>("/user/repos?sort=pushed", (answer) => answer)
+    ).map(readInfo);
+
+  // The user chose repositories for each account and organization apart.
+  const accounts = await list<{ id: number; suspended_at?: string | null }>(
+    "/user/installations",
+    (answer) => answer.installations,
+  );
+  const found: Listed[] = [];
+  for (const { id, suspended_at } of accounts)
+    if (!suspended_at)
+      found.push(
+        ...(await list<Listed>(
+          `/user/installations/${id}/repositories`,
+          (answer) => answer.repositories,
+        )),
+      );
+  const pushed = (repository: Listed) => Date.parse(repository.pushed_at ?? "");
+  return found
+    .sort((a, b) => (pushed(b) || 0) - (pushed(a) || 0))
+    .map(readInfo);
+}
+
+function checkPrivate({ path, isPrivate }: RepositoryInfo) {
+  if (!isPrivate)
     throw new GitHubError(
       "public",
-      `${found.full_name} is public, so anyone could read your code. Make it private on GitHub, then try again.`,
+      `${path} is public, so anyone could read your code. Make it private on GitHub, then try again.`,
     );
-  return {
-    token,
-    repository: found.id,
-    path: found.full_name,
-    branch: found.default_branch,
-  };
 }
 
+// One branch of a repository. "sync" keeps every workspace of the user, so it
+// only accepts a private repository, follows its default branch and sets up an
+// empty one. "open" works on a project of the user: it can be public, and stays
+// on the branch that was opened.
 export class Repository {
   connection: Connection;
+  #purpose: "sync" | "open";
   #fetch: Fetch;
   #signal?: AbortSignal;
   #head?: Head;
@@ -168,8 +268,10 @@ export class Repository {
   constructor(
     connection: Connection,
     fetcher: Fetch = (url, init) => fetch(url, init),
+    purpose: "sync" | "open" = "sync",
   ) {
     this.connection = connection;
+    this.#purpose = purpose;
     this.#fetch = fetcher;
   }
   withSignal(signal: AbortSignal) {
@@ -193,13 +295,26 @@ export class Repository {
 
   // The owner can publish or replace the repository at any time.
   async #inspect() {
-    const now = await inspect(this.connection, this.#fetch, this.#signal);
+    const { token, path, branch, isPrivate } = this.connection;
+    const now = await findRepository(token, path, this.#fetch, this.#signal);
+    if (this.#purpose === "sync") checkPrivate(now);
+    else if (isPrivate && !now.isPrivate)
+      throw new GitHubError(
+        "public",
+        `${now.path} is public now, so anyone can read what you commit. Nothing was committed. Commit again if that is what you want.`,
+      );
     if (now.repository !== this.connection.repository)
       throw new GitHubError(
         "missing",
         "This repository was replaced by another one. Connect again.",
       );
-    this.connection = now;
+    this.connection = {
+      token,
+      repository: now.repository,
+      path: now.path,
+      branch: this.#purpose === "sync" ? now.branch : branch,
+      isPrivate: now.isPrivate,
+    };
   }
 
   // The latest commit with every path in it.
@@ -210,6 +325,11 @@ export class Repository {
       commit = (await this.#json("git/ref/" + this.#ref)).object.sha;
     } catch (error) {
       if (!(await this.#isEmpty(error))) throw error;
+      if (this.#purpose === "open")
+        throw new GitHubError(
+          "other",
+          `${this.connection.path} is empty. Add a README on GitHub, then open it again.`,
+        );
       commit = await this.#initialize();
     }
     if (this.#head && (commit === this.#head.commit || this.#past.has(commit)))
@@ -220,7 +340,9 @@ export class Repository {
     if (listing.truncated)
       throw new GitHubError(
         "other",
-        "This repository has too many files to sync. Use a separate one for Clover.",
+        this.#purpose === "sync"
+          ? "This repository has too many files to sync. Use a separate one for Clover."
+          : "This repository has too many files for Clover.",
       );
     this.#remember({ commit, tree, entries: listing.tree });
     return this.#head!;
@@ -248,8 +370,28 @@ export class Repository {
     return created.commit.sha;
   }
 
+  async #readPublic(path: string) {
+    const file = `${this.connection.path}/${this.#head!.commit}/${path}`;
+    let response: Response;
+    try {
+      response = await this.#fetch(`${publicFiles}/${encodePath(file)}`, {
+        signal: this.#signal,
+      });
+    } catch (error) {
+      if (this.#signal?.aborted) throw error;
+      throw new GitHubError("offline", "GitHub can't be reached.");
+    }
+    if (!response.ok) throw explain(response, "", noKey);
+    return response;
+  }
   async read(sha: string) {
-    const response = await this.#send("git/blobs/" + sha, { raw: true });
+    // Only the files of the latest commit have an address there.
+    const latest =
+      this.connection.token === noKey &&
+      this.#head?.entries.find((entry) => entry.sha === sha);
+    const response = latest
+      ? await this.#readPublic(latest.path)
+      : await this.#send("git/blobs/" + sha, { raw: true });
     const bytes = new Uint8Array(
       await response.arrayBuffer().catch(() => {
         throw new GitHubError("offline", "The connection to GitHub was lost.");
@@ -258,6 +400,19 @@ export class Repository {
     if ((await blobSha(bytes, hashKind(sha))) !== sha)
       throw new GitHubError("other", "A file from GitHub arrived incomplete.");
     return bytes;
+  }
+  // By hash. Fails as a whole if one file can't be read.
+  async readAll(shas: Iterable<string>, onRead?: () => void) {
+    const result = new Map<string, Uint8Array>();
+    const queue = [...new Set(shas)];
+    const work = async () => {
+      for (let sha = queue.pop(); sha; sha = queue.pop()) {
+        result.set(sha, await this.read(sha));
+        onRead?.();
+      }
+    };
+    await Promise.all(Array.from({ length: parallelDownloads }, work));
+    return result;
   }
 
   // Text can travel inside the tree, which saves a request per file.
@@ -281,9 +436,13 @@ export class Repository {
     return { sha };
   }
 
-  // Save everything as one commit on top of `head`, or nothing at all.
+  // Save everything as one commit on top of `head`, or nothing at all. Returns
+  // the new commit.
   async commit(head: Head, changes: FileChange[], message: string) {
     await this.#inspect();
+    const modes = new Map(head.entries.map(({ path, mode }) => [path, mode]));
+    const modeOf = ({ path, from }: FileChange) =>
+      modes.get(from ?? path) === "100755" ? "100755" : "100644";
     let tree = head.tree;
     for (const batch of batches(changes))
       tree = (
@@ -292,11 +451,13 @@ export class Repository {
           body: {
             base_tree: tree,
             tree: await Promise.all(
-              batch.map(async ({ path, content }) => ({
-                path,
-                mode: "100644",
+              batch.map(async (change) => ({
+                path: change.path,
+                mode: modeOf(change),
                 type: "blob",
-                ...(content ? await this.#upload(content) : { sha: null }),
+                ...(change.content
+                  ? await this.#upload(change.content)
+                  : { sha: null }),
               })),
             ),
           },
@@ -318,16 +479,19 @@ export class Repository {
       throw error;
     }
     const entries = new Map(head.entries.map((entry) => [entry.path, entry]));
-    for (const { path, content } of changes)
+    for (const change of changes) {
+      const { path, content } = change;
       if (content === undefined) entries.delete(path);
       else
         entries.set(path, {
           path,
-          mode: "100644",
+          mode: modeOf(change),
           type: "blob",
           sha: await blobSha(content, hashKind(head.commit)),
         });
+    }
     this.#remember({ commit: sha, tree, entries: [...entries.values()] });
+    return sha;
   }
 }
 

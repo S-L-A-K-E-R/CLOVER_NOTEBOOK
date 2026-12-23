@@ -1,4 +1,12 @@
+.tasks {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
 .task-list {
+  flex: 1;
+  min-height: 0;
   padding: 6px 10px 24px;
 }
 .task-list input {
@@ -10,16 +18,10 @@
   flex-wrap: wrap;
   margin: 10px 0 14px;
 }
-.task-list [data-tag] {
-  color: var(--type);
+.tasks [data-tag] {
+  color: var(--tag);
   font-size: 10px;
   font-weight: 650;
-}
-.task-list [data-tag="BUG"] {
-  color: var(--bad);
-}
-.task-list [data-tag="FIXME"] {
-  color: var(--warn);
 }
 .task-tags button {
   gap: 4px;
@@ -34,7 +36,7 @@
   background: color-mix(in srgb, currentColor 12%, transparent);
 }
 .task-tags b,
-.task-list summary span {
+.task-list summary span:last-child {
   color: var(--soft);
   font-variant-numeric: tabular-nums;
 }
@@ -48,8 +50,8 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.task-list summary svg,
-.task-list summary .file-letter {
+.task-list summary > svg,
+.task-list summary > :is(.file-letter, .file-mark) {
   margin-inline: 5px;
   vertical-align: middle;
 }
@@ -82,14 +84,35 @@
   color: var(--muted);
   text-align: center;
 }
-.tasks-empty ul {
+/* The list scrolls above the hint, which never takes more than half. */
+.task-hint {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  max-height: 50%;
+}
+.task-hint-body {
+  min-height: 0;
+  padding: 0 10px 14px;
+  overflow: auto;
+}
+.task-examples {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.task-examples p {
+  margin: 6px 0 12px;
+  line-height: 1.6;
+}
+.task-examples ul {
   display: grid;
   gap: 8px;
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-.tasks-empty code {
+.task-examples code {
   display: inline-block;
   padding: 3px 6px;
   border-radius: 5px;
@@ -98,6 +121,6 @@
   font-size: 11px;
   overflow-wrap: anywhere;
 }
-.tasks-empty code [data-tag] {
+.task-examples code [data-tag] {
   font-size: inherit;
 }

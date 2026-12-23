@@ -40,6 +40,10 @@
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
 }
+.terminal.detached {
+  height: 100%;
+  border: 0;
+}
 .floating .term-head {
   cursor: move;
   touch-action: none;
@@ -329,7 +333,7 @@ dialog {
   position: absolute;
   inset: 0 9px auto;
   height: 1px;
-  background: color-mix(in srgb, var(--fg) 6%, var(--pop));
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
 }
 .popover.mode-picker {
   position: fixed;
@@ -393,7 +397,12 @@ dialog {
 .dock-menu {
   top: 35px;
   right: 20px;
-  max-height: min(160px, 36vh);
+  max-height: min(245px, 42vh);
+}
+/* Below the button there can be too little room, and messages appear there. */
+.terminal.bottom .dock-menu {
+  top: auto;
+  bottom: calc(100% + 2px);
 }
 .cell-menu {
   top: 34px;
@@ -556,6 +565,12 @@ dialog h2 {
 .progress svg {
   color: var(--accent);
 }
+.toast[data-kind="hint"] svg {
+  color: var(--soft);
+}
+.toast[data-kind="error"] svg {
+  color: var(--bad);
+}
 .progress {
   left: 50%;
   right: auto;
@@ -569,10 +584,15 @@ dialog h2 {
   opacity: 0.94;
   pointer-events: none;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
   outline: 2px dashed var(--accent);
   outline-offset: -20px;
   font-size: 22px;
+}
+.drop .brand-mark {
+  height: 96px;
 }
 .spin {
   animation: spin 1s linear infinite;
@@ -707,10 +727,7 @@ dialog h2 {
     padding: 0 10px;
   }
   .brand {
-    font-size: 14px;
-  }
-  .brand span {
-    font-size: 10px;
+    --brand-size: 24px;
   }
   .menubar button {
     font-size: 12px;
@@ -725,7 +742,7 @@ dialog h2 {
   .nb-bar button {
     font-size: 12px;
   }
-  .term-tools .icon:first-child {
+  .terminal:not(.detached) .term-tools .icon:first-child {
     display: none;
   }
   .content.split {
@@ -755,13 +772,8 @@ dialog h2 {
   .layout-btns .icon:first-child {
     display: none;
   }
-  .brand {
-    gap: 4px;
-    letter-spacing: 0.8px;
-  }
-  .brand img {
-    width: 23px;
-    height: 23px;
+  .brand > .brand-extension {
+    display: none;
   }
   .run button {
     padding: 0 10px;
@@ -899,7 +911,6 @@ dialog h2 {
   .pref {
     padding: 9px 0;
   }
-  .brand span,
   .std,
   .layout-btns,
   .minor,
@@ -961,7 +972,7 @@ dialog h2 {
   line-height: 1.5;
 }
 
-.app-menu .menu-divider {
+:is(.app-menu, .dock-menu) .menu-divider {
   border-top: 1px solid var(--line);
   margin-top: 4px;
 }
