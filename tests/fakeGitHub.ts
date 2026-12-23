@@ -108,6 +108,13 @@ export class FakeGitHub {
         name: "Ada Lovelace",
         avatar_url: "https://avatars.githubusercontent.com/u/1?v=4",
       });
+    if (path === "/gitignore/templates")
+      return Response.json(["Ada", "C", "C++", "CMake", "Rust"]);
+    if (path === "/licenses")
+      return Response.json([
+        { key: "mit", name: "MIT License" },
+        { key: "unlicense", name: "The Unlicense" },
+      ]);
     const root = "/repos/" + this.path;
     const info = {
       id: this.id,
@@ -147,7 +154,14 @@ export class FakeGitHub {
       this.id++;
       this.isPrivate = body.private;
       this.head = undefined;
-      if (body.auto_init) await this.edit({ "README.md": `# ${body.name}\n` });
+      if (body.hash_algorithm)
+        this.kind = body.hash_algorithm === "sha256" ? "SHA-256" : "SHA-1";
+      const files = {
+        ...(body.auto_init && { "README.md": `# ${body.name}\n` }),
+        ...(body.gitignore_template && { ".gitignore": "*.o\n" }),
+        ...(body.license_template && { LICENSE: "Free\n" }),
+      };
+      if (Object.keys(files).length) await this.edit(files);
       return Response.json(
         { ...info, id: this.id, full_name: this.path, private: body.private },
         { status: 201 },
@@ -160,11 +174,12 @@ export class FakeGitHub {
     if (method !== "GET" && !this.canWrite)
       return fail(403, "Resource not accessible by personal access token");
     const route = path.slice(root.length + 1);
-    if (method === "PUT" && route === "contents/README.md") {
-      await this.edit({ "README.md": atob(body.content) });
+    if (method === "PUT" && route.startsWith("contents/")) {
+      await this.edit({ [route.slice(9)]: atob(body.content) });
       return Response.json({ commit: { sha: this.head } }, { status: 201 });
     }
-    if (!this.head && route.startsWith("branches")) return Response.json([]);
+    if (route.startsWith("branches"))
+      return Response.json(this.head ? [{ name: "main" }] : []);
     if (!this.head) return fail(409, "Git Repository is empty.");
     if (route === "git/ref/heads/main")
       return Response.json({ object: { sha: this.stale ?? this.head } });

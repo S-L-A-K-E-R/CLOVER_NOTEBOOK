@@ -10,8 +10,12 @@ const update: Update = {
       <b>New repository</b>. It is private and opens at once.
     </>,
     <>
-      <b>Advanced options</b> keeps the rest: opening a public repository by its
-      link, keys, and a description or an organization for a new one.
+      <b>Advanced options</b> has what GitHub offers: a description, the owner,
+      a README, a .gitignore, a license and the hash.
+    </>,
+    <>
+      To open a public repository by its link, use <b>Advanced options</b> at
+      the bottom of the panel.
     </>,
   ],
   Banner: () => (
