@@ -55,12 +55,14 @@ import { Terminal } from "./ui/Terminal";
 import { useFileSelection, useFileTree } from "./ui/useFileTree";
 import { useSearchShortcuts } from "./ui/useSearchShortcuts";
 import { ThemePalette, useTheme } from "./ui/useTheme";
+import { canStayOnTop } from "./ui/childWindow";
 import {
   AboutDialog,
   ClearHistoryDialog,
   DeleteDialog,
   MoveDialog,
   NameDialog,
+  PinTerminalDialog,
   ReferencesDialog,
   ShortcutsDialog,
   WorkspacesDialog,
@@ -472,6 +474,24 @@ function Workbench({
     hideOverlay();
   }
 
+  async function openTerminalWindow(onTop: boolean) {
+    const result = await terminalWindow.open(onTop);
+    if (result === "blocked")
+      return notify(
+        "Your browser blocked the window. Allow pop-ups for this site, then try again.",
+        "error",
+      );
+    if (result === "failed")
+      return notify("Your browser could not keep the window on top.", "error");
+    if (result === "needs-click") {
+      showDialog({ type: "pin-terminal" });
+      notify("Confirm in the main window to keep the terminal on top.", "hint");
+      return window.focus();
+    }
+    // So that the terminal is back in its place when the window closes.
+    if (!r.panel) r.show("Terminal");
+  }
+
   const commands: Commands = {
     ...fileCommands,
     ...markdownExport,
@@ -511,16 +531,12 @@ function Workbench({
       terminalView?.focus();
     },
     detachTerminal: terminalWindowAvailable()
-      ? () => {
-          if (!terminalWindow.open())
-            return notify(
-              "Your browser blocked the window. Allow pop-ups for this site, then try again.",
-              "error",
-            );
-          // So that the terminal is back in its place when the window closes.
-          if (!r.panel) r.show("Terminal");
-        }
+      ? () => void openTerminalWindow(false)
       : undefined,
+    pinTerminal:
+      terminalWindowAvailable() && canStayOnTop()
+        ? () => void openTerminalWindow(true)
+        : undefined,
     toggleFocus,
     changeSettings,
     zoom: (step) => {
@@ -669,6 +685,8 @@ function Workbench({
       }}
       dock={(dock) => changeSettings({ dock })}
       detach={commands.detachTerminal}
+      pin={commands.pinTerminal}
+      onTop={terminalWindow.onTop}
       reattach={terminalView && terminalWindow.close}
       notify={notify}
     />
@@ -1058,6 +1076,16 @@ function Workbench({
           confirm={() => {
             history.clear();
             close();
+          }}
+          close={close}
+        />
+      )}
+      {dialog?.type === "pin-terminal" && (
+        <PinTerminalDialog
+          confirm={() => {
+            close();
+            dismissNotice();
+            commands.pinTerminal?.();
           }}
           close={close}
         />

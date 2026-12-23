@@ -1,11 +1,53 @@
 // Same-origin application shell. Compiler binaries have a separate verified cache.
 const shell = /*PRECACHE*/ [];
 const cacheName = "clover-shell-dev-placeholder";
+
+// The scripts and styles a page needs to start.
+const startupFiles = async (page) =>
+  Array.from(
+    (await page.text()).matchAll(/"\.\/(assets\/[^"]+)"/g),
+    (m) => m[1],
+  );
+
+// Whether an earlier version kept a page together with the files it needs.
+async function starts(key) {
+  const cache = await caches.open(key);
+  const page = await cache.match("./");
+  if (!page) return false;
+  for (const file of await startupFiles(page))
+    if (!(await cache.match(file, { ignoreVary: true }))) return false;
+  return true;
+}
+
+async function install() {
+  // Browsers keep files for ten minutes. A name in assets/ changes with its
+  // content, but the other files must come from the server: an old page asks
+  // for scripts that a new release has removed, so Clover would never start.
+  const cache = await caches.open(cacheName);
+  await cache.addAll(
+    shell.map((file) =>
+      file.startsWith("assets/")
+        ? file
+        : new Request(file, { cache: "reload" }),
+    ),
+  );
+  for (const file of await startupFiles(await cache.match("./")))
+    if (!shell.includes(file)) {
+      await caches.delete(cacheName);
+      throw Error("The page is from another release: " + file);
+    }
+  // A new version normally waits until no tab uses the old one. If the old one
+  // cannot start, replace it now.
+  for (const key of await caches.keys())
+    if (
+      key.startsWith("clover-shell-") &&
+      key !== cacheName &&
+      !(await starts(key))
+    )
+      await self.skipWaiting();
+}
 self.addEventListener("install", (event) => {
-  if (shell.length)
-    event.waitUntil(
-      caches.open(cacheName).then((cache) => cache.addAll(shell)),
-    );
+  if (shell.length) event.waitUntil(install());
 });
 self.addEventListener("activate", (event) =>
   event.waitUntil(
