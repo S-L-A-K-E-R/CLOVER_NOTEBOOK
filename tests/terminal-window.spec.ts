@@ -179,3 +179,96 @@ test("a blocked window leaves the terminal in place", async ({ page }) => {
   await expect(page.locator(".toast")).toContainText("Allow pop-ups");
   await expect(page.locator(".terminal")).toBeVisible();
 });
+
+// Stands in for the browser's own windows on top, which the browser of these
+// tests does not have. Like it, refuses a click made in another window.
+async function offerWindowsOnTop(page: Page) {
+  await page.addInitScript(() => {
+    let clicked = false;
+    addEventListener("click", () => (clicked = true), true);
+    Object.defineProperty(window, "documentPictureInPicture", {
+      value: {
+        async requestWindow() {
+          if (!clicked) throw new DOMException("", "NotAllowedError");
+          clicked = false;
+          return window.open("", "_blank", "popup");
+        },
+      },
+    });
+    // The click that opened the first window must not count for the pin.
+    const open = window.open;
+    window.open = (...args) => {
+      clicked = false;
+      return open.apply(window, args);
+    };
+  });
+  await page.reload();
+  await expect(page.locator(".app")).toBeVisible();
+}
+
+test("the pin keeps the terminal window on top and lets it go again", async ({
+  page,
+}) => {
+  await offerWindowsOnTop(page);
+  await openFile(page, asks);
+  const first = await detach(page);
+  await first.keyboard.press("F8");
+  await first.getByLabel("Program input").fill("12");
+  await first.getByLabel("Keep on top").click();
+
+  // The browser wants a click in the main window. Nothing is lost until then.
+  await expect(first.locator(".toast")).toContainText("Confirm in the main");
+  await expect(first.locator(".terminal")).toBeVisible();
+  let opened = page.waitForEvent("popup");
+  let closed = first.waitForEvent("close");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Keep on top" })
+    .click();
+  const pinned = await opened;
+  await closed;
+  const pin = pinned.getByLabel("Keep on top");
+  await expect(pin).toHaveAttribute("aria-pressed", "true");
+  await expect(pinned.getByLabel("Program input")).toHaveValue("12");
+  await expect(page.locator(".terminal")).toHaveCount(0);
+
+  opened = page.waitForEvent("popup");
+  closed = pinned.waitForEvent("close");
+  await pin.click().catch(() => {});
+  const last = await opened;
+  await closed;
+  await expect(last.getByLabel("Keep on top")).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(last.getByLabel("Program input")).toHaveValue("12");
+  await last.close();
+  await expect(page.locator(".terminal")).toBeVisible();
+});
+
+test("the terminal opens on top straight from its menu", async ({ page }) => {
+  await offerWindowsOnTop(page);
+  await page.getByLabel("Toggle terminal").click();
+  await page.getByLabel("Terminal position").click();
+  const opened = page.waitForEvent("popup");
+  await page.getByRole("button", { name: "Window on top" }).click();
+  const pinned = await opened;
+  await expect(pinned.getByLabel("Keep on top")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("a browser without windows on top says so", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "documentPictureInPicture", {
+      value: undefined,
+    });
+  });
+  await page.reload();
+  const popup = await detach(page);
+  const pin = popup.getByLabel("Keep on top");
+  await expect(pin).toBeDisabled();
+  await expect(pin).toHaveAttribute("title", /cannot keep a window on top/);
+});

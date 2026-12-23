@@ -247,6 +247,27 @@ export function ClearHistoryDialog({
   );
 }
 
+// Browsers ignore a click on the pin when it is in another window.
+export function PinTerminalDialog({
+  confirm,
+  close,
+}: Close & { confirm: () => void }) {
+  return (
+    <Modal title="Keep the terminal on top?" close={close}>
+      <p>
+        Your browser asks for one more click here, in the main window. The
+        terminal then stays above all your other windows.
+      </p>
+      <div className="actions">
+        <button onClick={close}>Cancel</button>
+        <button className="primary" data-focus onClick={confirm}>
+          Keep on top
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 export function WorkspacesDialog({
   current,
   others,
