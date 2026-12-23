@@ -25,7 +25,9 @@ export async function printPage(html: string, title: string) {
     document.body.append(page);
   }).finally(() => URL.revokeObjectURL(address));
   const inside = page.contentDocument!;
-  await inside.fonts.ready;
+  // Browsers only start to load a font once they draw with it, which can be after
+  // this. Formulas would then be measured in another font.
+  await Promise.allSettled([...inside.fonts].map((font) => font.load()));
   fitFormulas(inside);
 
   // Browsers suggest the title of one of the two pages as the PDF's file name.
@@ -41,8 +43,14 @@ export async function printPage(html: string, title: string) {
 // A formula can't continue on the next line, so one that is too wide shrinks.
 function fitFormulas(page: Document) {
   for (const formula of page.querySelectorAll<HTMLElement>(".math-display")) {
-    const { clientWidth, scrollWidth } = formula;
-    if (scrollWidth > clientWidth)
-      formula.style.fontSize = `${Math.floor((clientWidth / scrollWidth) * 98)}%`;
+    let size = 100;
+    // Small letters can take more room than their size says, because some
+    // systems round their widths. So look again after shrinking.
+    for (let tries = 0; tries < 5; tries++) {
+      const { clientWidth, scrollWidth } = formula;
+      if (scrollWidth <= clientWidth) break;
+      size *= (clientWidth / scrollWidth) * 0.98;
+      formula.style.fontSize = `${size}%`;
+    }
   }
 }
