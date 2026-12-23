@@ -46,13 +46,21 @@ test("a code font is downloaded when chosen, kept, and fits the editor", async (
   const code = page.locator(".cm-content");
   await code.click();
   await page.keyboard.press("End");
-  const width = () =>
+  const characterWidth = () =>
     page.locator(".cm-line").evaluate((line) => {
       const range = document.createRange();
       range.selectNodeContents(line);
-      return range.getBoundingClientRect().width;
+      return range.getBoundingClientRect().width / line.textContent!.length;
     });
-  const usual = await width();
+  const loaded = (name: string) =>
+    page.evaluate(
+      (name) =>
+        [...document.fonts].some(
+          ({ family, status }) =>
+            family.replaceAll('"', "") === name && status === "loaded",
+        ),
+      name,
+    );
   let settings = await openSettings(page);
   expect(await fontFiles(page)).toEqual([]);
 
@@ -66,9 +74,12 @@ test("a code font is downloaded when chosen, kept, and fits the editor", async (
     const choice = choices.getByRole("button", { name, exact: true });
     await choice.click();
     await expect(choice).toHaveAttribute("aria-pressed", "true");
+    await expect(code).toHaveCSS("font-family", new RegExp(`^"?${name}"?,`));
+    await expect.poll(() => loaded(name), name).toBe(true);
+    // Some computers round the width of a character to whole pixels.
     await expect
-      .poll(width, name)
-      .toBeCloseTo((usual * ratio) / codeFonts["jetbrains-mono"].width, -1);
+      .poll(async () => Math.abs((await characterWidth()) - 14 * ratio), name)
+      .toBeLessThanOrEqual(0.5);
     await expect.poll(() => cursorError(page), name).toBeLessThan(2);
   }
   await choices.getByRole("button", { name: "Cascadia Code" }).click();
