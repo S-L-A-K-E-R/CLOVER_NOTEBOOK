@@ -336,7 +336,7 @@ function Workbench({
     fetcher: signIn.fetcher,
     workspace: w,
     others,
-    setWorkspace,
+    setWorkspace: history.because({ kind: "received" }),
     switchTo,
     onReceive: r.clearProblems,
     notify,
