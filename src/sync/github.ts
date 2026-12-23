@@ -222,23 +222,45 @@ export type NewRepository = {
   isPrivate: boolean;
   // An organization. Without one, it goes to the user's own account.
   organization?: string;
+  readme: boolean;
+  // Names of GitHub's templates.
+  gitignore?: string;
+  license?: string;
+  // How Git identifies commits and files. It can't change later.
+  hash: "sha1" | "sha256";
 };
 
-// With a README, because Clover can't open a repository without a commit.
+// GitHub Desktop starts every repository with this file too.
+const firstFile = {
+  name: ".gitattributes",
+  text: "# Detect text files and normalize their line endings\n* text=auto\n",
+};
+
 export async function createRepository(
   token: string,
-  { name, description, isPrivate, organization }: NewRepository,
+  wanted: NewRepository,
   fetcher: Fetch = fetch,
 ) {
+  const { name, organization } = wanted;
   const path = organization
     ? `/orgs/${encodeURIComponent(organization)}/repos`
     : "/user/repos";
   try {
     const answer = await send(fetcher, token, path, {
       method: "POST",
-      body: { name, description, private: isPrivate, auto_init: true },
+      body: {
+        name,
+        description: wanted.description,
+        private: wanted.isPrivate,
+        auto_init: wanted.readme,
+        gitignore_template: wanted.gitignore,
+        license_template: wanted.license,
+        hash_algorithm: wanted.hash,
+      },
     });
-    return readInfo(await answer.json());
+    const info = readInfo(await answer.json());
+    if (!wanted.readme) await addFirstCommit(token, info, fetcher);
+    return info;
   } catch (error) {
     if (!(error instanceof GitHubError)) throw error;
     if (/already exists/i.test(error.message))
@@ -257,6 +279,45 @@ export async function createRepository(
     throw error;
   }
 }
+
+// Clover can't open a repository without a commit, and GitHub makes one only for
+// the files the user chose.
+async function addFirstCommit(
+  token: string,
+  { path, branch }: RepositoryInfo,
+  fetcher: Fetch,
+) {
+  try {
+    const answer = await send(fetcher, token, `/repos/${path}/branches`);
+    if ((await answer.json()).length) return;
+    await send(fetcher, token, `/repos/${path}/contents/${firstFile.name}`, {
+      method: "PUT",
+      body: {
+        message: "Add " + firstFile.name,
+        content: btoa(firstFile.text),
+        branch,
+      },
+    });
+  } catch {
+    // The repository exists, so this is no failure to create it. Opening it
+    // explains what to do if it is still empty.
+  }
+}
+
+export const listGitignores = async (
+  token: string,
+  fetcher: Fetch,
+  signal?: AbortSignal,
+): Promise<string[]> =>
+  (await send(fetcher, token, "/gitignore/templates", { signal })).json();
+
+export type License = { key: string; name: string };
+export const listLicenses = async (
+  token: string,
+  fetcher: Fetch,
+  signal?: AbortSignal,
+): Promise<License[]> =>
+  (await send(fetcher, token, "/licenses", { signal })).json();
 
 // GitHub names a repository with letters, digits and "-", "_" and ".".
 export const repositoryName = (text: string) =>

@@ -1312,6 +1312,12 @@ function Workbench({
             // It must be there to click on if it can't be opened yet.
             repositoryList.load();
           }}
+          onGoToGitHub={() =>
+            // Back from there, the new one should be in the list.
+            addEventListener("focus", () => repositoryList.load(), {
+              once: true,
+            })
+          }
           close={close}
         />
       )}
