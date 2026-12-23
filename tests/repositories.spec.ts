@@ -418,7 +418,11 @@ test("get changes from GitHub and solve a conflict in the editor", async ({
   // Different lines of one file are combined.
   await write(page, code("10", "4"));
   await github.edit({ "src/main.c": code("1", "40") });
-  await page.getByLabel("Commit message").fill("Mine");
+  const message = page.getByLabel("Commit message");
+  await message.fill("Mine");
+  const above = (await get.boundingBox())!;
+  const below = (await message.boundingBox())!;
+  expect(below.y - above.y - above.height).toBeGreaterThan(5);
   const commit = page.getByRole("button", { name: "Commit 1 file to main" });
   await commit.click();
   await expect(page.getByRole("alert")).toContainText("Get the changes first");
