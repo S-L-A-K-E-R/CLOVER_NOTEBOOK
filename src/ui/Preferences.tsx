@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Appearance } from "./Appearance";
 import { Modal } from "./common";
+import { MinimapControls } from "./MinimapControls";
 import {
   standards,
   standardYears,
@@ -131,6 +132,11 @@ export function Preferences({ s, change, close, start }: Props) {
           >
             {check("autoComplete")}
           </Row>
+          <MinimapControls
+            look={s.minimapLook}
+            change={(minimapLook) => change({ minimapLook })}
+            hidden={!s.minimap}
+          />
         </>
       )}
       {tab === 1 && (

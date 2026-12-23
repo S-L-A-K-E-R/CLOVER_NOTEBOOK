@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useLayoutEffect,
   useRef,
   useState,
@@ -7,7 +8,7 @@ import {
 } from "react";
 import type { EditorView } from "@codemirror/view";
 import { comingSoon } from "../model";
-import { pop } from "../ui/motion";
+import { popGlass } from "../ui/liquidGlass/liquidGlass";
 import { interfaceScale } from "../ui/scale";
 import type { ZoomChange } from "../zoom";
 import { ZoomControl } from "./ZoomControl";
@@ -36,7 +37,9 @@ export function useMenu(zoom: number, compact: boolean) {
     view?: EditorView,
   ) {
     const scale = interfaceScale(),
-      height = (48 + items.length * 35) * scale;
+      // Own content is about as tall as three buttons.
+      rows = items.reduce((sum, { content }) => sum + (content ? 3 : 1), 0),
+      height = (48 + rows * 35) * scale;
     const left = Math.max(6, Math.min(innerWidth - 258 * scale, x)),
       top = Math.max(6, Math.min(innerHeight - height, y));
     setMenu({ id, items, left, top, zoom, compact, view });
@@ -73,7 +76,7 @@ export function Menu({
   beforeAction: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => pop(ref.current!), []);
+  useLayoutEffect(() => popGlass(ref.current), []);
   useLayoutEffect(() => {
     if (menu.view)
       ref.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus();
@@ -143,6 +146,8 @@ export function Menu({
         {items.map((item) =>
           item.zoomRow ? (
             <ZoomControl key={item.label} zoom={zoom} change={changeZoom} />
+          ) : item.content ? (
+            <Fragment key={item.label}>{item.content}</Fragment>
           ) : (
             <button
               role={

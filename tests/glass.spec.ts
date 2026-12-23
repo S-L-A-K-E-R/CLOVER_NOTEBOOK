@@ -50,3 +50,54 @@ test("the description beside a suggestion stays solid", async ({ page }) => {
   // through it.
   expect(await look(description)).toEqual({ opacity: 1, blurred: false });
 });
+
+test("liquid glass menus can be turned on and stay on", async ({ page }) => {
+  await page.goto("./");
+  const file = page.getByRole("button", { name: "File", exact: true });
+  const menu = page.getByRole("menu");
+  const filter = () =>
+    menu.evaluate((node) => getComputedStyle(node).backdropFilter);
+  await file.click();
+  await expect(menu).not.toHaveAttribute("data-lens");
+  expect(await filter()).not.toContain("url");
+  await page.locator(".curtain").click({ position: { x: 5, y: 5 } });
+
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Liquid glass menus" }).check();
+  await page.keyboard.press("Escape");
+  await file.click();
+  await expect(menu).toHaveAttribute("data-lens", "backdrop");
+  expect(await filter()).toContain("#liquid-lens");
+  // The lens fits the menu, whatever its size.
+  const { width, height } = await menu.evaluate((node: HTMLElement) => ({
+    width: node.offsetWidth,
+    height: node.offsetHeight,
+  }));
+  const image = page.locator("#liquid-lens feImage");
+  await expect(image).toHaveAttribute("width", String(width));
+  await expect(image).toHaveAttribute("height", String(height));
+  await page.getByRole("menuitem", { name: "New file" }).click();
+  await expect(menu).toHaveCount(0);
+
+  await expect(page.getByText("Saved locally")).toBeVisible();
+  await page.reload();
+  await file.click();
+  await expect(menu).toHaveAttribute("data-lens", "backdrop");
+});
+
+test("liquid glass gives way to solid menus for more contrast", async ({
+  page,
+}) => {
+  await page.emulateMedia({ contrast: "more" });
+  await page.goto("./");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Liquid glass menus" }).check();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  expect(await look(page.getByRole("menu"))).toEqual({
+    opacity: 1,
+    blurred: false,
+  });
+});
