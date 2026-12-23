@@ -3,7 +3,14 @@
 import { EditorView } from "@codemirror/view";
 import { useEffect, useRef } from "react";
 import { lineRuns } from "../minimap";
-import { codeChanged, codePiece, Minimap, type Piece } from "./Minimap";
+import {
+  codeChanged,
+  codePiece,
+  Minimap,
+  sleepingPiece,
+  type Piece,
+} from "./Minimap";
+import { SleepingCode } from "./SleepingCode";
 
 export function NotebookMinimap() {
   const host = useRef<HTMLDivElement>(null);
@@ -44,7 +51,7 @@ function topIn(sheet: HTMLElement, element: HTMLElement) {
 function notebookPieces(sheet: HTMLElement): Piece[] {
   const pieces: Piece[] = [];
   // The same for every cell
-  const code = sheet.querySelector(".cm-content");
+  const code = sheet.querySelector(".cm-content, .sleeping-code");
   const padding = code ? parseFloat(getComputedStyle(code).paddingTop) : 0;
   const panel = (element: HTMLElement, fill: string, edge?: string) => {
     const top = topIn(sheet, element),
@@ -73,6 +80,15 @@ function notebookPieces(sheet: HTMLElement): Piece[] {
           view.contentDOM.offsetHeight - 2 * padding,
         ),
       );
+    const sleeping = editor && SleepingCode.in(editor);
+    if (sleeping && editor.offsetHeight)
+      pieces.push(
+        sleepingPiece(
+          sleeping,
+          topIn(sheet, editor) + padding,
+          editor.offsetHeight - 2 * padding,
+        ),
+      );
     const output = block.querySelector<HTMLElement>(":scope > .output");
     if (output) {
       panel(output, "chart", "line");
@@ -96,24 +112,25 @@ function notebookPieces(sheet: HTMLElement): Piece[] {
 
 // The first lines of an output. The rest scrolls inside its own box.
 function outputPiece(output: HTMLElement, top: number): Piece {
-  const { lineHeight, paddingTop } = getComputedStyle(output);
-  const height = parseFloat(lineHeight);
-  const count = Math.floor(output.clientHeight / height);
-  const lines = (output.firstChild?.nodeValue ?? "")
-    .slice(0, 8000)
-    .split("\n", count);
-  const color = output.classList.contains("error") ? "bad" : "muted";
   return {
     top,
     bottom: top + output.offsetHeight,
+    // Read here, because most outputs are outside the map.
     draw(brush) {
-      lines.forEach((line, i) =>
-        brush.words(
-          top + parseFloat(paddingTop) + i * height,
-          height,
-          lineRuns(line.slice(0, 400), [], 8, color),
-        ),
-      );
+      const { lineHeight, paddingTop } = getComputedStyle(output);
+      const height = parseFloat(lineHeight);
+      const count = Math.floor(output.clientHeight / height);
+      const color = output.classList.contains("error") ? "bad" : "muted";
+      (output.firstChild?.nodeValue ?? "")
+        .slice(0, 8000)
+        .split("\n", count)
+        .forEach((line, i) =>
+          brush.words(
+            top + parseFloat(paddingTop) + i * height,
+            height,
+            lineRuns(line.slice(0, 400), [], 8, color),
+          ),
+        );
     },
   };
 }

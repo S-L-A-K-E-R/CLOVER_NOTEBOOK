@@ -5,9 +5,9 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import type { EditorView } from "@codemirror/view";
 import type { Doc, Workspace } from "../model";
 import { jump } from "../ui/Editor";
+import { Editors } from "../ui/editors";
 import { reveal } from "../ui/motion";
 import type { Location } from "../ui/Sidebar";
 import { openTabs } from "../workspace";
@@ -30,7 +30,7 @@ export function useEditorNavigation({
 }) {
   const [selected, select] = useState("");
   const [position, setPosition] = useState([1, 1]);
-  const editors = useRef(new Map<string, EditorView>());
+  const editors = useRef(new Editors());
   // The notebook assigns this to expand a collapsed chapter around a cell.
   const revealCell = useRef<(id: string) => void>(() => {});
 

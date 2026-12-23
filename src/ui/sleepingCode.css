@@ -1,0 +1,36 @@
+/* The same sizes as an editor in style.css, so that nothing moves when the
+   editor takes its place. */
+.sleeping-code {
+  display: flex;
+  overflow: auto;
+  margin: 0;
+  padding: 15px 0;
+  font: inherit;
+
+  & > span {
+    box-sizing: border-box;
+    flex: none;
+    min-width: 46px;
+    padding: 0 15px 0 6px;
+    text-align: right;
+    color: var(--hint);
+    font-size: calc(var(--font) - 1px);
+    line-height: calc(var(--font) * 1.65);
+  }
+  & > code {
+    min-height: calc(var(--lines) * var(--font) * 1.65);
+    padding: 0 16px 0 6px;
+    font: inherit;
+  }
+  /* Numbers cannot follow wrapped lines here, so leave their place empty. */
+  &.wrapped > span {
+    height: 0;
+    visibility: hidden;
+  }
+  &.wrapped > code {
+    flex: 1;
+    min-width: 0;
+    white-space: break-spaces;
+    overflow-wrap: anywhere;
+  }
+}

@@ -101,6 +101,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **How charts, pictures and sound work:** `execute.ts` provides the functions of `plot.h`, `picture.h` and `sound.h`. `chartRecorder.ts` and `mediaRecorder.ts` check and collect the data, and `Plot.tsx` and `Media.tsx` show it.
 
+**How long notebooks stay fast:** `Editor.tsx` creates the editor of a cell when the cell comes near the screen (`nearView.ts`). Until then `SleepingCode.ts` shows its code as plain text of exactly the same size, so keep `sleepingCode.css` in step with the editor's styles. `editors.current.get(id)` creates a missing editor at once, so commands work on every cell. Every key press renders the notebook, so parts with many elements, such as `CellTools`, are memoized.
+
 **How formulas and diagrams in Markdown work:** `math.ts` finds formulas by GitHub's rules, which `tests/markdown/math.md` records, and `formulas.ts` draws them with KaTeX. `diagrams.ts` has Mermaid draw in a worker and shows the result only as an image, so that a file can't run scripts. Keep it that way. Browsers download both on first use: `vite.config.ts` puts such code in `assets/on-demand/`, which `public/sw.js` keeps for offline use only once it was used.
 
 **How Markdown is printed and exported:** `standalonePage.ts` makes one HTML document with its images, styles and fonts inside. `src/ui/printPage.ts` prints it from a hidden frame, and `paper.css` fits it to pages. When you change how the preview looks, check a PDF too, in Chromium and Firefox.
