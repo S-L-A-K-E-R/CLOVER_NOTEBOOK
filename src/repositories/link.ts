@@ -1,3 +1,5 @@
+import { dirname } from "../paths.ts";
+
 // Finds "owner/name" in what the user typed or pasted: a link to any page of a
 // repository, the address that `git clone` takes, or the name itself.
 export function readLink(text: string) {
@@ -15,7 +17,29 @@ export function readLink(text: string) {
   if (!repository || /^\.+$/.test(repository)) return;
   return {
     path: `${owner}/${repository}`,
+    ...readPlace(page),
     // The link leads to a branch or a file on one. Clover opens the default one.
     hasBranch: /^\/(tree|blob)\//.test(page),
   };
+}
+
+// Where in the repository a link leads: "/tree/main/src" is the folder src on
+// the branch main. A branch with "/" in its name can't be told apart from a
+// folder, so the first part counts.
+function readPlace(page: string) {
+  const [, kind, branch, rest = ""] =
+    /^\/(tree|blob)\/([^/?#]+)\/?([^?#]*)/.exec(page) ?? [];
+  if (!branch) return { folder: "" };
+  const path = decodePath(rest).replace(/\/+$/, "");
+  return {
+    branch: decodePath(branch),
+    folder: kind === "tree" ? path : dirname(path),
+  };
+}
+function decodePath(text: string) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
 }

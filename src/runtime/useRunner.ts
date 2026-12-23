@@ -46,6 +46,9 @@ import { isRunnable, programPath } from "../workspace";
 import type { NoticeKind, Notify } from "../notice";
 import { planNotebook, prefixEnd, type Problem, type Step } from "../notebook";
 import { download } from "../ui/common";
+import type { UserLibrary } from "../userLibraries/library";
+import { librariesFor, trialProgram } from "../userLibraries/use";
+import { explainMissingHeaders } from "../userLibraries/missing";
 import type { Paste } from "./paste";
 import {
   err,
@@ -57,6 +60,7 @@ import {
   type Controls,
   type Frame,
   type Trace,
+  type TrialBuild,
 } from "./protocol";
 
 export type Panel =
@@ -82,6 +86,8 @@ export function useRunner(
   setWorkspace: Update,
   s: Settings,
   notify: Notify,
+  // Those that the user added.
+  libraries: UserLibrary[],
 ) {
   // Object spread preserves this runner's marker across stale edits.
   // Structured clones, exports and a fresh runner all start a new session.
@@ -154,6 +160,52 @@ export function useRunner(
       { type: "module" },
     ));
   }
+  const base = () => new URL("./toolchain/", document.baseURI).href;
+  // Adds the libraries that the program includes.
+  const withLibraries = (build: Build): Build => ({
+    ...build,
+    libraries: librariesFor(
+      libraries,
+      [...build.files, { path: build.fileName, content: build.code }],
+      [
+        build.fileName,
+        ...build.files.map((f) => f.path).filter((path) => path.endsWith(".c")),
+      ],
+    ),
+  });
+  // Compiles a library without running anything. Returns the errors, or nothing if
+  // the compiler was stopped meanwhile.
+  function tryLibrary(library: UserLibrary) {
+    const { port1, port2 } = new MessageChannel();
+    const query: TrialBuild = {
+      base: base(),
+      settings: { ...s, warnings: false },
+      code: trialProgram(library),
+      fileName: "main.c",
+      files: [],
+      libraries: librariesFor(
+        // This one first, whatever headers the others have.
+        [library, ...libraries.filter((other) => other !== library)],
+        [{ path: "main.c", content: trialProgram(library) }],
+        ["main.c"],
+      ),
+      trial: { reply: port2 },
+    };
+    return new Promise<string | undefined>((resolve) => {
+      const timer = window.setTimeout(() => finish(undefined), 120_000);
+      function finish(errors?: string) {
+        clearTimeout(timer);
+        port1.close();
+        resolve(errors);
+      }
+      port1.onmessage = ({ data }: MessageEvent<Compiled>) => {
+        if (data.type === "failed") finish(data.message);
+        else if (data.type === "compiled")
+          finish(data.bytes ? "" : data.text || "It does not compile.");
+      };
+      getCompiler().postMessage(query, [port2]);
+    });
+  }
   async function complete(
     file: Doc,
     index: number,
@@ -171,14 +223,17 @@ export function useRunner(
       );
       const worker = getCompiler();
       const { port1, port2 } = new MessageChannel();
-      const query: CompletionQuery = {
-        base: new URL("./toolchain/", document.baseURI).href,
+      const program = withLibraries({
+        base: base(),
         settings: s,
         code,
         fileName: programPath(file),
         files: workspace.files
           .filter((f) => f.id !== file.id && f.name.endsWith(".h"))
           .map((f) => ({ path: f.name, content: f.source })),
+      });
+      const query: CompletionQuery = {
+        ...program,
         completion: { line, column, reply: port2 },
       };
       return await new Promise<string>((resolve) => {
@@ -443,8 +498,8 @@ export function useRunner(
       [...siblings.filter((f) => f.name.endsWith(".h")), ...linked].map(
         (f) => ({ path: f.name, content: f.source }),
       );
-    const build: Build = {
-      base: new URL("./toolchain/", document.baseURI).href,
+    let build = withLibraries({
+      base: base(),
       settings: s,
       code:
         watched?.code ??
@@ -456,7 +511,7 @@ export function useRunner(
       notebook: !!plan,
       fileName,
       files: buildFiles(),
-    };
+    });
     setPhase(ready ? "Compiling" : "Loading");
     arm(120);
     const update = (outputs: Map<number, Output>) => {
@@ -730,7 +785,7 @@ export function useRunner(
           needed = more.length ? [...needed, ...more] : [];
           if (!more.length) remembered = false;
           linked = linkedFiles();
-          build.files = buildFiles();
+          build = withLibraries({ ...build, files: buildFiles() });
           c.postMessage(build);
           return;
         }
@@ -753,7 +808,11 @@ export function useRunner(
           : { problems: e.problems, report: undefined };
       if (current) {
         setLinkReport(explained.report);
-        setProblems(explainFormats(explained.problems, file, workspace.files));
+        setProblems(
+          explainMissingHeaders(
+            explainFormats(explained.problems, file, workspace.files),
+          ),
+        );
       }
       if (e.bytes && automatic) {
         neededFiles.current.set(file.id, needed);
@@ -854,6 +913,7 @@ export function useRunner(
       run({ ...doc, executionMode: "top-to-bottom" }, index),
     stop,
     complete,
+    tryLibrary,
     clear: () => setLog([]),
     clearProblems: () => {
       revision.current++;

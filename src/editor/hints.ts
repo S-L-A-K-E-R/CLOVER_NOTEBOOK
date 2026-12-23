@@ -89,6 +89,8 @@ const isHoldKey = (key: string) => key === "Control" || key === "Meta";
 export function listenForHints(
   workspace: () => Workspace,
   mode: Settings["parameterHelp"],
+  // Headers of the libraries that the user added.
+  headers: () => Workspace["files"] = () => [],
 ) {
   if (mode === "Off") return;
   let pointer: { x: number; y: number } | undefined,
@@ -98,7 +100,8 @@ export function listenForHints(
     frame = 0;
   let active: EditorView | undefined,
     previous = "",
-    lastFile: Workspace["files"][number] | undefined;
+    lastFile: Workspace["files"][number] | undefined,
+    lastHeaders: Workspace["files"] | undefined;
   let names: ReturnType<typeof signatures> | undefined;
   function paint(view?: EditorView, call?: Call) {
     const key = JSON.stringify(call);
@@ -129,11 +132,13 @@ export function listenForHints(
       file = w.files.find((f) => f.id === w.active);
     if (!file) return false;
     const tree = syntaxTree(v.state);
-    if (lastFile !== file || !names) {
+    const added = headers();
+    if (lastFile !== file || lastHeaders !== added || !names) {
       const cell = v.dom.closest<HTMLElement>("[data-cell]")?.dataset.cell;
       const part = file.cells?.find((c) => c.id === cell) ?? file;
-      names = signatures(file, w.files, { part, tree });
+      names = signatures(file, [...added, ...w.files], { part, tree });
       lastFile = file;
+      lastHeaders = added;
     }
     const call = callAt(
       tree,

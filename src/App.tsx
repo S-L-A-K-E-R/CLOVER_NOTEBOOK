@@ -38,6 +38,8 @@ import type { Problem } from "./notebook";
 import { err } from "./runtime/protocol";
 import { useRunner } from "./runtime/useRunner";
 import type { Project, Saved } from "./storage";
+import type { Source } from "./runtime/protocol";
+import type { UserLibrary } from "./userLibraries/library";
 import type { Account } from "./sync/github";
 import { chooseTheme } from "./theme";
 import { themes } from "./themes";
@@ -143,7 +145,16 @@ import {
 } from "./workbench/useTerminalWindow";
 import { useZoom } from "./workbench/useZoom";
 import {
+  useHeaderDocs,
+  useLibraryChecks,
+  useUserLibraries,
+  type UserLibraries,
+} from "./workbench/useUserLibraries";
+import { RemoveLibraryDialog } from "./workbench/RemoveLibraryDialog";
+import { exampleLibrary, libraryDocs } from "./userLibraries/copy";
+import {
   closeTabs,
+  copyFolder,
   emptyWorkspace,
   insertFile,
   isCEditor,
@@ -158,6 +169,11 @@ import {
 } from "./workspace";
 import { changeZoom } from "./zoom";
 
+const AddLibraryDialog = lazy(() =>
+  import("./workbench/AddLibraryDialog").then((module) => ({
+    default: module.AddLibraryDialog,
+  })),
+);
 // Few people open it, and it brings a check for every library.
 const LibraryCheck = lazy(() => import("./ui/LibraryCheck"));
 
@@ -187,6 +203,7 @@ export default function App({
   );
   const repositoryList = useRepositoryList(repositoryKeys, signIn.fetcher);
   const account = useGitHubAccount(repositoryKeys, signIn.fetcher);
+  const userLibraries = useUserLibraries();
   // Here, so that it stays open when another workspace opens.
   const terminalWindow = useTerminalWindow();
   return (
@@ -199,6 +216,7 @@ export default function App({
       repositoryKeys={repositoryKeys}
       repositoryList={repositoryList}
       account={account}
+      userLibraries={userLibraries}
       terminalWindow={terminalWindow}
       switched={current.epoch > 0}
       startSide={current.side}
@@ -219,6 +237,7 @@ function Workbench({
   repositoryKeys,
   repositoryList,
   account,
+  userLibraries,
   terminalWindow,
   switched,
   startSide = "Explorer",
@@ -231,6 +250,7 @@ function Workbench({
   repositoryKeys: RepositoryKeys;
   repositoryList: RepositoryList;
   account?: Account;
+  userLibraries: UserLibraries;
   terminalWindow: TerminalWindow;
   switched: boolean;
   // The side panel that is open at first.
@@ -248,8 +268,16 @@ function Workbench({
   const file = w.files.find((f) => f.id === w.active);
   const liveWorkspace = useRef(w);
   liveWorkspace.current = w;
+  const headerDocs = useHeaderDocs(userLibraries.list);
+  const liveHeaders = useRef(headerDocs);
+  liveHeaders.current = headerDocs;
   useEffect(
-    () => listenForHints(() => liveWorkspace.current, s.parameterHelp),
+    () =>
+      listenForHints(
+        () => liveWorkspace.current,
+        s.parameterHelp,
+        () => liveHeaders.current,
+      ),
     [s.parameterHelp],
   );
   const [extensions, setExtensions] = useState<Extension[]>([]);
@@ -278,7 +306,8 @@ function Workbench({
   const addCell = useRef<(kind: Kind) => void>(() => {});
   const tree = useFileTree(w);
   const selection = useFileSelection(w, tree.rows);
-  const r = useRunner(w, setWorkspace, s, notify);
+  const r = useRunner(w, setWorkspace, s, notify, userLibraries.list);
+  const libraryChecks = useLibraryChecks(r, notify);
   const terminalView = terminalWindow.view;
   // Makes room for the editor, unless the terminal has its own window.
   const hideTerminal = () => {
@@ -540,6 +569,34 @@ function Workbench({
     notify("Added " + header);
     hideOverlay();
   }
+  async function addLibrary(library: UserLibrary) {
+    const remembered = await userLibraries.add(library);
+    notify(
+      remembered
+        ? `Added ${library.name}. Include it with ${includeLine(library.headers[0])}`
+        : `This browser can’t store ${library.name}. You can use it until you close this page.`,
+      remembered ? "done" : "error",
+    );
+    void libraryChecks.check(library);
+  }
+  // Puts files that belong together in a new folder, and shows them.
+  function addFolder(name: string, files: Source[]) {
+    const { add, target } = copyFolder(
+      w,
+      { files: libraryDocs(name, files) },
+      name,
+      "",
+    );
+    history.because({ kind: "imported" })(add);
+    setSide("Explorer");
+    tree.reveal(target);
+    return target;
+  }
+  async function startExampleLibrary() {
+    const { name, files } = await exampleLibrary();
+    const folder = addFolder(name, files);
+    notify(`Added the folder ${folder}. Its README explains each file.`);
+  }
 
   async function openTerminalWindow(onTop: boolean) {
     const result = await terminalWindow.open(onTop);
@@ -735,7 +792,11 @@ function Workbench({
           : undefined,
       playbackLine: highlighted?.cell === i ? highlighted.line : undefined,
       complete: (text, pos) => r.complete(f, i, text, pos),
-      completionScope: { file: f, files: w.files },
+      completionScope: {
+        file: f,
+        files: w.files,
+        libraries: userLibraries.list,
+      },
       text: c?.source ?? f.source,
       name: c ? `cell-${i + 1}.c` : f.name,
       settings: s,
@@ -964,6 +1025,24 @@ function Workbench({
                 : undefined
             }
             renameWorkspace={() => naming.create("Rename workspace")}
+            userLibraries={{
+              list: userLibraries.list,
+              states: libraryChecks.states,
+              add: () => showDialog({ type: "add-library" }),
+              update: (library) =>
+                showDialog({ type: "add-library", update: library }),
+              check: (library) => void libraryChecks.check(library),
+              copy: (library) => {
+                const folder = addFolder(
+                  // A folder can't end like a file.
+                  library.name.replaceAll(".", "-"),
+                  library.files,
+                );
+                notify(`Copied to the folder ${folder}`);
+              },
+              remove: (library) =>
+                showDialog({ type: "remove-library", library }),
+            }}
             insert={include}
             checkLibraries={(header) =>
               showDialog({ type: "library-check", header })
@@ -1335,6 +1414,32 @@ function Workbench({
         <Suspense>
           <LibraryCheck header={dialog.header} close={close} />
         </Suspense>
+      )}
+      {dialog?.type === "add-library" && (
+        <Suspense>
+          <AddLibraryDialog
+            workspace={w}
+            libraries={userLibraries.list}
+            update={dialog.update}
+            keys={repositoryKeys.all}
+            repositories={(repositoryList.found ?? []).map(({ path }) => path)}
+            fetcher={signIn.fetcher}
+            add={(library) => void addLibrary(library)}
+            startExample={() => void startExampleLibrary()}
+            close={close}
+          />
+        </Suspense>
+      )}
+      {dialog?.type === "remove-library" && (
+        <RemoveLibraryDialog
+          library={dialog.library}
+          files={w.files}
+          confirm={() => {
+            void userLibraries.remove(dialog.library);
+            close();
+          }}
+          close={close}
+        />
       )}
       {dialog?.type === "keys" && <ShortcutsDialog close={close} />}
       {dialog?.type === "about" && <AboutDialog close={close} />}
