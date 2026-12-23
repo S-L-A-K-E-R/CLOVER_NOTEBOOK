@@ -423,9 +423,7 @@ function Workbench({
     const current = currentEditor();
     const view = current?.dom.getClientRects().length
       ? current
-      : [...editors.current.values()].find(
-          (v) => v.dom.getClientRects().length,
-        );
+      : editors.current.created().find((v) => v.dom.getClientRects().length);
     view?.focus();
   }
 
@@ -696,9 +694,10 @@ function Workbench({
       settings: s,
       md: f.name.endsWith(".md"),
       problems: !c || r.owner === f.id ? r.problems : emptyProblems,
+      onSleep: (wake) => editors.current.sleeps(id, wake),
       onReady: (v) => {
-        if (v) editors.current.set(id, v);
-        else editors.current.delete(id);
+        if (v) editors.current.ready(id, v);
+        else editors.current.gone(id);
       },
       onFocus: () => {
         select(id);

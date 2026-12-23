@@ -5,7 +5,8 @@
 //
 // The map sits inside the element that scrolls, stuck to its right edge. The
 // mouse wheel, the scrollbar and the width of the code then need no extra work.
-import { syntaxTree } from "@codemirror/language";
+import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
+import type { EditorState } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { colorSpans } from "../editor/codeColors";
 import {
@@ -17,6 +18,7 @@ import {
   type Run,
 } from "../minimap";
 import { interfaceScale } from "./scale";
+import type { SleepingCode } from "./SleepingCode";
 import "./minimap.css";
 
 // At the design size, in px. Every line of code is two pixels high in the map
@@ -292,16 +294,16 @@ export class Minimap {
 
 // The words of each line, kept until the text or its colors change.
 type Lines = { doc: unknown; tree: unknown; runs: Map<number, Run[]> };
-const read = new WeakMap<EditorView, Lines>();
+const read = new WeakMap<object, Lines>();
 // More never fits, and a line can be a megabyte long.
 const longest = 400;
 
-function runsAt(view: EditorView, from: number) {
-  const { state } = view;
+// `owner` is what shows this state, now and after edits.
+function runsAt(owner: object, state: EditorState, from: number) {
   const tree = syntaxTree(state);
-  let lines = read.get(view);
+  let lines = read.get(owner);
   if (lines?.doc !== state.doc || lines.tree !== tree)
-    read.set(view, (lines = { doc: state.doc, tree, runs: new Map() }));
+    read.set(owner, (lines = { doc: state.doc, tree, runs: new Map() }));
   let runs = lines.runs.get(from);
   if (!runs) {
     const to = Math.min(state.doc.lineAt(from).to, from + longest);
@@ -340,7 +342,7 @@ export function codePiece(
           Math.round(block.height / view.defaultLineHeight),
         );
         const height = (block.height * stretch) / rows;
-        const runs = runsAt(view, block.from);
+        const runs = runsAt(view, view.state, block.from);
         if (rows === 1) brush.words(start, height, runs);
         else {
           // Nearly where the editor breaks the line, which is close enough.
@@ -360,6 +362,31 @@ export function codePiece(
         if (block.to >= end) break;
         block = view.lineBlockAt(block.to + 1);
       }
+    },
+  };
+}
+
+// The same for code that has no editor yet, where all lines are equally high.
+export function sleepingPiece(
+  code: SleepingCode,
+  top: number,
+  height: number,
+): Piece {
+  return {
+    top,
+    bottom: top + height,
+    draw(brush) {
+      const { state } = code;
+      ensureSyntaxTree(state, state.doc.length, 20);
+      const row = height / state.doc.lines;
+      const first = Math.max(0, Math.floor((brush.from - top) / row));
+      const last = Math.min(state.doc.lines, Math.ceil((brush.to - top) / row));
+      for (let i = first; i < last; i++)
+        brush.words(
+          top + i * row,
+          row,
+          runsAt(code, state, state.doc.line(i + 1).from),
+        );
     },
   };
 }

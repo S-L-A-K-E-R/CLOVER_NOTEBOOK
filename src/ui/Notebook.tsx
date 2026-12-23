@@ -1,8 +1,10 @@
 import {
   Fragment,
+  memo,
   useContext,
   useLayoutEffect,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -84,6 +86,25 @@ function markdown(text: string) {
     ALLOWED_ATTR: ["href", "title"],
     ALLOW_DATA_ATTR: false,
   });
+}
+function Prose({ source, edit }: { source: string; edit: () => void }) {
+  // Every key press in a cell renders the notebook again.
+  const html = useMemo(
+    () => markdown(source || "_Double-click to edit Markdown_"),
+    [source],
+  );
+  return (
+    <div
+      className="prose"
+      tabIndex={0}
+      title="Double-click to edit Markdown"
+      onDoubleClick={edit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") edit();
+      }}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
 }
 const names: Record<Kind, string> = {
   code: "Code",
@@ -246,7 +267,97 @@ function ModePicker({
   );
 }
 
-function AddCells({
+type CellActions = {
+  add: (kind: Kind, at: number) => void;
+  duplicate: (index: number) => void;
+  fold: (id: string) => void;
+  edit: (id: string, on: boolean) => void;
+  move: (from: number, to: number) => void;
+  remove: (index: number) => void;
+  openMenu: (id: string, pointer: number) => void;
+};
+
+// Every key press renders the notebook. This part has most of its elements, so
+// it renders again only when what it shows changes. Its actions stay the same
+// and always work on the present cells.
+const CellTools = memo(function CellTools({
+  id,
+  index,
+  last,
+  rendered,
+  foldable,
+  actions,
+}: {
+  id: string;
+  index: number;
+  last: boolean;
+  // Undefined for a cell with code.
+  rendered?: boolean;
+  foldable: boolean;
+  actions: CellActions;
+}) {
+  return (
+    <div className="cell-tools">
+      {foldable && (
+        <IconButton
+          label="Fold code cell"
+          textLabel="Fold"
+          onClick={() => actions.fold(id)}
+        >
+          <ChevronDown />
+        </IconButton>
+      )}
+      {rendered !== undefined && (
+        <IconButton
+          label={rendered ? "Edit Markdown" : "Render Markdown"}
+          textLabel={rendered ? "Edit" : "Render"}
+          onClick={() => actions.edit(id, rendered)}
+        >
+          {rendered ? <PenLine /> : <Check />}
+        </IconButton>
+      )}
+      <IconButton
+        label="Move cell up"
+        textLabel="Up"
+        disabled={!index}
+        onClick={() => actions.move(index, index - 1)}
+      >
+        <ArrowUp />
+      </IconButton>
+      <IconButton
+        label="Move cell down"
+        textLabel="Down"
+        disabled={last}
+        onClick={() => actions.move(index, index + 1)}
+      >
+        <ArrowDown />
+      </IconButton>
+      <IconButton
+        label="Duplicate cell"
+        textLabel="Duplicate"
+        onClick={() => actions.duplicate(index)}
+      >
+        <Copy />
+      </IconButton>
+      <IconButton
+        label="Delete cell"
+        textLabel="Delete"
+        onClick={() => actions.remove(index)}
+      >
+        <Trash2 />
+      </IconButton>
+      <IconButton
+        label="Cell options"
+        textLabel="More"
+        onClick={(e) => actions.openMenu(id, e.clientY)}
+      >
+        <MoreHorizontal />
+      </IconButton>
+    </div>
+  );
+});
+
+const AddCells = memo(function AddCells({
   at,
   add,
   between = false,
@@ -270,7 +381,7 @@ function AddCells({
       </button>
     </div>
   );
-}
+});
 
 type Props = {
   file: Doc;
@@ -374,6 +485,33 @@ export function Notebook({
     if (kind === "markdown") edit(c.id);
     focusCell(c.id);
   }
+  const present: CellActions = {
+    add,
+    duplicate: (i) => add(cells[i].kind, i + 1, cells[i].source),
+    fold: (id) => toggle(id, true),
+    edit(id, on) {
+      edit(on ? id : "");
+      if (on) focusCell(id);
+    },
+    move,
+    remove,
+    openMenu(id, pointer) {
+      const scale = interfaceScale();
+      flip(pointer > innerHeight - 335 * scale && pointer > 390 * scale);
+      setMenu(id);
+    },
+  };
+  const latest = useRef(present);
+  latest.current = present;
+  const [actions] = useState<CellActions>(() => ({
+    add: (kind, at) => latest.current.add(kind, at),
+    duplicate: (i) => latest.current.duplicate(i),
+    fold: (id) => latest.current.fold(id),
+    edit: (id, on) => latest.current.edit(id, on),
+    move: (from, to) => latest.current.move(from, to),
+    remove: (i) => latest.current.remove(i),
+    openMenu: (id, pointer) => latest.current.openMenu(id, pointer),
+  }));
   useEffect(() => {
     if (!menu) return;
     const esc = (e: KeyboardEvent) => {
@@ -554,73 +692,14 @@ export function Notebook({
                   )}
                 </div>
                 <div className={"block " + (rendered ? "rendered" : "")}>
-                  <div className="cell-tools">
-                    {!md && !inputFolded && c.source.includes("\n") && (
-                      <IconButton
-                        label="Fold code cell"
-                        textLabel="Fold"
-                        onClick={() => toggle(c.id, true)}
-                      >
-                        <ChevronDown />
-                      </IconButton>
-                    )}
-                    {md && (
-                      <IconButton
-                        label={rendered ? "Edit Markdown" : "Render Markdown"}
-                        textLabel={rendered ? "Edit" : "Render"}
-                        onClick={() => {
-                          edit(rendered ? c.id : "");
-                          if (rendered) focusCell(c.id);
-                        }}
-                      >
-                        {rendered ? <PenLine /> : <Check />}
-                      </IconButton>
-                    )}
-                    <IconButton
-                      label="Move cell up"
-                      textLabel="Up"
-                      disabled={!i}
-                      onClick={() => move(i, i - 1)}
-                    >
-                      <ArrowUp />
-                    </IconButton>
-                    <IconButton
-                      label="Move cell down"
-                      textLabel="Down"
-                      disabled={i === cells.length - 1}
-                      onClick={() => move(i, i + 1)}
-                    >
-                      <ArrowDown />
-                    </IconButton>
-                    <IconButton
-                      label="Duplicate cell"
-                      textLabel="Duplicate"
-                      onClick={() => add(c.kind, i + 1, c.source)}
-                    >
-                      <Copy />
-                    </IconButton>
-                    <IconButton
-                      label="Delete cell"
-                      textLabel="Delete"
-                      onClick={() => remove(i)}
-                    >
-                      <Trash2 />
-                    </IconButton>
-                    <IconButton
-                      label="Cell options"
-                      textLabel="More"
-                      onClick={(e) => {
-                        const scale = interfaceScale();
-                        flip(
-                          e.clientY > innerHeight - 335 * scale &&
-                            e.clientY > 390 * scale,
-                        );
-                        setMenu(c.id);
-                      }}
-                    >
-                      <MoreHorizontal />
-                    </IconButton>
-                  </div>
+                  <CellTools
+                    id={c.id}
+                    index={i}
+                    last={i === cells.length - 1}
+                    rendered={md ? rendered : undefined}
+                    foldable={!md && !inputFolded && c.source.includes("\n")}
+                    actions={actions}
+                  />
                   {menu === c.id && (
                     <>
                       <div className="curtain" onClick={() => setMenu("")} />
@@ -693,24 +772,11 @@ export function Notebook({
                     </>
                   )}
                   {rendered ? (
-                    <div
-                      className="prose"
-                      tabIndex={0}
-                      title="Double-click to edit Markdown"
-                      onDoubleClick={() => {
+                    <Prose
+                      source={c.source}
+                      edit={() => {
                         edit(c.id);
                         focusCell(c.id);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          edit(c.id);
-                          focusCell(c.id);
-                        }
-                      }}
-                      dangerouslySetInnerHTML={{
-                        __html: markdown(
-                          c.source || "_Double-click to edit Markdown_",
-                        ),
                       }}
                     />
                   ) : (
@@ -831,12 +897,14 @@ export function Notebook({
             );
             return (
               <Fragment key={c.id}>
-                {i > 0 && !covered && <AddCells at={i} add={add} between />}
+                {i > 0 && !covered && (
+                  <AddCells at={i} add={actions.add} between />
+                )}
                 {section}
               </Fragment>
             );
           })}
-          <AddCells at={cells.length} add={add} />
+          <AddCells at={cells.length} add={actions.add} />
         </Rearrange>
         {minimap && <NotebookMinimap />}
       </div>
