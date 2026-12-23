@@ -33,6 +33,7 @@ test("the View menu holds only display options and the palette keeps the rest", 
   const search = page.getByPlaceholder("Type a filename or command…");
   const rail = page.getByRole("navigation", { name: "Workspace navigation" });
   for (const name of [
+    "GitHub",
     "Variables",
     "TODO Explorer",
     "Libraries",
