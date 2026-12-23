@@ -117,10 +117,10 @@ export function Preferences({ s, change, close, start }: Props) {
           </Row>
           <Row
             name="Function parameters"
-            detail="Show the argument list while typing or hold Alt over a call. Ctrl+Shift+Space opens it on demand."
+            detail="Show the argument list while typing or hold Ctrl over a call. Ctrl+Shift+Space opens it on demand."
           >
             {options("parameterHelp", [
-              "Hold Alt",
+              "Hold Ctrl",
               "Automatic",
               "Off",
             ] as const)}

@@ -113,18 +113,32 @@ export function signatures(
   return result;
 }
 
+// The arguments of the call whose name is at this position.
+function calledAt(tree: Tree, pos: number) {
+  for (const side of [-1, 1] as const) {
+    const name = tree.resolveInner(pos, side);
+    const call = name.name === "Identifier" ? name.parent : null;
+    if (call?.name === "CallExpression" && call.firstChild?.from === name.from)
+      return call.getChild("ArgumentList");
+  }
+  return null;
+}
+
 export function callAt(
   tree: Tree,
   read: (from: number, to: number) => string,
   pos: number,
   names: Map<string, Signature>,
+  // Also find the call when the position is on its name.
+  onName = false,
 ) {
   let n: SyntaxNode | null = tree.resolveInner(pos, -1);
+  const named = onName ? calledAt(tree, pos) : null;
+  if (named) n = named;
   while (n) {
     if (
       n.name === "ArgumentList" &&
-      n.from < pos &&
-      (pos < n.to || !n.getChild(")"))
+      (n === named || (n.from < pos && (pos < n.to || !n.getChild(")"))))
     ) {
       const id = n.parent?.firstChild;
       if (id?.name !== "Identifier") return;
@@ -154,6 +168,8 @@ export function callAt(
       }
       if (parameters.at(-1)?.[0] === "...")
         active = Math.min(active, parameters.length - 1);
+      // No argument is the current one while the pointer is on the name.
+      if (n === named) active = -1;
       return { pos, name, result, parameters, active, labels };
     }
     n = n.parent;
