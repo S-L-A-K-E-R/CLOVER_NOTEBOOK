@@ -5,7 +5,14 @@ import { ImportPreview } from "./ui/ImportPreview";
 import { Variables } from "./ui/Variables";
 import { listenForHints } from "./editor/hints";
 import "./ui/focus.css";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { CloudCheck, LoaderCircle, Minimize } from "lucide-react";
 import { included, includeLine } from "./catalog";
@@ -52,7 +59,6 @@ import { useMinimapLook } from "./ui/MinimapControls";
 import { NavigationRail } from "./ui/NavigationRail";
 import { ExecutionModeDialog, Notebook } from "./ui/Notebook";
 import { Preferences } from "./ui/Preferences";
-import { LibraryCheck } from "./ui/LibraryCheck";
 import { RenameSymbol } from "./ui/RenameSymbol";
 import { Sidebar, type Location, type Side } from "./ui/Sidebar";
 import { Terminal } from "./ui/Terminal";
@@ -145,6 +151,9 @@ import {
   withCells,
 } from "./workspace";
 import { changeZoom } from "./zoom";
+
+// Few people open it, and it brings a check for every library.
+const LibraryCheck = lazy(() => import("./ui/LibraryCheck"));
 
 const emptyProblems: Problem[] = [];
 const noProjects: Project[] = [];
@@ -1254,7 +1263,9 @@ function Workbench({
         />
       )}
       {dialog?.type === "library-check" && (
-        <LibraryCheck header={dialog.header} close={close} />
+        <Suspense>
+          <LibraryCheck header={dialog.header} close={close} />
+        </Suspense>
       )}
       {dialog?.type === "keys" && <ShortcutsDialog close={close} />}
       {dialog?.type === "about" && <AboutDialog close={close} />}

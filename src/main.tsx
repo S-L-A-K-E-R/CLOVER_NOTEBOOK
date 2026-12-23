@@ -3,6 +3,7 @@ import App from "./App";
 import { restore, starter } from "./storage";
 import { previewedScene } from "./loading/preview";
 import { defaults } from "./model";
+import { loadLibraryFunctions } from "./editor/signatures";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-700.css";
 import "./ui/scale.css";
@@ -28,7 +29,9 @@ if (previewedScene(location.search) === undefined) {
       },
     )
     // Ends the help for a slow or failed start in index.html.
-    .then(() => dispatchEvent(new Event("clover-ready")));
+    .then(() => dispatchEvent(new Event("clover-ready")))
+    // Without them, the editor only misses help. The next start tries again.
+    .then(() => loadLibraryFunctions().catch(() => {}));
 }
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js").catch(() => {});
