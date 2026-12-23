@@ -1153,9 +1153,15 @@ main {
   opacity: 1;
 }
 .editor {
+  /* The color behind the code. Line numbers need it to cover the code that
+     scrolls under them. */
+  --surface: var(--bg);
   min-width: 0;
   font: var(--font)/1.65 var(--mono);
   color: var(--code);
+}
+.block .editor {
+  --surface: var(--cell);
 }
 .editor.full {
   min-height: 0;
@@ -1175,7 +1181,7 @@ main {
 }
 .editor .cm-gutters {
   border: none;
-  background: none;
+  background: var(--surface);
   color: var(--hint);
   font-size: calc(var(--font) - 1px);
   line-height: calc(var(--font) * 1.65);
@@ -1184,6 +1190,10 @@ main {
 .editor .cm-lineNumbers .cm-gutterElement {
   min-width: 46px;
   padding: 0 15px 0 6px;
+}
+/* Stays inside the rounded corners of the cell. */
+.block .editor .cm-gutters {
+  border-radius: 9px;
 }
 .editor.full .cm-foldGutter {
   width: 20px;
