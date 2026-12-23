@@ -563,6 +563,7 @@ function Workbench({
     showDialog,
     showSettings: (tab = 0) => showDialog({ type: "settings", tab }),
     showSide: setSide,
+    toggleSide: (item) => setSide(side === item ? null : item),
     showRepositories() {
       setSide("GitHub");
       // After the panel appears and the menu has given its focus back.
@@ -572,8 +573,11 @@ function Workbench({
     },
     searchWorkspace,
     toggleSidebar: () => setSide(side ? null : "Explorer"),
-    togglePanel: () => {
-      if (terminalView) terminalView.focus();
+    togglePanel: (panel) => {
+      if (terminalView) {
+        if (panel) r.show(panel);
+        terminalView.focus();
+      } else if (panel) r.setPanel(r.panel === panel ? null : panel);
       else r.setPanel(r.panel ? null : "Terminal");
     },
     showPanel: (panel) => {
@@ -829,7 +833,7 @@ function Workbench({
           select={(item) =>
             item === "Search" && side !== "Search"
               ? searchWorkspace()
-              : setSide(side === item ? null : item)
+              : commands.toggleSide(item)
           }
           shortcuts={() => showDialog({ type: "keys" })}
           nextScheme={themes[s.otherTheme].scheme}

@@ -85,7 +85,7 @@ export function TopBar({
         <IconButton
           label="Toggle terminal"
           textLabel="Terminal"
-          onClick={c.togglePanel}
+          onClick={() => c.togglePanel()}
           className={r.panel ? "mint" : ""}
         >
           <SquareTerminal />

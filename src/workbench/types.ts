@@ -113,10 +113,13 @@ export type Commands = {
   showDialog: (dialog: Dialog) => void;
   showSettings: (tab?: number) => void;
   showSide: (side: Side) => void;
+  // Shows it, or closes it if it is on show already.
+  toggleSide: (side: Side) => void;
   showRepositories: () => void;
   searchWorkspace: () => void;
   toggleSidebar: () => void;
-  togglePanel: () => void;
+  // Without a name: closes whichever is open, or opens the terminal.
+  togglePanel: (panel?: Panel) => void;
   showPanel: (panel: Panel) => void;
   // Missing where the browser cannot give the terminal its own window.
   detachTerminal?: () => void;
