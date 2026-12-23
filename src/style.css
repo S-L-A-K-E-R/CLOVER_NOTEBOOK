@@ -56,8 +56,8 @@ button {
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background 0.12s,
-    color 0.12s;
+    background var(--motion-quick),
+    color var(--motion-quick);
   user-select: none;
   flex: none;
 }
@@ -886,7 +886,7 @@ main {
   position: relative;
   background: var(--cell);
   border: 1px solid var(--line);
-  transition: border-color 0.15s;
+  transition: border-color var(--motion);
 }
 .cell.active .block:not(.rendered),
 .block:focus-within:not(.rendered),
@@ -1132,7 +1132,7 @@ main {
   height: 26px;
   gap: 6px;
   opacity: 0;
-  transition: opacity 0.12s;
+  transition: opacity var(--motion-quick);
 }
 .add-between button {
   padding: 2px 7px;

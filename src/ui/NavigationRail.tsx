@@ -15,7 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { IconButton, TextOnly } from "./common";
-import { easeWidth, motionAllowed } from "./motion";
+import { easeWidth, motionAllowed, motionTime } from "./motion";
 import { interfaceScale, rem } from "./scale";
 import type { Scheme } from "../themes";
 import type { Side } from "./Sidebar";
@@ -48,8 +48,6 @@ const revealAt = 115;
 // Fits the longest title, "TODO Explorer". CSS ends the bar sooner when the
 // titles are smaller, as in compact view.
 const expandedWidth = 165;
-// A little longer than the width transition in motion.css.
-const collapseTime = 190;
 
 // Zero lets CSS choose the compact width for the current breakpoint.
 function snap(width: number) {
@@ -87,7 +85,8 @@ export function NavigationRail(p: Props) {
   const [collapsing, setCollapsing] = useState(false);
   useEffect(() => {
     if (!collapsing) return;
-    const timer = setTimeout(() => setCollapsing(false), collapseTime);
+    // A little longer than the width transition in motion.css.
+    const timer = setTimeout(() => setCollapsing(false), motionTime() + 20);
     return () => clearTimeout(timer);
   }, [collapsing]);
   const rail = useRef<HTMLElement>(null);

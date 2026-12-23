@@ -1,4 +1,6 @@
+import { useInsertionEffect } from "react";
 import { flushSync } from "react-dom";
+import { motionScale, type MotionSpeed } from "../motionSpeed";
 
 // Shared motion for everything that opens, closes or changes place.
 //
@@ -7,7 +9,7 @@ import { flushSync } from "react-dom";
 // immediately. What still fades or slides out is an inert copy of it, which
 // deletes itself when it is done.
 
-// Milliseconds. Keep in step with the variables in motion.css.
+// Milliseconds at normal speed. Keep in step with the variables in motion.css.
 const enterTime = 170;
 const leaveTime = 120;
 const easing = "cubic-bezier(0.2, 0.8, 0.2, 1)";
@@ -17,10 +19,27 @@ const copyLimit = 3000;
 
 type Edge = "left" | "right" | "bottom";
 
+// The speed chosen in Settings. Zero turns all motion off.
+let scale = 1;
+
+export function useMotionSpeed(speed: MotionSpeed) {
+  // Before any other effect, so the first page already follows it.
+  useInsertionEffect(() => {
+    scale = motionScale(speed);
+    document.documentElement.style.setProperty("--motion-scale", String(scale));
+  }, [speed]);
+}
+
+// How long something that takes `normal` milliseconds takes at that speed.
+export const motionTime = (normal = enterTime) => normal * scale;
+
+export const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
 export function motionAllowed() {
   return (
+    scale > 0 &&
     document.visibilityState === "visible" &&
-    !matchMedia("(prefers-reduced-motion: reduce)").matches
+    !reducedMotion.matches
   );
 }
 
@@ -74,7 +93,7 @@ function copyOf(node: HTMLElement) {
 }
 
 function enter(node: HTMLElement, frames: PropertyIndexedKeyframes) {
-  if (motionAllowed()) node.animate(frames, { duration: enterTime, easing });
+  if (motionAllowed()) node.animate(frames, { duration: motionTime(), easing });
 }
 
 function leave(
@@ -87,7 +106,7 @@ function leave(
   place(copy);
   restoreScroll();
   const animation = copy.animate(frames, {
-    duration: leaveTime,
+    duration: motionTime(leaveTime),
     easing,
     fill: "forwards",
   });
@@ -147,7 +166,7 @@ export function dialogIn(node: HTMLDialogElement) {
   enter(node, { opacity: [0, 1], scale: [0.96, 1] });
   node.animate(
     { opacity: [0, 1] },
-    { duration: enterTime, easing, pseudoElement: "::backdrop" },
+    { duration: motionTime(), easing, pseudoElement: "::backdrop" },
   );
 }
 
@@ -163,7 +182,7 @@ export function dialogOut(node: HTMLDialogElement) {
   app.append(backdrop);
   const dim = backdrop.animate(
     { opacity: [1, 0] },
-    { duration: leaveTime, easing, fill: "forwards" },
+    { duration: motionTime(leaveTime), easing, fill: "forwards" },
   );
   dim.onfinish = dim.oncancel = () => backdrop.remove();
   leave(node, { opacity: fadeFrom(node), scale: [1, 0.98] }, (copy) => {
@@ -254,7 +273,7 @@ export function easeWidth(node: HTMLElement) {
   node.dataset.easing = "";
   easingUntil.set(
     node,
-    window.setTimeout(() => delete node.dataset.easing, enterTime + 20),
+    window.setTimeout(() => delete node.dataset.easing, motionTime() + 20),
   );
 }
 
@@ -332,6 +351,7 @@ export function blendColors(root: HTMLElement, next: Record<string, string>) {
       frames[name] = [from, value];
   }
   colors?.cancel();
+  delete root.dataset.settling;
   if (!motionAllowed() || !Object.keys(frames).length) return;
   for (const name of Object.keys(frames)) {
     if (registered.has(name)) continue;
@@ -346,7 +366,7 @@ export function blendColors(root: HTMLElement, next: Record<string, string>) {
   }
   // Buttons would otherwise ease a second time after every step.
   root.dataset.settling = "";
-  colors = root.animate(frames, { duration: enterTime, easing });
+  colors = root.animate(frames, { duration: motionTime(), easing });
   colors.onfinish = () => delete root.dataset.settling;
 }
 
@@ -376,7 +396,7 @@ export function fadeIn(node: HTMLElement, from = "0") {
 export function glide(node: HTMLElement, x: number, y: number) {
   node.animate(
     { translate: [`${x}px ${y}px`, "0px 0px"] },
-    { id: "glide", duration: enterTime, easing },
+    { id: "glide", duration: motionTime(), easing },
   );
 }
 export function stopGliding(node: HTMLElement) {
@@ -390,4 +410,68 @@ export function resize(node: HTMLElement, from: number, to: number) {
       height: [from + "px", to + "px"],
       overflow: ["clip", "clip"],
     });
+}
+
+const scrolling = new WeakMap<Element, AbortController>();
+
+// Brings an element into view. The browser's own smooth scrolling ignores the
+// speed chosen in Settings.
+export function reveal(node: Element) {
+  const bringIntoView = () =>
+    node.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+      behavior: "instant",
+    });
+  const before: [Element, number, number][] = [];
+  for (let at = node.parentElement; at; at = at.parentElement) {
+    scrolling.get(at)?.abort();
+    before.push([at, at.scrollLeft, at.scrollTop]);
+  }
+  bringIntoView();
+  if (!motionAllowed()) return;
+  for (const [scroller, left, top] of before) {
+    const x = scroller.scrollLeft - left;
+    const y = scroller.scrollTop - top;
+    if (x || y) scrollAlong(scroller, left, top, x, y, bringIntoView);
+  }
+}
+
+function scrollAlong(
+  scroller: Element,
+  left: number,
+  top: number,
+  x: number,
+  y: number,
+  arrive: () => void,
+) {
+  const stop = new AbortController();
+  scrolling.set(scroller, stop);
+  const { signal } = stop;
+  // The user's own scrolling takes over at once.
+  for (const type of ["wheel", "touchmove", "pointerdown"])
+    scroller.addEventListener(type, () => stop.abort(), {
+      signal,
+      passive: true,
+    });
+  const duration = motionTime();
+  const start = performance.now();
+  function step(now: number) {
+    if (signal.aborted) return;
+    // A frame's time can be slightly before the start.
+    const passed = Math.max(0, now - start) / duration;
+    const remaining = Math.max(0, 1 - passed);
+    if (!remaining) {
+      stop.abort();
+      return arrive();
+    }
+    const done = 1 - remaining ** 3;
+    scroller.scrollTo({
+      left: left + x * done,
+      top: top + y * done,
+      behavior: "instant",
+    });
+    requestAnimationFrame(step);
+  }
+  step(start);
 }

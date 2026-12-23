@@ -1,0 +1,48 @@
+.motion-control {
+  cursor: default;
+
+  & > div {
+    flex: none;
+    width: 190px;
+    max-width: 47%;
+  }
+  & input {
+    display: block;
+    width: 100%;
+    min-height: 24px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  & input:disabled {
+    cursor: default;
+  }
+  & div > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 3px;
+    color: var(--soft);
+    font-size: 12px;
+  }
+  /* A track with a dot that crosses it at the chosen speed. */
+  & i {
+    width: 64px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--pick);
+  }
+  & i::before {
+    content: "";
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    transition: translate var(--motion) var(--motion-ease);
+  }
+  & .crossed::before {
+    translate: 56px 0;
+  }
+}

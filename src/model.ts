@@ -2,6 +2,7 @@ import { basename, dirname, join, parents, splitExtension } from "./paths.ts";
 import { readCharts, readSeries, type Chart } from "./charts.ts";
 import { mediaLimits, readPictures, type Picture } from "./media.ts";
 import { joinFormat, splitFormat, type TextFormat } from "./textFormat.ts";
+import { defaultMotionSpeed, type MotionSpeed } from "./motionSpeed.ts";
 import type { ThemeSettings } from "./theme.ts";
 import { defaultZoom } from "./zoom.ts";
 
@@ -124,6 +125,7 @@ export type Settings = ThemeSettings & {
   density: "default" | "compact" | "text";
   // Percent of the automatic interface size. One of zoomLevels in zoom.ts.
   zoom: number;
+  motionSpeed: MotionSpeed;
   font: number;
   indent: number;
   parameterHelp: "Hold Alt" | "Automatic" | "Off";
@@ -147,6 +149,7 @@ export const defaults: Settings = {
   themeColors: {},
   density: "default",
   zoom: defaultZoom,
+  motionSpeed: defaultMotionSpeed,
   font: 14,
   indent: 4,
   parameterHelp: "Hold Alt",

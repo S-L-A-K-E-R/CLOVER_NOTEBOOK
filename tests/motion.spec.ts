@@ -164,6 +164,8 @@ test("dragging the navigation bar uncovers its titles gradually", async ({
 test("moved cells and remaining tabs glide to their new places", async ({
   page,
 }) => {
+  // Closing a notebook keeps the page busy, which can hide a shorter glide.
+  await chooseSpeed(page, "Home", "Very slow");
   const cell = page.locator(".cell").first();
   const id = await cell.getAttribute("data-cell");
   await cell.hover();
@@ -364,6 +366,149 @@ test("reduced motion makes every change immediate", async ({ page }) => {
   await page.locator(".rail").getByLabel("Toggle theme").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(await moving()).toBe(0);
+});
+
+// Moves the slider with the keyboard, which also goes one step at a time.
+async function chooseSpeed(page: Page, key: string, name: string) {
+  await page.keyboard.press("Control+,");
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  const slider = page.getByRole("slider", { name: "Animation speed" });
+  await slider.press(key);
+  await expect(slider).toHaveAttribute("aria-valuetext", name);
+  await page.keyboard.press("Escape");
+  await settled(page);
+}
+
+test("the animation speed applies to every kind of movement and is kept", async ({
+  page,
+}) => {
+  // The longest animation that starts with each change, in milliseconds.
+  async function lengths() {
+    const longest = (action: () => Promise<unknown>) =>
+      record(
+        page,
+        () =>
+          Math.max(
+            0,
+            ...document
+              .getAnimations()
+              .map((a) => a.effect!.getComputedTiming())
+              // The text cursor blinks and spinners turn at any speed.
+              .filter((timing) => timing.iterations !== Infinity)
+              .map((timing) => Number(timing.duration)),
+          ),
+        action as () => Promise<void>,
+      ).then((readings) => Math.max(...readings.map(Number)));
+    const press = (key: string) => () => page.keyboard.press(key);
+    return {
+      sidebar: await longest(press("Control+b")),
+      reopened: await longest(press("Control+b")),
+      dialog: await longest(press("Control+,")),
+      closed: await longest(press("Escape")),
+      theme: await longest(() =>
+        page.locator(".rail").getByLabel("Toggle theme").click(),
+      ),
+      rail: await longest(() => page.locator(".rail-size").dblclick()),
+      file: await longest(() =>
+        page.locator(".file-name", { hasText: "main.c" }).click(),
+      ),
+      back: await longest(() =>
+        page.locator(".file-name", { hasText: "signals.ccnb" }).click(),
+      ),
+    };
+  }
+  const normal = await lengths();
+  expect(Math.max(...Object.values(normal))).toBe(170);
+  expect(Math.min(...Object.values(normal))).toBe(120);
+
+  await chooseSpeed(page, "ArrowLeft", "Slow");
+  expect(await lengths()).toEqual(
+    Object.fromEntries(
+      Object.entries(normal).map(([name, time]) => [name, time * 2]),
+    ),
+  );
+
+  await chooseSpeed(page, "End", "Instant");
+  await expect(page.locator(".saved")).toHaveText("Saved locally");
+  await page.reload();
+  await expect(page.locator(".plot canvas")).toBeVisible();
+  expect(Math.max(...Object.values(await lengths()))).toBe(0);
+});
+
+test("a theme blend cut short by Instant does not switch off transitions", async ({
+  page,
+}) => {
+  await chooseSpeed(page, "Home", "Very slow");
+  await page.keyboard.press("Control+,");
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  await settled(page);
+  // The first theme is still blending when the other two changes arrive.
+  await page.getByRole("button", { name: "Light", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-settling");
+  await page.getByRole("slider", { name: "Animation speed" }).press("End");
+  await page.getByRole("button", { name: "Dark", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).not.toHaveAttribute("data-settling");
+});
+
+test("a tab outside the bar scrolls into view at the chosen speed", async ({
+  page,
+}) => {
+  await page.locator('input[type="file"]').setInputFiles(
+    Array.from({ length: 24 }, (_, i) => ({
+      name: `file${i}.c`,
+      mimeType: "text/plain",
+      buffer: Buffer.from("int x;"),
+    })),
+  );
+  await expect(page.locator(".tab")).toHaveCount(26);
+  await settled(page);
+  // Reads how far the first tab is, whichever element scrolls.
+  const place = () =>
+    Math.round(document.querySelector(".tab")!.getBoundingClientRect().left);
+  const show = (name: string) => () =>
+    page.locator(".file-name", { hasText: name }).first().click();
+  // Scrolling is not an animation that settled() can see.
+  const still = async () => {
+    let last: number;
+    do {
+      last = await page.evaluate(place);
+      await page.waitForTimeout(100);
+    } while (last !== (await page.evaluate(place)));
+    return last;
+  };
+  const end = await still();
+  const moving = await record(page, place, async () => {
+    await show("signals.ccnb")();
+    await still();
+  });
+  const start = await still();
+  expect(start).toBeGreaterThan(end);
+  expect(between(moving, start, end).length).toBeGreaterThan(1);
+
+  await chooseSpeed(page, "End", "Instant");
+  const jump = await record(page, place, async () => {
+    await show("file23.c")();
+    await still();
+  });
+  const landed = await still();
+  expect(landed).toBeLessThan(start);
+  expect(between(jump, start, landed)).toEqual([]);
+});
+
+test("the speed slider steps aside for a system that asks for reduced motion", async ({
+  page,
+}) => {
+  await page.keyboard.press("Control+,");
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  const slider = page.getByRole("slider", { name: "Animation speed" });
+  await expect(slider).toBeEnabled();
+  await expect(slider).toHaveAttribute("aria-valuetext", "Normal");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(slider).toBeDisabled();
+  await expect(slider).toHaveAttribute("aria-valuetext", "Instant");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(slider).toHaveAttribute("aria-valuetext", "Normal");
 });
 
 test("the progress message returns without its closing copy", async ({
