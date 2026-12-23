@@ -44,13 +44,8 @@ const comparison = (left = number(), right = number("1")) =>
     input("Right", right),
     ")",
   );
-const list = () =>
-  block(
-    "List",
-    "{",
-    group("items", "Items", [number("1"), number("2"), number("3")]),
-    "}",
-  );
+export const list = (items = [number("1"), number("2"), number("3")]) =>
+  block("List", "{", group("items", "Items", items), "}");
 
 function fn(fnName: string, main: boolean, cpp: boolean) {
   const parameters = group(

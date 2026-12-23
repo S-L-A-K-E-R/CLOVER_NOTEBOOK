@@ -3,7 +3,14 @@ import { MAX_FILE, type Doc } from "../model.ts";
 import { basename } from "../paths.ts";
 import { sameSource, withCells } from "../workspace.ts";
 import { add, indexDraft, type Draft } from "./edit.ts";
-import { bodies, fields, named, validName, type Block } from "./model.ts";
+import {
+  bodies,
+  fields,
+  named,
+  validName,
+  validNumber,
+  type Block,
+} from "./model.ts";
 import { createBlock } from "./palette.ts";
 
 export function visualSource(file: Doc, unit: string) {
@@ -113,10 +120,7 @@ export function problem(
             node.kind.toLowerCase() +
             " block.",
         };
-      if (
-        field.control === "number" &&
-        !/^([+-]?\.?\d[\w.'.+-]*|true|false)$/.test(field.text)
-      )
+      if (field.control === "number" && !validNumber(field.text))
         return {
           node,
           message: "Enter a number or connect an expression instead.",

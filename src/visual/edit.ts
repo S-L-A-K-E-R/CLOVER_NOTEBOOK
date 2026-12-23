@@ -1,6 +1,7 @@
 import { uid } from "../model.ts";
 import {
   bodies,
+  children,
   contains,
   fields,
   group,
@@ -15,7 +16,7 @@ import {
   type Index,
   type Part,
 } from "./model.ts";
-import { callFor, number, reference, uniqueName } from "./palette.ts";
+import { callFor, list, number, reference, uniqueName } from "./palette.ts";
 
 export type Draft = {
   program: Block;
@@ -24,7 +25,7 @@ export type Draft = {
   loose: { scope: string; node: Block }[];
 };
 export const indexDraft = (draft: Draft) =>
-  indexProgram([draft.program, ...draft.loose.map((p) => p.node)]);
+  indexProgram(draft.program, draft.loose);
 
 function copy(node: Block): Block {
   return {
@@ -96,11 +97,37 @@ export function updateGroup(
           ...node,
           parts: node.parts.map((part) =>
             typeof part !== "string" && part.tag === "group" && part.id === id
-              ? change(part)
+              ? separateLines(change(part))
               : part,
           ),
         },
   );
+}
+
+// Whitespace belongs to positions in an imported sequence. Reordering
+// must never let a line comment swallow the next step or a closing brace,
+// or move a preprocessor directive to the middle of a line.
+function separateLines(group: Group) {
+  if (!isBody(group) || !group.gaps) return group;
+  const gaps = group.gaps.slice();
+  const braced = group.braces === "braced";
+  group.items.forEach((node, i) => {
+    const directive =
+      node.kind === "Define" ||
+      node.kind === "Include" ||
+      (node.kind === "Source" && named(node, "Source").startsWith("#"));
+    const lineComment =
+      node.kind === "Comment" && named(node, "Comment").startsWith("//");
+    if (directive && (braced || i > 0) && !gaps[i].includes("\n"))
+      gaps[i] = "\n" + gaps[i];
+    if (
+      (directive || lineComment) &&
+      (braced || i < group.items.length - 1) &&
+      !gaps[i + 1].includes("\n")
+    )
+      gaps[i + 1] = "\n" + gaps[i + 1];
+  });
+  return { ...group, gaps };
 }
 
 function insert(list: Group, at: number, node: Block): Group {
@@ -230,7 +257,11 @@ export function addValue(node: Block): Block {
   const last = parts.pop();
   if (typeof last !== "string" || !last.endsWith(";"))
     throw Error("Edit this incomplete statement as text.");
-  const socket: Part = { tag: "input", label: "Value", value: number() };
+  const socket: Part = {
+    tag: "input",
+    label: "Value",
+    value: node.kind === "Array" ? list([number()]) : number(),
+  };
   return {
     ...node,
     parts: [
@@ -241,6 +272,34 @@ export function addValue(node: Block): Block {
       ";",
     ],
   };
+}
+
+export function removeValue(node: Block): Block {
+  const at = node.parts.findIndex(
+    (part) => typeof part !== "string" && part.tag === "input",
+  );
+  if (at < 0 || !["Variable", "Array", "Return"].includes(node.kind))
+    throw Error("This value is required.");
+  const parts = node.parts.toSpliced(at, 1);
+  const before = parts[at - 1];
+  if (typeof before === "string")
+    parts[at - 1] = before
+      .replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|=/g, (s) => (s === "=" ? "" : s))
+      .replace(/[ \t]+$/, "");
+  if (node.kind === "Array" && !named(node, "Size")) {
+    const length = inputs(inputs(node)[0].value).length;
+    return {
+      ...node,
+      parts: parts.map((part) =>
+        typeof part !== "string" &&
+        part.tag === "field" &&
+        part.label === "Size"
+          ? { ...part, text: String(length || 1) }
+          : part,
+      ),
+    };
+  }
+  return { ...node, parts };
 }
 
 export const hasCounter = (node: Block) =>
@@ -267,12 +326,17 @@ export function available(index: Index, id: string) {
   }
   let node = index.nodes.get(id) ?? index.owner.get(id);
   while (node) {
-    const list = index.listOf.get(node.id);
+    // Unconnected expressions sit at the end of their board. They retain
+    // bindings during a rename and are checked again at the actual socket.
+    const detached = index.detached.get(node.id);
+    const list = detached
+      ? index.lists.get(detached)
+      : index.listOf.get(node.id);
     if (list && isBody(list)) {
-      for (let i = list.items.indexOf(node) - 1; i >= 0; i--)
-        include(list.items[i]);
+      const end = detached ? list.items.length : list.items.indexOf(node);
+      for (let i = end - 1; i >= 0; i--) include(list.items[i]);
     }
-    const parent = index.owner.get(node.id);
+    const parent = index.owner.get(detached ?? node.id);
     if (
       parent &&
       hasCounter(parent) &&
@@ -292,6 +356,24 @@ export function available(index: Index, id: string) {
     node = parent;
   }
   return scope;
+}
+
+// Overloaded functions and calls through pointers need type information.
+// Only offer navigation or rename a call when one definition is in scope.
+export function functionFor(index: Index, node: Block) {
+  if (node.kind !== "Call" && node.kind !== "Result") return;
+  const name = named(node, "Function");
+  const fn = available(index, node.id).get(name);
+  if (fn?.kind !== "Function") return;
+  const peers = index.listOf.get(fn.id)?.items ?? [];
+  if (
+    peers.some(
+      (other) =>
+        other !== fn && other.kind === "Function" && named(other) === name,
+    )
+  )
+    return;
+  return fn;
 }
 
 function grouped(node: Block): Block {
@@ -335,7 +417,9 @@ export function changeField(
       if (
         key &&
         named(node, key) === current.text &&
-        available(index, node.id).get(current.text) === block
+        (block.kind === "Function"
+          ? functionFor(index, node)
+          : available(index, node.id).get(current.text)) === block
       )
         changes.set(node.id, key);
     }
@@ -351,6 +435,18 @@ export function changeField(
         return { ...part, value: grouped(part.value) };
       return part;
     });
+    if (current.control === "type" && /[\p{L}\p{N}_$]$/u.test(text)) {
+      // A star or ampersand can separate a type from a name with no space.
+      const at = node.parts.indexOf(current);
+      const next = parts[at + 1];
+      if (
+        next &&
+        typeof next !== "string" &&
+        next.tag === "field" &&
+        next.label === "Name"
+      )
+        parts.splice(at + 1, 0, " ");
+    }
     const result = { ...node, parts };
     return editOperator ? grouped(result) : result;
   });
@@ -397,12 +493,10 @@ export function connect(draft: Draft, from: string, socket: string) {
   )
     throw Error("A value cannot depend on itself.");
   let value: Block;
-  const loose = draft.loose.some((entry) => entry.node.id === from);
+  const loose = index.detached.has(from);
+  const destination = available(index, socket);
   if (isBinding(source) || hasCounter(source)) {
-    if (
-      !draft.loose.some((entry) => contains(index, entry.node.id, socket)) &&
-      available(index, socket).get(named(source)) !== source
-    )
+    if (destination.get(named(source)) !== source)
       throw Error(
         "This name is out of scope. Place its declaration before the input.",
       );
@@ -410,8 +504,22 @@ export function connect(draft: Draft, from: string, socket: string) {
       source.kind === "Function"
         ? callFor(source, true)
         : reference(named(source));
-  } else if (isValue(source)) value = loose ? source : copy(source);
-  else throw Error("Use a variable, parameter or expression output.");
+  } else if (isValue(source)) {
+    // A nested expression must not bypass the scope check, or silently
+    // switch to another variable of the same name when it is reconnected.
+    const previous = available(index, from);
+    const check = (node: Block) => {
+      const key = referenceField(node);
+      if (key) {
+        const name = named(node, key);
+        if (previous.has(name) && previous.get(name) !== destination.get(name))
+          throw Error(name + " is out of scope at this input.");
+      }
+      children(node).forEach(check);
+    };
+    check(source);
+    value = loose ? source : copy(source);
+  } else throw Error("Use a variable, parameter or expression output.");
   const changed = replaceInput(draft, index, socket, value);
   return { ...changed, loose: changed.loose.filter((p) => p.node.id !== from) };
 }

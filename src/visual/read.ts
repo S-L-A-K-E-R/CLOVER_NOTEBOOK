@@ -11,6 +11,7 @@ import {
   input,
   operatorKinds,
   validName,
+  validNumber,
   type Block,
   type Field,
   type Group,
@@ -213,6 +214,7 @@ export function readProgram(source: string, cell = false) {
       case "True":
       case "False":
       case "Boolean":
+        if (!validNumber(raw)) return verbatim(node, true);
         return template(node, "Number", [property(node, "Value", "number")]);
       case "String":
         // Preserve C-specific escapes that JSON cannot round-trip.
@@ -375,9 +377,20 @@ export function readProgram(source: string, cell = false) {
       init.lastChild &&
       init.lastChild !== base &&
       init.lastChild.from >= base.to
-    )
-      slots.push(socket(init.lastChild, "Value"));
-    else if (
+    ) {
+      // In C++ direct initialization the delimiters belong to the
+      // declaration. Replacing an argument must retain them.
+      const last = init.lastChild;
+      if (last.name === "ArgumentList" && text(last).endsWith(")"))
+        slots.push(argumentsList(last, "arguments"));
+      else if (
+        last.name === "InitializerList" &&
+        text(last).endsWith("}") &&
+        !source.slice(base.to, last.from).includes("=")
+      )
+        slots.push(argumentsList(last, "items"));
+      else slots.push(socket(last, "Value"));
+    } else if (
       node.name === "FieldDeclaration" &&
       parts.at(-1)!.from >= base.to &&
       source.slice(base.to, parts.at(-1)!.from).trim() === "="

@@ -7,6 +7,9 @@ import {
 } from "./model.ts";
 
 export function fieldText(part: Field) {
+  // Replacing 1 in x-1 with a negative value must not form the -- token.
+  if (part.control === "number" && /^[+-]/.test(part.text))
+    return "(" + part.text + ")";
   return part.control === "text" ? JSON.stringify(part.text) : part.text;
 }
 

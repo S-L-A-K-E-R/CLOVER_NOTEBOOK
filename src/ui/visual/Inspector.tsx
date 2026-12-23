@@ -20,8 +20,10 @@ import {
   changeField,
   detach,
   duplicate,
+  functionFor,
   indexDraft,
   move,
+  removeValue,
   updateNode,
 } from "../../visual/edit";
 import { emit } from "../../visual/emit";
@@ -32,6 +34,7 @@ import {
   groups,
   inputs,
   isBody,
+  named,
   operatorKinds,
   type Block,
   type Field,
@@ -161,6 +164,10 @@ export function Inspector({
   const branches = bodies(node);
   const sockets = inputs(node);
   const params = groups(node).find((part) => part.role === "parameters");
+  const definition = functionFor(index, node);
+  const parameters =
+    definition &&
+    groups(definition).find((group) => group.role === "parameters")?.items;
   const collection = groups(node).find(
     (part) => part.role === "arguments" || part.role === "items",
   );
@@ -282,6 +289,12 @@ export function Inspector({
         </p>
       )}
       {fields(node).map((field) => property(node, field))}
+      {definition && (
+        <button className="link" onClick={() => open(bodies(definition)[0])}>
+          <CornerDownRight />
+          Open {named(definition)} definition
+        </button>
+      )}
       {params && (
         <section>
           <h4>Parameters</h4>
@@ -317,8 +330,9 @@ export function Inspector({
       {(sockets.length > 0 || collection) && (
         <section>
           <h4>Inputs</h4>
-          {sockets.slice(0, limit).map(({ label, value }) => {
+          {sockets.slice(0, limit).map(({ label, value }, i) => {
             const socket = portKey("input", value.id);
+            const parameter = parameters?.[i];
             const simple = ["Number", "Text", "Reference"].includes(value.kind);
             return (
               <div key={value.id} className="visual-input">
@@ -328,7 +342,10 @@ export function Inspector({
                     title={"Inspect " + label}
                     onClick={() => select(value.id)}
                   >
-                    {label} <small>{value.kind}</small>
+                    {label}{" "}
+                    <small>
+                      {(parameter && named(parameter)) || value.kind}
+                    </small>
                     <ChevronRight />
                   </button>
                   <span className="fill" />
@@ -386,13 +403,19 @@ export function Inspector({
           Show more inputs
         </button>
       )}
-      {!sockets.length &&
-        ["Variable", "Array", "Return"].includes(node.kind) && (
+      {!collection &&
+        ["Variable", "Array", "Return"].includes(node.kind) &&
+        (sockets.length ? (
+          <button className="link" onClick={() => extend(removeValue)}>
+            <Trash2 />
+            Remove value
+          </button>
+        ) : (
           <button className="link" onClick={() => extend(addValue)}>
             <Plus />
             Add value
           </button>
-        )}
+        ))}
       {!!branches.length &&
         node.kind !== "Program" &&
         (!start || branches.length > 1) && (

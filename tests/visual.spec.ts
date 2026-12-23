@@ -257,7 +257,13 @@ test("make and call a helper from the palette with named parameters, without ent
   await click("Replace Value 1");
   await click("Add twice()");
   await click("Inspect twice()");
+  await expect(inspect(page).getByTitle("Inspect Argument 1")).toContainText(
+    "amount",
+  );
   await field(page, "Argument 1").fill("21");
+  await click("Open twice definition");
+  await expect(field(page, "Parameter 1 name")).toHaveValue("amount");
+  await expect(button(page, "Inspect Multiply")).toBeVisible();
   await click("Review code");
   await expect(generated(page)).toContainText("int twice(int amount)");
   await expect(generated(page)).toContainText("return (amount * 2);");

@@ -23,6 +23,7 @@ import {
   groups,
   inputs,
   named,
+  validNumber,
   type Block,
   type Kind,
 } from "../src/visual/model.ts";
@@ -35,8 +36,10 @@ import {
   detach,
   discard,
   duplicate,
+  functionFor,
   indexDraft,
   move,
+  removeValue,
   setInput,
   updateNode,
   type Draft,
@@ -227,6 +230,136 @@ test("execution order, branch ownership, list items and parameters can be change
   const original = emit(d.program);
   const again = duplicate(d, extra.id);
   assert.equal(emit(discard(again.draft, again.id).program), original);
+});
+
+test("detached expressions keep references and cannot wire them into earlier declarations or a different scope", () => {
+  let d = draft(
+    "int f(){int x=1; int y=2; if(x) {int y=3; return 0;} return y+1;}",
+  );
+  const fn = find(d, "Function");
+  const x = find(d, "Variable", "x");
+  const y = find(d, "Variable", "y");
+  const sum = find(d, "Operation");
+  const innerReturn = find(d, "Return");
+  assert.throws(() => connect(d, sum.id, port(innerReturn)), /out of scope/);
+  d = detach(d, sum.id, bodies(fn)[0].id);
+  assert.throws(() => connect(d, sum.id, port(x)), /out of scope/);
+  assert.throws(() => connect(d, sum.id, port(y)), /out of scope/);
+  d = changeField(d, y.id, "Name", "offset");
+  assert.equal(emit(d.loose[0].node), "offset+1");
+  const last = bodies(find(d, "Function"))[0].items.at(-1)!;
+  assert.match(
+    emit(connect(d, sum.id, port(last)).program),
+    /return \(offset\+1\);/,
+  );
+});
+
+test("a call points to a single definition and never guesses between C++ overloads", () => {
+  const d = draft("int twice(int x){return 2*x;} int main(){return twice(4);}");
+  const call = find(d, "Result");
+  const definition = find(d, "Function", "twice");
+  assert.equal(functionFor(indexDraft(d), call), definition);
+  assert.match(
+    emit(changeField(d, definition.id, "Name", "scale").program),
+    /return scale\(4\);/,
+  );
+  const overloaded = draft(
+    "int f(int x){return x;} double f(double x){return x;} int main(){return f(4);}",
+  );
+  assert.equal(
+    functionFor(indexDraft(overloaded), find(overloaded, "Result")),
+    undefined,
+  );
+  const next = changeField(
+    overloaded,
+    find(overloaded, "Function").id,
+    "Name",
+    "one",
+  );
+  assert.match(emit(next.program), /int one\(int x\).*return f\(4\);/);
+});
+
+test("number fields allow C and C++ literals without becoming operators or arbitrary source", () => {
+  for (const literal of [
+    "true",
+    "-12",
+    "+7",
+    "0755",
+    "0xffUL",
+    "0b11",
+    "1'000",
+    "2e-6",
+    ".5f",
+    "0x1.fp4",
+  ])
+    assert.ok(validNumber(literal), literal);
+  for (const bad of [
+    "",
+    "08",
+    "0b012",
+    "0xff+",
+    "1-2",
+    "7no",
+    "1''2",
+    "3e+",
+    "1.2.3",
+    "2;",
+  ])
+    assert.ok(!validNumber(bad), bad);
+  const d = draft("int f(int x){return x-1;}");
+  const id = find(d, "Number").id;
+  const result = changeField(d, id, "Value", "-2");
+  assert.equal(emit(result.program), "int f(int x){return x-(-2);}");
+  assert.match(problem(changeField(d, id, "Value", "1xx"))!.message, /number/);
+});
+
+test("direct initialization and pointer declarations retain token boundaries", () => {
+  let d = draft("int&f(int*p){int n(5); int a{6}; char *x;return *p;}");
+  for (const [kind, name, key] of [
+    ["Function", "f", "Return type"],
+    ["Parameter", "p", "Type"],
+    ["Variable", "x", "Type"],
+  ] as const)
+    d = changeField(d, find(d, kind, name).id, key, "int");
+  d = setInput(d, port(find(d, "Variable", "a")), number("8"));
+  d = setInput(d, port(find(d, "Variable", "n")), number("7"));
+  assert.equal(
+    emit(d.program),
+    "int f(int p){int n(7); int a{8}; int x;return *p;}",
+  );
+});
+
+test("remove and restore a value without removing surrounding comments or array bounds", () => {
+  let d = draft(
+    "void f(){int x /* x == 0 */ = 3; int a[]={2,3}; return /* note */ x;}",
+  );
+  for (const kind of ["Variable", "Array", "Return"] as const)
+    d = updateNode(d, find(d, kind).id, removeValue);
+  assert.equal(
+    emit(d.program),
+    "void f(){int x /* x == 0 */; int a[2]; return /* note */;}",
+  );
+  d = updateNode(d, find(d, "Array").id, addValue);
+  assert.match(emit(d.program), /int a\[2\] = \{0\};/);
+});
+
+test("moving line comments and directives cannot hide the next statement or brace", () => {
+  const d = draft("int main(){ int a;int b;// note\n return 0; }");
+  const comment = find(d, "Comment");
+  const body = bodies(find(d, "Function"))[0];
+  for (const at of [0, 1, 3]) {
+    const next = draft(emit(move(d, comment.id, body.id, at).program));
+    assert.equal(bodies(find(next, "Function"))[0].items.length, 4);
+    assert.equal(emit(find(next, "Comment")), "// note");
+  }
+  const file = draft("int x;\n#define LIMIT 3\nint y; int z;");
+  const moved = move(
+    file,
+    find(file, "Define").id,
+    bodies(file.program)[0].id,
+    2,
+  );
+  assert.match(emit(moved.program), /\n#define LIMIT 3\n\s*int z;/);
 });
 
 test("disconnecting an input keeps the expression available for rewiring", () => {

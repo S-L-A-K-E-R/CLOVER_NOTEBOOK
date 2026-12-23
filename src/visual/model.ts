@@ -53,6 +53,25 @@ export type Block = {
 export const validName = (text: string) =>
   /^[\p{L}_$][\p{L}\p{N}\p{M}_$]*$/u.test(text);
 
+// Keep the number control for ordinary C and C++ literals. Library-defined
+// suffixes and compiler extensions stay editable as verbatim expressions.
+export function validNumber(text: string) {
+  if (text === "true" || text === "false") return true;
+  const token = text.replace(/^[+-]/, "");
+  const literal = /^0x/i.test(token)
+    ? token.replace(/(?<=[\da-f])'(?=[\da-f])/gi, "")
+    : token.replace(/(?<=\d)'(?=\d)/g, "");
+  if (
+    /^(?:0x[\da-f]+|0b[01]+|0[0-7]*|[1-9]\d*)(?:u(?:ll|[lz])?|(?:ll|[lz])u?)?$/i.test(
+      literal,
+    )
+  )
+    return true;
+  return /^(?:(?:\d+\.\d*|\.\d+)(?:e[+-]?\d+)?|\d+e[+-]?\d+|0x(?:[\da-f]+(?:\.[\da-f]*)?|\.[\da-f]+)p[+-]?\d+)[fl]?$/i.test(
+    literal,
+  );
+}
+
 export type Field = {
   tag: "field";
   label: string;
@@ -183,7 +202,10 @@ export function children(node: Block) {
 
 // Index both kinds of connection. A data input owns a single expression.
 // Each flow group owns its sequence, including the two arms of a branch.
-export function indexProgram(roots: Block[]) {
+export function indexProgram(
+  program: Block,
+  loose: { scope: string; node: Block }[],
+) {
   const nodes = new Map<string, Block>();
   const lists = new Map<string, Group>();
   const owner = new Map<string, Block>();
@@ -204,8 +226,13 @@ export function indexProgram(roots: Block[]) {
       }
     }
   }
-  roots.forEach((node) => visit(node));
-  return { nodes, lists, owner, listOf };
+  visit(program);
+  const detached = new Map<string, string>();
+  for (const entry of loose) {
+    visit(entry.node);
+    detached.set(entry.node.id, entry.scope);
+  }
+  return { nodes, lists, owner, listOf, detached };
 }
 export type Index = ReturnType<typeof indexProgram>;
 
