@@ -53,6 +53,7 @@ test("Tab and Enter write real tabs in a Makefile and spaces elsewhere", async (
   await expect(page.locator("footer")).toContainText("Tab size: 2");
   await page.locator(".cm-content").click();
   await page.keyboard.press("Control+End");
+  await page.keyboard.press("Home");
   await page.keyboard.press("Tab");
   expect((await lines.allTextContents()).at(-1)).toBe("\ttwo");
 

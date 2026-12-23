@@ -50,6 +50,17 @@ test("included headers keep a tinted row until the include is removed", async ({
   await expect(row.getByLabel("Included")).toHaveCount(0);
   await expect(row).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
+test("a selected library stays in line with the others", async ({ page }) => {
+  await page.getByRole("button", { name: /^Standard C/ }).click();
+  const name = page.getByText("errno.h", { exact: true });
+  const left = async (part: typeof name) => (await part.boundingBox())!.x;
+  const before = await left(name);
+  await name.click();
+  const include = page.getByText("#include <errno.h>", { exact: true });
+  await expect(include).toBeVisible();
+  expect(await left(name)).toBeCloseTo(before, 0);
+  expect(await left(include)).toBeCloseTo(before, 0);
+});
 test("filter libraries, insert a header once and explain unavailable entries", async ({
   page,
 }) => {
