@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { FakeGitHub } from "./fakeGitHub";
+import { keysOnly } from "./keysOnly";
 
 const main = "int main(void) { return 0; }\n";
 const editor = (page: Page) => page.locator(".cm-content").first();
@@ -12,6 +13,7 @@ const rail = (page: Page, name: string) =>
 
 // Several repositories that the same key opens, if `token` is the same.
 async function start(page: Page, ...repositories: FakeGitHub[]) {
+  await keysOnly(page);
   const github = /^https:\/\/(api\.github|raw\.githubusercontent)\.com\//;
   await page.route(github, async (route) => {
     const request = route.request();

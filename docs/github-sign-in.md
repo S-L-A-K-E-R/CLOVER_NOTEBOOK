@@ -1,6 +1,6 @@
 # Set up “Sign in with GitHub”
 
-The button stays hidden until these steps are done. They take about 15 minutes, once. Everything is free.
+These steps were done on 2026-12-23, and the button is on the live site. They are kept here for moving or repeating the setup. They take about 15 minutes, once. Everything is free. While a value in `signInSetup.ts` is empty, the button stays hidden.
 
 There are two parts. The **GitHub app** is Clover’s name badge at GitHub. The **helper** is a tiny program at Cloudflare that finishes a sign-in, because GitHub asks for a secret that a public website can’t hide. The helper stores nothing, and code never passes through it.
 
@@ -11,7 +11,7 @@ There are two parts. The **GitHub app** is Clover’s name badge at GitHub. The 
 1. Create a free account at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up). It does not need a domain or a payment card.
 2. Open **Workers & Pages**, create an application and pick the simplest starting point, a “Hello World” Worker. Name it `clover-sign-in` and deploy it.
 3. Choose **Edit code**, delete what is there, paste all of [helper/sign-in.js](../helper/sign-in.js) and deploy again.
-4. Copy the Worker’s address. It looks like `https://clover-sign-in.your-name.workers.dev`.
+4. Copy the Worker’s address. Clover’s is `https://clover-sign-in.slaker.workers.dev`.
 
 Opening that address shows `{"error":"wrong_site"}`. That is correct: it only answers Clover.
 
