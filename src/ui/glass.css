@@ -22,7 +22,7 @@
 }
 
 @supports (backdrop-filter: blur(1px)) {
-  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  @media (prefers-contrast: no-preference) and (forced-colors: none) {
     .popover,
     .toast,
     .progress,
@@ -37,10 +37,27 @@
         inset 0 0 0 1px var(--glass-edge),
         var(--shadow);
     }
+    /* The terminal is a layer of its own for its movement, so its menu cannot blur
+       the page around it. */
+    .popover.dock-menu {
+      --glass-tint: 100%;
+    }
     /* The page cannot be blurred again from inside another glass surface. */
     .cm-editor .cm-tooltip .cm-tooltip {
       background: var(--pop);
       backdrop-filter: none;
     }
+  }
+}
+
+/* On its own, because Firefox does not know this query and would skip all rules
+   that depend on it. */
+@media (prefers-reduced-transparency: reduce) {
+  .popover,
+  .toast,
+  .progress,
+  .cm-editor .cm-tooltip {
+    background: var(--pop);
+    backdrop-filter: none;
   }
 }
