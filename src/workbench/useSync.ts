@@ -16,6 +16,7 @@ import {
 } from "../sync/github";
 import { sync, type SyncReport } from "../sync/sync";
 import type { ConnectionState } from "./useConnection";
+import type { Notify } from "../notice";
 
 // Send soon after the user pauses, and look for other devices' work regularly.
 const pause = 8_000;
@@ -58,7 +59,7 @@ export function useSync({
   setOthers: (change: (old: Project[]) => Project[]) => void;
   // Files of the open workspace changed under the editor.
   onReceive: () => void;
-  notify: (message: string) => void;
+  notify: Notify;
 }) {
   const [status, setStatus] = useState<SyncStatus>({ state: "off" });
   const [report, setReport] = useState<SyncReport>();
@@ -165,7 +166,7 @@ export function useSync({
           state: failure === "offline" ? "offline" : "failed",
           message,
         });
-        if (stopped) live.current.notify("Sync stopped · " + message);
+        if (stopped) live.current.notify("Sync stopped · " + message, "error");
       } finally {
         running = false;
         if (again && !abort.signal.aborted) {
@@ -218,7 +219,10 @@ export function useSync({
         await connect(token, repository, fetcher),
       );
       if (!remembered)
-        notify("This browser can't remember this. Connect again next time.");
+        notify(
+          "This browser can't remember this. Connect again next time.",
+          "error",
+        );
     },
     usesSignIn: connection?.token === signedInKey,
     // Signing out would leave a connection that can only fail.
@@ -230,7 +234,10 @@ export function useSync({
     async disconnect() {
       setReport(undefined);
       if (!(await change()))
-        notify("The key could not be removed. Clear this site's data.");
+        notify(
+          "The key could not be removed. Clear this site's data.",
+          "error",
+        );
     },
   };
 }

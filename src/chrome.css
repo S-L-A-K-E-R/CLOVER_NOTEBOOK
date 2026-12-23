@@ -565,6 +565,12 @@ dialog h2 {
 .progress svg {
   color: var(--accent);
 }
+.toast[data-kind="hint"] svg {
+  color: var(--soft);
+}
+.toast[data-kind="error"] svg {
+  color: var(--bad);
+}
 .progress {
   left: 50%;
   right: auto;

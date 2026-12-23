@@ -38,6 +38,7 @@ import {
   type Cell,
   type ExecutionMode,
 } from "../model";
+import type { Notify } from "../notice";
 import { prefixEnd } from "../notebook";
 import { Editor, type EditorProps } from "./Editor";
 import { IconButton, Modal, TextOnly } from "./common";
@@ -277,7 +278,7 @@ type Props = {
   addRef: React.MutableRefObject<(kind: Kind) => void>;
   revealRef: React.MutableRefObject<(id: string) => void>;
   focusCell: (id: string) => void;
-  notify: (m: string) => void;
+  notify: Notify;
   minimap: boolean;
 };
 export function Notebook({
@@ -336,7 +337,7 @@ export function Notebook({
     source = "",
   ) {
     if (cells.length >= 200)
-      return notify("Notebook limit reached (200 cells).");
+      return notify("Notebook limit reached (200 cells).", "hint");
     const c = cell(kind, source);
     change(cells.toSpliced(at, 0, c));
     select(c.id);
