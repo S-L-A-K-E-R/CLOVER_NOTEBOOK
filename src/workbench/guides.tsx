@@ -92,9 +92,9 @@ export const guides: Guide[] = [
         <code>#include "../include/list.h"</code>.
       </>,
       <>
-        To build all your C files into one program, turn on{" "}
-        <b>Link all C files</b> in the compiler settings. Only one of them can
-        have a <code>main</code>.
+        Run the file that contains <code>main</code>. Clover finds the other C
+        files it needs and names them in the terminal. <b>Choose C files</b>{" "}
+        there lets you decide yourself.
       </>,
       <>
         Programs can read files from the workspace, for example with{" "}

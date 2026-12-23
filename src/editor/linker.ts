@@ -1,7 +1,7 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
 import type { Doc } from "../model.ts";
 import type { Problem } from "../notebook.ts";
-import { declaratorId } from "./signatures.ts";
+import { declaratorId, declaredName } from "./signatures.ts";
 
 type Source = Pick<Doc, "name" | "id">;
 export type LinkReport = {
@@ -9,7 +9,11 @@ export type LinkReport = {
   built: Source[];
   entries: string[];
   suggested: string[];
+  // Run found these files by itself and the build succeeded.
+  automatic?: boolean;
 };
+// A file that defines a symbol the program needs.
+export type NeededFile = { id: string; symbol: string };
 
 // Only consider external definitions. A prototype, call, comment or another
 // translation unit's private static function cannot satisfy the linker.
@@ -25,6 +29,18 @@ function definitions(doc: Doc) {
       const id = declaratorId(child);
       if (id) names.add(doc.source.slice(id.from, id.to));
       break;
+    }
+  }
+  // Global variables. "extern int count;" only says that one exists elsewhere.
+  for (const node of tree.topNode.getChildren("Declaration")) {
+    if (["static", "extern", "typedef"].some((word) => node.getChild(word)))
+      continue;
+    for (let child = node.firstChild; child; child = child.nextSibling) {
+      const { name } = child;
+      if (name === "FunctionDeclarator") continue;
+      if (name !== "Identifier" && !name.endsWith("Declarator")) continue;
+      const id = declaredName(child);
+      if (id) names.add(doc.source.slice(id.from, id.to));
     }
   }
   return names;
@@ -53,7 +69,7 @@ export function explainLinks(
   files: Doc[],
 ) {
   const causes = problems.map((p) => cause(p.message));
-  if (!causes.some(Boolean)) return { problems };
+  if (!causes.some(Boolean)) return { problems, report: undefined, needed: [] };
   const sources = files.filter((f) => f.name.endsWith(".c"));
   const names = new Set(causes.flatMap((c) => (c ? [c.symbol] : [])));
   names.add("main");
@@ -68,6 +84,7 @@ export function explainLinks(
   const ids = new Set(built.map((f) => f.id));
   const suggested = new Set<string>();
   const entries = (matches.get("main") ?? []).map((f) => f.id);
+  const needed: NeededFile[] = [];
   const seen = new Set<string>();
   const result: Problem[] = [];
   problems.forEach((problem, i) => {
@@ -98,6 +115,10 @@ export function explainLinks(
           ? `Possible definition in ${list}. Include the matching source file.`
           : "Check spelling and include the .c file that defines this symbol. A declaration alone is insufficient.";
     if (!duplicate && relevant.length === 1) suggested.add(relevant[0].id);
+    // Another program's file cannot help: it has a main of its own.
+    const helpers = relevant.filter((f) => !entries.includes(f.id));
+    if (!duplicate && symbol !== "main" && helpers.length === 1)
+      needed.push({ id: helpers[0].id, symbol });
     result.push({ ...problem, message, hint });
   });
   const report: LinkReport = {
@@ -106,5 +127,25 @@ export function explainLinks(
     entries,
     suggested: [...suggested],
   };
-  return { problems: result, report };
+  // More files only help when missing definitions are all that is wrong.
+  const incomplete = problems.every(
+    ({ severity, message }, i) =>
+      severity !== "error" ||
+      causes[i]?.duplicate === false ||
+      message.includes("too many errors"),
+  );
+  return { problems: result, report, needed: incomplete ? needed : [] };
+}
+
+// Shows which files a successful build linked, to choose them by hand.
+export function automaticLinks(built: Doc[], files: Doc[]): LinkReport {
+  return {
+    raw: "",
+    built: built.map(({ id, name }) => ({ id, name })),
+    entries: files
+      .filter((f) => f.source.includes("main") && definitions(f).has("main"))
+      .map((f) => f.id),
+    suggested: [],
+    automatic: true,
+  };
 }

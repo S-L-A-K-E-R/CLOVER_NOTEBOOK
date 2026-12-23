@@ -33,3 +33,51 @@ test("wasm aliases collapse and suggestions skip prototypes, private functions a
   assert.deepEqual(report?.suggested, [sum.id]);
   assert.equal(report?.raw, raw);
 });
+
+test("files are only added when every missing definition has one clear source", () => {
+  const main = newDoc("main.c", "int main(void){return sum(1,2)+count;}");
+  const sum = newDoc("sum.c", "int sum(int a,int b){return a+b;}");
+  const count = newDoc(
+    "count.c",
+    "extern int other;\nint count = 3, *place;\nint total(void);\nstatic int hidden;",
+  );
+  const program = newDoc(
+    "program.c",
+    "int sum(int a,int b){return 0;} int main(void){return 0;}",
+  );
+  const files = [main, sum, count, program];
+  const undefinedSymbols = (...names: string[]) =>
+    names.map((name) => `wasm-ld: error: 0001.o: undefined symbol: ${name}`);
+  const needed = (lines: string[], among = files) => {
+    const raw = lines.join("\n");
+    return explainLinks(
+      diagnostics(raw).problems,
+      raw,
+      [main],
+      among,
+    ).needed.map(({ id }) => among.find((f) => f.id === id)!.name);
+  };
+  // The copy in program.c belongs to another program.
+  assert.deepEqual(needed(undefinedSymbols("sum", "count")), [
+    "sum.c",
+    "count.c",
+  ]);
+  assert.deepEqual(needed(undefinedSymbols("place")), ["count.c"]);
+  assert.deepEqual(needed(undefinedSymbols("other", "total", "hidden")), []);
+  const copy = newDoc("copy.c", sum.source);
+  assert.deepEqual(needed(undefinedSymbols("sum"), [...files, copy]), []);
+  assert.deepEqual(
+    needed([
+      ...undefinedSymbols("sum"),
+      "main.c:1:1: error: expected expression",
+    ]),
+    [],
+  );
+  assert.deepEqual(
+    needed([
+      ...undefinedSymbols("sum"),
+      "wasm-ld: error: duplicate symbol: count",
+    ]),
+    [],
+  );
+});
