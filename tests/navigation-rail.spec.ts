@@ -33,7 +33,7 @@ test("dragging the navigation divider reveals every title and preserves the pane
         buttons.map((button) => button.getAttribute("title")!),
       ),
   );
-  await expect(rail).toHaveCSS("width", "165px");
+  await expect(page.locator(".rail-body")).not.toHaveAttribute("data-easing");
   // The narrowest open bar must still show every title in full.
   expect(
     await labels.evaluateAll((titles) =>
@@ -46,7 +46,9 @@ test("dragging the navigation divider reveals every title and preserves the pane
   expect(expanded.x).toBeGreaterThan(initial.x);
   await page.reload();
   await expect(rail.getByText("Libraries")).toBeVisible();
-  await expect(rail).toHaveCSS("width", expanded.x + "px");
+  await expect
+    .poll(async () => (await rail.boundingBox())!.width)
+    .toBeCloseTo(expanded.x, 1);
   await dragTo(page, 70);
   await expect(labels).toHaveCount(0);
   await expect(rail).toHaveCSS("width", initial.x + "px");
@@ -95,4 +97,46 @@ test("shortcuts have the same short name in the navigation bar, Help and the dia
   await page.getByRole("button", { name: "Help", exact: true }).click();
   await page.getByRole("menuitem", { name: "Shortcuts", exact: true }).click();
   await expect(dialog).toBeVisible();
+});
+
+test("the navigation bar ends just after its longest title", async ({
+  page,
+}) => {
+  // A width saved when the bar could be dragged further.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("clover.railWidth"))
+      localStorage.setItem("clover.railWidth", "264");
+  });
+  await page.goto("./");
+  const bar = page.locator(".rail-body");
+  // The empty space after the longest title, in design pixels.
+  const space = () =>
+    bar.evaluate((node) => {
+      const titles = [...node.querySelectorAll(".icon")].map((title) => {
+        const range = document.createRange();
+        range.selectNodeContents(title);
+        return range.getBoundingClientRect().right;
+      });
+      const scale =
+        parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+      return (node.getBoundingClientRect().right - Math.max(...titles)) / scale;
+    });
+  const expectFit = async () => {
+    await expect.poll(space).toBeGreaterThan(8);
+    await expect.poll(space).toBeLessThan(32);
+  };
+  await expectFit();
+  await dragTo(page, 600);
+  await expectFit();
+  await divider(page).press("End");
+  await expectFit();
+  await page.setViewportSize({ width: 2560, height: 1240 });
+  await expectFit();
+  await page.getByRole("button", { name: "View", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Zoom in" }).click();
+  await expectFit();
+  for (const name of ["Compact view", "Hide icons"]) {
+    await page.getByRole("menuitemcheckbox", { name }).click();
+    await expectFit();
+  }
 });
