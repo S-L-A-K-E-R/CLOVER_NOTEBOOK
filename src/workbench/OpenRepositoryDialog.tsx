@@ -4,9 +4,11 @@ import { err } from "../runtime/protocol";
 import { listRepositories, type RepositoryInfo } from "../sync/github";
 import { Modal } from "../ui/common";
 import { KeyField } from "./KeyField";
+import { SignInButton, SignInPage } from "./SignIn";
 import "./repository.css";
 import type { RepositoryState } from "./useRepository";
 import type { RepositoryKeys } from "./useRepositoryKeys";
+import type { SignInState } from "./useSignIn";
 
 const newKey =
   "https://github.com/settings/personal-access-tokens/new?" +
@@ -19,6 +21,8 @@ const newKey =
 
 type Props = {
   keys: RepositoryKeys;
+  signIn: SignInState;
+  signOut: () => Promise<void>;
   repository: RepositoryState;
   busy: boolean;
   notify: (message: string) => void;
@@ -27,23 +31,32 @@ type Props = {
 
 export function OpenRepositoryDialog(p: Props) {
   const [adding, setAdding] = useState(false);
-  const needsKey = adding || !p.keys.all.length;
+  const offerSignIn = p.signIn.available && !adding;
+  const page = !adding && p.keys.all.length ? 2 : offerSignIn ? 0 : 1;
   return (
-    <Modal
-      title="Open GitHub repository"
-      close={p.close}
-      page={needsKey ? 0 : 1}
-    >
-      {needsKey ? (
+    <Modal title="Open GitHub repository" close={p.close} page={page}>
+      {page === 0 && (
+        <SignInPage
+          signIn={p.signIn}
+          place="open-repository"
+          useKey={() => setAdding(true)}
+        >
+          Open a repository as a workspace, edit it and commit your changes.
+        </SignInPage>
+      )}
+      {page === 1 && (
         <AddKey
           keys={p.keys}
           notify={p.notify}
           done={() => setAdding(false)}
-          back={p.keys.all.length ? () => setAdding(false) : undefined}
+          back={
+            p.keys.all.length || p.signIn.available
+              ? () => setAdding(false)
+              : undefined
+          }
         />
-      ) : (
-        <Choose {...p} addKey={() => setAdding(true)} />
       )}
+      {page === 2 && <Choose {...p} addKey={() => setAdding(true)} />}
     </Modal>
   );
 }
@@ -127,6 +140,8 @@ function AddKey({
 
 function Choose({
   keys,
+  signIn,
+  signOut,
   repository,
   busy,
   notify,
@@ -144,7 +159,7 @@ function Choose({
     // Closing the window stops the download.
     const abort = new AbortController();
     stop.current = abort;
-    listAll(allKeys.split("\n"), undefined, abort.signal).then(
+    listAll(allKeys.split("\n"), signIn.fetcher, abort.signal).then(
       setFound,
       (problem) => {
         if (abort.signal.aborted) return;
@@ -153,7 +168,7 @@ function Choose({
       },
     );
     return () => abort.abort();
-  }, [allKeys]);
+  }, [allKeys, signIn.fetcher]);
 
   async function open(path: string) {
     setChosen("");
@@ -252,18 +267,30 @@ function Choose({
         ))}
       </div>
       {found && !error && !shown.length && !offerTyped && (
-        <p>No repository found. Type its full name, such as owner/name.</p>
+        <p>
+          {signIn.signedIn && !found.length
+            ? "Choose on GitHub which repositories Clover can use. GitHub brings you back here."
+            : "No repository found. Type its full name, such as owner/name."}
+        </p>
       )}
       <p className="muted">
         A repository is missing, or you can’t commit to it?{" "}
-        <a
-          href="https://github.com/settings/personal-access-tokens"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Add it to your key on GitHub
-        </a>
-        , or add another key.
+        {signIn.signedIn ? (
+          <>
+            Choose <b>Choose repositories</b> to let Clover use it.
+          </>
+        ) : (
+          <>
+            <a
+              href="https://github.com/settings/personal-access-tokens"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Add it to your key on GitHub
+            </a>
+            , or add another key.
+          </>
+        )}
       </p>
       <div className="actions">
         {keys.hasOwn && (
@@ -278,7 +305,24 @@ function Choose({
             Remove keys
           </button>
         )}
-        <button onClick={addKey}>Add another key</button>
+        {signIn.signedIn ? (
+          <>
+            <button onClick={() => void signOut()}>Sign out</button>
+            <button
+              className={found && !found.length ? "primary" : undefined}
+              onClick={() => signIn.chooseRepositories("open-repository")}
+            >
+              Choose repositories
+            </button>
+          </>
+        ) : (
+          <>
+            <button onClick={addKey}>Add another key</button>
+            {signIn.available && (
+              <SignInButton signIn={signIn} place="open-repository" />
+            )}
+          </>
+        )}
       </div>
     </>
   );

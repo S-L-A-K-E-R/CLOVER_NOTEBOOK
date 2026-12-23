@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { Modal } from "../ui/common";
+import { err } from "../runtime/protocol";
+import { signedInKey } from "../sync/github";
 import { KeyField } from "./KeyField";
+import { SignInButton, SignInPage } from "./SignIn";
 import "./sync.css";
+import type { SignInState } from "./useSignIn";
 import type { Sync, SyncStatus } from "./useSync";
 
 const newRepository =
@@ -20,23 +24,131 @@ const newKey =
     expires_in: "366",
   });
 
-export function SyncDialog({ sync, close }: { sync: Sync; close: () => void }) {
+type Props = { sync: Sync; signIn: SignInState };
+
+export function SyncDialog({ close, ...p }: Props & { close: () => void }) {
+  const { sync, signIn } = p;
+  const [useKey, setUseKey] = useState(false);
+  const page = sync.connection
+    ? "connected"
+    : useKey || !signIn.available
+      ? "key"
+      : signIn.signedIn
+        ? "repository"
+        : "sign-in";
   return (
     <Modal
       title="Sync with GitHub"
       close={close}
-      page={sync.connection ? 1 : 0}
+      page={["sign-in", "repository", "key", "connected"].indexOf(page)}
     >
-      {sync.connection ? <Connected sync={sync} /> : <Connect sync={sync} />}
+      {page === "connected" && <Connected {...p} />}
+      {page === "repository" && <ConnectSignedIn {...p} />}
+      {page === "key" && (
+        <ConnectWithKey
+          sync={sync}
+          back={signIn.available ? () => setUseKey(false) : undefined}
+        />
+      )}
+      {page === "sign-in" && (
+        <SignInPage signIn={signIn} place="sync" useKey={() => setUseKey(true)}>
+          Keep your code in a private repository on your own GitHub account, and
+          open it on any device. All your workspaces are included.
+        </SignInPage>
+      )}
     </Modal>
   );
 }
 
-function Connect({ sync }: { sync: Sync }) {
-  const [repository, setRepository] = useState("clover-workspaces");
-  const [key, setKey] = useState("");
+const defaultName = "clover-workspaces";
+
+// Runs one attempt to connect, and says what went wrong.
+function useConnect(sync: Sync) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  return {
+    error,
+    busy,
+    async connect(key: string, repository: string) {
+      setBusy(true);
+      setError("");
+      try {
+        await sync.connect(key, repository);
+      } catch (problem) {
+        setError(err(problem));
+      } finally {
+        setBusy(false);
+      }
+    },
+  };
+}
+
+function ConnectSignedIn({ sync, signIn }: Props) {
+  const [repository, setRepository] = useState(defaultName);
+  const { error, busy, connect } = useConnect(sync);
+  return (
+    <>
+      <p>
+        You’re signed in. If you already sync another device, just choose{" "}
+        <b>Connect</b>. Otherwise, do this once:
+      </p>
+      <ol className="sync-steps">
+        <li>
+          <a href={newRepository} target="_blank" rel="noreferrer">
+            Create the repository
+          </a>{" "}
+          and keep it private.
+        </li>
+        <li>
+          <button
+            className="link"
+            onClick={() => signIn.chooseRepositories("sync")}
+          >
+            Let Clover use it
+          </button>
+          . Choose <b>All repositories</b>, or only the ones you want. GitHub
+          brings you back here.
+        </li>
+        <li>Connect.</li>
+      </ol>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void connect(signedInKey, repository);
+        }}
+      >
+        <label>
+          Repository
+          <input
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            value={repository}
+            onChange={(e) => setRepository(e.target.value)}
+          />
+        </label>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="actions">
+          <button type="button" onClick={() => void signIn.signOut()}>
+            Sign out
+          </button>
+          <button className="primary" data-focus disabled={busy}>
+            {busy ? "Connecting…" : "Connect"}
+          </button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+function ConnectWithKey({ sync, back }: { sync: Sync; back?: () => void }) {
+  const [repository, setRepository] = useState(defaultName);
+  const [key, setKey] = useState("");
+  const { error, busy, connect } = useConnect(sync);
   return (
     <>
       <p>
@@ -63,19 +175,9 @@ function Connect({ sync }: { sync: Sync }) {
         <li>Paste the key here.</li>
       </ol>
       <form
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
-          setBusy(true);
-          setError("");
-          try {
-            await sync.connect(key.trim(), repository);
-          } catch (problem) {
-            setError(
-              problem instanceof Error ? problem.message : String(problem),
-            );
-          } finally {
-            setBusy(false);
-          }
+          void connect(key.trim(), repository);
         }}
       >
         <label>
@@ -102,6 +204,11 @@ function Connect({ sync }: { sync: Sync }) {
           </p>
         )}
         <div className="actions">
+          {back && (
+            <button type="button" onClick={back}>
+              Back
+            </button>
+          )}
           <button className="primary" disabled={busy}>
             {busy ? "Connecting…" : "Connect"}
           </button>
@@ -111,7 +218,7 @@ function Connect({ sync }: { sync: Sync }) {
   );
 }
 
-function Connected({ sync }: { sync: Sync }) {
+function Connected({ sync, signIn }: Props) {
   const { connection, status, report } = sync;
   return (
     <>
@@ -163,17 +270,21 @@ function Connected({ sync }: { sync: Sync }) {
       </p>
       <div className="actions">
         <button onClick={() => void sync.disconnect()}>Disconnect</button>
-        <button
-          className="primary"
-          disabled={
-            status.state === "syncing" ||
-            status.state === "elsewhere" ||
-            status.state === "reload"
-          }
-          onClick={sync.syncNow}
-        >
-          Sync now
-        </button>
+        {sync.usesSignIn && !signIn.signedIn && signIn.available ? (
+          <SignInButton signIn={signIn} place="sync" />
+        ) : (
+          <button
+            className="primary"
+            disabled={
+              status.state === "syncing" ||
+              status.state === "elsewhere" ||
+              status.state === "reload"
+            }
+            onClick={sync.syncNow}
+          >
+            Sync now
+          </button>
+        )}
       </div>
     </>
   );

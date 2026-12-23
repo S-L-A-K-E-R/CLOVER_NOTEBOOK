@@ -152,3 +152,38 @@ test("the start page fits small windows and scrolls to both ends", async ({
   await about.scrollIntoViewIfNeeded();
   await expect(about).toBeInViewport({ ratio: 1 });
 });
+
+// Redrawing the waves takes much longer than a frame, so a sliding panel may
+// move them but never change their size.
+test("panels that open beside the start page do not resize its waves", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await closeAllTabs(page);
+  const sizes = () =>
+    start(page)
+      .locator(".start-waves")
+      .evaluateAll((halves) =>
+        halves.map((half) => {
+          const { width, height } = getComputedStyle(half, "::before");
+          return [width, height];
+        }),
+      );
+  const before = await sizes();
+  expect(before).toHaveLength(2);
+  for (const [width] of before) {
+    expect(parseFloat(width)).toBeGreaterThan(400);
+    // A fraction of a pixel also makes the browser draw them again.
+    expect(parseFloat(width) % 1).toBe(0);
+  }
+
+  const sidebar = page.locator(".sidebar:not(.leaving)");
+  const open = await sidebar.count();
+  await page.keyboard.press("Control+b");
+  await expect(sidebar).toHaveCount(open ? 0 : 1);
+  expect(await sizes()).toEqual(before);
+
+  await page.keyboard.press("Control+`");
+  await expect(page.locator(".terminal:not(.leaving)")).toBeVisible();
+  expect(await sizes()).toEqual(before);
+});

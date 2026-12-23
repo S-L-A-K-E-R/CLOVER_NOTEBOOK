@@ -140,7 +140,9 @@ export function TopBar({
         <button
           title="Run options"
           aria-label="Run options"
-          onClick={(e) => menuAt("Run", menus.Run, e, true)}
+          aria-haspopup="menu"
+          aria-expanded={openMenu === "run-options"}
+          onClick={(e) => menuAt("run-options", menus.Run, e, true)}
         >
           {textOnly ? "More" : <ChevronDown />}
         </button>
