@@ -80,7 +80,12 @@ test("the terminal window has its own shortcuts, tools and messages", async ({
   await expect(popup.locator(".console")).toContainText("Ready");
 
   const closed = popup.waitForEvent("close");
-  await popup.getByLabel("Return to main window").click();
+  // The click closes its own window, sometimes before Playwright is done with
+  // it. What counts is that the window closes.
+  await popup
+    .getByLabel("Return to main window")
+    .click()
+    .catch(() => {});
   await closed;
   await expect(page.locator(".console")).toContainText("Ready");
 });
