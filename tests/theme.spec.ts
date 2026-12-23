@@ -79,7 +79,7 @@ test("custom colors apply to one theme, persist and reset", async ({
   await expect.poll(() => color(page, "keyword")).toBe("#c7a2ff");
   await expect.poll(() => color(page, "accent")).toBe("#ff86ac");
   await dialog.getByRole("button", { name: "Reset all" }).click();
-  await expect.poll(() => color(page, "accent")).toBe("#65e1b0");
+  await expect.poll(() => color(page, "accent")).toBe("#0ae2a2");
 });
 
 test("a color that disappears into the background shows a warning", async ({
@@ -105,7 +105,7 @@ test("a plot redraws in the new theme's colors at once", async ({ page }) => {
           return true;
       return false;
     }, rgb);
-  await expect.poll(() => has([43, 46, 55])).toBe(true);
+  await expect.poll(() => has([36, 43, 58])).toBe(true);
   await page.getByLabel("Toggle theme", { exact: true }).click();
-  await expect.poll(() => has([224, 228, 234])).toBe(true);
+  await expect.poll(() => has([223, 229, 236])).toBe(true);
 });

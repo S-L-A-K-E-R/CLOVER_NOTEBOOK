@@ -42,7 +42,7 @@ test("the logo fits beside the other controls at every width", async ({
 test("About shows the title and credits", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { name: "Help", exact: true }).click();
-  await page.getByRole("button", { name: "About CLOVER" }).click();
+  await page.getByRole("menuitem", { name: "About CLOVER" }).click();
   const about = page.getByRole("dialog", { name: "About Clover" });
   await expect(
     about.getByRole("img", { name: "CLOVER NOTEBOOK" }),
