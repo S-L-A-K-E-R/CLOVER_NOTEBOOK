@@ -7,11 +7,16 @@ import {
   resolveTheme,
   withColor,
 } from "../theme";
-import { themeIds, themes, type ThemeId } from "../themes";
+import { themeIds, themes, type Scheme, type ThemeId } from "../themes";
 import { IconButton } from "./common";
 import { GlassControl } from "./liquidGlass/GlassControl";
 import { MotionControl } from "./MotionControl";
 import "./appearance.css";
+
+const schemes: [Scheme, string][] = [
+  ["light", "Light"],
+  ["dark", "Dark"],
+];
 
 const accents = [
   ["Mint", "#0ae2a2"],
@@ -81,9 +86,19 @@ export function Appearance({
   );
   return (
     <>
-      <div className="theme-cards" role="group" aria-label="Theme">
-        {themeIds.map(card)}
-      </div>
+      {schemes.map(([scheme, name]) => (
+        <div
+          key={scheme}
+          className="theme-group"
+          role="group"
+          aria-label={name + " themes"}
+        >
+          <h3>{name}</h3>
+          <div className="theme-cards">
+            {themeIds.filter((id) => themes[id].scheme === scheme).map(card)}
+          </div>
+        </div>
+      ))}
       <div className="accents" role="group" aria-label="Accent color">
         <span>Accent</span>
         {accents.map(([name, color]) => (

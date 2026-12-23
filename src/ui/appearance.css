@@ -1,3 +1,12 @@
+.theme-group + .theme-group {
+  margin-top: 14px;
+}
+.theme-group > h3 {
+  margin: 0 0 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 620;
+}
 .theme-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));

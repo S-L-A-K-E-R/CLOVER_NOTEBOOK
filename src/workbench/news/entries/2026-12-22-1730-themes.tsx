@@ -11,7 +11,7 @@ const update: Update = {
   details: [
     <>
       Since then, Gray, Nord, Dracula, One Dark, Solarized Dark and Solarized
-      Light have joined too.
+      Light have joined too, followed by more light themes.
     </>,
     <>
       Each theme remembers its own colors. You can reset one color or all of
