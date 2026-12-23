@@ -32,8 +32,8 @@ export function createPainter(
   { columns, rows }: Grid,
   look: Look,
   scale: number,
+  size = characterSize(innerWidth),
 ) {
-  const size = characterSize(innerWidth);
   // Whole pixels keep the copies sharp.
   const width = Math.max(1, Math.round(size.width * scale));
   const height = Math.max(1, Math.round(size.height * scale));
