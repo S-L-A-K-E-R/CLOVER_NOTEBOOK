@@ -9,7 +9,7 @@ import { scalableCss } from "./scripts/scalable-css.ts";
 
 // What only some files need. Browsers download it on first use and then keep it
 // for offline use, see public/sw.js.
-const onDemand = /node_modules[\\/](katex|mermaid|@mermaid-js)[\\/]/;
+const onDemand = /node_modules[\\/](katex|mermaid|@mermaid-js|pdfjs-dist)[\\/]/;
 const chunkName = ({ moduleIds }: { moduleIds: string[] }) =>
   moduleIds.some((id) => onDemand.test(id))
     ? "assets/on-demand/[name]-[hash].js"

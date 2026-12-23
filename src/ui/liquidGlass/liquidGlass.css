@@ -1,0 +1,108 @@
+/* Liquid glass menus, an experiment that Settings turns on. liquidGlass.ts adds
+   data-lens where the browser can bend the page behind the edge. Like the
+   slight glass look in glass.css, it gives way to solid menus for people who
+   ask for them. */
+[data-glass="liquid"] {
+  --liquid-tint: color-mix(in srgb, var(--pop) 58%, transparent);
+  --liquid-color: saturate(1.8) brightness(0.65);
+  --liquid-shine: #ffffff66;
+  --liquid-glow: #ffffff1f;
+}
+[data-scheme="light"] [data-glass="liquid"] {
+  --liquid-tint: color-mix(in srgb, var(--pop) 52%, transparent);
+  --liquid-color: saturate(1.8) contrast(0.8) brightness(1.11);
+  --liquid-shine: #ffffff;
+  --liquid-glow: #ffffffb3;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  @media (prefers-contrast: no-preference) and (forced-colors: none) {
+    [data-glass="liquid"] .popover {
+      border-radius: 16px;
+      border-color: color-mix(in srgb, var(--fg) 14%, transparent);
+      background: var(--liquid-tint);
+      backdrop-filter: blur(9px) var(--liquid-color);
+      box-shadow:
+        inset 0 1px 0 var(--liquid-shine),
+        inset 0 0 14px var(--liquid-glow),
+        var(--shadow);
+
+      & button {
+        border-radius: 11px;
+      }
+      /* Its upper border is the line between two groups. */
+      & .menu-divider {
+        border-radius: 0 0 11px 11px;
+      }
+    }
+
+    [data-glass="liquid"] .popover[data-lens] {
+      overflow: clip;
+      background: none;
+      box-shadow: var(--shadow);
+    }
+    [data-glass="liquid"] .popover[data-lens="backdrop"] {
+      backdrop-filter: blur(2.5px) url(#liquid-lens) var(--liquid-color);
+    }
+    [data-glass="liquid"] .popover[data-lens="copy"] {
+      backdrop-filter: none;
+
+      &::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        /* copyMargin in liquidGlass.ts. */
+        inset: -16px;
+        background-color: var(--bg);
+        background-image: var(--behind);
+        background-repeat: no-repeat;
+        background-position: var(--behind-at);
+        background-size: var(--behind-size);
+        filter: blur(2.5px) url(#liquid-lens) var(--liquid-color);
+        pointer-events: none;
+      }
+    }
+    /* The tint, and light that catches two opposite corners. */
+    [data-glass="liquid"] .popover[data-lens]::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius: 15px;
+      background: var(--liquid-tint);
+      box-shadow:
+        inset 1px 1px 1px -0.5px var(--liquid-shine),
+        inset -1px -1px 1px -0.5px var(--liquid-shine),
+        inset 0 0 14px var(--liquid-glow);
+      pointer-events: none;
+    }
+  }
+}
+
+/* On its own, because Firefox does not know this query and would skip all rules
+   that depend on it. */
+@media (prefers-reduced-transparency: reduce) {
+  [data-glass="liquid"] .popover,
+  [data-glass="liquid"] .popover[data-lens] {
+    background: var(--pop);
+    backdrop-filter: none;
+
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+}
+
+/* The glass comes up towards the reader. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-glass="liquid"] .popover:not(.leaving) {
+    transform-origin: 50% 0;
+    animation: glass-up var(--motion) var(--motion-ease);
+  }
+}
+@keyframes glass-up {
+  from {
+    scale: 0.94;
+  }
+}

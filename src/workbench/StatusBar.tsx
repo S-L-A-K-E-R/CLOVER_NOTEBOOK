@@ -74,12 +74,12 @@ export function StatusBar({
     <footer>
       <button
         className={"term-trigger " + (r.panel ? "on" : "")}
-        onClick={c.togglePanel}
+        onClick={() => c.togglePanel()}
       >
         <SquareTerminal />
         Terminal
       </button>
-      <button onClick={() => c.showPanel("Problems")} title="Problems">
+      <button title="Problems" onClick={() => c.togglePanel("Problems")}>
         {textOnly ? <span>Errors</span> : <CircleX />}
         {r.problems.filter((d) => d.severity === "error").length}
         {textOnly ? <span>Warnings</span> : <TriangleAlert />}
@@ -87,7 +87,7 @@ export function StatusBar({
       </button>
       <button
         className={r.busy ? "busy" : ""}
-        onClick={() => (r.busy ? c.showPanel("Terminal") : c.showSettings(1))}
+        onClick={() => (r.busy ? c.togglePanel("Terminal") : c.showSettings(1))}
       >
         {r.busy ? <LoaderCircle className="spin" /> : <i className="dot" />}
         {r.busy ? r.status : "Clang 22"}
@@ -97,7 +97,7 @@ export function StatusBar({
         <button
           className="sync-status"
           title="Changes to commit"
-          onClick={() => c.showSide("Commit")}
+          onClick={() => c.toggleSide("Commit")}
         >
           <GitBranch />
           {repository.opened.branch}
