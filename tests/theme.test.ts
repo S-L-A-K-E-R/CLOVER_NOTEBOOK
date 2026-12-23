@@ -4,6 +4,7 @@ import {
   chooseTheme,
   contrast,
   hardToRead,
+  mix,
   resolveTheme,
   restoreTheme,
   withColor,
@@ -56,6 +57,10 @@ test("TODO, FIXME and BUG are readable in every theme", () => {
       for (const surface of ["bg", "side", "cell", "panel"] as const) {
         const ratio = contrast(color, colors[surface]);
         assert.ok(ratio >= 4.2, `${id}: ${name} on ${surface}: ${ratio}`);
+        // The editor writes the word on a 30% tint of its color.
+        const tint = mix(colors[surface], color, 0.3);
+        const word = contrast(colors.fg, tint);
+        assert.ok(word >= 4.2, `${id}: text on ${name}, ${surface}: ${word}`);
       }
   }
 });

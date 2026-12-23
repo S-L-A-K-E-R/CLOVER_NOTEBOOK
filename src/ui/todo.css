@@ -19,6 +19,7 @@
   margin: 10px 0 14px;
 }
 .tasks [data-tag] {
+  color: var(--tag);
   font-size: 10px;
   font-weight: 650;
 }
@@ -35,7 +36,7 @@
   background: color-mix(in srgb, currentColor 12%, transparent);
 }
 .task-tags b,
-.task-list summary span {
+.task-list summary span:last-child {
   color: var(--soft);
   font-variant-numeric: tabular-nums;
 }
@@ -49,8 +50,8 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.task-list summary svg,
-.task-list summary .file-letter {
+.task-list summary > svg,
+.task-list summary > :is(.file-letter, .file-mark) {
   margin-inline: 5px;
   vertical-align: middle;
 }
