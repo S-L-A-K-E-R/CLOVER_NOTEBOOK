@@ -37,7 +37,9 @@ test("inline errors follow the compiled cell, clear on edit and never enter the 
   ).toHaveAttribute("data-message", /missing/);
   await expect(page.locator(".cm-content").nth(1)).toHaveText("n += missing;");
   expect(
-    await messages.evaluate((node) => getComputedStyle(node, "::after").content),
+    await messages.evaluate(
+      (node) => getComputedStyle(node, "::after").content,
+    ),
   ).toContain("missing");
   await page.locator(".cm-content").nth(1).click();
   await page.keyboard.press("Control+a");
@@ -68,7 +70,7 @@ test("inline warnings can be hidden without losing compiler diagnostics", async 
   await expect(page.locator(".cm-lintRange-warning")).toHaveCount(1);
 });
 
-test("parameter names require Alt and a caret or pointer inside a call", async ({
+test("parameter names require Ctrl and a caret or pointer inside a call", async ({
   page,
 }) => {
   await load(
@@ -83,18 +85,65 @@ test("parameter names require Alt and a caret or pointer inside a call", async (
   for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
   await page.mouse.move(5, 5);
   await expect(hints).toHaveCount(0);
-  await page.keyboard.down("Alt");
+  await page.keyboard.down("Control");
   await expect(hints).toHaveText(["left:", "right:"]);
-  await page.keyboard.up("Alt");
+  await page.keyboard.up("Control");
   await expect(hints).toHaveCount(0);
   await page.keyboard.press("Control+Home");
-  await page.keyboard.down("Alt");
+  await page.keyboard.down("Control");
   await expect(hints).toHaveCount(0);
   await editor.getByText("12", { exact: true }).hover();
   await expect(hints).toHaveCount(2);
-  await page.keyboard.up("Alt");
+  await page.keyboard.up("Control");
   await expect(hints).toHaveCount(0);
   await expect(editor).toContainText("sum(12, 34)");
+});
+
+test("holding Ctrl over a function's name shows its parameters, and Ctrl+click still opens what is under the pointer", async ({
+  page,
+}) => {
+  await load(
+    page,
+    "hover.c",
+    "int left_value = 12;\nint sum(int first_number, int second_number){return first_number+second_number;}\nint main(void){return sum(left_value, left_value);}",
+  );
+  const editor = page.locator(".cm-content"),
+    hints = page.locator(".cm-parameter-hint"),
+    tip = page.locator(".cm-signature"),
+    call = page.locator(".cm-line").last();
+  await call.getByText("sum", { exact: true }).hover();
+  await expect(tip).toHaveCount(0);
+  await page.keyboard.down("Control");
+  await expect(tip).toHaveText("int sum(int first_number, int second_number)");
+  await expect(tip.locator("strong")).toHaveCount(0);
+  await expect(hints).toHaveText(["first_number:", "second_number:"]);
+  // The labels moved this argument to the right. A click must not miss it.
+  const argument = await call.evaluate((line) => {
+    const text = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (text.nextNode()) {
+      const at = text.currentNode.textContent!.lastIndexOf("left_value");
+      if (at < 0) continue;
+      range.setStart(text.currentNode, at);
+      range.setEnd(text.currentNode, at + "left_value".length);
+    }
+    const { left, right, top, bottom } = range.getBoundingClientRect();
+    return { x: (left + right) / 2, y: (top + bottom) / 2 };
+  });
+  await page.mouse.click(argument.x, argument.y);
+  await page.keyboard.up("Control");
+  await expect(hints).toHaveCount(0);
+  await expect(page.locator(".cm-activeLine")).toHaveText(
+    "int left_value = 12;",
+  );
+  await page.keyboard.press("Control+Home");
+  await call.getByText("sum", { exact: true }).hover();
+  // Alt belongs to the browser.
+  await page.keyboard.down("Alt");
+  await page.waitForTimeout(400);
+  await expect(tip).toHaveCount(0);
+  await page.keyboard.up("Alt");
+  await expect(editor).toContainText("sum(left_value, left_value)");
 });
 
 test("F2 previews and renames a binding across cells with collision protection", async ({

@@ -6,7 +6,7 @@ import {
   loadLibraryFunctions,
   signatures,
 } from "../src/editor/signatures.ts";
-import { newDoc, cell } from "../src/model.ts";
+import { newDoc, cell, restoreParameterHelp } from "../src/model.ts";
 
 await loadLibraryFunctions();
 test("hint only the innermost call, including complex arguments and unnamed parameters", () => {
@@ -106,5 +106,31 @@ test("use included workspace headers, resolve pointer return types and ignore un
   assert.deepEqual(
     names.get("process")?.[1].map((p) => p[1]),
     ["callback", "n"],
+  );
+});
+
+test("find the call from its name only when asked, and highlight no argument then", () => {
+  const src = "f(realloc(p, 2), realloc);";
+  const at = (pos: number, onName: boolean) =>
+    callAt(
+      cppLanguage.parser.parse(src),
+      (a, b) => src.slice(a, b),
+      pos,
+      signatures(newDoc("x.c"), []),
+      onName,
+    );
+  assert.equal(at(4, false), undefined);
+  for (const pos of [2, 4, 9]) assert.equal(at(pos, true)?.name, "realloc");
+  assert.equal(at(4, true)?.active, -1);
+  assert.equal(at(4, true)?.labels.length, 2);
+  // Inside the arguments, and on a name that is not called.
+  assert.equal(at(13, true)?.active, 1);
+  assert.equal(at(20, true), undefined);
+});
+
+test("a saved Hold Alt becomes Hold Ctrl, and other choices stay", () => {
+  assert.deepEqual(
+    ["Hold Alt", undefined, "Automatic", "Off"].map(restoreParameterHelp),
+    ["Hold Ctrl", "Hold Ctrl", "Automatic", "Off"],
   );
 });
