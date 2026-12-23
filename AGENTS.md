@@ -157,6 +157,7 @@ Breaking one of these can pass a quick check and still harm users.
 ### Site and modules
 
 - **Keep the interface scalable.** `src/ui/scale.css` sets the root font size from the window size, and `scripts/scalable-css.ts` turns px in our stylesheets into rem at build time. Write px in CSS as usual. In TypeScript, use `rem()` for a fixed size and `interfaceScale()` to convert pointer or window pixels, both from `src/ui/scale.ts`. Save panel sizes unscaled.
+- **A new release must never leave Clover on its loading screen.** Browsers keep files for ten minutes, so `public/sw.js` must take every file without a hash in its name from the server. The script in `index.html` repairs a start that fails and offers a button when it is slow. It must work without Clover's own code. `tests/update.spec.ts` tests both with several releases.
 - **Use relative URLs.** The site is served from `/IDE_website/`, not from the root of a domain.
 - **Code used by unit tests must run in plain Node.** Node only strips the types, so use the `.ts` extension in relative imports and avoid enums, constructor parameter properties, JSX and Vite-only imports such as `?raw`.
 - **Logic does not depend on the interface.** Code outside `src/ui/` and the workbench should not import from `src/ui/`. The one existing exception is `download` in `useRunner.ts`.
