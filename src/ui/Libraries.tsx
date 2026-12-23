@@ -6,8 +6,10 @@ import {
   ChevronRight,
   Database,
   FileCode2,
+  FlaskConical,
   Gamepad2,
   ListChecks,
+  Music,
   Plus,
   Search,
   Sigma,
@@ -25,6 +27,8 @@ const icons = {
   "Data science": ChartNoAxesCombined,
   Mathematics: Sigma,
   "Visuals & games": Gamepad2,
+  "Sound & music": Music,
+  Testing: FlaskConical,
 };
 export function Libraries({
   file,

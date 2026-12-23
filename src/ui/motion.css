@@ -89,12 +89,16 @@ dialog.leaving {
   }
 
   /* A file, side panel or terminal page that replaces another. */
-  .content > :is(.notebook, .editor, .file-view, .empty) {
+  .content > :is(.notebook, .empty),
+  .file-contents > :not(.file-bar) {
     animation: arrive var(--motion) var(--motion-ease);
   }
   .sidebar > :not(.side-title, .side-size),
   .side-title.file-selection > *,
   .terminal > :not(.term-head, .resizer),
+  .file-bar,
+  .csv-value,
+  .guide-steps,
   .stdin,
   .pref,
   .modal-body > :is(.theme-cards, .accents, .colors-title, .theme-colors),

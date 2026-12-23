@@ -239,6 +239,40 @@ test("files below a folder glide when it closes and opens", async ({
   expect(shown).toEqual({ closed: [true], reopened: [false] });
 });
 
+test("rows below a folded part of a JSON file glide, but not while scrolling", async ({
+  page,
+}) => {
+  const items = Object.fromEntries(
+    Array.from({ length: 90 }, (_, i) => ["item" + i, i]),
+  );
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "data.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ first: { a: 1, b: 2 }, ...items })),
+  });
+  const first = page.getByRole("treeitem", { name: "first" });
+  await expect(first).toBeVisible();
+  await settled(page);
+  const below = () =>
+    [...document.querySelectorAll(".json-row:not(.leaving)")]
+      .find((row) => row.textContent!.includes("item0"))!
+      .getBoundingClientRect().top;
+  const open = await page.evaluate(below);
+  const closing = await record(page, below, () => first.click());
+  const closed = closing.at(-1)!;
+  expect(closed).toBeLessThan(open);
+  expect(between(closing, open, closed).length).toBeGreaterThan(1);
+
+  const moving = await page.getByRole("tree").evaluate(async (tree) => {
+    const drawn = () => tree.querySelector(".json-row")!.textContent;
+    const before = drawn();
+    tree.scrollTop = 1200;
+    while (drawn() === before) await new Promise(requestAnimationFrame);
+    return tree.getAnimations({ subtree: true }).length;
+  });
+  expect(moving).toBe(0);
+});
+
 test("a menu closed after zooming fades at the size it had", async ({
   page,
 }) => {

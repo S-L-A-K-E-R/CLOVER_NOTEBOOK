@@ -1,0 +1,2 @@
+# Third-party code. GitHub folds it in pull requests.
+src/vendor/** linguist-vendored linguist-generated

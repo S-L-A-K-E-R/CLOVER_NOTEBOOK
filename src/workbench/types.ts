@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { EditorView } from "@codemirror/view";
-import type { prepareRename, Target } from "../editor/symbols";
+import type { RenamePlan, Target } from "../editor/symbols";
 import type { ImportBatch } from "../imports";
 import type { Doc, Settings } from "../model";
 import type { Location, Side } from "../ui/Sidebar";
@@ -35,8 +35,17 @@ export type Entry = { files: Doc[] } | { folder: string };
 // Each dialog carries the data it needs, so closing it leaves nothing behind.
 export type Dialog =
   | {
-      type: "about" | "clear" | "execution" | "keys" | "palette" | "workspaces";
+      type:
+        | "about"
+        | "clear"
+        | "execution"
+        | "keys"
+        | "news"
+        | "palette"
+        | "sync"
+        | "workspaces";
     }
+  | { type: "guide"; id: string }
   | { type: "settings"; tab: number }
   | {
       type: "name";
@@ -50,8 +59,8 @@ export type Dialog =
   | { type: "delete"; files: Doc[]; folder?: string }
   | { type: "import"; batch: ImportBatch }
   | { type: "library-check"; header?: string }
-  | { type: "references"; doc: Doc; target: Target }
-  | { type: "rename-symbol"; plan: ReturnType<typeof prepareRename> };
+  | { type: "references"; files: Doc[]; target: Target }
+  | { type: "rename-symbol"; plan: RenamePlan };
 
 // What menus, shortcuts and toolbar buttons can ask the workbench to do.
 export type Commands = {

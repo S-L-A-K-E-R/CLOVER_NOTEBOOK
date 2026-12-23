@@ -4,8 +4,9 @@ import type { Doc, Workspace } from "../model";
 import { basename, dirname } from "../paths";
 import { historyLimit, type Project } from "../storage";
 import { Modal } from "../ui/common";
-import { SymbolSites } from "../ui/RenameSymbol";
+import { filesOf, SymbolSites } from "../ui/RenameSymbol";
 import type { Location } from "../ui/Sidebar";
+import { repository } from "./links";
 import { shortcuts } from "./shortcuts";
 import type { Entry, NamePurpose } from "./types";
 
@@ -263,22 +264,22 @@ export function WorkspacesDialog({
 }
 
 export function ReferencesDialog({
-  doc,
+  files,
   target,
   jumpTo,
   close,
 }: Close & {
-  doc: Doc;
+  files: Doc[];
   target: Target;
   jumpTo: (location: Location) => void;
 }) {
   return (
     <Modal title="Find references" close={close}>
       <p>
-        <code>{target.name}</code> · {doc.name} · {target.occurrences.length}{" "}
-        matches including the declaration
+        <code>{target.name}</code> · {filesOf(files, target)} ·{" "}
+        {target.occurrences.length} matches including the declaration
       </p>
-      <SymbolSites doc={doc} target={target} jumpTo={jumpTo} />
+      <SymbolSites files={files} target={target} jumpTo={jumpTo} />
     </Modal>
   );
 }
@@ -304,8 +305,8 @@ export function AboutDialog({ close }: Close) {
       <p>Version 0.1 · Clang 22.1.8 · wasm32-wasi</p>
       <p>
         Code runs in this browser. The first build downloads about 29 MB. Export
-        your files for a portable backup. Clearing site data removes local work
-        and history.
+        your files for a portable backup, or sync them with your GitHub account.
+        Clearing site data removes local work and history.
       </p>
       <p>
         Choose the execution mode in the notebook toolbar. Ctrl+Enter runs the
@@ -318,9 +319,37 @@ export function AboutDialog({ close }: Close) {
         Use Libraries for the built-in headers and example programs. The Raylib
         adapter supports a subset of 2D calls.
       </p>
-      <a href="./third-party/notices.txt" target="_blank" rel="noreferrer">
-        Third-party notices
-      </a>
+      <h3>Credits</h3>
+      <p>
+        Created by{" "}
+        <a
+          href="https://github.com/S-L-A-K-E-R"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Celeste (S-L-A-K-E-R)
+        </a>
+        . Free and open source under the MIT license.
+      </p>
+      <p>
+        Built with Clang and LLVM, WASI libc, CodeMirror, React and Lucide,
+        among others. Their licenses are in the third-party notices.
+      </p>
+      <p className="about-links">
+        <a href={repository} target="_blank" rel="noreferrer">
+          Source on GitHub
+        </a>
+        <a
+          href={repository + "/blob/main/LICENSE"}
+          target="_blank"
+          rel="noreferrer"
+        >
+          License
+        </a>
+        <a href="./third-party/notices.txt" target="_blank" rel="noreferrer">
+          Third-party notices
+        </a>
+      </p>
     </Modal>
   );
 }

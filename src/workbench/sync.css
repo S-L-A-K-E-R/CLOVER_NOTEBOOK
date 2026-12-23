@@ -1,0 +1,22 @@
+.sync-steps {
+  padding-left: 20px;
+}
+.sync-steps li {
+  margin-bottom: 8px;
+}
+.sync-files {
+  max-height: 24dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding-left: 20px;
+}
+.modal-body form label + label {
+  display: block;
+  margin-top: 12px;
+}
+footer .sync-status.error {
+  color: var(--bad);
+}
+footer .sync-status {
+  white-space: nowrap;
+}

@@ -6,7 +6,16 @@ import {
   type ReactNode,
   type ButtonHTMLAttributes,
 } from "react";
-import { Notebook, FileText, X, FileJson, FileSpreadsheet } from "lucide-react";
+import {
+  Notebook,
+  FileText,
+  X,
+  FileImage,
+  FileJson,
+  FileSpreadsheet,
+} from "lucide-react";
+import { isCsv } from "../csv";
+import { isImage } from "../images";
 import { SmoothHeight } from "./Rearrange";
 import { dialogIn, dialogOut } from "./motion";
 // Short captions replace icons without changing accessible names or tooltips.
@@ -39,9 +48,9 @@ export function FileIcon({ name }: { name: string }) {
   if (name.endsWith(".ccnb")) return <Notebook size={16} className="mint" />;
   if (name.endsWith(".c")) return <span className="file-letter c-logo">C</span>;
   if (name.endsWith(".h")) return <span className="file-letter h-logo">H</span>;
-  if (name.endsWith(".csv"))
-    return <FileSpreadsheet size={16} className="mint" />;
+  if (isCsv(name)) return <FileSpreadsheet size={16} className="mint" />;
   if (name.endsWith(".json")) return <FileJson size={16} />;
+  if (isImage(name)) return <FileImage size={16} />;
   return <FileText size={16} />;
 }
 export function Modal({

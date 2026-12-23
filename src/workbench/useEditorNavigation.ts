@@ -29,7 +29,7 @@ export function useEditorNavigation({
   workspace: Workspace;
   setWorkspace: Dispatch<SetStateAction<Workspace>>;
   file?: Doc;
-  onOpen: () => void;
+  onOpen: (location: Location) => void;
 }) {
   const [selected, select] = useState("");
   const [position, setPosition] = useState([1, 1]);
@@ -79,7 +79,7 @@ export function useEditorNavigation({
       select("");
     }
     setWorkspace((old) => openTabs(old, doc, docs));
-    onOpen();
+    onOpen(location);
   }
   return {
     editors,

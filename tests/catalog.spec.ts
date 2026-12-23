@@ -14,10 +14,12 @@ test("categories start collapsed and search preserves manual choices", async ({
     /^Data science/,
     /^Mathematics/,
     /^Visuals & games/,
+    /^Sound & music/,
+    /^Testing/,
   ]);
   await expect(
     page.locator('.catalog-group[aria-expanded="false"]'),
-  ).toHaveCount(5);
+  ).toHaveCount(7);
   await expect(page.locator(".catalog-name")).toHaveCount(0);
   await categories.first().click();
   await categories.last().click();
@@ -81,13 +83,11 @@ test("the enabled standard C includes compile together under Clover's default C1
       .filter((e) => e.edition && !e.blocked)
       .map((e) => includeLine(e.header))
       .join("\n") + '\nint main(void){puts("headers ok");}';
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({
-      name: "headers.c",
-      mimeType: "text/plain",
-      buffer: Buffer.from(source),
-    });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "headers.c",
+    mimeType: "text/plain",
+    buffer: Buffer.from(source),
+  });
   await expect(page.locator(".tab.current")).toContainText("headers.c");
   await page.keyboard.press("F8");
   await expect(page.locator(".console")).toContainText("headers ok");

@@ -3,12 +3,16 @@ import { gotoLine } from "@codemirror/search";
 import {
   BookOpen,
   CircleX,
+  Cloud,
+  CloudCheck,
+  CloudOff,
   Hash,
   LoaderCircle,
   PanelBottom,
   SquareTerminal,
   TriangleAlert,
 } from "lucide-react";
+import { buildFile } from "../editor/buildFiles";
 import type { Doc, Settings } from "../model";
 import { basename } from "../paths";
 import type { Runner } from "../runtime/useRunner";
@@ -16,9 +20,28 @@ import { encodingName } from "../textFormat";
 import { IconButton, TextOnly } from "../ui/common";
 import { isRunnable } from "../workspace";
 import type { Commands } from "./types";
+import type { SyncStatus } from "./useSync";
 
-// "TOML", or "Text" for names such as Makefile and .gitignore.
+const syncLabels: Record<SyncStatus["state"], string> = {
+  off: "GitHub",
+  syncing: "Syncing…",
+  synced: "Synced",
+  offline: "Offline",
+  failed: "Sync failed",
+  elsewhere: "Sync paused",
+  reload: "Sync paused",
+};
+function syncIcon({ state }: SyncStatus) {
+  if (state === "syncing") return <LoaderCircle className="spin" />;
+  if (state === "synced") return <CloudCheck />;
+  if (state === "failed") return <TriangleAlert />;
+  return state === "off" ? <Cloud /> : <CloudOff />;
+}
+
+// "TOML", or "Text" for names such as LICENSE and .gitignore.
 function typeLabel(file: Doc) {
+  const build = !file.bytes && buildFile(file.name);
+  if (build) return build.label;
   const name = basename(file.name);
   const dot = name.lastIndexOf(".");
   if (dot > 0) return name.slice(dot + 1).toUpperCase();
@@ -27,15 +50,19 @@ function typeLabel(file: Doc) {
 
 export function StatusBar({
   file,
+  editing,
   settings: s,
   runner: r,
   position,
+  sync,
   commands: c,
 }: {
   file?: Doc;
+  editing: boolean;
   settings: Settings;
   runner: Runner;
   position: number[];
+  sync: SyncStatus;
   commands: Commands;
 }) {
   const textOnly = useContext(TextOnly);
@@ -62,14 +89,25 @@ export function StatusBar({
         {r.busy ? r.status : "Clang 22"}
         <span className="platform">{!r.busy && "· WebAssembly"}</span>
       </button>
+      <button
+        className={
+          sync.state === "failed" ? "sync-status error" : "sync-status"
+        }
+        title="Sync with GitHub"
+        onClick={() => c.showDialog({ type: "sync" })}
+      >
+        {syncIcon(sync)}
+        {syncLabels[sync.state]}
+      </button>
       <span className="fill" />
-      {!file?.bytes && (
+      {editing && (
         <>
           <button className="location" onClick={c.editAction(gotoLine)}>
             Ln {position[0]}, Col {position[1]}
           </button>
           <button className="spaces" onClick={() => c.showSettings()}>
-            Spaces: {s.indent}
+            {file && buildFile(file.name)?.tabs ? "Tab size" : "Spaces"}:{" "}
+            {s.indent}
           </button>
           <span className="utf">
             {file?.format?.eol && "CRLF · "}

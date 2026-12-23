@@ -1081,6 +1081,11 @@ main {
   max-width: 100%;
   overflow: hidden;
 }
+.legend-name {
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 500;
+}
 .legend .off {
   text-decoration: line-through;
   opacity: 0.5;
@@ -1150,26 +1155,6 @@ main {
 .add-between:hover,
 .add-between:focus-within {
   opacity: 1;
-}
-.empty {
-  display: flex;
-  flex: 1;
-  justify-content: center;
-  align-items: center;
-  flex-direction: column;
-  gap: 6px;
-  min-height: 0;
-  overflow: auto;
-}
-.empty img {
-  width: 50px;
-}
-.empty button {
-  color: var(--muted);
-}
-.empty h2 {
-  font-size: 16px;
-  letter-spacing: 1px;
 }
 .editor {
   min-width: 0;

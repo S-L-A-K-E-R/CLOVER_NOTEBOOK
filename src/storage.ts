@@ -9,6 +9,7 @@ import {
   type Settings,
   type Doc,
 } from "./model";
+import type { Connection } from "./sync/github";
 import { restoreTheme } from "./theme";
 import { restoreZoom } from "./zoom";
 
@@ -53,21 +54,22 @@ const upgradeProject = <T extends Project>(project: T): T => ({
   },
   versions: project.versions.map((v) => ({ ...v, file: upgradeDoc(v.file) })),
 });
-let db: IDBDatabase;
+let db: IDBDatabase | undefined;
 let revision: string | undefined;
-// Inactive projects change only on a switch. Keep them out of the hot
+// Inactive projects change only on a switch or a sync. Keep them out of the hot
 // autosave record, but commit both records under one revision check.
 let inactive: Project[] | undefined;
 export class StorageConflict extends Error {}
 export async function restore(): Promise<Saved> {
-  db = await new Promise<IDBDatabase>((resolve, reject) => {
+  const opened = await new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open("clover-notebook-v1", 1);
     req.onupgradeneeded = () => req.result.createObjectStore("workbench");
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
+  db = opened;
   const result = await new Promise<Saved | undefined>((resolve, reject) => {
-    const store = db.transaction("workbench").objectStore("workbench");
+    const store = opened.transaction("workbench").objectStore("workbench");
     const version = store.get("revision");
     version.onsuccess = () => {
       revision = version.result;
@@ -96,9 +98,32 @@ export async function restore(): Promise<Saved> {
     others: (inactive ?? result.others)?.map(upgradeProject),
   };
 }
+// The GitHub key has a record of its own, so it never travels with a workspace.
+export async function loadConnection(): Promise<Connection | undefined> {
+  if (!db) return;
+  const store = db.transaction("workbench").objectStore("workbench");
+  return new Promise((resolve, reject) => {
+    const req = store.get("github");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+export async function saveConnection(connection?: Connection) {
+  if (!db) return;
+  const tx = db.transaction("workbench", "readwrite");
+  await new Promise<void>((resolve, reject) => {
+    const store = tx.objectStore("workbench");
+    if (connection) store.put(connection, "github");
+    else store.delete("github");
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+  });
+}
 export function persist(data: Saved) {
+  const open = db;
+  if (!open) return Promise.reject(Error("Storage is unavailable."));
   return new Promise<void>((resolve, reject) => {
-    const tx = db.transaction("workbench", "readwrite");
+    const tx = open.transaction("workbench", "readwrite");
     // Comparing inside the same read/write transaction prevents an older
     // browser tab from silently replacing a more recent workspace.
     const store = tx.objectStore("workbench");

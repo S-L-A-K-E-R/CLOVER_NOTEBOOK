@@ -1,0 +1,38 @@
+<div id="file" class="md" data-path="tests/markdown/code.md"><article class="markdown-body entry-content container-lg" itemprop="text"><div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto"><pre><span class="pl-k">const</span> <span class="pl-s1">a</span> <span class="pl-c1">=</span> <span class="pl-kos">{</span><span class="pl-c1">b</span>: <span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-s">"c"</span>: <span class="pl-c1">true</span><span class="pl-kos">}</span><span class="pl-kos">;</span> <span class="pl-k">function</span> <span class="pl-en">f</span><span class="pl-kos">(</span><span class="pl-s1">x</span><span class="pl-kos">)</span> <span class="pl-kos">{</span> <span class="pl-k">return</span> <span class="pl-s1">x</span><span class="pl-kos">.</span><span class="pl-en">y</span><span class="pl-kos">(</span><span class="pl-s">`t<span class="pl-s1"><span class="pl-kos">${</span><span class="pl-s1">a</span><span class="pl-kos">}</span></span>`</span><span class="pl-kos">)</span> <span class="pl-kos">}</span> <span class="pl-c">// c</span></pre></div>
+<div class="highlight highlight-source-json notranslate position-relative overflow-auto" dir="auto"><pre>{<span class="pl-ent">"a"</span>: <span class="pl-c1">1</span>, <span class="pl-ent">"b"</span>: [<span class="pl-c1">true</span>, <span class="pl-c1">null</span>, <span class="pl-s"><span class="pl-pds">"</span>s<span class="pl-pds">"</span></span>]}</pre></div>
+<div class="highlight highlight-source-python notranslate position-relative overflow-auto" dir="auto"><pre><span class="pl-k">import</span> <span class="pl-s1">os</span>
+<span class="pl-k">def</span> <span class="pl-en">f</span>(<span class="pl-s1">x</span>: <span class="pl-smi">int</span>) <span class="pl-c1">-&gt;</span> <span class="pl-smi">str</span>:
+    <span class="pl-s">"""doc"""</span>
+    <span class="pl-k">return</span> <span class="pl-s">f"<span class="pl-s1"><span class="pl-kos">{</span><span class="pl-s1">x</span><span class="pl-kos">}</span></span>"</span> <span class="pl-k">if</span> <span class="pl-s1">x</span> <span class="pl-c1">is</span> <span class="pl-c1">None</span> <span class="pl-k">else</span> <span class="pl-en">str</span>(<span class="pl-c1">1.5</span>) <span class="pl-c"># c</span>
+<span class="pl-en">@<span class="pl-en">dec</span></span>
+<span class="pl-k">class</span> <span class="pl-c1">A</span>(<span class="pl-c1">B</span>): <span class="pl-k">pass</span></pre></div>
+<div class="highlight highlight-source-diff notranslate position-relative overflow-auto" dir="auto"><pre><span class="pl-md"><span class="pl-md">-</span> a</span>
+<span class="pl-mi1"><span class="pl-mi1">+</span> b</span>
+<span class="pl-mdr">@@ -1 +1 @@</span>
+ ctx</pre></div>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto"><pre><span class="pl-kos">&lt;</span><span class="pl-ent">a</span> <span class="pl-c1">href</span>="<span class="pl-s">x</span>"<span class="pl-kos">&gt;</span>t<span class="pl-kos">&lt;/</span><span class="pl-ent">a</span><span class="pl-kos">&gt;</span><span class="pl-c">&lt;!-- c --&gt;</span></pre></div>
+<div class="highlight highlight-source-css notranslate position-relative overflow-auto" dir="auto"><pre><span class="pl-kos">.</span><span class="pl-c1">a</span><span class="pl-kos">:</span><span class="pl-c1">hover</span> <span class="pl-kos">{</span> <span class="pl-c1">color</span><span class="pl-kos">:</span> <span class="pl-pds"><span class="pl-kos">#</span>fff</span><span class="pl-kos">;</span> <span class="pl-c1">margin</span><span class="pl-kos">:</span> <span class="pl-c1">1<span class="pl-smi">px</span></span> <span class="pl-kos">}</span></pre></div>
+<div class="highlight highlight-source-yaml notranslate position-relative overflow-auto" dir="auto"><pre><span class="pl-ent">a</span>: <span class="pl-c1">1</span>
+<span class="pl-ent">b</span>: <span class="pl-s"><span class="pl-pds">"</span>x<span class="pl-pds">"</span></span> <span class="pl-c"><span class="pl-c">#</span> c</span></pre></div>
+<div class="highlight highlight-source-c++ notranslate position-relative overflow-auto" dir="auto"><pre><span class="pl-k">template</span>&lt;<span class="pl-k">typename</span> T&gt; <span class="pl-k">class</span> <span class="pl-en">A</span> : <span class="pl-k">public</span> <span class="pl-en">B</span> { std::vector&lt;T&gt; v; <span class="pl-k">bool</span> ok = <span class="pl-c1">true</span>; <span class="pl-k">char</span> c = <span class="pl-s"><span class="pl-pds">'</span>x<span class="pl-pds">'</span></span>; <span class="pl-k">int</span> <span class="pl-en">f</span>(<span class="pl-k">int</span> a); };
+<span class="pl-c"><span class="pl-c">/*</span> c <span class="pl-c">*/</span></span>
+<span class="pl-k">typedef</span> <span class="pl-k">unsigned</span> <span class="pl-k">int</span> <span class="pl-k">u32</span>; <span class="pl-k">enum</span> E { X, Y }; <span class="pl-k">goto</span> end; <span class="pl-k">sizeof</span>(<span class="pl-k">int</span>); p-&gt;x = a.b; <span class="pl-c1">uint8_t</span> q; <span class="pl-c1">MAX</span>(<span class="pl-c1">1</span>);</pre></div>
+<div class="highlight highlight-source-cmake notranslate position-relative overflow-auto" dir="auto"><pre><span class="pl-c1">add_executable</span>(<span class="pl-s">app</span> <span class="pl-s">main.c</span>) <span class="pl-c">#<span class="pl-c"> c</span></span>
+<span class="pl-c1">set</span>(X <span class="pl-s">"y <span class="pl-smi">${Z}</span>"</span>)</pre></div>
+<div class="highlight highlight-source-makefile notranslate position-relative overflow-auto" dir="auto"><pre><span class="pl-en">all</span>: main.o
+	cc -o <span class="pl-c1">$@</span> <span class="pl-c1">$&lt;</span> <span class="pl-c"><span class="pl-c">#</span> c</span></pre></div>
+<div class="highlight highlight-source-makefile notranslate position-relative overflow-auto" dir="auto"><pre><span class="pl-smi">CC</span> := clang
+<span class="pl-smi">CFLAGS</span> = -Wall <span class="pl-s">$(<span class="pl-smi">EXTRA</span>)</span> <span class="pl-c"><span class="pl-c">#</span> c</span>
+SRC = <span class="pl-s">$(<span class="pl-c1">wildcard</span> src/<span class="pl-c1">*</span>.c)</span>
+<span class="pl-k">ifeq</span> (<span class="pl-s">$(<span class="pl-smi">DEBUG</span>)</span>,1)
+<span class="pl-smi">CFLAGS</span> += -g
+<span class="pl-k">endif</span>
+<span class="pl-k">-include</span> deps.mk
+<span class="pl-c1">.PHONY</span>: all clean
+<span class="pl-en">all</span>: app
+<span class="pl-en"><span class="pl-c1">%</span>.o</span>: <span class="pl-c1">%</span>.c list.h
+	<span class="pl-s">$(<span class="pl-smi">CC</span>)</span> <span class="pl-s">$(<span class="pl-smi">CFLAGS</span>)</span> -c <span class="pl-c1">$&lt;</span> -o <span class="pl-c1">$@</span>
+	@echo <span class="pl-s"><span class="pl-pds">"</span>done <span class="pl-s"><span class="pl-pds">$(</span>CC<span class="pl-pds">)</span></span><span class="pl-pds">"</span></span>
+<span class="pl-en">clean</span>:
+	rm -f <span class="pl-k">*</span>.o</pre></div>
+</article></div>

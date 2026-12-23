@@ -25,6 +25,7 @@ export const shortcuts = [
   ["Find references", "Shift + F12"],
   ["Code menu", "Shift + F10"],
   ["Go to line", "Ctrl + G"],
+  ["Hex viewer · Find / go to offset", "Ctrl + F / Ctrl + G"],
   ["Toggle comment", "Ctrl + /"],
   ["Format C", "Alt + Shift + F"],
   ["Complete", "Ctrl + Space"],
@@ -33,4 +34,7 @@ export const shortcuts = [
   ["Zoom in / out", "Alt + Shift + = / −"],
   ["Reset zoom", "Alt + Shift + 0"],
   ["Settings", "Ctrl + ,"],
-];
+] as const;
+export type ShortcutName = (typeof shortcuts)[number][0];
+export const shortcutKey = (name: ShortcutName) =>
+  shortcuts.find(([label]) => label === name)![1];

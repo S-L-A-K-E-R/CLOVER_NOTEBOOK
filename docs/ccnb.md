@@ -64,6 +64,15 @@ Rebuilding takes longer as a session grows, and replay counts toward the run tim
 
 ## Output and portability
 
-An optional `output` object stores `text` and a `series` array of objects shaped like `{"name":"Curve","points":[[0,0],[1,1]]}`. Coordinates must be finite numbers. Optional boolean flags `stale` and `error` mark older output and diagnostics. Execution history and recorded inputs live only in the open page. The graphics window, program files, editor state, session IDs, per-browser compiler settings and custom workspace headers are separate.
+An optional `output` object stores `text` and a `series` array of objects shaped like `{"name":"Curve","points":[[0,0],[1,1]]}`. Coordinates must be finite numbers. An optional `charts` array stores the other charts in the order they were drawn. Each has a `kind`, and optionally a `title` and the axis names `x` and `y`:
 
-A file can contain up to 200 cells. Import accepts files up to 4 MiB. For large plots or private output, choose **File → Download without outputs**. Use **Export workspace ZIP** when a notebook depends on local headers or datasets. See [signals.ccnb](../src/signals.ccnb) for a generated example.
+| Kind | Other fields |
+| --- | --- |
+| `lines` | `series`, as above |
+| `bars` | `labels`, and `series` with a `name` and one of the `values` per label. `null` leaves a gap. |
+| `histogram` | `series` with a `name` and its `values`, and optionally the number of `bins` |
+| `heatmap` | `name`, `columns` and `values`, row by row from the top. `null` has no color. |
+
+An optional `pictures` array stores objects with a `title`, a `width`, a `height` and a `png` file as base64. Sounds are not stored. Optional boolean flags `stale` and `error` mark older output and diagnostics. Execution history and recorded inputs live only in the open page. The graphics window, program files, editor state, session IDs, per-browser compiler settings and custom workspace headers are separate.
+
+A file can contain up to 200 cells. Import accepts files up to 4 MiB. Pictures take up to 2 MiB of a notebook file, or less when the rest is large. Later pictures that do not fit are left out of the file, but stay in the open notebook. For large plots or private output, choose **File → Download without outputs**. Use **Export workspace ZIP** when a notebook depends on local headers or datasets. See [signals.ccnb](../src/signals.ccnb) for a generated example.

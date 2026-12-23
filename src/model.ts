@@ -1,4 +1,6 @@
-import { basename, dirname, join, parents } from "./paths.ts";
+import { basename, dirname, join, parents, splitExtension } from "./paths.ts";
+import { readCharts, readSeries, type Chart } from "./charts.ts";
+import { mediaLimits, readPictures, type Picture } from "./media.ts";
 import { joinFormat, splitFormat, type TextFormat } from "./textFormat.ts";
 import type { ThemeSettings } from "./theme.ts";
 import { defaultZoom } from "./zoom.ts";
@@ -8,6 +10,8 @@ export type Series = { name: string; points: [number, number][] };
 export type Output = {
   text: string;
   series: Series[];
+  charts?: Chart[];
+  pictures?: Picture[];
   stale?: boolean;
   error?: boolean;
 };
@@ -34,6 +38,23 @@ export type Workspace = {
   // Folders to keep even when empty. Those that hold files may be missing here:
   // use allFolders to list every folder.
   folders?: string[];
+  // Ids of the files opened last, newest first. Use recentFiles to read them.
+  recent?: string[];
+  // Present once the workspace has been synced with GitHub.
+  sync?: SyncState;
+};
+// What this device and GitHub had in common after the last sync. It is saved with
+// the workspace it describes: a newer or older copy would make a sync mistake old
+// code for an edit.
+export type SyncState = {
+  // The same on every device, whatever the workspace is called.
+  id: string;
+  // GitHub's number for the repository, which survives renaming it.
+  repository: number;
+  name: string;
+  folders: string[];
+  // Git blob hash of each file, by path.
+  files: Record<string, string>;
 };
 export const standards = [
   "c23",
@@ -99,6 +120,7 @@ export const defaults: Settings = {
   args: "",
   limit: 30,
   theme: "dark",
+  otherTheme: "light",
   themeColors: {},
   density: "default",
   zoom: defaultZoom,
@@ -131,11 +153,12 @@ int main(void) {
 const portable = (name: string) =>
   !/[\x00-\x1f\x7f<>:"/\\|?*]|^[ -]|[ .]$/.test(name);
 
+export const maxName = 94;
 // Clang keeps its own files in __wasm_idle_build.
 export function validName(name: string) {
   return (
     name.length > 0 &&
-    name.length <= 94 &&
+    name.length <= maxName &&
     portable(name) &&
     !/^__wasm_idle_build(\.|$)/i.test(name)
   );
@@ -198,10 +221,7 @@ export function newDoc(name: string, source?: string): Doc {
 }
 // A free path for a new file. A folder can hold the wanted name too.
 export function unique(path: string, files: Doc[], folders: string[] = []) {
-  const name = basename(path);
-  const dot = name.lastIndexOf(".");
-  // "Makefile" and ".gitignore" have no extension.
-  const ext = dot > 0 ? dot : name.length;
+  const [stem, extension] = splitExtension(basename(path));
   const taken = new Set(
     [...files.map((f) => f.name), ...allFolders({ files, folders })].map((p) =>
       p.toLowerCase(),
@@ -213,16 +233,19 @@ export function unique(path: string, files: Doc[], folders: string[] = []) {
     const suffix = "-" + ++i;
     next = join(
       dirname(path),
-      name.slice(0, Math.min(ext, 89 - suffix.length)) +
+      stem.slice(0, maxName - suffix.length - extension.length) +
         suffix +
-        name.slice(ext),
+        extension,
     );
   }
   return next;
 }
+// Importing refuses larger files.
+export const MAX_FILE = 4 * 1024 * 1024;
 export function serialize(file: Doc, includeOutput = true) {
-  if (!file.cells) return joinFormat(file);
-  return (
+  const { cells } = file;
+  if (!cells) return joinFormat(file);
+  const write = (outputs: (Output | undefined)[]) =>
     JSON.stringify(
       {
         format: "clover-c-notebook",
@@ -231,43 +254,55 @@ export function serialize(file: Doc, includeOutput = true) {
           file.executionMode === "top-to-bottom"
             ? file.executionMode
             : undefined,
-        cells: file.cells.map(({ kind, source, output }) => ({
+        cells: cells.map(({ kind, source }, i) => ({
           kind,
           source,
-          output: includeOutput ? output : undefined,
+          output: outputs[i],
         })),
       },
       null,
       2,
-    ) + "\n"
+    )
+      // Keep the values of a chart on one line, not one line for each value.
+      // Text cannot match, because JSON writes its line breaks as \n.
+      .replace(/"values": \[\n[^\]]*\]/g, (list) =>
+        list.replace(/\n\s*/g, ""),
+      ) + "\n";
+  const outputs = cells.map(({ output }) =>
+    includeOutput ? output : undefined,
+  );
+  if (!outputs.some((output) => output?.pictures)) return write(outputs);
+  // Pictures get the space that the rest leaves, so the file can be opened
+  // again. The first ones that fit are kept.
+  const rest = write(outputs.map((o) => o && { ...o, pictures: undefined }));
+  let space = Math.min(
+    mediaLimits.saved,
+    MAX_FILE - new TextEncoder().encode(rest).length,
+  );
+  return write(
+    outputs.map((output) =>
+      output?.pictures
+        ? {
+            ...output,
+            pictures: output.pictures.filter((picture) => {
+              // Its title, size and punctuation take far less than 4 KiB.
+              const size = picture.png.length + 4096;
+              if (size > space) return false;
+              space -= size;
+              return true;
+            }),
+          }
+        : output,
+    ),
   );
 }
-export const MAX_FILE = 4 * 1024 * 1024;
 function readOutput(o: Output): Output {
-  if (
-    !o ||
-    typeof o.text !== "string" ||
-    !Array.isArray(o.series) ||
-    o.series.length > 16
-  )
-    throw Error("Invalid cell output.");
-  const series = o.series.map((s) => {
-    if (
-      !s ||
-      typeof s.name !== "string" ||
-      s.name.length > 512 ||
-      !Array.isArray(s.points) ||
-      s.points.length > 20000 ||
-      !s.points.every(
-        (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite),
-      )
-    )
-      throw Error("Invalid plot data.");
-    return { name: s.name, points: s.points };
-  });
+  if (!o || typeof o.text !== "string") throw Error("Invalid cell output.");
   return {
     text: o.text,
-    series,
+    series: readSeries(o.series),
+    charts: o.charts && readCharts(o.charts),
+    pictures: o.pictures && readPictures(o.pictures),
     stale: o.stale === true || undefined,
     error: o.error === true || undefined,
   };

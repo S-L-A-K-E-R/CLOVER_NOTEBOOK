@@ -1,6 +1,7 @@
 // Compiles and runs check files, independently of the browser. The caller
 // supplies the compiler and the machine that executes the program.
 import { headerLimit, limitOf } from "../webLimits.ts";
+import type { Picture, Sound } from "../media.ts";
 import type { Answer, Event, Source } from "../runtime/protocol.ts";
 import {
   checkProgram,
@@ -37,6 +38,9 @@ type Observed = {
   stderr: string;
   draws: Shape[];
   series: unknown[];
+  charts: unknown[];
+  pictures: unknown[];
+  sounds: unknown[];
   inputs: string[];
   exit?: number;
   crash?: string;
@@ -46,8 +50,36 @@ const observe = (check?: Check): Observed => ({
   stderr: "",
   draws: [],
   series: [],
+  charts: [],
+  pictures: [],
+  sounds: [],
   inputs: check?.expected.input?.split("\n") ?? [],
 });
+
+// The pixels of a picture that is small enough for one PNG data chunk
+function describePicture(
+  { title, width, height, png }: Picture,
+  inflate: (data: Uint8Array) => Uint8Array,
+) {
+  const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+  const size = new DataView(bytes.buffer).getUint32(33);
+  const rows = inflate(bytes.subarray(41, 41 + size));
+  const stride = rows.length / height;
+  const channels = (stride - 1) / width;
+  const pixels = [];
+  for (let i = 0; i < rows.length; i++) {
+    const column = (i % stride) - 1;
+    if (column < 0) continue;
+    // Each byte is stored as its difference to the pixel on the left.
+    if (column >= channels) rows[i] += rows[i - channels];
+    pixels.push(rows[i].toString(16).padStart(2, "0"));
+  }
+  return [title, width, height, pixels.join("")];
+}
+function describeSound({ title, seconds, wav }: Sound) {
+  const samples = new Int16Array(wav.slice(44, 44 + 16).buffer);
+  return [title, seconds, [...samples]];
+}
 const quote = (value: unknown) => JSON.stringify(value);
 
 // Explain the first difference between what happened and what should have.
@@ -70,6 +102,9 @@ export function problem({ expected }: Check, seen: Observed) {
     return `It drew ${quote(seen.draws)} instead of ${quote(expected.draws)}.`;
   if (expected.plots && quote(seen.series) !== quote(expected.plots))
     return `It plotted ${quote(seen.series)} instead of ${quote(expected.plots)}.`;
+  for (const kind of ["charts", "pictures", "sounds"] as const)
+    if (expected[kind] && quote(seen[kind]) !== quote(expected[kind]))
+      return `Its ${kind} were ${quote(seen[kind])} instead of ${quote(expected[kind])}.`;
 }
 
 // Run compiled checks. When one ends the program, start again after it.
@@ -79,6 +114,7 @@ async function execute(
   checks: Check[],
   record: (check: Check, problem?: string) => void,
 ) {
+  const { unzlibSync } = await import("fflate");
   for (let next = 0; next < checks.length;) {
     const first = next;
     let current: Check | undefined;
@@ -140,6 +176,11 @@ async function execute(
           },
         });
       } else if (event.type === "series") seen.series.push(...event.series);
+      else if (event.type === "charts") seen.charts.push(...event.charts);
+      else if (event.type === "picture")
+        seen.pictures.push(describePicture(event.picture, unzlibSync));
+      else if (event.type === "sound")
+        seen.sounds.push(describeSound(event.sound));
       else if (event.type === "exit") seen.exit = event.code;
       else if (event.type === "failed") seen.crash = event.message;
     });

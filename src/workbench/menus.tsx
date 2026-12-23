@@ -5,6 +5,7 @@ import {
   Camera,
   ClipboardCopy,
   ClipboardPaste,
+  Cloud,
   Copy,
   CopyPlus,
   Download,
@@ -22,7 +23,7 @@ import {
 } from "lucide-react";
 import { serialize, type Doc, type Settings, type Workspace } from "../model";
 import type { Runner } from "../runtime/useRunner";
-import { nextTheme } from "../theme";
+import { chooseTheme } from "../theme";
 import { download } from "../ui/common";
 import { basename, dirname } from "../paths";
 import { isRunnable } from "../workspace";
@@ -106,6 +107,11 @@ export function applicationMenus(
         label: "Export workspace ZIP",
         do: c.exportWorkspace,
         disabled: !w.files.length && !w.folders?.length,
+      },
+      {
+        label: "Sync with GitHub…",
+        icon: <Cloud />,
+        do: () => c.showDialog({ type: "sync" }),
       },
       {
         label: "Save snapshot",
@@ -276,7 +282,7 @@ export function paletteActions(c: Commands, s: Settings): Action[] {
     { label: "Extensions", do: () => c.showSide("Extensions") },
     {
       label: "Toggle theme",
-      do: () => c.changeSettings({ theme: nextTheme(s.theme) }),
+      do: () => c.changeSettings(chooseTheme(s, s.otherTheme)),
     },
     {
       label: "Toggle word wrap",

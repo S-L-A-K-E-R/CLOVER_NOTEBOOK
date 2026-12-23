@@ -27,12 +27,27 @@ function keepFolders(before: Workspace, after: Workspace): Workspace {
   return folders.length ? { ...after, folders } : after;
 }
 
+const maxRecent = 20;
+
+// Files deleted since they were opened are dropped here and by recentFiles.
+function recentIds(w: Workspace, ids: string[]) {
+  const existing = new Set(w.files.map((f) => f.id));
+  return [...new Set(ids)].filter((id) => existing.has(id)).slice(0, maxRecent);
+}
+
+export const recentFiles = (w: Workspace, limit: number) =>
+  (w.recent ?? [])
+    .flatMap((id) => w.files.find((f) => f.id === id) ?? [])
+    .slice(0, limit);
+
 export function insertFile(w: Workspace, f: Doc): Workspace {
+  const files = [...w.files, f];
   return {
     ...w,
-    files: [...w.files, f],
+    files,
     tabs: [...w.tabs, f.id],
     active: f.id,
+    recent: recentIds({ ...w, files }, [f.id, ...(w.recent ?? [])]),
   };
 }
 
@@ -52,6 +67,11 @@ export function openTabs(w: Workspace, active: Doc, docs = [active]) {
     ...w,
     active: active.id,
     tabs: [...new Set([...w.tabs, ...docs.map((f) => f.id)])],
+    recent: recentIds(w, [
+      active.id,
+      ...docs.map((f) => f.id),
+      ...(w.recent ?? []),
+    ]),
   };
 }
 
@@ -66,7 +86,13 @@ export function closeTabs(w: Workspace, docs: Doc[]): Workspace {
       tabs[0] ??
       "")
     : w.active;
-  return { ...w, tabs, active };
+  // Tabs that were open from the start, or since before Clover kept this list,
+  // are only noticed when they close.
+  const recent = recentIds(w, [
+    ...(w.recent ?? []),
+    ...[w.active, ...w.tabs].filter((id) => ids.has(id)),
+  ]);
+  return { ...w, tabs, active, recent };
 }
 
 export function deleteFiles(w: Workspace, docs: Doc[]): Workspace {
@@ -219,6 +245,14 @@ export function folderProblem(path: string, w: Workspace, from?: string) {
     return "The path of a file in this folder would be too long.";
 }
 
+// Suggest a workspace name that no existing workspace uses.
+export function freeWorkspaceName(name: string, taken: string[]) {
+  let next = name;
+  for (let i = 2; taken.some((other) => sameName(other, next)); i++)
+    next = name.slice(0, maxWorkspaceName - 6) + " (" + i + ")";
+  return next;
+}
+
 export function workspaceNameProblem(name: string, others: Workspace[]) {
   if (!name || name.length > maxWorkspaceName)
     return `Choose a name up to ${maxWorkspaceName} characters.`;
@@ -251,6 +285,13 @@ export const isCEditor = (file: Doc, id: string) =>
 
 export const isRunnable = (file?: Doc) =>
   !!file?.cells || (!!file?.name.endsWith(".c") && !file.bytes);
+
+// The file to show when a whole project opens: its program, if it has one.
+export const startFile = (files: Doc[]) =>
+  files.find((f) => f.name === "main.c") ??
+  files.find((f) => basename(f.name) === "main.c") ??
+  files.findLast(isRunnable) ??
+  files.at(-1);
 
 // The path a program is compiled as. A notebook builds next to itself, so its
 // includes are relative to its own folder like those of a .c file.
