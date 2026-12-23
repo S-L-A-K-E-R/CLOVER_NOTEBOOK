@@ -1,0 +1,9 @@
+/* A Markdown file downloaded as a web page, on a screen. */
+html {
+  color-scheme: light;
+}
+body {
+  container-type: inline-size;
+  margin: 0;
+  background: #ffffff;
+}

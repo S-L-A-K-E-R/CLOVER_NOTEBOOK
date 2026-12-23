@@ -100,6 +100,9 @@ export type Commands = {
   exportFile: () => void;
   exportWorkspace: () => void;
   downloadFiles: (files: Doc[]) => void;
+  // For Markdown files, as the preview shows them.
+  printMarkdown: (file: Doc) => void;
+  downloadWebPage: (file: Doc) => void;
 
   editAction: (run: (view: EditorView) => boolean) => () => void;
   searchEditor: (view: EditorView) => boolean;

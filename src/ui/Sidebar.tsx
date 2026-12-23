@@ -9,6 +9,7 @@ import {
   PanelLeftClose,
   X,
 } from "lucide-react";
+import type { OutlineHeading } from "../editor/outline";
 import type { Doc, Workspace } from "../model";
 import { Libraries } from "./Libraries";
 import { IconButton } from "./common";
@@ -34,6 +35,8 @@ export type Location = {
   line?: number;
   col?: number;
   len?: number;
+  // The heading on this line, for a Markdown file that is shown as a page.
+  heading?: OutlineHeading;
 };
 type Props = {
   side: Side;

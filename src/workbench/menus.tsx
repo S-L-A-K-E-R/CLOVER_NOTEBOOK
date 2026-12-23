@@ -17,9 +17,11 @@ import {
   FolderOpen,
   FolderPlus,
   Folders,
+  Globe,
   Maximize,
   Minimize,
   Pencil,
+  Printer,
   SlidersHorizontal,
   SquareTerminal,
   Trash2,
@@ -32,7 +34,7 @@ import { chooseTheme } from "../theme";
 import { download } from "../ui/common";
 import { MinimapControls } from "../ui/MinimapControls";
 import { basename, dirname } from "../paths";
-import { isRunnable } from "../workspace";
+import { isMarkdown, isRunnable } from "../workspace";
 import type { Action, Commands, Entry, Menus } from "./types";
 
 // The menu bar. The command palette offers these actions and paletteActions.
@@ -107,6 +109,9 @@ export function applicationMenus(
         disabled: !file,
         icon: <Download />,
       },
+      ...(file && isMarkdown(file)
+        ? [printAction(c, file), webPageAction(c, file)]
+        : []),
       ...(file?.cells
         ? [
             {
@@ -442,6 +447,30 @@ export function folderActions(
   ];
 }
 
+const printAction = (c: Commands, file: Doc): Action => ({
+  label: "Print or save as PDF…",
+  icon: <Printer />,
+  do: () => c.printMarkdown(file),
+  disabled: !file.source.trim(),
+});
+const webPageAction = (c: Commands, file: Doc): Action => ({
+  label: "Download as web page",
+  icon: <Globe />,
+  do: () => c.downloadWebPage(file),
+  disabled: !file.source.trim(),
+});
+
+// The button above a Markdown file.
+export const exportActions = (c: Commands, file: Doc): Action[] => [
+  printAction(c, file),
+  {
+    label: "Download Markdown",
+    icon: <Download />,
+    do: () => c.downloadFiles([file]),
+  },
+  webPageAction(c, file),
+];
+
 // The menu of a repository that is in Clover.
 export function repositoryActions(
   c: Commands,
@@ -544,6 +573,7 @@ export function fileActions(
       icon: <Download />,
       do: () => c.downloadFiles(files),
     },
+    ...(!many && isMarkdown(f) ? [printAction(c, f)] : []),
     {
       label: many ? "Save snapshots" : "Save snapshot",
       icon: <Camera />,

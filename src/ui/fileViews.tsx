@@ -1,7 +1,13 @@
-import { useState, type ComponentType, type ReactNode } from "react";
+import {
+  useState,
+  type ComponentType,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { Download, File } from "lucide-react";
 import { MAX_FILE, type Doc } from "../model";
 import { basename } from "../paths";
+import { IconButton } from "./common";
 import type { Location } from "./Sidebar";
 import "./fileViews.css";
 
@@ -13,6 +19,8 @@ export type FileViewProps = {
   download: () => void;
   // Switches to the text editor, at a line when one is given.
   showText: (line?: number, col?: number) => void;
+  // A place in this file to show, new each time someone asks for one.
+  target?: Location;
   // Where a view puts its own buttons, with createPortal. Null until the bar
   // is on the page.
   tools: HTMLElement | null;
@@ -41,6 +49,7 @@ const textLabel = "Text";
 // text when it has none, and keeps the choice made for it until a reload.
 export function useFileViews(file?: Doc) {
   const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [target, setTarget] = useState<Location>();
   const matching =
     file && !file.cells ? views.filter((view) => view.opens(file)) : [];
   const labels = matching.map((view) => view.label);
@@ -63,18 +72,28 @@ export function useFileViews(file?: Doc) {
       (file?.bytes ? BinaryFile : undefined),
     choose,
     showText: (doc: Doc) => choose(doc, textLabel),
+    target: target?.doc.id === file?.id ? target : undefined,
+    // A page shows its own headings. Any other line needs the text.
+    goTo: (location: Location) => {
+      const page = location.doc.id === file?.id && label !== textLabel;
+      if (location.heading && page) setTarget(location);
+      else if (location.line) choose(location.doc, textLabel);
+    },
   };
 }
 export type FileViews = ReturnType<typeof useFileViews>;
 
 // One file in the way chosen for it, below a bar to choose another way.
 export function FileContents({
-  views: { labels, label, View, choose },
+  views: { labels, label, View, choose, target },
   editor,
+  exportMenu,
   ...props
-}: Omit<FileViewProps, "tools"> & {
+}: Omit<FileViewProps, "tools" | "target"> & {
   views: FileViews;
   editor: () => ReactNode;
+  // Opens the ways to export this file, if it has any besides downloading it.
+  exportMenu?: (event: MouseEvent) => void;
 }) {
   const [tools, setTools] = useState<HTMLElement | null>(null);
   return (
@@ -95,9 +114,19 @@ export function FileContents({
             </div>
           )}
           <div className="view-tools" ref={setTools} />
+          {exportMenu && (
+            <IconButton
+              label="Print or export"
+              textLabel="Export"
+              aria-haspopup="menu"
+              onClick={exportMenu}
+            >
+              <Download />
+            </IconButton>
+          )}
         </div>
       )}
-      {View ? <View {...props} tools={tools} /> : editor()}
+      {View ? <View {...props} target={target} tools={tools} /> : editor()}
     </div>
   );
 }

@@ -1,0 +1,77 @@
+/* A Markdown file on paper. Its colors and proportions stay those of the
+   preview. What a screen scrolls or cuts off has to fit the page here. */
+html {
+  color-scheme: light;
+  /* Every other size follows this one. */
+  font-size: 10.5pt;
+  /* Without this, browsers leave out the backgrounds of code and tables. */
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+body {
+  container-type: normal;
+  margin: 0;
+  background: #ffffff;
+}
+.markdown-body {
+  max-width: none;
+  padding: 0;
+  orphans: 3;
+  widows: 3;
+}
+@page {
+  margin: 16mm 17mm;
+}
+/* Browsers write the address and the date in the margins of a page. Without
+   margins there is no room for them, so the text brings its own to each page. */
+@supports (box-decoration-break: clone) {
+  @page {
+    margin: 0;
+  }
+  .markdown-body {
+    padding: 16mm 17mm;
+    box-decoration-break: clone;
+  }
+}
+.markdown-heading {
+  break-after: avoid;
+  break-inside: avoid;
+}
+pre,
+tr,
+img,
+.math-display,
+.diagram,
+.markdown-alert {
+  break-inside: avoid;
+}
+thead {
+  break-after: avoid;
+}
+.markdown-body .highlight pre,
+.markdown-body pre,
+.markdown-body pre code {
+  overflow: visible;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.markdown-body table {
+  display: table;
+  width: auto;
+  overflow: visible;
+}
+.markdown-body :is(td, th) {
+  overflow-wrap: break-word;
+}
+.math-display,
+.drawing {
+  overflow: visible;
+}
+/* A tall picture shrinks to one page instead of being cut in two. */
+.markdown-body img {
+  max-height: calc(100vh - 40mm);
+  object-fit: contain;
+}
+.markdown-body .drawing img {
+  min-width: 0;
+}

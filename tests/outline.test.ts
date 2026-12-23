@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { outlineFunctions } from "../src/editor/outline.ts";
+import { outlineFunctions, outlineHeadings } from "../src/editor/outline.ts";
 
 test("the outline lists every definition and nothing else", () => {
   const source = `#include <stdio.h>
@@ -55,4 +55,37 @@ test("the outline follows edits, whatever file came before", () => {
     "first:6",
     "second:9",
   ]);
+});
+
+test("the outline of Markdown lists its headings, not its words", () => {
+  const source = `---
+title: Guide
+---
+# A **bold** \`code\` [link](https://example.com) title ##
+
+Call it (once) and this {is} text.
+
+\`\`\`md
+# Not a heading
+\`\`\`
+
+Set *it* up
+---
+
+> # Quoted
+
+### Again
+### Again
+`;
+  assert.deepEqual(outlineHeadings(source), [
+    { text: "A bold code link title", level: 1, line: 4, repeat: 0 },
+    { text: "Set it up", level: 2, line: 12, repeat: 0 },
+    { text: "Again", level: 3, line: 17, repeat: 0 },
+    { text: "Again", level: 3, line: 18, repeat: 1 },
+  ]);
+  // Going back to C must not reuse what Markdown left behind.
+  assert.deepEqual(outlineFunctions("int f(void) {}\n"), [
+    { name: "f", line: 1 },
+  ]);
+  assert.deepEqual(outlineHeadings("No headings (here)\n"), []);
 });
