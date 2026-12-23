@@ -333,7 +333,7 @@ export function AboutDialog({ close }: Close) {
             target="_blank"
             rel="noreferrer"
           >
-            Celeste (S-L-A-K-E-R)
+            Simon Céleste VANDAMME (S-L-A-K-E-R)
           </a>
         </dd>
         <dt>Built with</dt>

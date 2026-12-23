@@ -57,10 +57,31 @@ test("each theme is as light or dark as it says", () => {
   }
 });
 
-test("Gray is neutral and clearly lighter than Dark", () => {
-  const { bg } = themes.gray.colors;
-  assert.match(bg, /^#(..)\1\1$/);
-  assert.ok(contrast(bg, themes.dark.colors.bg) > 1.5);
+test("Gray is dark without being black, and has no tint", () => {
+  const { colors } = themes.gray;
+  for (const key of [
+    "bg",
+    "bar",
+    "side",
+    "rail",
+    "panel",
+    "cell",
+    "chart",
+    "pop",
+    "field",
+    "edge",
+    "line",
+    "select",
+    "fg",
+    "soft",
+    "muted",
+    "dull",
+    "hint",
+  ] as const)
+    assert.match(colors[key], /^#(..)\1\1$/, key);
+  assert.ok(contrast(colors.bg, "#000000") > 1.25);
+  assert.ok(contrast(colors.bg, "#ffffff") > 15);
+  assert.ok(contrast(colors.bg, themes.dark.colors.bg) > 1.15);
 });
 
 test("the theme button goes back and forth between two favorites", () => {

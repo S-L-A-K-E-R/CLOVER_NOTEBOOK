@@ -105,6 +105,37 @@ test("See more opens the article of an update, and pictures load only then", asy
   await expect(news).toBeHidden();
 });
 
+test("the start page buttons share one shape and the new ones share a color", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await closeAllTabs(page);
+  const looks = await start(page)
+    .locator(".start-actions button")
+    .evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { backgroundColor, borderRadius, clipPath } =
+          getComputedStyle(button);
+        return {
+          name: button.textContent?.trim(),
+          color: backgroundColor,
+          shape: `${borderRadius} ${clipPath} ${button.clientHeight}`,
+        };
+      }),
+    );
+  expect(looks.map((look) => look.name)).toEqual([
+    "New C file",
+    "New notebook",
+    "Open files",
+    "Open repository",
+  ]);
+  expect(new Set(looks.map((look) => look.shape)).size).toBe(1);
+  const [file, notebook, files, repository] = looks.map((look) => look.color);
+  expect(notebook).toBe(file);
+  expect(repository).toBe(files);
+  expect(files).not.toBe(file);
+});
+
 test("the start page fits small windows and scrolls to both ends", async ({
   page,
 }) => {

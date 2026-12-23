@@ -38,13 +38,15 @@ export function StartPage({
         <h2>
           <BrandTitle />
         </h2>
-        <p className="start-tagline">Write and run C, right in your browser.</p>
+        <p className="start-tagline">
+          Write and run C, right in your browser.
+        </p>
         <div className="start-actions">
           <button className="primary" onClick={() => c.create()}>
             <FilePlus2 />
             New C file
           </button>
-          <button onClick={() => c.create("New notebook")}>
+          <button className="primary" onClick={() => c.create("New notebook")}>
             <BookOpen />
             New notebook
           </button>
