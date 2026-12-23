@@ -163,13 +163,37 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
 }
+.start-news article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.start-news .news-banner {
+  margin-bottom: 10px;
+}
+/* The whole card opens the update, not only its small button. */
+.start-news article button {
+  position: static;
+  margin-top: auto;
+  padding: 6px 0;
+  color: var(--accent);
+}
+.start-news article button:hover {
+  background: none;
+  text-decoration: underline;
+}
+.start-news article button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
 .start-news h4 {
   margin: 3px 0 4px;
   font-size: 13px;
   font-weight: 600;
 }
-.start-page time,
-.news-entry time {
+.start-page time {
   color: var(--muted);
   font-size: 12px;
 }
@@ -226,23 +250,6 @@
   background: var(--hover);
   font-size: 12px;
   white-space: nowrap;
-}
-.news-entry + .news-entry {
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid var(--edge);
-}
-.news-entry h3 {
-  margin: 2px 0 4px;
-  font-size: 14px;
-}
-.news-entry p {
-  margin: 0;
-  color: var(--soft);
-}
-.news-entry a {
-  display: inline-block;
-  margin-top: 6px;
 }
 /* The credits open with the title on the brand's artwork. */
 .about-brand {
