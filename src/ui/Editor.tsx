@@ -60,6 +60,7 @@ import { cpp, cppLanguage } from "@codemirror/lang-cpp";
 import { markdown } from "@codemirror/lang-markdown";
 import { buildFileExtension } from "../editor/buildFiles";
 import { commentMarks } from "../editor/commentMarks";
+import { conflictActions } from "../editor/conflictActions";
 import { clangOptions, type Suggest } from "../editor/completion";
 import type { Problem } from "../notebook";
 import type { Doc, Settings } from "../model";
@@ -261,6 +262,7 @@ export function Editor(p: EditorProps) {
       semanticSource.of(() => props.current),
       lineNumbers(),
       coverageMarks,
+      conflictActions,
       highlightSpecialChars(),
       history(),
       drawSelection(),

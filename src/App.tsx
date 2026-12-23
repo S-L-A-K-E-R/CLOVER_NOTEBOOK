@@ -311,6 +311,7 @@ function Workbench({
     others,
     setWorkspace,
     switchTo,
+    onReceive: r.clearProblems,
     notify,
   });
   const { importFiles, applyImport } = useImports({
@@ -751,9 +752,9 @@ function Workbench({
             {side === "Commit" && (
               <CommitPanel
                 repository={repository}
-                open={(path) => {
+                open={(path, cell, line) => {
                   const doc = w.files.find((f) => f.name === path);
-                  if (doc) open({ doc });
+                  if (doc) open({ doc, cell, line });
                 }}
                 chooseRepository={() => showDialog({ type: "open-repository" })}
               />

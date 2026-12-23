@@ -1,0 +1,28 @@
+.editor .cm-conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 4px 4px;
+  font-family: Inter, sans-serif;
+}
+.editor .cm-conflict-actions button {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  font-size: 11px;
+}
+.editor .cm-conflict-actions button:hover {
+  border-color: var(--accent);
+}
+.editor .cm-conflict-mark {
+  color: var(--muted);
+}
+.editor .cm-conflict-mark * {
+  color: inherit;
+}
+.editor .cm-conflict-mine {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.editor .cm-conflict-theirs {
+  background: color-mix(in srgb, var(--keyword) 14%, transparent);
+}
