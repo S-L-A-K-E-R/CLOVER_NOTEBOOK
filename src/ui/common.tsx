@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { isCsv } from "../csv";
 import { isImage } from "../images";
-import { BrandMark } from "./Brand";
+import { BrandMark, LetterMark } from "./Brand";
 import { SmoothHeight } from "./Rearrange";
 import { dialogIn, dialogOut } from "./motion";
 // Short captions replace icons without changing accessible names or tooltips.
@@ -51,7 +51,12 @@ export function FileIcon({ name }: { name: string }) {
         <BrandMark small />
       </span>
     );
-  if (name.endsWith(".c")) return <span className="file-letter c-logo">C</span>;
+  if (name.endsWith(".c"))
+    return (
+      <span className="file-mark c-logo">
+        <LetterMark />
+      </span>
+    );
   if (name.endsWith(".h")) return <span className="file-letter h-logo">H</span>;
   if (isCsv(name)) return <FileSpreadsheet size={16} className="mint" />;
   if (name.endsWith(".json")) return <FileJson size={16} />;
