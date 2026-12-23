@@ -185,6 +185,12 @@ export function applicationMenus(
         keepOpen: true,
         do: () => c.changeSettings({ density: textOnly ? "compact" : "text" }),
       },
+      {
+        label: "Minimap",
+        checked: s.minimap,
+        keepOpen: true,
+        do: () => c.changeSettings({ minimap: !s.minimap }),
+      },
       { label: "Zoom", zoomRow: true, do: () => {} },
       {
         label: focused ? "Exit focus view" : "Focus view",

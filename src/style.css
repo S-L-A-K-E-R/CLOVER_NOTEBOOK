@@ -829,11 +829,15 @@ main {
 }
 .notebook-scroll {
   flex: 1;
+  display: flex;
+  align-items: flex-start;
   overflow: auto;
   scroll-padding: 22px;
   overscroll-behavior: contain;
 }
 .sheet {
+  flex: 1;
+  min-width: 0;
   position: relative;
   max-width: 1480px;
   margin: 0 auto;
