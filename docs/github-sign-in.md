@@ -17,9 +17,9 @@ Opening that address shows `{"error":"wrong_site"}`. That is correct: it only an
 
 ## 2. Create the GitHub app
 
-1. Open [this form, already filled in](https://github.com/organizations/clover-notebook/settings/apps/new?name=Clover+Notebook&url=https%3A%2F%2Fclover-notebook.net%2F&callback_urls%5B%5D=https%3A%2F%2Fclover-notebook.net%2F&setup_url=https%3A%2F%2Fclover-notebook.net%2F&setup_on_update=true&request_oauth_on_install=false&public=true&webhook_active=false&contents=write).
+1. Open [this form, already filled in](https://github.com/organizations/clover-notebook/settings/apps/new?name=Clover+Notebook&url=https%3A%2F%2Fide.clover-notebook.net%2F&callback_urls%5B%5D=https%3A%2F%2Fide.clover-notebook.net%2F&setup_url=https%3A%2F%2Fide.clover-notebook.net%2F&setup_on_update=true&request_oauth_on_install=false&public=true&webhook_active=false&contents=write).
 2. Check these points, then choose **Create GitHub App**:
-   - **Callback URL** and **Setup URL** are both `https://clover-notebook.net/`, with the slash at the end.
+   - **Callback URL** and **Setup URL** are both `https://ide.clover-notebook.net/`, with the slash at the end.
    - **Expire user authorization tokens** is on.
    - **Webhook → Active** is off.
    - **Repository permissions → Contents** is **Read and write**. Metadata is added by itself. Nothing else is needed.
