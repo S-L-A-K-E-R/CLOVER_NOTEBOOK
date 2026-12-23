@@ -148,7 +148,9 @@ export function TabBar({
         label="File actions"
         textLabel="Actions"
         onClick={(e) =>
-          file ? fileMenu(e, [file]) : menuAt("File", menus.File, e, true)
+          file
+            ? fileMenu(e, [file])
+            : menuAt("file-actions", menus.File, e, true)
         }
       >
         <MoreHorizontal />

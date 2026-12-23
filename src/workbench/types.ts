@@ -23,6 +23,12 @@ export type Action = {
 };
 export type MenuName = "File" | "Edit" | "View" | "Run" | "Help";
 export type Menus = Record<MenuName, Action[]>;
+// Buttons elsewhere that open one of these menus. They have their own id, so
+// that only the button that was clicked lights up.
+export const menuButtons: Record<string, MenuName> = {
+  "file-actions": "File",
+  "run-options": "Run",
+};
 
 export type NamePurpose =
   | "New file"
