@@ -55,12 +55,14 @@ export function FileIcon({ name }: { name: string }) {
 }
 export function Modal({
   title,
+  tools,
   children,
   close,
   wide = false,
   page,
 }: {
   title: string;
+  tools?: ReactNode;
   children: ReactNode;
   close: () => void;
   wide?: boolean;
@@ -95,6 +97,7 @@ export function Modal({
       <div>
         <header>
           <h2>{title}</h2>
+          {tools}
           <IconButton label="Close" onClick={close}>
             <X />
           </IconButton>

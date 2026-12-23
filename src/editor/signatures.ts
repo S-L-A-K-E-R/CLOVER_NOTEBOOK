@@ -3,6 +3,9 @@ import type { SyntaxNode, Tree } from "@lezer/common";
 import type { Doc } from "../model.ts";
 import { resolveInclude } from "../paths.ts";
 import builtins from "./parameters.generated.json" with { type: "json" };
+import { declaredName } from "./declarator.ts";
+
+export { declaredName };
 
 export function declaratorId(node: SyntaxNode | null): SyntaxNode | null {
   while (node?.name.endsWith("Declarator")) node = node.firstChild;
@@ -17,18 +20,18 @@ type Source = { source: string };
 type Index = { includes: string[]; functions: Map<string, Signature> };
 const cached = new WeakMap<Source, Index>();
 
-export function declaredName(
-  n: SyntaxNode,
-  kind: "Identifier" | "TypeIdentifier" = "Identifier",
-): SyntaxNode | null {
-  if (n.name === kind) return n;
-  for (let child = n.firstChild; child; child = child.nextSibling) {
-    if (child.name === kind || child.name.endsWith("Declarator")) {
-      const name = declaredName(child, kind);
-      if (name) return name;
-    }
-  }
-  return null;
+export function librarySignature(name: string) {
+  const signature = standard.get(name);
+  if (!signature) return;
+  const [result, parameters] = signature;
+  return (
+    result +
+    " " +
+    name +
+    "(" +
+    parameters.map(([display]) => display).join(", ") +
+    ")"
+  );
 }
 
 function index(part: Source, liveTree?: Tree) {

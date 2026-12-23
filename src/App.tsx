@@ -27,6 +27,7 @@ import { historyLimit, type Project, type Saved } from "./storage";
 import { chooseTheme } from "./theme";
 import { themes } from "./themes";
 import { codeActions } from "./ui/codeMenu";
+import { CodeMap } from "./ui/codeMap/CodeMap";
 import { rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
 import { Editor, type EditorProps } from "./ui/Editor";
@@ -398,6 +399,8 @@ function Workbench({
     renameSymbol: () => symbols.renameSymbol(),
     goToDefinition: () => symbols.goToDefinition(),
     findReferences: () => symbols.findReferences(),
+    codeMap: (unit = currentId(), offset) =>
+      showDialog({ type: "code-map", unit, offset }),
     format: () => void format(),
     run,
     runCurrent,
@@ -485,6 +488,7 @@ function Workbench({
           rename: () => symbols.renameSymbol(id, offset),
           definition: () => symbols.goToDefinition(id, offset),
           references: () => symbols.findReferences(id, offset),
+          codeMap: () => commands.codeMap(id, offset),
           find: () => searchEditor(view),
           format: () => format(id),
           busy: r.busy,
@@ -805,6 +809,16 @@ function Workbench({
           beforeAction={() => {
             if (menu.id === "explorer") sidebarRef.current?.focus();
           }}
+        />
+      )}
+      {dialog?.type === "code-map" && file && (
+        <CodeMap
+          file={file}
+          files={w.files}
+          project={s.project}
+          cursor={dialog}
+          open={open}
+          close={close}
         />
       )}
       {dialog?.type === "references" && (

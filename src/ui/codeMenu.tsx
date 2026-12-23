@@ -10,12 +10,14 @@ import {
   Scissors,
   Search,
   WandSparkles,
+  Waypoints,
 } from "lucide-react";
 
 type Commands = {
   rename: () => void;
   definition: () => void;
   references: () => void;
+  codeMap: () => void;
   find: () => void;
   format: () => void;
   notify: (message: string) => void;
@@ -85,6 +87,11 @@ export function codeActions(
       icon: <ListTree />,
       do: commands.references,
       disabled: !commands.symbol,
+    },
+    {
+      label: "Code map",
+      icon: <Waypoints />,
+      do: commands.codeMap,
     },
     {
       label: "Cut",

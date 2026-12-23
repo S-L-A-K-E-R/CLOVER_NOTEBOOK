@@ -15,6 +15,7 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **Insert a cell** — Hover between two cells and choose **+ Code** or **+ Markdown**. You can also tab to the buttons. The buttons at the bottom always append a cell.
 - **Execution mode** — Choose **Free** (the default) or **Top to bottom** in the notebook toolbar. Press **Ctrl+Enter** to run just the selected cell in Free mode, or start fresh and run through that cell in Top to bottom mode. **Run All** always starts at the top. The mode is saved with each notebook. [How notebook sessions work](docs/ccnb.md#execution-order)
 - **Program** — Open `main.c` and press **F8**. The first build fetches about 29 MB of toolchain assets. The IDE verifies them against its build manifest, then caches them when storage is available.
+- **Code map** — Choose **Code map** beside the tabs to see functions, calls and variables without running the program. Select a block to trace its inputs and jump to the source. [Explore a map](#code-map)
 - **Visualize execution** — Open the arrow beside Run and choose **Visualize execution** for a C file or **Visualize all cells** for a notebook. [Try the factorial example](#execution-visualizer).
 - **Input** — `scanf`, `fgets`, and `getchar` wait for input in the terminal. Press Enter to submit a line and Ctrl+D to send EOF. Use Shift+F8 to stop a program.
 - **Files** — Drop files onto the workspace or use **File → Open files**. Press Ctrl+Shift+S to download the current file or choose **File → Export workspace ZIP** for a portable backup. Review ZIP files, skipped paths and naming conflicts before opening them. A new workspace preserves paths and keeps the original files separate. Use **File → Switch workspace** to return. Switching ends live sessions. Editor undo is temporary. Replace overwrites conflicting files. Keep both previews new names but leaves C references unchanged.
@@ -62,6 +63,7 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Hold Alt | See the signature and inline argument names while hovering over a call or placing the caret inside it. |
 | Ctrl+Shift+Space | Show the current signature and highlight the active argument. Settings → Editor → Function parameters offers Hold Alt (default), Automatic and Off. |
 | Right-click / Shift+F10 | Open code actions in a C file, header or notebook code cell. Shift+right-click keeps the browser menu. |
+| Enter or Space / Arrow keys on a map block | Inspect the block / move it on the canvas |
 | Shift+F12 | Find references to the selected name, in every connected file and notebook. Choose a result to jump to it. |
 | F2 | Preview a rename of any C name, in every connected file and notebook, with History snapshots on apply. Notebooks use document order. Run All afterwards. |
 | F12 / Ctrl or Cmd + click | Go to the C definition, including other cells and workspace globals. Uses a unique declaration if no implementation is available. |
@@ -98,6 +100,17 @@ A program uses the active `.c` and workspace headers. Turn on **Link all C files
 **Terminal settings** control when the panel opens and whether it sits below the editor, docks on the right, floats, or fills the workbench. Drag a dock divider to resize. In manual mode use the status bar to answer an input request. On narrow screens the right panel stacks below the editor.
 
 **Virtual files** are isolated to one program run or notebook session. The other workspace files, except notebooks, are readable via `fopen`. New or modified top-level files up to 4 MiB each appear in the terminal's Files panel for download, up to 50 files. They do not overwrite workspace files.
+
+## Code map
+
+Open **Code map** beside the tabs, from **Edit** or with **Ctrl+K**. In a C editor, right-click a name and choose **Code map** to start there. The map reads the current edits locally, including referenced workspace headers. **All C files** includes the other `.c` files without changing the build settings. A notebook uses its declarations followed by its code cells in document order, independent of the order you last ran them.
+
+- **Read the arrows.** A solid arrow points from a caller to a function. A dashed arrow shows a use, such as a function reading a global or a cell reusing another cell’s variable. A loop shows recursion. **×2** means two places in the source, even if a loop runs the call many times.
+- **Inspect a block.** **IN**, **VAR** and **OUT** show parameters, locals and return expressions. The panel includes adjacent documentation comments and matching library signatures when available. Choose **Connections** to follow callers, inspect arguments and see what uses a result. For example, `int total = score(round, 2)` shows which parameter receives `round` and which receives `2`. **Steps** shows the statements and branches in source order. Select a line link or double-click a name to open the source.
+- **Find a symbol.** Search includes variables beyond the first 14 rows on a block. **Focus** shows the selected block and its direct connections. Large diagrams open in this mode automatically. Search and the details panel still cover the whole map.
+- **Arrange and export.** Drag the background to pan, scroll or pinch to zoom, or use the controls below the canvas. Drag a variable out of its block to pin it separately and back to unpin it. The details panel also offers **Pin to map**. **Fit diagram** shows the whole layout. **Reset layout** clears manual positions and pins. **SVG** downloads the current diagram, including blocks outside the viewport. The arrangement lasts until you close the map or change the file set. Moving a block never edits code.
+
+The map uses syntax and names. It can read C++ snippets in `.txt` documents, including namespaces, methods and lambdas. Clover still builds C. Macro expansion, conditional compilation, overload selection and runtime dispatch can affect the real call path. The map labels missing, ambiguous or indirect targets and warns about incomplete syntax. For actual values during a C run, use the [execution visualizer](#execution-visualizer). Maps accept up to 2 MiB of source across the selected files.
 
 ## Variables and expression watches
 

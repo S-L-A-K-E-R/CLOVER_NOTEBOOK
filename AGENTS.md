@@ -20,7 +20,7 @@ Clover is a free, open source (MIT) IDE for C that runs entirely in the browser.
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | For people building real, larger C projects | Prefer features that hold up with many files and long sources.                                                                                                                             |
 | **Not a learning tool**                     | Do not add lessons, exercises or tutorials, or write interface text for students. Learning will be a separate product.                                                                     |
-| C only for now                              | Do not add C++ support until Celeste says C is finished. `cppLanguage` in the code is only the parser used to read C.                                                                      |
+| C only for now                              | The read-only code map can inspect C++ text. Keep other C++ support on hold until Celeste says C is finished.                                                                              |
 | C23 is on hold                              | It exists only in a developer preview build. Do not expose it in the normal build.                                                                                                         |
 | Everything is bundled                       | No server, no Clover account and no CDN. The only request to another site is to GitHub, after the user connects their own account to sync. Otherwise source code never leaves the browser. |
 | A desktop app in Rust comes later           | Do not start it. Keep logic separate from React and browser APIs where that is natural, so it can be reused.                                                                               |
@@ -73,6 +73,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/ui/`                            | React components, each with its own CSS file where needed                                 |
 | `src/ui/views/`                      | One module for each type of file that is not shown as text                                |
 | `src/editor/`                        | Code intelligence and CodeMirror extensions: symbols, completion, signatures, diagnostics |
+| `src/codeMap/`, `src/ui/codeMap/`    | Static source analysis and graph layout, then the interactive diagram and SVG export     |
 | `src/runtime/`                       | Compiling, running, sessions, coverage, profiler, variables, visualizer                   |
 | `src/sync/`                          | Syncing with a private repository: GitHub calls, storage format, merging                  |
 | `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |

@@ -24,6 +24,8 @@ export const shortcuts = [
   ["Rename symbol", "F2"],
   ["Find references", "Shift + F12"],
   ["Code menu", "Shift + F10"],
+  ["Code map · Inspect a block", "Enter / Space"],
+  ["Code map · Move a block", "Arrow keys"],
   ["Go to line", "Ctrl + G"],
   ["Hex viewer · Find / go to offset", "Ctrl + F / Ctrl + G"],
   ["Toggle comment", "Ctrl + /"],
