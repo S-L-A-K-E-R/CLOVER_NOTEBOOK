@@ -2,20 +2,26 @@
 // as Run. Parameter help stays local and does not start the compiler.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createToolchain } from "@live-codes/clang-wasm/toolchain";
+import { libraryFile, prepareSources } from "./libraries.mjs";
 import { nativeLibraries } from "./native-libraries.mjs";
 
 const standard =
   "assert complex ctype errno fenv float inttypes iso646 limits locale math stdalign stdarg stdatomic stdbool stddef stdint stdio stdlib stdnoreturn string tgmath time uchar wchar wctype"
     .split(" ")
     .map((name) => name + ".h");
-const workspaceFiles = ["src/headers", "src/vendor"].flatMap((dir) =>
-  readdirSync(dir)
+await prepareSources();
+const workspaceFiles = [
+  ...readdirSync("src/headers")
     .filter((name) => name.endsWith(".h"))
-    .map((name) => ({
-      path: name === "SDL.h" ? "SDL3/SDL.h" : name,
-      content: readFileSync(dir + "/" + name, "utf8"),
-    })),
-);
+    .map((name) => "src/headers/" + name),
+  ...["cjson/cJSON.h", "raymath/raymath.h", "stb/stb_ds.h"].map(libraryFile),
+].map((path) => {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  return {
+    path: name === "SDL.h" ? "SDL3/SDL.h" : name,
+    content: readFileSync(path, "utf8"),
+  };
+});
 for (const { headers } of nativeLibraries)
   for (const [path, content] of Object.entries(headers())) {
     if (!workspaceFiles.some((file) => file.path === path))

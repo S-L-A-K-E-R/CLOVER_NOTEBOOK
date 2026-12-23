@@ -4,10 +4,10 @@ import {
 } from "@wasm-idle/llvm-core/clang";
 import sdl from "../headers/SDL.h?raw";
 import stats from "../headers/stats.h?raw";
-import stb from "../vendor/stb_ds.h?raw";
-import cjson from "../vendor/cJSON.c?raw";
-import jsonHeader from "../vendor/cJSON.h?raw";
-import raymath from "../vendor/raymath.h?raw";
+import stb from "../../libraries/stb/stb_ds.h?raw";
+import cjson from "../../libraries/cjson/cJSON.c?raw";
+import jsonHeader from "../../libraries/cjson/cJSON.h?raw";
+import raymath from "../../libraries/raymath/raymath.h?raw";
 import raylib from "../headers/raylib.h?raw";
 import plot from "../headers/plot.h?raw";
 import picture from "../headers/picture.h?raw";

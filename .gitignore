@@ -1,4 +1,6 @@
 node_modules/
+.cache/
+/libraries/
 dist/
 public/toolchain/
 public/third-party/

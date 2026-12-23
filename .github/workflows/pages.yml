@@ -24,20 +24,24 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # Keeps the C libraries and their compiled files. Only a library that
+      # changed is downloaded and compiled again.
+      - uses: actions/cache@v5
+        with:
+          path: |
+            libraries
+            .cache
+          key: libraries-${{ hashFiles('scripts/*.mjs', 'src/headers/**', 'package-lock.json') }}
+          restore-keys: libraries-
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium --only-shell
-      - run: npm run e2e
-      # Runs every tests/checks/*.check.ts, so a new check needs no change here.
-      - run: npm run checks
-      - name: Save browser failure evidence
-        if: failure()
+      - name: Share the build with the browser jobs
         uses: actions/upload-artifact@v7
         with:
-          name: browser-failures
-          path: test-results/
-          if-no-files-found: ignore
+          name: build
+          path: dist/
+          retention-days: 1
       - name: Record compiler checksums
         id: toolchain
         working-directory: dist
@@ -53,8 +57,52 @@ jobs:
         with:
           path: dist
 
-  publish:
+  # Each group opens the same build and runs its share at the same time.
+  browser:
+    name: browser (${{ matrix.name }})
     needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: tests 1, run: npm run e2e -- --fully-parallel --shard=1/4 }
+          - { name: tests 2, run: npm run e2e -- --fully-parallel --shard=2/4 }
+          - { name: tests 3, run: npm run e2e -- --fully-parallel --shard=3/4 }
+          - { name: tests 4, run: npm run e2e -- --fully-parallel --shard=4/4 }
+          # Runs every tests/checks/*.check.ts, so a new check needs no change.
+          - { name: full checks, run: npm run checks }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/download-artifact@v8
+        with:
+          name: build
+          path: dist/
+      - run: npm ci
+      # GitHub's Ubuntu already has the system packages that Chromium needs. The
+      # download can hang, so stop it after a minute and try again.
+      - name: Install Chromium
+        run: |
+          for attempt in 1 2 3; do
+            timeout 60 npx playwright install chromium --only-shell && exit 0
+          done
+          exit 1
+      - run: ${{ matrix.run }}
+      - name: Save browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-failures ${{ matrix.name }}
+          path: test-results/
+          if-no-files-found: ignore
+
+  publish:
+    needs: [build, browser]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
