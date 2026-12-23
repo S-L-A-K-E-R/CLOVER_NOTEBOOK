@@ -48,4 +48,8 @@ test("About shows the title and credits", async ({ page }) => {
     about.getByRole("img", { name: "CLOVER NOTEBOOK" }),
   ).toBeVisible();
   await expect(about.getByRole("link", { name: /Celeste/ })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 700 });
+  await expect
+    .poll(() => about.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBe(0);
 });

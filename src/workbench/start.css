@@ -219,6 +219,12 @@
   margin: 14px 0 0;
   font: 12px/1.5 var(--mono);
 }
+@container page (max-width: 680px) {
+  /* The dialog has less padding here. */
+  .about-brand {
+    margin: -14px -14px 14px;
+  }
+}
 .about-list {
   margin: 20px 0 0;
 }
