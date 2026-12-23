@@ -1,0 +1,21 @@
+.tabs .tab.selected,
+.tabs .tab.selected:hover {
+  background: var(--pick);
+  color: var(--fg);
+}
+.tab.dragged {
+  opacity: 0.5;
+}
+/* Where dragged tabs will land. */
+.tab:is(.drop-before, .drop-after):after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 2px;
+  background: var(--focus);
+}
+.tab.drop-after:after {
+  left: auto;
+  right: 0;
+}

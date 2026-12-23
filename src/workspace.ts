@@ -95,6 +95,37 @@ export function closeTabs(w: Workspace, docs: Doc[]): Workspace {
   return { ...w, tabs, active, recent };
 }
 
+// Places tabs before the tab with the id `before`, or last when it is null. They
+// keep their order and end up side by side.
+export function moveTabs(
+  w: Workspace,
+  docs: Doc[],
+  before: string | null,
+): Workspace {
+  const ids = new Set(docs.map((f) => f.id));
+  const found = before === null ? -1 : w.tabs.indexOf(before);
+  const at = found === -1 ? w.tabs.length : found;
+  const stays = (id: string) => !ids.has(id);
+  const tabs = [
+    ...w.tabs.slice(0, at).filter(stays),
+    ...w.tabs.filter((id) => ids.has(id)),
+    ...w.tabs.slice(at).filter(stays),
+  ];
+  return tabs.every((id, i) => id === w.tabs[i]) ? w : { ...w, tabs };
+}
+
+// The `before` that moves tabs one place to the left or right.
+export function nextTabPlace(
+  w: Workspace,
+  docs: Doc[],
+  direction: "left" | "right",
+): string | null {
+  const places = docs.map((f) => w.tabs.indexOf(f.id));
+  return direction === "left"
+    ? w.tabs[Math.max(0, Math.min(...places) - 1)]
+    : (w.tabs[Math.max(...places) + 2] ?? null);
+}
+
 export function deleteFiles(w: Workspace, docs: Doc[]): Workspace {
   const ids = new Set(docs.map((f) => f.id));
   return keepFolders(w, {

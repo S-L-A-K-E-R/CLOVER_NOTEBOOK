@@ -94,6 +94,7 @@ import {
   isCEditor,
   isCSource,
   isRunnable,
+  moveTabs,
   prependLine,
   patchDoc,
   sameSource,
@@ -388,6 +389,8 @@ function Workbench({
     pickFiles: () => filePicker.current?.click(),
     open,
     closeTabs: (files) => setWorkspace((old) => closeTabs(old, files)),
+    moveTabs: (files, before) =>
+      setWorkspace((old) => moveTabs(old, files, before)),
     editAction: (run) => () => {
       const view = currentEditor();
       if (!view) return notify("Select an editor first.");
