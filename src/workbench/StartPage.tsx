@@ -5,6 +5,7 @@ import {
   FilePlus2,
   FolderGit2,
   FolderOpen,
+  GraduationCap,
   Info,
   Keyboard,
 } from "lucide-react";
@@ -88,6 +89,13 @@ export function StartPage({
             <section aria-labelledby="start-guides">
               <h3 id="start-guides">Get started</h3>
               <ul>
+                <li>
+                  <button onClick={c.openTutorial}>
+                    <GraduationCap />
+                    <span>Notebook tutorial</span>
+                    <small>Small examples to run and change</small>
+                  </button>
+                </li>
                 {guides.map((guide) => (
                   <li key={guide.id}>
                     <button

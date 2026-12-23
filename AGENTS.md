@@ -70,6 +70,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/checks/`, `src/webLimits.ts`    | Checks for every library feature, and what the web build cannot offer                     |
 | `src/workspace.ts`                   | Workspace rules without React: tabs, files, folders, name checks, inserting includes      |
 | `src/minimap.ts`                     | The minimap's layout and colored words. `src/ui/Minimap.ts` draws them.                   |
+| `src/tutorial/`                      | The notebook tutorial, written as one Markdown file, and what turns it into cells         |
 | `src/workbench/news/`                | The updates under "What’s new", one file each in `entries/`, and their window             |
 | `src/paths.ts`, `src/explorer.ts`    | Paths and include lookup, the Explorer's visible rows                                     |
 | `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
@@ -119,6 +120,8 @@ User-facing behavior is described in [README.md](README.md), the notebook format
 **How the loading screen works:** `scripts/loading-screen.ts` builds `src/loading/start.ts` on its own and writes it into `index.html`, so it runs before the app is downloaded. Keep it small and never import app code there. After one second it draws a random scene from `src/loading/scenes/`, and it leaves when `#root` gets its first content. Open `?loading` to see it on purpose, or `?loading=meadow` for one scene. To add a scene, write a module there and list it in `scenes.ts`. The pictures of a download (`src/downloads/designs/`, shown by `src/ui/DownloadBar.tsx`) are drawn with the same grid and painter, and are added the same way in `designs.ts`.
 
 The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add an update as described below, and correct any guide it makes wrong.
+
+The **Notebook tutorial** there opens a notebook made from `src/tutorial/getting-started.md`. It explains how notebooks work, not the C language. Blocks that start with ` ```c cell ` or ` ```c declarations ` become cells that run, and other blocks stay in the notes. `tests/tutorial.spec.ts` runs all of it, so update its expected results with it.
 
 **Announce an update** with one new file in `src/workbench/news/entries/`, named like `2026-12-23-0143-glass.tsx` after the date, time and feature. Copy a recent one. There is no shared list to edit, so updates in different pull requests do not conflict. Keep it clear, concise and visual:
 

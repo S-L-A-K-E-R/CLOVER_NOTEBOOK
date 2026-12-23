@@ -112,6 +112,8 @@ import {
   type Dialog,
   type MenuName,
 } from "./workbench/types";
+import tutorial from "./tutorial/getting-started.md?raw";
+import { newTutorial, tutorialName } from "./tutorial/tutorial";
 import { useAutosave } from "./workbench/useAutosave";
 import { useConnection, type ConnectionState } from "./workbench/useConnection";
 import { useEditorNavigation } from "./workbench/useEditorNavigation";
@@ -564,6 +566,15 @@ function Workbench({
     ...markdownExport,
     exportFile: () => fileCommands.exportFile(),
     create: naming.create,
+    openTutorial() {
+      const existing = w.files.find((f) => f.name === tutorialName);
+      if (existing) open({ doc: existing });
+      else
+        setWorkspace((old) =>
+          insertFile(old, newTutorial(tutorialName, tutorial)),
+        );
+      hideOverlay();
+    },
     renameFolder: naming.renameFolder,
     setAllFolders: tree.setAllFolders,
     pickFiles: () => filePicker.current?.click(),

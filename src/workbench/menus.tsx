@@ -290,6 +290,7 @@ export function applicationMenus(
       },
     ],
     Help: [
+      { label: "Notebook tutorial", do: c.openTutorial },
       { label: "Shortcuts", do: () => c.showDialog({ type: "keys" }) },
       { label: "About CLOVER", do: () => c.showDialog({ type: "about" }) },
     ],
