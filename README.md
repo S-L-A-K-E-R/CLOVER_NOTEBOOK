@@ -7,7 +7,7 @@
 
 CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccnb` notebook, compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser, unless you connect your GitHub account to [sync your workspaces](#sync-between-devices) or [commit to a repository](#open-a-github-repository).
 
-[Open Clover](https://clover-notebook.net/) · [Build and deployment](https://github.com/clover-notebook/IDE_website/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md) · [Releases](https://github.com/clover-notebook/IDE_website/releases)
+[Open Clover](https://clover-notebook.net/) · [Build and deployment](https://github.com/clover-notebook/website-IDE/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md) · [Releases](https://github.com/clover-notebook/website-IDE/releases)
 
 ## Try it
 
@@ -263,7 +263,7 @@ Run `npm run build:c23` and `npm run e2e:c23` to test experimental C23 and GNU23
 
 Clover is published with GitHub Pages at [clover-notebook.net](https://clover-notebook.net/). The domain is registered at OVHcloud, whose DNS zone points it to GitHub. The custom domain is set under **Settings → Pages** of this repository, so no `CNAME` file is needed.
 
-Clover was at `clover-notebook.github.io/IDE_website/` before, and that address now leads to the new one. A browser that used Clover there can keep opening its offline copy, which no longer gets updates. Browsers keep files separately for each site, so files saved at the old address do not appear at the new one. If Clover still opens at the old address from the browser's offline copy, choose **File → Export workspace ZIP** there, then import the ZIP at the new address with **Open files**. Do not clear the old site's data before you have checked the imported files.
+Clover was at `clover-notebook.github.io/IDE_website/` before. That address no longer works, because this repository was renamed from `IDE_website` and GitHub does not redirect the pages of a renamed repository. A browser that used Clover there can keep opening its offline copy, which no longer gets updates. Browsers keep files separately for each site, so files saved at the old address do not appear at the new one. If Clover still opens at the old address from the browser's offline copy, choose **File → Export workspace ZIP** there, then import the ZIP at the new address with **Open files**. Do not clear the old site's data before you have checked the imported files.
 
 Deploy the contents of `dist/` to a static HTTPS origin, or serve them locally with `npm run preview`. Open the HTTP URL. Workers and offline storage require a web origin. The build uses relative paths and hosts the compiler, JavaScript and fonts together.
 

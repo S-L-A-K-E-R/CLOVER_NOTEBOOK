@@ -5,7 +5,7 @@ import { strToU8, zipSync } from "fflate";
 // tests/markdown holds samples with the HTML that GitHub made from them. To
 // refresh one after a change, push the sample and save the answer to:
 //   gh api -H "Accept: application/vnd.github.html" \
-//     "repos/clover-notebook/IDE_website/contents/tests/markdown/<name>.md?ref=<branch>"
+//     "repos/clover-notebook/website-IDE/contents/tests/markdown/<name>.md?ref=<branch>"
 const sample = (name: string) =>
   readFileSync(new URL(`./markdown/${name}`, import.meta.url), "utf8");
 

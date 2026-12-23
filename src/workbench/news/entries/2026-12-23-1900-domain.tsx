@@ -1,3 +1,4 @@
+import { repository } from "../../links";
 import { Banner, Lines } from "../Banner";
 import type { Update } from "../updates";
 
@@ -29,7 +30,7 @@ const update: Update = {
   ),
   link: {
     label: "About the move",
-    url: "https://github.com/clover-notebook/IDE_website#hosting",
+    url: repository + "#hosting",
   },
 };
 export default update;
