@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useInsertionEffect } from "react";
 import { flushSync } from "react-dom";
 import { motionScale, type MotionSpeed } from "../motionSpeed";
 
@@ -23,7 +23,8 @@ type Edge = "left" | "right" | "bottom";
 let scale = 1;
 
 export function useMotionSpeed(speed: MotionSpeed) {
-  useLayoutEffect(() => {
+  // Before any other effect, so the first page already follows it.
+  useInsertionEffect(() => {
     scale = motionScale(speed);
     document.documentElement.style.setProperty("--motion-scale", String(scale));
   }, [speed]);
