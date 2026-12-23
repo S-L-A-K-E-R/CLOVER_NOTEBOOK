@@ -141,6 +141,37 @@ test("select tabs with Ctrl and Shift and move them together", async ({
   await expectSelected(page, []);
 });
 
+test("close tabs from their right-click menu and keep their files", async ({
+  page,
+}) => {
+  const name = (file: string) => tab(page, file).locator("button").first();
+  const item = (label: string) =>
+    page.getByRole("menuitem", { name: label, exact: true });
+  await name("d.c").click();
+  await name("c.c").click({ modifiers: ["Control"] });
+  await name("c.c").click({ button: "right" });
+  await expect(item("Open selected")).toHaveCount(0);
+  await item("Close selected tabs").click();
+  await expectTabs(page, ["a.c", "b.c"]);
+  await expectSelected(page, []);
+
+  // A tab outside the selection closes alone, and the open file stays open.
+  await name("a.c").click();
+  await name("b.c").click({ button: "right" });
+  await item("Close tab").click();
+  await expectTabs(page, ["a.c"]);
+  await expect(page.locator(".tab.current")).toContainText("a.c");
+
+  const rows = page.locator(".file-row .file-name");
+  await expect(rows).toHaveText(
+    endings(["a.c", "b.c", "c.c", "d.c", "main.c", "signals.ccnb", "utils.h"]),
+  );
+  // The Explorer's menu is about files, so it offers no tab to close.
+  await rows.filter({ hasText: "b.c" }).click({ button: "right" });
+  await expect(item("Open")).toBeVisible();
+  await expect(item("Close tab")).toHaveCount(0);
+});
+
 test("move the focused tab with the keyboard", async ({ page }) => {
   const button = tab(page, "a.c").locator("button").first();
   await button.click();

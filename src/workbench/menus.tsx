@@ -22,6 +22,7 @@ import {
   SquareTerminal,
   Trash2,
   Workflow,
+  X,
 } from "lucide-react";
 import { serialize, type Doc, type Settings, type Workspace } from "../model";
 import type { Runner } from "../runtime/useRunner";
@@ -422,12 +423,20 @@ export function fileActions(
 ): Action[] {
   const [f] = files;
   const many = files.length > 1;
+  // Files with a tab are open already, so their menu closes them instead. That
+  // comes first to be far from Delete, which removes the files.
   const items: Action[] = [
-    {
-      label: many ? "Open selected" : "Open",
-      icon: <FolderOpen />,
-      do: () => c.open({ doc: f }, files),
-    },
+    explorer
+      ? {
+          label: many ? "Open selected" : "Open",
+          icon: <FolderOpen />,
+          do: () => c.open({ doc: f }, files),
+        }
+      : {
+          label: many ? "Close selected tabs" : "Close tab",
+          icon: <X />,
+          do: () => c.closeTabs(files),
+        },
   ];
   if (explorer && !many) items.push(...newItems(c, dirname(f.name)));
   if (!many)
