@@ -106,6 +106,12 @@ export function Preferences({ s, change, close, start }: Props) {
               (n) => n + " px",
             )}
           </Row>
+          <Row
+            name="Font ligatures"
+            detail="Draw pairs such as != and <= as one symbol."
+          >
+            {check("ligatures")}
+          </Row>
           <Row name="Indentation">
             {options("indent", [2, 3, 4, 8], (n) => n + " spaces")}
           </Row>
