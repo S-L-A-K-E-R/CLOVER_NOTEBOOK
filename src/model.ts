@@ -220,13 +220,16 @@ export function validPath(path: string) {
     return false;
   return (!folder || validFolder(folder)) && validName(basename(path));
 }
+export const { compare: compareNames } = new Intl.Collator(undefined, {
+  numeric: true,
+});
 export function allFolders(w: { files: Doc[]; folders?: string[] }) {
   return [
     ...new Set([
       ...(w.folders ?? []).flatMap((path) => [...parents(path), path]),
       ...w.files.flatMap((f) => parents(f.name)),
     ]),
-  ].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  ].sort(compareNames);
 }
 export function checkPath(path: string) {
   if (!validPath(path))

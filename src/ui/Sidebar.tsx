@@ -1,30 +1,21 @@
 import { TodoExplorer } from "./TodoExplorer";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
-  ChevronRight,
   ChevronDown,
   FilePlus2,
   FolderPlus,
   ListChecks,
   FolderOpen,
-  FileCode2,
-  Text,
-  Braces,
   PanelLeftClose,
   X,
 } from "lucide-react";
-import {
-  outlineFunctions,
-  outlineHeadings,
-  type OutlineHeading,
-} from "../editor/outline";
+import type { OutlineHeading } from "../editor/outline";
 import type { Doc, Workspace } from "../model";
-import { isCSource, isMarkdown } from "../workspace";
 import { Libraries } from "./Libraries";
 import { IconButton } from "./common";
 import { FileTree, type ExplorerCommands } from "./FileTree";
-import { Fold } from "./Fold";
 import { HistoryPanel, type HistoryCommands } from "./History";
+import { Outline } from "./Outline";
 import { easeWidth, sidebarMotion } from "./motion";
 import type { useFileSelection, useFileTree } from "./useFileTree";
 import { interfaceScale, rem } from "./scale";
@@ -127,6 +118,7 @@ function Search({ w, open }: { w: Workspace; open: Props["open"] }) {
   );
 }
 export function Sidebar(p: Props) {
+  // Here, so that a folded outline stays folded when the panel changes.
   const [outline, setOutline] = useState(true);
   const el = p.sidebarRef;
   useLayoutEffect(() => sidebarMotion(el.current!), []);
@@ -144,48 +136,6 @@ export function Sidebar(p: Props) {
     if (document.activeElement?.closest(".side-title")) el.current?.focus();
     p.selection.selectAll(on);
   }
-  const source = (side === "Explorer" && file?.source) || "";
-  const markdown = !!file && isMarkdown(file);
-  const headings = useMemo(
-    () => (markdown ? outlineHeadings(source) : []),
-    [source, markdown],
-  );
-  const code = !!file && isCSource(file);
-  const functions = useMemo(
-    () => (code ? outlineFunctions(source) : []),
-    [source, code],
-  );
-  const topLevel = Math.min(...headings.map(({ level }) => level));
-  let codeNumber = 0;
-  const outlineItems: {
-    label: string;
-    Icon: typeof Text;
-    line: number;
-    cell?: string;
-    heading?: OutlineHeading;
-  }[] =
-    file?.cells?.map((c) => ({
-      label:
-        c.kind === "markdown"
-          ? c.source.split("\n")[0].replace(/^#+\s*/, "") || "Markdown"
-          : (c.kind === "code" ? "Code" : "Declarations") + " " + ++codeNumber,
-      Icon:
-        c.kind === "markdown" ? Text : c.kind === "code" ? FileCode2 : Braces,
-      cell: c.id,
-      line: 1,
-    })) ??
-    (markdown
-      ? headings.map((heading) => ({
-          label: heading.text,
-          Icon: Text,
-          line: heading.line,
-          heading,
-        }))
-      : functions.map(({ name, line }) => ({
-          label: name + "()",
-          Icon: Braces,
-          line,
-        })));
   return (
     <aside
       ref={el}
@@ -296,32 +246,12 @@ export function Sidebar(p: Props) {
             switchWorkspace={p.switchWorkspace}
             renameWorkspace={p.renameWorkspace}
           />
-          <button
-            className="outline-title"
-            onClick={() => setOutline(!outline)}
-          >
-            {outline ? <ChevronDown /> : <ChevronRight />}Outline
-          </button>
-          <Fold open={outline} className="outline">
-            {file && outlineItems.length ? (
-              outlineItems.map(({ label, Icon, line, cell, heading }, i) => (
-                <button
-                  key={i}
-                  style={
-                    heading && {
-                      paddingLeft: rem(10 + (heading.level - topLevel) * 12),
-                    }
-                  }
-                  onClick={() => p.open({ doc: file, line, cell, heading })}
-                >
-                  <Icon />
-                  {label}
-                </button>
-              ))
-            ) : (
-              <small>{markdown ? "No headings" : "No symbols"}</small>
-            )}
-          </Fold>
+          <Outline
+            file={file}
+            open={p.open}
+            shown={outline}
+            show={setOutline}
+          />
         </>
       )}
       {side === "TODO Explorer" && (
