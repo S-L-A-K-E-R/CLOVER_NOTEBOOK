@@ -107,7 +107,7 @@ test("colors follow the code, documentation and task tags", () => {
 });
 
 test("the saved look is kept, and anything unknown becomes the usual one", () => {
-  const usual = { transparency: 0, size: 100 };
+  const usual = { transparency: 20, size: 100 };
   assert.deepEqual(restoreMinimapLook(undefined), usual);
   assert.deepEqual(restoreMinimapLook(null), usual);
   assert.deepEqual(restoreMinimapLook({ transparency: 40, size: 150 }), {

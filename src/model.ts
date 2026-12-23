@@ -5,7 +5,7 @@ import { joinFormat, splitFormat, type TextFormat } from "./textFormat.ts";
 import { defaultGlassTransparency } from "./glassTransparency.ts";
 import { defaultMinimapLook, type MinimapLook } from "./minimap.ts";
 import { defaultMotionSpeed, type MotionSpeed } from "./motionSpeed.ts";
-import type { ThemeSettings } from "./theme.ts";
+import { defaultTheme, type ThemeSettings } from "./theme.ts";
 import { defaultZoom } from "./zoom.ts";
 
 export type Kind = "code" | "markdown" | "declarations";
@@ -154,13 +154,11 @@ export const defaults: Settings = {
   project: false,
   args: "",
   limit: 30,
-  theme: "dark",
-  otherTheme: "light",
-  themeColors: {},
+  ...defaultTheme("dark"),
   density: "default",
   zoom: defaultZoom,
   motionSpeed: defaultMotionSpeed,
-  liquidGlass: false,
+  liquidGlass: true,
   glassTransparency: defaultGlassTransparency,
   font: 14,
   indent: 4,
