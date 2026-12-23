@@ -178,6 +178,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 - Check every theme (at least Light, Dark and Gray), compact view, narrow screens (800 px and below) and keyboard use.
 - Cover the empty, loading, error and success states.
 - Animate what opens, closes or moves with the shared helpers: `src/ui/motion.ts` and `motion.css`, `Fold` for sections and `Rearrange` for lists. State changes at once and only the picture follows, so never delay an action until an animation ends. Keep it under 200 ms and still with reduced motion.
+- Something new that floats over the page, such as a menu, joins the list in `src/ui/glass.css` for the slight glass look. Dialogs and docked panels stay solid.
 - For a new shortcut, check for conflicts with the browser and the editor, then add it to the in-app list (`src/workbench/shortcuts.ts`) and the README table.
 
 ### Tests

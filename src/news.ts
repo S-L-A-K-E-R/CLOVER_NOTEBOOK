@@ -21,6 +21,11 @@ export const news: News[] = [
   },
   {
     date: "2026-12-23",
+    title: "A touch of glass",
+    text: "Menus and code suggestions let the page behind them show through softly.",
+  },
+  {
+    date: "2026-12-23",
     title: "Arrange your tabs",
     text: "Drag a file's tab to put it where you want. Ctrl+click or Shift+click selects several tabs to move them together.",
   },

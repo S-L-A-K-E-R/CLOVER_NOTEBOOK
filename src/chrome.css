@@ -329,7 +329,7 @@ dialog {
   position: absolute;
   inset: 0 9px auto;
   height: 1px;
-  background: color-mix(in srgb, var(--fg) 6%, var(--pop));
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
 }
 .popover.mode-picker {
   position: fixed;

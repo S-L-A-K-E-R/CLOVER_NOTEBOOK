@@ -7,6 +7,7 @@ import "@fontsource/jetbrains-mono/latin-700.css";
 import "./ui/scale.css";
 import "./style.css";
 import "./chrome.css";
+import "./ui/glass.css";
 import "./ui/compact.css";
 import "./ui/motion.css";
 
