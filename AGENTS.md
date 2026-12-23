@@ -70,6 +70,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/paths.ts`, `src/explorer.ts`    | Paths and include lookup, the Explorer's visible rows                                     |
 | `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
 | `src/workbench/`                     | The window around the editor: bars, menus, dialogs, shortcuts, autosave, file commands    |
+| `src/ui/Brand.tsx`                   | The logos, drawn inline: icon, title and top bar signature                                |
 | `src/ui/`                            | React components, each with its own CSS file where needed                                 |
 | `src/ui/views/`                      | One module for each type of file that is not shown as text                                |
 | `src/editor/`                        | Code intelligence and CodeMirror extensions: symbols, completion, signatures, diagnostics |
@@ -170,6 +171,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 ### Interface
 
 - Reuse the components in `src/ui/common.tsx` and the color variables defined in `src/themes.ts`, such as `var(--accent)`. Do not write fixed colors for text or surfaces.
+- For a logo, use `src/ui/Brand.tsx`, and never redraw or recolor it. It keeps the brand colors in every theme: mint `#0ae2a2` on dark, jade `#00835d` on light. Dark and Light are built on the same colors. Icons for browsers and installed apps are in `public/icons/`. The kit reserves the mark with open pages under the C for very large displays.
 - For width breakpoints, use `@container page (max-width: …)` instead of `@media`, so they follow the zoom.
 - Check every theme (at least Light, Dark and Gray), compact view, narrow screens (800 px and below) and keyboard use.
 - Cover the empty, loading, error and success states.

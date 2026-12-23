@@ -4,6 +4,16 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
+  /* The waves of the brand wallpaper. They stay in place while the page
+     scrolls, and fade out before they reach the text. */
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      var(--bg) calc(50% - 400px) calc(50% + 400px),
+      transparent
+    ),
+    var(--brand-waves) center / cover no-repeat;
   container: start / inline-size;
 }
 /* Auto margins center the page and, unlike justify-content, keep its top within
@@ -14,13 +24,18 @@
   padding: 36px 28px 24px;
 }
 .start-page h2 {
-  margin: 0 0 26px;
+  margin: 0 0 14px;
   line-height: 0;
   text-align: center;
 }
-.start-page .wordmark {
-  width: 236px;
+.start-page .brand-title {
+  width: 300px;
   max-width: 80%;
+}
+.start-page .start-tagline {
+  margin-bottom: 24px;
+  text-align: center;
+  font-size: 14px;
 }
 .start-actions {
   display: flex;
@@ -29,7 +44,10 @@
   gap: 8px;
 }
 .start-actions button {
-  padding: 9px 14px;
+  padding: 9px 16px;
+  font-weight: 550;
+}
+.start-actions button:not(.primary) {
   color: var(--soft);
   border: 1px solid var(--line);
   background: var(--panel);
@@ -45,8 +63,7 @@
 }
 .start-page h3 {
   margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--muted);
 }
 .start-page p {
   margin: 0;
@@ -185,8 +202,41 @@
   display: inline-block;
   margin-top: 6px;
 }
+/* The credits open with the title on the brand's artwork. */
+.about-brand {
+  margin: -20px -20px 18px;
+  padding: 34px 20px 26px;
+  text-align: center;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  background: var(--brand-waves) center / cover no-repeat;
+}
+.about-brand .brand-title {
+  width: 250px;
+  max-width: 80%;
+}
+.about-brand p {
+  margin: 14px 0 0;
+  font: 12px/1.5 var(--mono);
+}
+@container page (max-width: 680px) {
+  /* The dialog has less padding here. */
+  .about-brand {
+    margin: -14px -14px 14px;
+  }
+}
+.about-list {
+  margin: 20px 0 0;
+}
+.about-list dt {
+  color: var(--muted);
+}
+.about-list dd {
+  margin: 2px 0 14px;
+}
 .about-links {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
+  margin-bottom: 0;
 }

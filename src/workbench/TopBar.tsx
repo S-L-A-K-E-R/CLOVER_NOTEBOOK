@@ -16,6 +16,7 @@ import {
   type Settings,
 } from "../model";
 import type { Runner } from "../runtime/useRunner";
+import { BrandSignature } from "../ui/Brand";
 import { IconButton, TextOnly } from "../ui/common";
 import { isRunnable } from "../workspace";
 import type { MenuAt } from "./Menu";
@@ -43,10 +44,7 @@ export function TopBar({
   const canRun = isRunnable(file);
   return (
     <header className="top">
-      <div className="brand">
-        <img src="./clover.svg" alt="" />
-        CLOVER<span>NOTEBOOK</span>
-      </div>
+      <BrandSignature />
       <nav className="menubar">
         {Object.entries(menus).map(([label, items]) => (
           <button

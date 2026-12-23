@@ -1,5 +1,6 @@
 // These four come first, in this order, because import order sets the order of
 // their styles in the bundle.
+import { BrandMark } from "./ui/Brand";
 import { ImportPreview } from "./ui/ImportPreview";
 import { Variables } from "./ui/Variables";
 import { listenForHints } from "./editor/hints";
@@ -953,6 +954,7 @@ function Workbench({
       )}
       {dragging && (
         <div className="drop" ref={fade}>
+          <BrandMark />
           Drop files to open
         </div>
       )}

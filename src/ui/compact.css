@@ -29,13 +29,8 @@
     gap: 4px;
   }
   & .brand {
-    font-size: 13px;
-    gap: 4px;
+    --brand-size: 21px;
     margin-right: 7px;
-  }
-  & .brand img {
-    width: 21px;
-    height: 21px;
   }
   & .menubar button,
   & .std,
@@ -151,7 +146,7 @@
 /* IconButton supplies real captions. Remove only redundant decorations. */
 .app[data-density="text"] {
   --navigation-width: 66px;
-  & .brand img,
+  & .brand .brand-mark,
   & footer .dot,
   & svg.lucide {
     display: none;
@@ -227,8 +222,7 @@
       gap: 2px;
       padding-inline: 5px;
     }
-    & .layout-btns,
-    & .brand span {
+    & .layout-btns {
       display: none;
     }
     & .run button {

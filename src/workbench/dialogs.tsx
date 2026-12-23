@@ -3,6 +3,7 @@ import type { Target } from "../editor/symbols";
 import type { Doc, Workspace } from "../model";
 import { basename, dirname } from "../paths";
 import { historyLimit, type Project } from "../storage";
+import { BrandTitle } from "../ui/Brand";
 import { Modal } from "../ui/common";
 import { filesOf, SymbolSites } from "../ui/RenameSymbol";
 import type { Location } from "../ui/Sidebar";
@@ -301,8 +302,11 @@ export function ShortcutsDialog({ close }: Close) {
 
 export function AboutDialog({ close }: Close) {
   return (
-    <Modal title="CLOVER NOTEBOOK" close={close}>
-      <p>Version 0.1 · Clang 22.1.8 · wasm32-wasi</p>
+    <Modal title="About Clover" close={close}>
+      <div className="about-brand">
+        <BrandTitle />
+        <p>Version 0.1 · Clang 22.1.8 · wasm32-wasi</p>
+      </div>
       <p>
         Code runs in this browser. The first build downloads about 29 MB. Export
         your files for a portable backup, or sync them with your GitHub account.
@@ -319,22 +323,25 @@ export function AboutDialog({ close }: Close) {
         Use Libraries for the built-in headers and example programs. The Raylib
         adapter supports a subset of 2D calls.
       </p>
-      <h3>Credits</h3>
-      <p>
-        Created by{" "}
-        <a
-          href="https://github.com/S-L-A-K-E-R"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Celeste (S-L-A-K-E-R)
-        </a>
-        . Free and open source under the MIT license.
-      </p>
-      <p>
-        Built with Clang and LLVM, WASI libc, CodeMirror, React and Lucide,
-        among others. Their licenses are in the third-party notices.
-      </p>
+      <dl className="about-list">
+        <dt>Created by</dt>
+        <dd>
+          <a
+            href="https://github.com/S-L-A-K-E-R"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Celeste (S-L-A-K-E-R)
+          </a>
+        </dd>
+        <dt>Built with</dt>
+        <dd>
+          Clang and LLVM, WASI libc, CodeMirror, React and Lucide, among others.
+          Their licenses are in the third-party notices.
+        </dd>
+        <dt>License</dt>
+        <dd>Free and open source under the MIT license.</dd>
+      </dl>
       <p className="about-links">
         <a href={repository} target="_blank" rel="noreferrer">
           Source on GitHub

@@ -245,7 +245,8 @@ int main(void) {
   await expect(page.locator(".location")).toContainText("Ln 2");
   await source(page, "int main(void){for(;;){}}");
   await run(page);
-  await expect(page.locator(".progress")).toHaveText("Running");
+  // The previous status can still be fading out.
+  await expect(page.locator(".progress:not(.leaving)")).toHaveText("Running");
   await run(page);
   await expect(terminal(page)).toContainText("Stopped");
   await source(page, "int main(void){return 17;}");
