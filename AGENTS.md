@@ -101,6 +101,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **How formulas and diagrams in Markdown work:** `math.ts` finds formulas by GitHub's rules, which `tests/markdown/math.md` records, and `formulas.ts` draws them with KaTeX. `diagrams.ts` has Mermaid draw in a worker and shows the result only as an image, so that a file can't run scripts. Keep it that way. Browsers download both on first use: `vite.config.ts` puts such code in `assets/on-demand/`, which `public/sw.js` keeps for offline use only once it was used.
 
+**How Markdown is printed and exported:** `standalonePage.ts` makes one HTML document with its images, styles and fonts inside. `src/ui/printPage.ts` prints it from a hidden frame, and `paper.css` fits it to pages. When you change how the preview looks, check a PDF too, in Chromium and Firefox.
+
 **How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
 
 Keep `src/App.tsx` for shared state and connections. Do not add new features inside it: put them in their own module and connect them there. For a new menu item, shortcut or toolbar button, add the action to `Commands` in `src/workbench/types.ts`, then offer it from `menus.tsx` or `useShortcuts.ts`.

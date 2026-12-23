@@ -68,6 +68,7 @@ import {
 import { Menu, useMenu } from "./workbench/Menu";
 import {
   applicationMenus,
+  exportActions,
   fileActions,
   folderActions,
   paletteActions,
@@ -96,6 +97,7 @@ import { useEditorNavigation } from "./workbench/useEditorNavigation";
 import { useFileCommands } from "./workbench/useFileCommands";
 import { useHistory } from "./workbench/useHistory";
 import { useImports } from "./workbench/useImports";
+import { useMarkdownExport } from "./workbench/useMarkdownExport";
 import { useNaming } from "./workbench/useNaming";
 import { useNarrow } from "./workbench/useNarrow";
 import { useNotice } from "./workbench/useNotice";
@@ -119,6 +121,7 @@ import {
   insertFile,
   isCEditor,
   isCSource,
+  isMarkdown,
   isRunnable,
   moveTabs,
   prependLine,
@@ -320,6 +323,7 @@ function Workbench({
     hideOverlay,
     notify,
   });
+  const markdownExport = useMarkdownExport(w.files, notify);
   function switchTo(project: Project) {
     if (r.busy) return notify("Finish or stop the current run first.", "hint");
     activate({
@@ -470,6 +474,7 @@ function Workbench({
 
   const commands: Commands = {
     ...fileCommands,
+    ...markdownExport,
     exportFile: () => fileCommands.exportFile(),
     create: naming.create,
     renameFolder: naming.renameFolder,
@@ -909,6 +914,17 @@ function Workbench({
                   }}
                   download={() => commands.exportFile()}
                   editor={() => <Editor {...editor()} />}
+                  exportMenu={
+                    isMarkdown(file)
+                      ? (e) =>
+                          menuAt(
+                            "export",
+                            exportActions(commands, file),
+                            e,
+                            true,
+                          )
+                      : undefined
+                  }
                 />
               )
             ) : (

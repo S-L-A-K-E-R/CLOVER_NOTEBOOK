@@ -364,3 +364,141 @@ test("keep formulas and diagrams from running scripts or reaching other sites", 
   expect(await page.evaluate(() => "hacked" in window)).toBe(false);
   expect(outside).toEqual([]);
 });
+
+const exporting = [
+  "# Guide",
+  "[Usage](#usage) [Read me](README.md) [Site](https://example.com)",
+  "![Dot](dot.png)",
+  '<img src=x onerror="top.hacked = true"><script>top.hacked = true</script>',
+  "```c\nreturn 0;\n```",
+  "<details><summary>More</summary>\n\nFolded text\n\n</details>",
+  "$$" + "a + ".repeat(80) + "b$$",
+  flowchart,
+  "## Usage",
+].join("\n\n");
+
+test("print a Markdown file as the preview shows it", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.print = () => {
+      document.documentElement.dataset.printed = top!.document.title;
+    };
+  });
+  await openProject(page, {
+    "dot.png": pixel,
+    "guide.md": strToU8(exporting),
+  });
+  await page.getByRole("button", { name: "Print or export" }).click();
+  await page.getByRole("menuitem", { name: "Print or save as PDF…" }).click();
+
+  // The title is the name that browsers suggest for the PDF.
+  const paper = page.frameLocator("iframe");
+  await expect(paper.locator("html")).toHaveAttribute("data-printed", "guide");
+  await expect(page).toHaveTitle("guide.md · CLOVER NOTEBOOK");
+
+  const found = await paper.locator("article").evaluate((article) => {
+    const code = article.querySelector(".highlight pre")!;
+    const formula = article.querySelector(".math-display")!;
+    const view = article.ownerDocument.defaultView!;
+    return {
+      title: article.ownerDocument.title,
+      links: [...article.querySelectorAll("a")].map((a) => [
+        a.textContent,
+        a.getAttribute("href"),
+      ]),
+      target: article.querySelector("#user-content-usage")?.textContent,
+      images: [...article.querySelectorAll("img")].map(
+        (image) => image.src.startsWith("data:") && image.naturalWidth > 0,
+      ),
+      colored: !!code.querySelector("[class^=pl-]"),
+      wrap: view.getComputedStyle(code).whiteSpace,
+      background: view.getComputedStyle(article.ownerDocument.body)
+        .backgroundColor,
+      formulaFits: formula.scrollWidth <= formula.clientWidth,
+      unfolded: article.querySelector("details")!.open,
+      buttons: article.querySelectorAll("button").length,
+      fonts: [...article.ownerDocument.fonts].some(
+        ({ family, status }) =>
+          family.includes("KaTeX_Math") && status === "loaded",
+      ),
+    };
+  });
+  expect(found).toEqual({
+    title: "guide",
+    // The other file is not on the paper, so its link is only text.
+    links: [
+      ["Usage", "#user-content-usage"],
+      ["Site", "https://example.com"],
+    ],
+    target: "Usage",
+    images: [true, true],
+    colored: true,
+    wrap: "pre-wrap",
+    background: "rgb(255, 255, 255)",
+    formulaFits: true,
+    unfolded: true,
+    buttons: 0,
+    fonts: true,
+  });
+  expect(await page.evaluate(() => "hacked" in window)).toBe(false);
+});
+
+test("download a Markdown file as Markdown or as a web page", async ({
+  page,
+}) => {
+  await openProject(page, {
+    "dot.png": pixel,
+    "guide.md": strToU8(exporting),
+  });
+  // The button is there for the text as well.
+  await textMode(page).click();
+  const save = async (name: string) => {
+    await page.getByRole("button", { name: "Print or export" }).click();
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("menuitem", { name }).click(),
+    ]);
+    return {
+      name: file.suggestedFilename(),
+      text: readFileSync(await file.path(), "utf8"),
+    };
+  };
+  const markdown = await save("Download Markdown");
+  expect(markdown).toEqual({ name: "guide.md", text: exporting });
+
+  const web = await save("Download as web page");
+  expect(web.name).toBe("guide.html");
+  // It must work alone, without Clover or a connection.
+  const requests: string[] = [];
+  const reader = await page.context().newPage();
+  reader.on("request", (request) => requests.push(request.url()));
+  await reader.setContent(web.text);
+  await expect(reader.getByRole("heading", { name: "Guide" })).toBeVisible();
+  await expect(reader.locator(".katex")).toBeVisible();
+  await expect
+    .poll(() =>
+      reader
+        .getByRole("img", { name: "Diagram" })
+        .evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(100);
+  expect(requests.filter((url) => !url.startsWith("data:"))).toEqual([]);
+});
+
+test("offer the Markdown exports in the File menu only for Markdown", async ({
+  page,
+}) => {
+  await openProject(page, {
+    "main.c": strToU8("int main(void) { return 0; }\n"),
+    "notes.md": strToU8("# Notes\n"),
+  });
+  const pdf = page.getByRole("menuitem", { name: "Print or save as PDF…" });
+  const fileMenu = page.getByRole("button", { name: "File", exact: true });
+  await page.getByTitle("notes.md", { exact: true }).first().click();
+  await fileMenu.click();
+  await expect(pdf).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await page.getByTitle("main.c", { exact: true }).first().click();
+  await fileMenu.click();
+  await expect(page.getByRole("menuitem", { name: "New file" })).toBeVisible();
+  await expect(pdf).toHaveCount(0);
+});

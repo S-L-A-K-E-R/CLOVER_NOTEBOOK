@@ -1,7 +1,13 @@
-import { useState, type ComponentType, type ReactNode } from "react";
+import {
+  useState,
+  type ComponentType,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { Download, File } from "lucide-react";
 import { MAX_FILE, type Doc } from "../model";
 import { basename } from "../paths";
+import { IconButton } from "./common";
 import type { Location } from "./Sidebar";
 import "./fileViews.css";
 
@@ -71,10 +77,13 @@ export type FileViews = ReturnType<typeof useFileViews>;
 export function FileContents({
   views: { labels, label, View, choose },
   editor,
+  exportMenu,
   ...props
 }: Omit<FileViewProps, "tools"> & {
   views: FileViews;
   editor: () => ReactNode;
+  // Opens the ways to export this file, if it has any besides downloading it.
+  exportMenu?: (event: MouseEvent) => void;
 }) {
   const [tools, setTools] = useState<HTMLElement | null>(null);
   return (
@@ -95,6 +104,16 @@ export function FileContents({
             </div>
           )}
           <div className="view-tools" ref={setTools} />
+          {exportMenu && (
+            <IconButton
+              label="Print or export"
+              textLabel="Export"
+              aria-haspopup="menu"
+              onClick={exportMenu}
+            >
+              <Download />
+            </IconButton>
+          )}
         </div>
       )}
       {View ? <View {...props} tools={tools} /> : editor()}

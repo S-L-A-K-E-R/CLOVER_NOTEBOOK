@@ -59,7 +59,8 @@ function show(diagram: Element, drawing: Drawing) {
   diagram.prepend(message);
 }
 
-export function drawDiagrams(
+/** Resolves once every diagram shows its drawing or what is wrong with it. */
+export async function drawDiagrams(
   diagrams: Iterable<Element>,
   dark: boolean,
   signal: AbortSignal,
@@ -76,7 +77,7 @@ export function drawDiagrams(
       waiting.push({ diagram, request: { source, dark }, key });
     }
   }
-  if (waiting.length) void drawAll(waiting, signal);
+  if (waiting.length) await drawAll(waiting, signal);
 }
 
 async function drawAll(
