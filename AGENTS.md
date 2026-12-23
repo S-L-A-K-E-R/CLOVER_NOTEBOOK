@@ -79,7 +79,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/sync/`                          | Syncing with a private repository: GitHub calls, storage format, merging                  |
 | `helper/sign-in.js`                  | The one part on a server: exchanges a GitHub sign-in code for a token                     |
 | `src/repositories/`                  | Opening a GitHub repository as a workspace and committing to it                           |
-| `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, formulas, diagrams         |
+| `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |
 | `src/extensions/`                    | Sandbox for user extensions                                                               |
 | `src/headers/`                       | C headers written for Clover                                                              |
 | `src/vendor/`                        | Modified WASI libc for the C23 preview, and the licenses of color palettes                |
