@@ -1,0 +1,105 @@
+import type { Doc } from "../model.ts";
+import { sameSource, withCells } from "../workspace.ts";
+import { add, indexDraft, type Draft } from "./edit.ts";
+import { bodies, fields, named, type Block } from "./model.ts";
+import { createBlock } from "./palette.ts";
+
+export function visualSource(file: Doc, unit: string) {
+  if (file.bytes) throw Error("Choose a text file.");
+  if (!file.cells && file.id === unit) return file.source;
+  const cell = file.cells?.find((c) => c.id === unit && c.kind !== "markdown");
+  if (!cell) throw Error("Choose a code or declarations cell.");
+  return cell.source;
+}
+
+// Use the current document so even a newly delivered output survives. Apply
+// the same output-staleness rules and text metadata as a keyboard edit.
+export function applyVisual(
+  original: Doc,
+  current: Doc,
+  unit: string,
+  source: string,
+): Doc {
+  if (
+    current.bytes ||
+    current.name !== original.name ||
+    !sameSource(original, current)
+  )
+    throw Error(
+      "The source changed. Keep a copy of your draft and reopen the editor.",
+    );
+  if (visualSource(current, unit) === source) return current;
+  if (!current.cells) return { ...current, source };
+  const cells = current.cells.map((cell) =>
+    cell.id === unit ? { ...cell, source } : cell,
+  );
+  return withCells(current, cells);
+}
+
+export function ensureStdio(draft: Draft) {
+  const root = bodies(draft.program)[0];
+  if (
+    root.role !== "file" ||
+    root.items.some(
+      (n) =>
+        n.kind === "Include" && /^["<]stdio\.h[">]$/.test(named(n, "Header")),
+    )
+  )
+    return draft;
+  const before = root.items.findIndex(
+    (n) => !["Comment", "Include"].includes(n.kind),
+  );
+  return add(
+    draft,
+    root.id,
+    createBlock("Include", indexDraft(draft)),
+    before < 0 ? undefined : before,
+  );
+}
+
+export function problem(
+  draft: Draft,
+): { node?: Block; message: string } | undefined {
+  if (draft.loose.length)
+    return {
+      node: draft.loose[0].node,
+      message:
+        "Connect the remaining value blocks or remove them before applying.",
+    };
+  const index = indexDraft(draft);
+  for (const node of index.nodes.values()) {
+    for (const field of fields(node)) {
+      if (
+        field.control === "name" &&
+        !/^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(field.text)
+      )
+        return {
+          node,
+          message: "Use a name that starts with a letter or underscore.",
+        };
+      if (
+        !field.text.trim() &&
+        !["text", "code"].includes(field.control) &&
+        field.label !== "Size"
+      )
+        return {
+          node,
+          message:
+            "Fill in the " +
+            field.label.toLowerCase() +
+            " on the " +
+            node.kind.toLowerCase() +
+            " block.",
+        };
+      if (
+        field.control === "number" &&
+        !/^([+-]?\.?\d[\w.'.+-]*|true|false)$/.test(field.text)
+      )
+        return {
+          node,
+          message: "Enter a number or connect an expression instead.",
+        };
+    }
+  }
+  return undefined;
+}

@@ -1,0 +1,198 @@
+import { uid } from "../model.ts";
+
+// A block is a lossless template. Strings keep punctuation, comments and
+// spacing. Fields, input sockets and ordered groups are the editable pieces.
+// Positions on the canvas are deliberately independent of program meaning.
+export type Kind =
+  | "Program"
+  | "Function"
+  | "Namespace"
+  | "Parameter"
+  | "Include"
+  | "Define"
+  | "Variable"
+  | "Array"
+  | "Assign"
+  | "Change"
+  | "Call"
+  | "Print"
+  | "Read"
+  | "If"
+  | "While"
+  | "For"
+  | "Do"
+  | "Switch"
+  | "Return"
+  | "Break"
+  | "Continue"
+  | "Comment"
+  | "Source"
+  | "Number"
+  | "Text"
+  | "Reference"
+  | "Operation"
+  | "Compare"
+  | "Logic"
+  | "Unary"
+  | "Lookup"
+  | "List"
+  | "Result"
+  | "Choose"
+  | "Expression";
+
+export type Block = {
+  id: string;
+  kind: Kind;
+  parts: Part[];
+  line?: number;
+};
+
+export type Field = {
+  tag: "field";
+  label: string;
+  text: string;
+  control: "name" | "type" | "operator" | "text" | "number" | "code" | "plain";
+};
+
+export type Input = { tag: "input"; label: string; value: Block };
+export type Group = {
+  tag: "group";
+  id: string;
+  label: string;
+  role: "file" | "flow" | "arguments" | "items" | "parameters";
+  items: Block[];
+  // A group parsed from text owns the exact gaps around its children. The
+  // gaps of a newly built group come from the user's indentation setting.
+  gaps?: string[];
+  braces?: "braced" | "single";
+  empty?: string;
+};
+export type Part = string | Field | Input | Group;
+
+export function block(kind: Kind, ...parts: Part[]): Block {
+  return { id: uid(), kind, parts };
+}
+export function field(
+  label: string,
+  text: string,
+  control: Field["control"] = "plain",
+): Field {
+  return { tag: "field", label, text, control };
+}
+export function input(label: string, value: Block): Input {
+  return { tag: "input", label, value };
+}
+export function group(
+  role: Group["role"],
+  label: string,
+  items: Block[] = [],
+  braces?: Group["braces"],
+): Group {
+  return { tag: "group", id: uid(), role, label, items, braces };
+}
+export const isBody = (part: Group) =>
+  part.role === "file" || part.role === "flow";
+export const fields = (node: Block) =>
+  node.parts.filter(
+    (p): p is Field => typeof p !== "string" && p.tag === "field",
+  );
+export const groups = (node: Block) =>
+  node.parts.filter(
+    (p): p is Group => typeof p !== "string" && p.tag === "group",
+  );
+export const bodies = (node: Block) => groups(node).filter(isBody);
+export const named = (node: Block, label = "Name") =>
+  fields(node).find((f) => f.label === label)?.text ?? "";
+
+export function inputs(node: Block): Input[] {
+  const result: Input[] = [];
+  for (const part of node.parts) {
+    if (typeof part === "string" || part.tag === "field") continue;
+    if (part.tag === "input") result.push(part);
+    else if (part.role === "arguments" || part.role === "items") {
+      part.items.forEach((value, i) => {
+        const label =
+          part.role === "items"
+            ? "Item " + (i + 1)
+            : node.kind === "Print" || node.kind === "Read"
+              ? named(node, "Function") === "puts"
+                ? "Text"
+                : i === 0
+                  ? "Format"
+                  : "Value " + i
+              : "Argument " + (i + 1);
+        result.push(input(label, value));
+      });
+    }
+  }
+  return result;
+}
+
+export const isValue = (node: Block) =>
+  [
+    "Number",
+    "Text",
+    "Reference",
+    "Operation",
+    "Compare",
+    "Logic",
+    "Unary",
+    "Lookup",
+    "List",
+    "Result",
+    "Choose",
+    "Expression",
+  ].includes(node.kind);
+
+export const operatorKinds = {
+  Operation: ["+", "-", "*", "/", "%", "<<", ">>", "&", "|", "^"],
+  Compare: ["==", "!=", "<", ">", "<=", ">="],
+  Logic: ["&&", "||"],
+  Unary: ["!", "-", "+", "~", "*", "&"],
+  Assign: ["=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>="],
+  Change: ["++", "--"],
+};
+
+export function children(node: Block) {
+  const result: Block[] = [];
+  for (const part of node.parts) {
+    if (typeof part === "string") continue;
+    if (part.tag === "input") result.push(part.value);
+    else if (part.tag === "group") result.push(...part.items);
+  }
+  return result;
+}
+
+// Index both kinds of connection. A data input owns a single expression.
+// Each flow group owns its sequence, including the two arms of a branch.
+export function indexProgram(roots: Block[]) {
+  const nodes = new Map<string, Block>();
+  const lists = new Map<string, Group>();
+  const owner = new Map<string, Block>();
+  const listOf = new Map<string, Group>();
+  function visit(node: Block, parent?: Block, list?: Group) {
+    if (nodes.has(node.id))
+      throw Error("A block cannot own itself or appear in two places.");
+    nodes.set(node.id, node);
+    if (parent) owner.set(node.id, parent);
+    if (list) listOf.set(node.id, list);
+    for (const part of node.parts) {
+      if (typeof part === "string") continue;
+      if (part.tag === "input") visit(part.value, node);
+      if (part.tag === "group") {
+        lists.set(part.id, part);
+        owner.set(part.id, node);
+        for (const child of part.items) visit(child, node, part);
+      }
+    }
+  }
+  roots.forEach((node) => visit(node));
+  return { nodes, lists, owner, listOf };
+}
+export type Index = ReturnType<typeof indexProgram>;
+
+export function contains(index: Index, ancestor: string, id: string) {
+  for (let key: string | undefined = id; key; key = index.owner.get(key)?.id)
+    if (key === ancestor) return true;
+  return false;
+}
