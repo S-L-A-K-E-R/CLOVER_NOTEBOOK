@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
+import { interfaceScale } from "./scale";
 
 // Shorter lists are always complete, so they need no measuring.
 const alwaysComplete = 100;
@@ -16,6 +17,16 @@ const step = 5;
 
 type Range = { from: number; to: number; height: number; keep: string[] };
 const start: Range = { from: 0, to: 60, height: 0, keep: [] };
+
+// What a row shows, to find the widest one without creating it. The indent is in
+// design pixels.
+type RowText = { text: string; indent: number };
+const widestRows = new Set<() => void>();
+
+/** Creates the widest row of every long list, so that it can be measured. */
+export function createWidestRows() {
+  for (const create of widestRows) create();
+}
 
 const same = (a: Range, b: Range) =>
   a.from === b.from &&
@@ -60,6 +71,7 @@ function rowHeight(marker: HTMLElement, known: number) {
 export function VisibleRows<T>(props: {
   rows: T[];
   rowKey: (row: T) => string;
+  rowText: (row: T) => RowText;
   children: (row: T) => ReactNode;
 }) {
   const { rows, rowKey, children } = props;
@@ -73,12 +85,14 @@ export function VisibleRows<T>(props: {
 function LongList<T>({
   rows,
   rowKey,
+  rowText,
   children,
 }: Parameters<typeof VisibleRows<T>>[0]) {
   const top = useRef<HTMLDivElement>(null);
   const [range, setRange] = useState(start);
   const scroll = useRef<HTMLElement>(null);
   const dragged = useRef<string>(undefined);
+  const widest = useRef<string>(undefined);
   const measure = useRef(() => start);
   measure.current = () => {
     const marker = top.current!;
@@ -102,7 +116,9 @@ function LongList<T>({
       from: Math.min(from, rows.length),
       to: Math.max(0, Math.ceil(last / step) * step),
       height,
-      keep: [row, dragged.current].filter((key) => key !== undefined),
+      keep: [row, dragged.current, widest.current].filter(
+        (key) => key !== undefined,
+      ),
     };
   };
   const update = (old: Range) => {
@@ -110,11 +126,36 @@ function LongList<T>({
     return same(old, next) ? old : next;
   };
 
+  const createWidest = useRef(() => {});
+  createWidest.current = () => {
+    const row = top.current!.parentElement!.querySelector("[data-item]");
+    if (!row) return;
+    const context = document.createElement("canvas").getContext("2d")!;
+    context.font = getComputedStyle(row.querySelector("button") ?? row).font;
+    const scale = interfaceScale();
+    let most = -1;
+    for (const item of rows) {
+      const { text, indent } = rowText(item);
+      const width = context.measureText(text).width + indent * scale;
+      if (width <= most) continue;
+      most = width;
+      widest.current = rowKey(item);
+    }
+    flushSync(() => setRange(update));
+    // The next render or scroll may drop the row again.
+    widest.current = undefined;
+  };
+
   // Every render can change the height of rows or what is above them.
   useLayoutEffect(() => {
     const next = update(range);
     if (next !== range) setRange(next);
   });
+  useLayoutEffect(() => {
+    const create = () => createWidest.current();
+    widestRows.add(create);
+    return () => void widestRows.delete(create);
+  }, []);
   useLayoutEffect(() => {
     const list = top.current!.parentElement!;
     const scroller = scroll.current!;

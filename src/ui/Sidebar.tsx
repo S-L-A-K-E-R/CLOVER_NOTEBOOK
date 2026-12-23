@@ -20,7 +20,8 @@ import { HistoryPanel, type HistoryCommands } from "./History";
 import { Outline } from "./Outline";
 import { easeWidth, sidebarMotion } from "./motion";
 import type { useFileSelection, useFileTree } from "./useFileTree";
-import { interfaceScale, rem } from "./scale";
+import { fitWidth, setPanelWidth } from "./fitWidth";
+import "./fitWidth.css";
 export type Side =
   | "Explorer"
   | "Search"
@@ -285,24 +286,16 @@ export function Sidebar(p: Props) {
       {p.children}
       <div
         className="side-size"
+        title="Drag to resize, double-click to fit the names"
+        onDoubleClick={() => fitWidth(el.current!)}
         onPointerDown={(e) => {
           const start = e.clientX,
             node = el.current!,
-            width = node.clientWidth,
-            scale = interfaceScale();
+            width = node.clientWidth;
           // Follow the pointer exactly instead of easing after it.
           node.dataset.resizing = "";
           const resize = (ev: PointerEvent) =>
-            el.current?.style.setProperty(
-              "--sw",
-              rem(
-                Math.max(
-                  188,
-                  Math.min(innerWidth * 0.45, width + ev.clientX - start) /
-                    scale,
-                ),
-              ),
-            );
+            setPanelWidth(node, width + ev.clientX - start);
           window.addEventListener("pointermove", resize);
           window.addEventListener(
             "pointerup",

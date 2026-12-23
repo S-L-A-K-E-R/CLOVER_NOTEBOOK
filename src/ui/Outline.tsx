@@ -103,7 +103,14 @@ export function Outline({
       </button>
       <Fold open={shown} className="outline">
         {file && items.length ? (
-          <VisibleRows rows={items} rowKey={({ key }) => key}>
+          <VisibleRows
+            rows={items}
+            rowKey={({ key }) => key}
+            rowText={({ label, depth = 0 }) => ({
+              text: label,
+              indent: depth * 12,
+            })}
+          >
             {({ key, label, Icon, line, cell, heading, depth }) => (
               <button
                 data-item={key}
