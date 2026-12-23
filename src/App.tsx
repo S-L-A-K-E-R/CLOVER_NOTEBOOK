@@ -99,6 +99,7 @@ import {
   type RepositoryKeys,
 } from "./workbench/useRepositoryKeys";
 import { useShortcuts } from "./workbench/useShortcuts";
+import { useSignIn, type SignInState } from "./workbench/useSignIn";
 import { useSync } from "./workbench/useSync";
 import { useSymbolCommands } from "./workbench/useSymbolCommands";
 import { useZoom } from "./workbench/useZoom";
@@ -129,13 +130,19 @@ export default function App({
   // Remount the runner, editors and extension host as one boundary. No
   // worker messages, undo stacks or captured values cross workspaces.
   const [current, activate] = useState({ data: initial, epoch: 0 });
+  // First, so that a sign-in that is finishing comes before anything that uses it.
+  const signIn = useSignIn();
   const connection = useConnection();
-  const repositoryKeys = useRepositoryKeys(connection.connection?.token);
+  const repositoryKeys = useRepositoryKeys(
+    connection.connection?.token,
+    signIn.signedIn,
+  );
   return (
     <Workbench
       key={current.epoch}
       initial={current.data}
       writable={writable}
+      signIn={signIn}
       connection={connection}
       repositoryKeys={repositoryKeys}
       switched={current.epoch > 0}
@@ -149,6 +156,7 @@ export default function App({
 function Workbench({
   initial,
   writable,
+  signIn,
   connection,
   repositoryKeys,
   switched,
@@ -156,6 +164,7 @@ function Workbench({
 }: {
   initial: Saved;
   writable: boolean;
+  signIn: SignInState;
   connection: ConnectionState;
   repositoryKeys: RepositoryKeys;
   switched: boolean;
@@ -211,8 +220,17 @@ function Workbench({
     dialogOpen: !!dialog,
     noticeOpen: !!notice,
   });
+  // Back from github.com: continue in the window the user came from.
+  const { returned, clearReturned } = signIn;
+  useEffect(() => {
+    if (!returned) return;
+    clearReturned();
+    showDialog({ type: returned.place });
+    if (returned.problem) notify(returned.problem);
+  }, [returned]);
   const sync = useSync({
     connection,
+    fetcher: signIn.fetcher,
     workspace: w,
     others,
     setWorkspace,
@@ -287,6 +305,7 @@ function Workbench({
   }
   const repository = useRepository({
     keys: repositoryKeys,
+    fetcher: signIn.fetcher,
     workspace: w,
     others,
     setWorkspace,
@@ -980,10 +999,17 @@ function Workbench({
           close={close}
         />
       )}
-      {dialog?.type === "sync" && <SyncDialog sync={sync} close={close} />}
+      {dialog?.type === "sync" && (
+        <SyncDialog sync={sync} signIn={signIn} close={close} />
+      )}
       {dialog?.type === "open-repository" && (
         <OpenRepositoryDialog
           keys={repositoryKeys}
+          signIn={signIn}
+          signOut={async () => {
+            await sync.stopUsingSignIn();
+            await signIn.signOut();
+          }}
           repository={repository}
           notify={notify}
           busy={r.busy}

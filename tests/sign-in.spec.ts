@@ -1,0 +1,150 @@
+import { expect, test, type Page } from "@playwright/test";
+import { FakeGitHub } from "./fakeGitHub";
+import { FakeSignIn } from "./fakeSignIn";
+
+const main = "int main(void) { return 0; }\n";
+const cors = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "Authorization, Content-Type",
+  "access-control-allow-methods": "GET, POST, PATCH, PUT",
+};
+
+async function start(page: Page, signIn: FakeSignIn) {
+  const { github } = signIn;
+  await page.addInitScript((setup) => {
+    Object.assign(globalThis, { cloverSignIn: setup });
+  }, signIn.setup);
+  const answerWith = (
+    pattern: string,
+    answer: (url: string, init: RequestInit) => Promise<Response>,
+  ) =>
+    page.route(pattern, async (route) => {
+      const request = route.request();
+      if (request.method() === "OPTIONS")
+        return route.fulfill({ status: 204, headers: cors });
+      const response = await answer(request.url(), {
+        method: request.method(),
+        headers: await request.allHeaders(),
+        body: request.postData() ?? undefined,
+      });
+      await route.fulfill({
+        status: response.status,
+        headers: { ...cors, "content-type": "application/json" },
+        body: Buffer.from(await response.arrayBuffer()),
+      });
+    });
+  await answerWith("https://api.github.com/**", github.fetch);
+  await answerWith(signIn.setup.helper, (_, init) => signIn.ask(init));
+  const goTo = (address: string) => ({
+    status: 200,
+    contentType: "text/html",
+    body: `<script>location.replace(${JSON.stringify(address)})</script>`,
+  });
+  await page.route("https://github.com/login/oauth/authorize?**", (route) =>
+    route.fulfill(goTo(signIn.approve(route.request().url()))),
+  );
+  await page.route(
+    "https://github.com/apps/clover-test/installations/new",
+    (route) => {
+      github.installed = true;
+      const back = new URL("./?installation_id=5&setup_action=install", home);
+      return route.fulfill(goTo(back.href));
+    },
+  );
+  page.on("pageerror", (error) => {
+    throw error;
+  });
+  await page.goto("./");
+  const home = page.url();
+}
+async function openRepositories(page: Page) {
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Open GitHub repository…" }).click();
+}
+
+test("sign in, choose repositories and open one", async ({ page }) => {
+  const github = new FakeGitHub();
+  github.path = "ada/engine";
+  github.installed = false;
+  await github.edit({ "main.c": main });
+  await start(page, new FakeSignIn(github));
+  const dialog = page.getByRole("dialog", { name: "Open GitHub repository" });
+  await openRepositories(page);
+  await dialog.getByRole("button", { name: "Sign in with GitHub" }).click();
+
+  // Back in the same window, without the code in the address.
+  await expect(dialog).toContainText("Choose on GitHub which repositories");
+  expect(page.url()).not.toContain("?");
+  await dialog.getByRole("button", { name: "Choose repositories" }).click();
+  await dialog.getByRole("button", { name: /^ada\/engine/ }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".cm-content").first()).toContainText("int main");
+
+  // The sign-in lasts, until the user ends it.
+  await expect(page.getByText("Saved locally")).toBeVisible();
+  await page.reload();
+  await openRepositories(page);
+  await expect(
+    dialog.getByRole("button", { name: /^ada\/engine/ }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Sign out" }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Sign in with GitHub" }),
+  ).toBeVisible();
+});
+
+test("sync with a sign-in, and sign in again when it ends", async ({
+  page,
+}) => {
+  const github = new FakeGitHub();
+  const signIn = new FakeSignIn(github);
+  await start(page, signIn);
+  const dialog = page.getByRole("dialog", { name: "Sync with GitHub" });
+  const status = page.getByTitle("Sync with GitHub");
+  await status.click();
+  await dialog.getByRole("button", { name: "Sign in with GitHub" }).click();
+  await dialog.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(dialog).toContainText("Up to date");
+  expect(Object.keys(github.list())).toContain("My workspace/main.c");
+
+  // The user removed Clover from their GitHub account.
+  signIn.revoked = true;
+  github.token = "none";
+  await page.reload();
+  await status.click();
+  await expect(dialog).toContainText("Your GitHub sign-in has ended");
+  signIn.revoked = false;
+  await dialog.getByRole("button", { name: "Sign in with GitHub" }).click();
+  await expect(dialog).toContainText("Up to date");
+
+  // Signing out also ends the sync that depends on it.
+  await page.keyboard.press("Escape");
+  await openRepositories(page);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.keyboard.press("Escape");
+  await status.click();
+  await expect(
+    dialog.getByRole("button", { name: "Sign in with GitHub" }),
+  ).toBeVisible();
+});
+
+test("a sign-in that nobody started here is refused", async ({ page }) => {
+  await start(page, new FakeSignIn(new FakeGitHub()));
+  await page.goto("./?code=stolen&state=made-up");
+  await expect(page.getByText("The sign-in did not finish")).toBeVisible();
+  expect(page.url()).not.toContain("?");
+});
+
+test("without a published setup there are only keys", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(globalThis, {
+      cloverSignIn: { clientId: "", app: "", helper: "" },
+    });
+  });
+  await page.goto("./");
+  await openRepositories(page);
+  await expect(page.getByLabel("Key", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sign in with GitHub" }),
+  ).toBeHidden();
+});

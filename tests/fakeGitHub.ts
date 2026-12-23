@@ -10,6 +10,8 @@ export class FakeGitHub {
   path = "ada/clover-workspaces";
   // Whether the key may save, as opposed to only read.
   canWrite = true;
+  // Whether a user who signed in lets Clover use the repository.
+  installed = true;
   // Files that are not ordinary ones, such as scripts: "100755".
   modes = new Map<string, string>();
   isPrivate = true;
@@ -86,6 +88,14 @@ export class FakeGitHub {
       default_branch: "main",
     };
     if (path.startsWith("/user/repos?")) return Response.json([info]);
+    if (path.startsWith("/user/installations?"))
+      return Response.json({
+        installations: this.installed ? [{ id: 5 }] : [],
+      });
+    if (path.startsWith("/user/installations/5/repositories?"))
+      return Response.json({ repositories: [info] });
+    if (this.token.startsWith("ghu_") && !this.installed)
+      return fail(404, "Not Found");
     if (path === root) return Response.json(info);
     if (!path.startsWith(root + "/")) return fail(404, "Not Found");
     if (method !== "GET" && !this.canWrite)

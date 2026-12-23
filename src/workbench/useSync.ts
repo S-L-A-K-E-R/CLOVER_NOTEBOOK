@@ -7,7 +7,13 @@ import {
 } from "react";
 import { serialize, type Doc, type Workspace } from "../model";
 import { starter, type Project } from "../storage";
-import { connect, GitHubError, Repository } from "../sync/github";
+import {
+  connect,
+  GitHubError,
+  Repository,
+  signedInKey,
+  type Fetch,
+} from "../sync/github";
 import { sync, type SyncReport } from "../sync/sync";
 import type { ConnectionState } from "./useConnection";
 
@@ -36,6 +42,7 @@ export function isUntouched(w: Workspace) {
 
 export function useSync({
   connection: { connection, turn, change },
+  fetcher,
   workspace,
   others,
   setWorkspace,
@@ -44,6 +51,7 @@ export function useSync({
   notify,
 }: {
   connection: ConnectionState;
+  fetcher: Fetch;
   workspace: Workspace;
   others: Project[];
   setWorkspace: Dispatch<SetStateAction<Workspace>>;
@@ -72,7 +80,7 @@ export function useSync({
       });
       return;
     }
-    const repository = new Repository(connection);
+    const repository = new Repository(connection, fetcher);
     const abort = new AbortController();
     repository.withSignal(abort.signal);
     let running = false,
@@ -188,7 +196,7 @@ export function useSync({
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("online", onOnline);
     };
-  }, [connection, turn]);
+  }, [connection, turn, fetcher]);
 
   const automatic = useRef<() => void>(() => {});
   automatic.current = () => {
@@ -206,9 +214,18 @@ export function useSync({
     connection,
     syncNow: () => start.current(),
     async connect(token: string, repository: string) {
-      const remembered = await change(await connect(token, repository));
+      const remembered = await change(
+        await connect(token, repository, fetcher),
+      );
       if (!remembered)
-        notify("This browser can't remember the key. Connect again next time.");
+        notify("This browser can't remember this. Connect again next time.");
+    },
+    usesSignIn: connection?.token === signedInKey,
+    // Signing out would leave a connection that can only fail.
+    async stopUsingSignIn() {
+      if (connection?.token !== signedInKey) return;
+      setReport(undefined);
+      await change();
     },
     async disconnect() {
       setReport(undefined);
