@@ -9,6 +9,7 @@ import {
 } from "../theme";
 import { themeIds, themes, type ThemeId } from "../themes";
 import { IconButton } from "./common";
+import { GlassControl } from "./liquidGlass/GlassControl";
 import { MotionControl } from "./MotionControl";
 import "./appearance.css";
 
@@ -96,20 +97,7 @@ export function Appearance({
         speed={settings.motionSpeed}
         change={(motionSpeed) => change({ motionSpeed })}
       />
-      <label className="pref">
-        <span>
-          Liquid glass menus
-          <small>
-            An experiment: menus like thick glass that bends the page behind
-            their edges.
-          </small>
-        </span>
-        <input
-          type="checkbox"
-          checked={settings.liquidGlass}
-          onChange={(e) => change({ liquidGlass: e.target.checked })}
-        />
-      </label>
+      <GlassControl settings={settings} change={change} />
       <h3 className="colors-title">
         {themes[theme].name} colors
         <button

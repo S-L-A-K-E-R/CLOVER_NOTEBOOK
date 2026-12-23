@@ -145,3 +145,37 @@ test("liquid glass gives way to solid menus for less transparency", async ({
     blurred: false,
   });
 });
+
+test("a slider sets how transparent liquid glass is, and it is kept", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  const slider = page.getByRole("slider", { name: "Glass transparency" });
+  await expect(slider).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Liquid glass menus" }).check();
+  await expect(slider).toHaveValue("30");
+  const tint = (selector: string) =>
+    page.locator(selector).evaluate((node) => {
+      const { backgroundColor } = getComputedStyle(node, "::after");
+      return Number(/\/ ([\d.]+)\)$/.exec(backgroundColor)?.[1] ?? 1);
+    });
+  // The sample is glass itself and follows the slider.
+  await expect(page.locator(".glass-sample .popover")).toHaveAttribute(
+    "data-lens",
+    "backdrop",
+  );
+  expect(await tint(".glass-sample .popover")).toBeCloseTo(0.7);
+  await slider.fill("60");
+  expect(await tint(".glass-sample .popover")).toBeCloseTo(0.4);
+  await slider.fill("0");
+  expect(await tint(".glass-sample .popover")).toBe(1);
+  await slider.fill("60");
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Saved locally")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await expect(page.getByRole("menu")).toHaveAttribute("data-lens", "backdrop");
+  expect(await tint(".app-menu")).toBeCloseTo(0.4);
+});
