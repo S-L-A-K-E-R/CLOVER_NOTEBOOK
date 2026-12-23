@@ -61,6 +61,7 @@ import { markdown } from "@codemirror/lang-markdown";
 import { buildFileExtension } from "../editor/buildFiles";
 import { commentMarks } from "../editor/commentMarks";
 import { clangOptions, type Suggest } from "../editor/completion";
+import { headerNames } from "../editor/headerNames";
 import type { Problem } from "../notebook";
 import type { Doc, Settings } from "../model";
 import { resolveTheme } from "../theme";
@@ -137,6 +138,38 @@ function withHeader(word: {
     },
   };
 }
+function headerCompletions(
+  context: CompletionContext,
+  opened: { from: number; text: string },
+) {
+  const [getProps] = context.state.facet(semanticSource);
+  const { settings, completionScope } = getProps();
+  const { file, files } = completionScope;
+  const mark = opened.text.search(/[<"]/);
+  const quoted = opened.text[mark] === '"';
+  const close = quoted ? '"' : ">";
+  const options = headerNames(
+    file,
+    files,
+    quoted,
+    edition(settings.standard),
+  ).map(({ name, detail, own }): Completion => ({
+    label: name,
+    detail,
+    type: "text",
+    boost: own ? 5 : 0,
+    apply(view, option, from, to) {
+      const closed = view.state.sliceDoc(to, to + 1) === close;
+      view.dispatch({
+        changes: { from, to, insert: closed ? name : name + close },
+        selection: { anchor: from + name.length + 1 },
+        annotations: pickedCompletion.of(option),
+        userEvent: "input.complete",
+      });
+    },
+  }));
+  return { from: opened.from + mark + 1, options, validFor: /^[^<>"\n]*$/ };
+}
 async function completions(context: CompletionContext) {
   const [getProps] = context.state.facet(semanticSource);
   const {
@@ -147,6 +180,9 @@ async function completions(context: CompletionContext) {
   } = getProps();
   const member = context.matchBefore(/(?:\.|->)\s*[a-zA-Z_0-9]*$/);
   const node = syntaxTree(context.state).resolveInner(context.pos, -1);
+  const include = context.matchBefore(/^\s*#\s*include\s*[<"][^<>"]*$/);
+  if (include && !node.name.endsWith("Comment"))
+    return headerCompletions(context, include);
   if (
     [
       "LineComment",
