@@ -30,10 +30,8 @@ import {
   foldGutter,
   foldKeymap,
   syntaxHighlighting,
-  HighlightStyle,
   syntaxTree,
 } from "@codemirror/language";
-import { tags as t } from "@lezer/highlight";
 import {
   history,
   historyField,
@@ -59,40 +57,14 @@ import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { cpp, cppLanguage } from "@codemirror/lang-cpp";
 import { markdown } from "@codemirror/lang-markdown";
 import { buildFileExtension } from "../editor/buildFiles";
+import { codeHighlight } from "../editor/codeColors";
 import { commentMarks } from "../editor/commentMarks";
 import { clangOptions, type Suggest } from "../editor/completion";
 import type { Problem } from "../notebook";
 import type { Doc, Settings } from "../model";
 import { resolveTheme } from "../theme";
 import { standardWords, edition } from "../editor/standardWords";
-
-const colors = HighlightStyle.define([
-  {
-    tag: [t.keyword, t.controlKeyword, t.modifier, t.definitionKeyword],
-    color: "var(--keyword)",
-  },
-  {
-    tag: [t.typeName, t.standard(t.typeName), t.className],
-    color: "var(--type)",
-  },
-  { tag: [t.comment], color: "var(--comment)", fontStyle: "italic" },
-  {
-    tag: [t.string, t.special(t.string), t.character, t.regexp],
-    color: "var(--string)",
-  },
-  {
-    tag: [t.function(t.variableName), t.function(t.propertyName)],
-    color: "var(--fn)",
-  },
-  {
-    tag: [t.number, t.bool, t.null, t.constant(t.name), t.literal],
-    color: "var(--number)",
-  },
-  { tag: [t.meta, t.processingInstruction, t.macroName], color: "var(--meta)" },
-  { tag: [t.operator, t.punctuation, t.bracket], color: "var(--punct)" },
-  { tag: [t.escape], color: "var(--number)" },
-  { tag: [t.heading, t.strong], fontWeight: "bold", color: "var(--accent)" },
-]);
+import { announceChanges, editorMinimap } from "./Minimap";
 
 const snippets = [
   snippetCompletion("for (int ${i} = 0; ${i} < ${n}; ${i}++) {\n\t${}\n}", {
@@ -187,13 +159,14 @@ async function completions(context: CompletionContext) {
   }
   return completeFromList(options)(context);
 }
-function configure(s: Settings) {
+function configure(s: Settings, mini = false) {
   return [
     EditorState.tabSize.of(s.indent),
     indentUnit.of(" ".repeat(s.indent)),
     EditorView.theme({}, { dark: resolveTheme(s).scheme === "dark" }),
     s.inlineErrors ? inlineMessages : [],
     s.wrap ? EditorView.lineWrapping : [],
+    s.minimap && !mini ? editorMinimap : [],
     autocompletion({
       activateOnTyping: s.autoComplete,
       activateOnTypingDelay: 170,
@@ -267,7 +240,7 @@ export function Editor(p: EditorProps) {
       rectangularSelection(),
       crosshairCursor(),
       p.mini
-        ? []
+        ? announceChanges
         : [foldGutter(), highlightActiveLineGutter(), highlightActiveLine()],
       p.md
         ? markdown()
@@ -342,7 +315,7 @@ export function Editor(p: EditorProps) {
               commentMarks,
             ]
           : buildFileExtension(p.name),
-      syntaxHighlighting(colors),
+      syntaxHighlighting(codeHighlight),
       bracketMatching(),
       indentOnInput(),
       closeBrackets(),
@@ -353,7 +326,7 @@ export function Editor(p: EditorProps) {
         autocorrect: "off",
         autocapitalize: "off",
       }),
-      conf.current.of(configure(p.settings)),
+      conf.current.of(configure(p.settings, p.mini)),
       playback.current.of([]),
       Prec.highest(
         keymap.of([
@@ -434,9 +407,9 @@ export function Editor(p: EditorProps) {
   }, [p.settings.standard]);
   useEffect(() => {
     view.current!.dispatch({
-      effects: conf.current.reconfigure(configure(p.settings)),
+      effects: conf.current.reconfigure(configure(p.settings, p.mini)),
     });
-  }, [p.settings]);
+  }, [p.settings, p.mini]);
   useEffect(() => {
     view.current!.dispatch({ effects: displayCoverage.of(p.coverage ?? []) });
   }, [p.coverage, p.identity, p.name]);

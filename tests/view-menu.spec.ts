@@ -9,6 +9,7 @@ test("the View menu holds only display options and the palette keeps the rest", 
   await expect(menu.getByRole("menuitemcheckbox")).toContainText([
     "Compact view",
     "Hide icons",
+    "Minimap",
   ]);
   await expect(
     menu.getByRole("menuitem", { name: "Focus view" }),

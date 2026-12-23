@@ -807,6 +807,7 @@ function Workbench({
                   addRef={addCell}
                   focusCell={navigation.focusCell}
                   notify={notify}
+                  minimap={s.minimap}
                 />
               ) : (
                 <FileContents

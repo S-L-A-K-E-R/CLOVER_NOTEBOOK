@@ -128,6 +128,7 @@ export type Settings = ThemeSettings & {
   indent: number;
   parameterHelp: "Hold Alt" | "Automatic" | "Off";
   wrap: boolean;
+  minimap: boolean;
   dock: Dock;
   reveal: "On run" | "On input or error" | "Manual";
   clear: boolean;
@@ -150,6 +151,7 @@ export const defaults: Settings = {
   indent: 4,
   parameterHelp: "Hold Alt",
   wrap: false,
+  minimap: true,
   dock: "Bottom",
   reveal: "On run",
   clear: true,

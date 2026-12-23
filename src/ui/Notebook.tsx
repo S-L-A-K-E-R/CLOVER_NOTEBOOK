@@ -43,6 +43,7 @@ import { Editor, type EditorProps } from "./Editor";
 import { IconButton, Modal, TextOnly } from "./common";
 import { Pictures, Sounds } from "./Media";
 import { fade, pop } from "./motion";
+import { NotebookMinimap } from "./NotebookMinimap";
 import { Plots } from "./Plot";
 import { Rearrange } from "./Rearrange";
 import { interfaceScale, rem } from "./scale";
@@ -277,6 +278,7 @@ type Props = {
   revealRef: React.MutableRefObject<(id: string) => void>;
   focusCell: (id: string) => void;
   notify: (m: string) => void;
+  minimap: boolean;
 };
 export function Notebook({
   file,
@@ -290,6 +292,7 @@ export function Notebook({
   revealRef,
   focusCell,
   notify,
+  minimap,
 }: Props) {
   const cells = file.cells!;
   const textOnly = useContext(TextOnly);
@@ -829,6 +832,7 @@ export function Notebook({
           })}
           <AddCells at={cells.length} add={add} />
         </Rearrange>
+        {minimap && <NotebookMinimap />}
       </div>
     </div>
   );
