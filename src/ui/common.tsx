@@ -77,7 +77,8 @@ export function Modal({
   useLayoutEffect(() => {
     const d = ref.current!;
     d.showModal();
-    d.querySelector<HTMLInputElement>("[data-focus]")?.focus();
+    // Outlined even after a mouse click, to show what Enter will do.
+    d.querySelector<HTMLElement>("[data-focus]")?.focus({ focusVisible: true });
     dialogIn(d);
     return () => {
       dialogOut(d);

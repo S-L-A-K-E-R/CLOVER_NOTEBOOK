@@ -1253,6 +1253,39 @@ test("Explorer copies all files, confirms Delete once and pastes after deletion"
   await expect(page.locator(".output pre")).toContainText("Peak-to-peak");
 });
 
+test("deleting starts on Cancel, one Tab away from Delete", async ({
+  page,
+}) => {
+  const rows = page.locator(".file-row");
+  const dialog = page.getByRole("dialog");
+  const cancel = dialog.getByRole("button", { name: "Cancel" });
+  await rows.first().getByRole("checkbox").press("Control+a");
+  await page.keyboard.press("Delete");
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(rows).toHaveCount(3);
+
+  // Opened with the mouse, for one file.
+  await page.keyboard.press("Escape");
+  await rows.first().click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
+  await expect(cancel).toBeFocused();
+  await expect(cancel).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Tab");
+  await expect(
+    dialog.getByRole("button", { name: "Delete", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(rows).toHaveCount(2);
+
+  await page.getByLabel("History", { exact: true }).click();
+  await page.getByRole("button", { name: "Clear history" }).click();
+  await expect(dialog).toHaveAccessibleName("Clear local history?");
+  await expect(cancel).toBeFocused();
+});
+
 test("Explorer menu copy survives selection changes and editor shortcuts stay local", async ({
   page,
 }) => {
