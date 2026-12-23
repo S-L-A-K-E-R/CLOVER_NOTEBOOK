@@ -108,6 +108,10 @@
 .commit-panel {
   overflow-wrap: anywhere;
 }
+/* Get changes */
+.commit-panel > :is(.border, .primary) {
+  margin-bottom: 10px;
+}
 .commit-panel textarea {
   display: block;
   width: 100%;
