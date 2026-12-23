@@ -79,5 +79,9 @@ test("an archive with nothing to open makes no changes and replacing a file keep
   );
   await expect(page.locator(".cm-content")).toContainText("return 11");
   await page.getByRole("button", { name: "History", exact: true }).click();
-  await expect(page.locator(".sidebar")).toContainText("main.c");
+  await page.getByRole("button", { name: /^Replaced main\.c/ }).click();
+  await expect(page.locator(".tab").filter({ hasText: "main.c" })).toHaveCount(
+    1,
+  );
+  await expect(page.locator(".cm-content")).not.toContainText("return 11");
 });

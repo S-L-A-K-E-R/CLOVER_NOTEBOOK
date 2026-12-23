@@ -219,7 +219,9 @@ test("rename, move, copy and delete folders without losing files", async ({
   await expect(folder(page, "docs")).toHaveCount(0);
   await expect(page.locator(".file-row")).toHaveCount(2);
   await page.getByRole("button", { name: "History", exact: true }).click();
-  await page.locator(".match").filter({ hasText: "docs/code/main.c" }).click();
+  await page
+    .getByRole("button", { name: /^Deleted main\.c.*docs\/code/ })
+    .click();
   await page.getByRole("button", { name: "Explorer", exact: true }).click();
   await expect(file(page, "docs/code/main.c")).toBeVisible();
 });

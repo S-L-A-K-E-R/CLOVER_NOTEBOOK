@@ -324,7 +324,11 @@ test("new notebook, declarations, shift-enter, local history and mobile", async 
   await expect(page.locator(".output pre")).toHaveText("answer=42");
   await page.getByLabel("History", { exact: true }).click();
   await page.getByText("Save snapshot").click();
-  await page.locator(".match").first().click();
+  await expect(page.locator(".history-main").first()).toContainText(
+    "Snapshot of calc.ccnb",
+  );
+  await page.locator(".history-step").first().hover();
+  await page.getByLabel("Open this version as a copy").first().click();
   await expect(page.locator(".tab.current")).toContainText("calc-2.ccnb");
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator(".run")).toBeInViewport();
@@ -1195,7 +1199,7 @@ test("Explorer menus target the checked group or a single unchecked file", async
   await expect(rows.locator("input:checked")).toHaveCount(0);
   await expect(page.locator(".tab")).toHaveCount(3);
   await page.getByLabel("History", { exact: true }).click();
-  await expect(page.locator(".match")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: /^Deleted / })).toHaveCount(2);
 });
 
 test("Explorer reveals one checkbox on hover or focus, then all until cleared", async ({
