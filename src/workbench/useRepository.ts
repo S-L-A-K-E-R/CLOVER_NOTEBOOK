@@ -27,6 +27,7 @@ import {
   type Fetch,
 } from "../sync/github";
 import type { RepositoryKeys } from "./useRepositoryKeys";
+import type { Notify } from "../notice";
 
 // Opens repositories as workspaces, and commits the current one.
 export function useRepository({
@@ -47,7 +48,7 @@ export function useRepository({
   switchTo: (project: Project) => void;
   // Files changed under the editor.
   onReceive: () => void;
-  notify: (message: string) => void;
+  notify: Notify;
 }) {
   const [changes, setChanges] = useState<Change[]>([]);
   const [message, setMessage] = useState("");
@@ -164,7 +165,7 @@ export function useRepository({
         ),
       );
       setReport(pull?.report);
-      if (!pull) return notify("You already have the newest version");
+      if (!pull) return notify("You already have the newest version", "hint");
       setWorkspace((old) => (old.files === pull.files ? pull.apply(old) : old));
       onReceive();
       const { length } = pull.report.received;

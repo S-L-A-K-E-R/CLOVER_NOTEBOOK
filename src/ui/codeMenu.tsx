@@ -1,3 +1,4 @@
+import type { Notify } from "../notice";
 import { toggleComment } from "@codemirror/commands";
 import type { EditorView } from "@codemirror/view";
 import {
@@ -18,7 +19,7 @@ type Commands = {
   references: () => void;
   find: () => void;
   format: () => void;
-  notify: (message: string) => void;
+  notify: Notify;
   busy: boolean;
   // The caret is on a name rather than a keyword, number, string or comment.
   symbol: boolean;
@@ -50,7 +51,7 @@ export function codeActions(
         view.state.doc !== state.doc ||
         !view.state.selection.eq(state.selection)
       )
-        return commands.notify("Selection changed. Try again.");
+        return commands.notify("Selection changed. Try again.", "hint");
       if (action === "paste" && !insert) return;
       view.dispatch({
         ...state.replaceSelection(insert),
@@ -60,6 +61,7 @@ export function codeActions(
     } catch {
       commands.notify(
         "Clipboard unavailable. Use the keyboard shortcut instead.",
+        "error",
       );
     }
   }

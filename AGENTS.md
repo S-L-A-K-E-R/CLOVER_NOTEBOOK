@@ -7,7 +7,7 @@ Celeste owns the project and makes the product decisions. If Celeste's request c
 ## The five rules that matter most
 
 1. **Work on a branch and open a pull request.** Push to `main` only when Celeste asks for it in the current task. Every push to `main` runs the checks and, if they pass, publishes the live website.
-2. **Never merge your own pull request** unless Celeste tells you to.
+2. **Merge your own pull request only if Celeste has allowed it, and only when every check is green on its last commit.** Claude has this permission for all its pull requests. Ask Celeste first about anything bigger, such as the changes listed under [Make a change](#make-a-change), step 2. Never merge someone else’s pull request unless Celeste asks.
 3. **Never lose or silently change a user's work.** Their files exist only in their browser. See [Rules the code depends on](#rules-the-code-depends-on).
 4. **Never claim something works unless you ran it.** Say which checks you ran, what they returned and what you did not check.
 5. **Do what was asked, completely, and nothing unrelated.** Report other problems you find instead of folding them into the same change.
@@ -168,7 +168,7 @@ Breaking one of these can pass a quick check and still harm users.
 3. **Write it** in the right module, with tests.
 4. **Run the checks,** then read your full diff as if someone else wrote it.
 5. **Update the documentation** that your change makes wrong, including this file.
-6. **Open the pull request** and report the result.
+6. **Open the pull request** and report the result. If you may merge it, solve any conflict first and check afterwards that `main` was published.
 
 Decide small, reversible things yourself and mention them. Ask when the request is unclear in a way that changes the result, or when a step cannot be undone.
 

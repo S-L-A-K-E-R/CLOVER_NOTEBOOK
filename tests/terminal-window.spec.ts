@@ -110,9 +110,10 @@ test("the terminal window follows the theme and the zoom", async ({ page }) => {
     .poll(async () => (await look(popup)).scheme)
     .not.toBe(before.scheme);
   await expect.poll(async () => (await look(popup)).zoom).not.toBe(before.zoom);
-  await expect
-    .poll(async () => (await look(popup)).color)
-    .toBe((await look(page)).color);
+  // Both windows fade to the new colors, so read both each time.
+  await expect(async () => {
+    expect((await look(popup)).color).toBe((await look(page)).color);
+  }).toPass();
 });
 
 test("charts fit and expand inside the terminal window", async ({ page }) => {

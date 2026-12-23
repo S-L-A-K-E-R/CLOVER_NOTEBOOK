@@ -5,6 +5,7 @@ import { err } from "../runtime/protocol";
 import { isCEditor } from "../workspace";
 import type { Dialog } from "./types";
 import type { EditorNavigation } from "./useEditorNavigation";
+import type { Notify } from "../notice";
 
 // Without arguments, each command uses the caret in the current editor.
 export function useSymbolCommands({
@@ -20,7 +21,7 @@ export function useSymbolCommands({
   busy: boolean;
   navigation: EditorNavigation;
   showDialog: (dialog: Dialog) => void;
-  notify: (message: string) => void;
+  notify: Notify;
 }) {
   function atSymbol(
     act: (file: Doc, id: string, offset: number) => void,
@@ -30,18 +31,18 @@ export function useSymbolCommands({
       offset = editors.current.get(id)?.state.selection.main.head,
     ) => {
       if (!file || offset === undefined || !isCEditor(file, id))
-        return notify("Select a C symbol first.");
+        return notify("Select a C symbol first.", "hint");
       try {
         act(file, id, offset);
       } catch (error) {
-        notify(err(error));
+        notify(err(error), "hint");
       }
     };
   }
   return {
     goToDefinition: atSymbol((file, id, offset) => {
       const match = definition(file, id, offset, files);
-      if (!match) return notify("No workspace definition found here.");
+      if (!match) return notify("No workspace definition found here.", "hint");
       open(match);
     }),
     findReferences: atSymbol((file, id, offset) => {
@@ -49,7 +50,7 @@ export function useSymbolCommands({
       showDialog({ type: "references", files, target });
     }),
     renameSymbol: atSymbol((file, id, offset) => {
-      if (busy) return notify("Wait for the current run to finish.");
+      if (busy) return notify("Wait for the current run to finish.", "hint");
       const plan = prepareRename(file, id, offset, files);
       showDialog({ type: "rename-symbol", plan });
     }),

@@ -12,6 +12,7 @@ import type { Project } from "../storage";
 import { freeWorkspaceName, insertFile } from "../workspace";
 import type { Dialog } from "./types";
 import type { History } from "./useHistory";
+import type { Notify } from "../notice";
 
 function openedMessage(files: Doc[]) {
   const damaged = files.find(isDamagedNotebook);
@@ -46,7 +47,7 @@ export function useImports({
   showDialog: (dialog: Dialog) => void;
   closeDialog: () => void;
   hideOverlay: () => void;
-  notify: (message: string) => void;
+  notify: Notify;
 }) {
   const importing = useRef(false);
   const change = history.because({ kind: "imported" });
@@ -81,7 +82,7 @@ export function useImports({
       notify(openedMessage(batch.files));
       hideOverlay();
     } catch (e) {
-      notify("Import failed · " + err(e));
+      notify("Import failed · " + err(e), "error");
     } finally {
       importing.current = false;
     }

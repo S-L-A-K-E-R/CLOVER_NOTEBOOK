@@ -28,6 +28,7 @@ import {
 } from "../workspace";
 import type { Dialog } from "./types";
 import type { History } from "./useHistory";
+import type { Notify } from "../notice";
 
 type Clipboard =
   | { files: Doc[] }
@@ -60,7 +61,7 @@ export function useFileCommands({
   reveal: (path: string) => void;
   showDialog: (dialog: Dialog) => void;
   hideOverlay: () => void;
-  notify: (message: string) => void;
+  notify: Notify;
 }) {
   const [clipboard, setClipboard] = useState<Clipboard>();
 
@@ -68,6 +69,7 @@ export function useFileCommands({
     if (files.length > historyLimit)
       return notify(
         `History holds up to ${historyLimit} files. Download a ZIP for larger selections.`,
+        "hint",
       );
     history.snapshot(files);
     notify(
@@ -93,7 +95,7 @@ export function useFileCommands({
       notify("Restored " + free);
     } else if (sameContents(target, step.file)) {
       open({ doc: target });
-      notify(target.name + " already looks like this");
+      notify(target.name + " already looks like this", "hint");
     } else {
       open({ doc: target });
       patchFile(target.id, (now) => earlierVersion(now, step), {
@@ -125,7 +127,7 @@ export function useFileCommands({
       hideOverlay();
       return copies;
     } catch (e) {
-      notify(err(e));
+      notify(err(e), "error");
     }
   }
   function copyFiles(files: Doc[]) {
@@ -153,7 +155,7 @@ export function useFileCommands({
       reveal(target);
       notify("Added " + target);
     } catch (e) {
-      notify(err(e));
+      notify(err(e), "error");
     }
   }
   function pasteFiles(into?: string) {
@@ -237,7 +239,7 @@ export function useFileCommands({
         ),
       );
     } catch (e) {
-      notify(err(e));
+      notify(err(e), "error");
     }
   }
   const exportWorkspace = () =>
@@ -257,7 +259,10 @@ export function useFileCommands({
       await navigator.clipboard.writeText(path);
       notify("Copied " + path);
     } catch {
-      notify("Clipboard unavailable. Allow clipboard access and try again.");
+      notify(
+        "Clipboard unavailable. Allow clipboard access and try again.",
+        "error",
+      );
     }
   }
   function downloadFiles(files: Doc[]) {
