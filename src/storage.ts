@@ -11,6 +11,7 @@ import {
 } from "./model";
 import type { Connection } from "./sync/github";
 import type { SignIn } from "./sync/signIn";
+import { restoreMinimapLook } from "./minimap";
 import { restoreMotionSpeed } from "./motionSpeed";
 import { restoreTheme } from "./theme";
 import { restoreZoom } from "./zoom";
@@ -89,6 +90,7 @@ export async function restore(): Promise<Saved> {
   settings.standard = restoreStandard(settings.standard);
   settings.zoom = restoreZoom(settings.zoom);
   settings.motionSpeed = restoreMotionSpeed(settings.motionSpeed);
+  settings.minimapLook = restoreMinimapLook(settings.minimapLook);
   return {
     ...upgradeProject(result),
     settings,

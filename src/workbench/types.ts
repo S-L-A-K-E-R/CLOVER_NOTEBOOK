@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { EditorView } from "@codemirror/view";
 import type { RenamePlan, Target } from "../editor/symbols";
 import type { ImportBatch } from "../imports";
-import type { Doc, Settings } from "../model";
+import type { Doc, Settings, Workspace } from "../model";
 import type { Location, Side } from "../ui/Sidebar";
 import type { Panel } from "../runtime/useRunner";
 import type { ZoomChange } from "../zoom";
@@ -21,6 +21,8 @@ export type Action = {
   year?: number;
   // Drawn as the zoom row instead of a button.
   zoomRow?: boolean;
+  // Drawn instead of a button, for controls that keep the menu open.
+  content?: ReactNode;
 };
 export type MenuName = "File" | "Edit" | "View" | "Run" | "Help";
 export type Menus = Record<MenuName, Action[]>;
@@ -47,10 +49,10 @@ export type Dialog =
   | {
       type:
         | "about"
+        | "add-key"
         | "clear"
         | "execution"
         | "keys"
-        | "open-repository"
         | "palette"
         | "pin-terminal"
         | "sync"
@@ -72,6 +74,7 @@ export type Dialog =
   | { type: "delete"; files: Doc[]; folder?: string }
   | { type: "import"; batch: ImportBatch }
   | { type: "library-check"; header?: string }
+  | { type: "remove-repository"; workspace: Workspace }
   | { type: "references"; files: Doc[]; target: Target }
   | { type: "rename-symbol"; plan: RenamePlan };
 
@@ -112,9 +115,13 @@ export type Commands = {
   showDialog: (dialog: Dialog) => void;
   showSettings: (tab?: number) => void;
   showSide: (side: Side) => void;
+  // Shows it, or closes it if it is on show already.
+  toggleSide: (side: Side) => void;
+  showRepositories: () => void;
   searchWorkspace: () => void;
   toggleSidebar: () => void;
-  togglePanel: () => void;
+  // Without a name: closes whichever is open, or opens the terminal.
+  togglePanel: (panel?: Panel) => void;
   showPanel: (panel: Panel) => void;
   // Missing where the browser cannot give the terminal its own window.
   detachTerminal?: () => void;

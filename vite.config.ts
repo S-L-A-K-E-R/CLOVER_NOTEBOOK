@@ -3,12 +3,13 @@ import react from "@vitejs/plugin-react";
 import { writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
+import { loadingScreen } from "./scripts/loading-screen.ts";
 import { onlyWoff2 } from "./scripts/only-woff2.ts";
 import { scalableCss } from "./scripts/scalable-css.ts";
 
 // What only some files need. Browsers download it on first use and then keep it
 // for offline use, see public/sw.js.
-const onDemand = /node_modules[\\/](katex|mermaid|@mermaid-js)[\\/]/;
+const onDemand = /node_modules[\\/](katex|mermaid|@mermaid-js|pdfjs-dist)[\\/]/;
 const chunkName = ({ moduleIds }: { moduleIds: string[] }) =>
   moduleIds.some((id) => onDemand.test(id))
     ? "assets/on-demand/[name]-[hash].js"
@@ -58,6 +59,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    loadingScreen(),
     {
       name: "offline-shell",
       apply: "build",

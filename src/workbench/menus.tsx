@@ -9,7 +9,9 @@ import {
   Copy,
   CopyPlus,
   Download,
+  EyeOff,
   FilePlus2,
+  ExternalLink,
   FolderGit2,
   FolderInput,
   FolderOpen,
@@ -28,6 +30,7 @@ import { serialize, type Doc, type Settings, type Workspace } from "../model";
 import type { Runner } from "../runtime/useRunner";
 import { chooseTheme } from "../theme";
 import { download } from "../ui/common";
+import { MinimapControls } from "../ui/MinimapControls";
 import { basename, dirname } from "../paths";
 import { isRunnable } from "../workspace";
 import type { Action, Commands, Entry, Menus } from "./types";
@@ -120,8 +123,7 @@ export function applicationMenus(
       {
         label: "Open GitHub repository…",
         icon: <FolderGit2 />,
-        do: () => c.showDialog({ type: "open-repository" }),
-        disabled: r.busy,
+        do: c.showRepositories,
       },
       {
         label: "Sync with GitHub…",
@@ -292,7 +294,7 @@ export function paletteActions(c: Commands, s: Settings): Action[] {
     { label: "Zoom out", key: "Alt Shift −", do: () => c.zoom("out") },
     { label: "Reset zoom", key: "Alt Shift 0", do: () => c.zoom("reset") },
     { label: "Toggle sidebar", key: "Ctrl B", do: c.toggleSidebar },
-    { label: "Toggle terminal", key: "Ctrl `", do: c.togglePanel },
+    { label: "Toggle terminal", key: "Ctrl `", do: () => c.togglePanel() },
     ...(c.detachTerminal
       ? [{ label: "Open terminal in new window", do: c.detachTerminal }]
       : []),
@@ -304,6 +306,7 @@ export function paletteActions(c: Commands, s: Settings): Action[] {
       key: "Ctrl Shift F",
       do: c.searchWorkspace,
     },
+    { label: "GitHub", do: c.showRepositories },
     { label: "Commit", do: () => c.showSide("Commit") },
     { label: "Variables", do: () => c.showSide("Variables") },
     { label: "TODO Explorer", do: () => c.showSide("TODO Explorer") },
@@ -317,6 +320,27 @@ export function paletteActions(c: Commands, s: Settings): Action[] {
     {
       label: "Toggle word wrap",
       do: () => c.changeSettings({ wrap: !s.wrap }),
+    },
+  ];
+}
+
+// Right-click on the minimap. The same controls are in Settings > Editor.
+export function minimapActions(c: Commands, s: Settings): Action[] {
+  return [
+    {
+      label: "Minimap look",
+      do: () => {},
+      content: (
+        <MinimapControls
+          look={s.minimapLook}
+          change={(minimapLook) => c.changeSettings({ minimapLook })}
+        />
+      ),
+    },
+    {
+      label: "Hide minimap",
+      icon: <EyeOff />,
+      do: () => c.changeSettings({ minimap: false }),
     },
   ];
 }
@@ -414,6 +438,55 @@ export function folderActions(
       label: "Delete",
       icon: <Trash2 />,
       do: () => c.requestDeleteFolder(folder),
+    },
+  ];
+}
+
+// The menu of a repository that is in Clover.
+export function repositoryActions(
+  c: Commands,
+  w: Workspace,
+  {
+    current,
+    blocked,
+    show,
+    openCopy,
+  }: {
+    current: boolean;
+    // Another workspace can't open now.
+    blocked: boolean;
+    show: () => void;
+    openCopy: () => void;
+  },
+): Action[] {
+  return [
+    {
+      label: "Open",
+      icon: <FolderOpen />,
+      do: show,
+      disabled: blocked && !current,
+    },
+    {
+      label: "Open a new copy",
+      icon: <CopyPlus />,
+      do: openCopy,
+      disabled: blocked,
+    },
+    {
+      label: "View on GitHub",
+      icon: <ExternalLink />,
+      do: () =>
+        window.open(
+          `https://github.com/${w.repository!.path}`,
+          "_blank",
+          "noopener",
+        ),
+    },
+    {
+      label: "Remove from Clover…",
+      icon: <Trash2 />,
+      do: () => c.showDialog({ type: "remove-repository", workspace: w }),
+      disabled: blocked && current,
     },
   ];
 }

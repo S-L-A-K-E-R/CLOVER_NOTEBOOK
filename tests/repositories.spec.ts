@@ -55,13 +55,20 @@ async function engine() {
   await github.edit({ "README.md": "# Engine\n", "src/main.c": main });
   return github;
 }
-async function openDialog(page: Page) {
+async function openPanel(page: Page) {
   await page.getByRole("button", { name: "File", exact: true }).click();
   await page.getByRole("menuitem", { name: "Open GitHub repository…" }).click();
-  return page.getByRole("dialog", { name: "Open GitHub repository" });
+  await expect(page.getByLabel("Find a repository")).toBeFocused();
+  return page.locator(".github-panel");
+}
+const section = (page: Page, name: "In Clover" | "On GitHub") =>
+  page.getByRole("region", { name });
+async function choose(page: Page, repository: string, action: string) {
+  await page.getByRole("button", { name: "Options for " + repository }).click();
+  await page.getByRole("menuitem", { name: action }).click();
 }
 async function addKey(page: Page, token: string) {
-  const dialog = page.getByRole("dialog", { name: "Open GitHub repository" });
+  const dialog = page.getByRole("dialog", { name: "Add a GitHub key" });
   await dialog.getByLabel("Key", { exact: true }).fill(token);
   await dialog.getByRole("button", { name: "Add key", exact: true }).click();
 }
@@ -74,13 +81,15 @@ async function write(page: Page, text: string) {
 test("open a repository, edit it and commit", async ({ page }) => {
   const github = await engine();
   await start(page, github);
-  const dialog = await openDialog(page);
-  await dialog.getByRole("button", { name: "Add a key" }).click();
+  const panel = await openPanel(page);
+  await panel.getByRole("button", { name: "Add a key" }).click();
   await addKey(page, "wrong");
-  await expect(dialog.getByRole("alert")).toContainText("does not accept");
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    "does not accept",
+  );
   await addKey(page, github.token);
-  await dialog.getByRole("button", { name: /^ada\/engine/ }).click();
-  await expect(dialog).toBeHidden();
+  await panel.getByRole("button", { name: /^engine/ }).click();
+  await expect(panel).toBeHidden();
   await expect(editor(page)).toContainText("int main(void)");
 
   await write(page, "// edited\n" + main);
@@ -115,14 +124,120 @@ test("open a repository, edit it and commit", async ({ page }) => {
   await expect(editor(page)).toContainText("// again");
 
   // The new version opens next to this one, and this one is still there.
-  const again = await openDialog(page);
-  await again.getByRole("button", { name: /^ada\/engine/ }).click();
-  await again.getByRole("button", { name: "Open a new copy" }).click();
-  await expect(again).toBeHidden();
+  await rail(page, "GitHub").click();
+  await choose(page, "engine", "Open a new copy");
+  await expect(panel).toBeHidden();
   await expect(editor(page)).toContainText("// edited");
-  await openDialog(page);
-  await again.getByRole("button", { name: /^ada\/engine/ }).click();
-  await expect(again.getByRole("button", { name: /^Go to/ })).toBeVisible();
+  await rail(page, "GitHub").click();
+  const opened = section(page, "In Clover");
+  await expect(opened.locator(".file-row")).toHaveCount(2);
+  await opened.getByRole("button", { name: /^engine .*1 change/ }).click();
+  await expect(editor(page)).toContainText("// again");
+});
+
+test("the panel lists every repository and removes one from Clover", async ({
+  page,
+}) => {
+  const github = await engine();
+  await start(page, github);
+  const panel = await openPanel(page);
+  await panel.getByRole("button", { name: "Add a key" }).click();
+  await addKey(page, github.token);
+  const others = section(page, "On GitHub");
+  const opened = section(page, "In Clover");
+  // Listing downloads nothing.
+  await expect(others.getByRole("button", { name: /^engine/ })).toBeVisible();
+  await expect(opened).toBeHidden();
+  expect(github.requests.join()).not.toContain("git/");
+  await panel.getByLabel("Find a repository").fill("eng");
+  await panel.getByLabel("Find a repository").press("Enter");
+  await expect(file(page, "README.md")).toBeVisible();
+
+  // Work that is not on GitHub is named before it goes.
+  await write(page, "// mine\n" + main);
+  await rail(page, "GitHub").click();
+  await expect(opened.getByText("1 change")).toBeVisible();
+  await expect(others).toContainText("All your repositories are in Clover");
+  await choose(page, "engine", "Remove from Clover…");
+  const dialog = page.getByRole("dialog", { name: "Remove engine" });
+  await expect(dialog).toContainText("1 change is not committed");
+  await expect(dialog.getByRole("listitem")).toHaveText("src/main.c");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(opened.getByText("1 change")).toBeVisible();
+
+  // The workspace from before comes back, with the panel still open.
+  await choose(page, "engine", "Remove from Clover…");
+  await dialog.getByRole("button", { name: "Remove and lose changes" }).click();
+  await expect(opened).toBeHidden();
+  await expect(others.getByRole("button", { name: /^engine/ })).toBeVisible();
+  await expect(page.locator(".tab", { hasText: "main.c" })).toBeVisible();
+  await expect(page.getByText("Saved locally")).toBeVisible();
+  await page.reload();
+  await rail(page, "GitHub").click();
+  await expect(others.getByRole("button", { name: /^engine/ })).toBeVisible();
+  await expect(opened).toBeHidden();
+  expect(github.list()["src/main.c"]).toBe(main);
+
+  // One that is not on screen goes without leaving the current workspace.
+  await others.getByRole("button", { name: /^engine/ }).click();
+  await expect(file(page, "README.md")).toBeVisible();
+  await page.getByRole("button", { name: "Switch workspace" }).click();
+  await page.getByRole("button", { name: /^My workspace/ }).click();
+  await rail(page, "GitHub").click();
+  await choose(page, "engine", "Remove from Clover…");
+  await expect(dialog).not.toContainText("not committed");
+  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(page.getByText("Removed engine from Clover")).toBeVisible();
+  await expect(opened).toBeHidden();
+});
+
+test("opening can be cancelled, and never interrupts a running program", async ({
+  page,
+}) => {
+  const github = await engine();
+  await start(page, github);
+  // Holds the download until the test lets it go.
+  let release = () => {};
+  const hold = () => {
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const answer = github.fetch;
+    github.fetch = async (url, init) => {
+      if (url.includes("git/blobs")) await held;
+      return answer(url, init);
+    };
+  };
+  hold();
+  const panel = await openPanel(page);
+  await panel.getByRole("button", { name: "Add a key" }).click();
+  await addKey(page, github.token);
+  const row = section(page, "On GitHub").getByRole("button", {
+    name: /^engine/,
+  });
+  await row.click();
+  await expect(panel.getByText("Opening ada/engine · 0 of 2")).toBeVisible();
+  await expect(row).toBeDisabled();
+  await panel.getByRole("button", { name: "Cancel" }).click();
+  await expect(panel.getByText("Opening ada/engine")).toBeHidden();
+  await expect(row).toBeEnabled();
+  release();
+
+  hold();
+  await page.locator(".tab", { hasText: "main.c" }).click();
+  await write(
+    page,
+    "#include <stdio.h>\nint main(void) { return getchar(); }\n",
+  );
+  await row.click();
+  await expect(panel.getByText("Opening ada/engine · 0 of 2")).toBeVisible();
+  await page.keyboard.press("F8");
+  await expect(page.getByLabel("Program input")).toBeVisible({
+    timeout: 60_000,
+  });
+  release();
+  await expect(page.getByText("engine is ready under GitHub")).toBeVisible();
+  await expect(section(page, "In Clover")).toContainText("engine");
+  await expect(editor(page)).toContainText("getchar");
 });
 
 test("a repository is left out of sync, and a second key can save it", async ({
@@ -140,9 +255,9 @@ test("a repository is left out of sync, and a second key can save it", async ({
   await page.keyboard.press("Escape");
 
   // The key for sync opens it too, but may not save it.
-  const dialog = await openDialog(page);
-  await dialog.getByLabel("Find a repository").fill("ada/engine");
-  await dialog.getByRole("button", { name: /ada\/engine/ }).click();
+  const panel = await openPanel(page);
+  await panel.getByLabel("Find a repository").fill("ada/engine");
+  await panel.getByRole("button", { name: "Open ada/engine" }).click();
   await expect(file(page, "README.md")).toBeVisible();
   await write(page, "// mine\n" + main);
   await rail(page, "Commit").click();
@@ -152,11 +267,12 @@ test("a repository is left out of sync, and a second key can save it", async ({
   // Another key may save. Clover finds the one that fits.
   readable.token = "github_pat_engine";
   readable.canWrite = true;
-  await openDialog(page);
-  await dialog.getByRole("button", { name: "Add another key" }).click();
+  await openPanel(page);
+  await panel.getByRole("button", { name: "Add another key" }).click();
   await addKey(page, readable.token);
-  await expect(dialog.getByLabel("Find a repository")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(panel.getByLabel("Find a repository")).toBeVisible();
+  await rail(page, "Commit").click();
+  await page.getByLabel("Commit message").fill("Try");
   await page.getByRole("button", { name: "Commit 1 file to main" }).click();
   await expect(
     page.getByText("No changes since the last commit."),
@@ -178,16 +294,16 @@ test("a public repository opens from its link, and commits need a key", async ({
 }) => {
   const github = await engine();
   await start(page, github);
-  const dialog = await openDialog(page);
-  const link = dialog.getByLabel("Find a repository");
+  const panel = await openPanel(page);
+  const link = panel.getByLabel("Find a repository");
   await link.fill("https://github.com/ada/engine/blob/main/src/main.c");
   await link.press("Enter");
-  await expect(dialog.getByRole("alert")).toContainText("no public repository");
+  await expect(panel.getByRole("alert")).toContainText("no public repository");
   github.isPrivate = false;
-  await dialog
+  await panel
     .getByRole("button", { name: "Open ada/engine Default branch" })
     .click();
-  await expect(dialog).toBeHidden();
+  await expect(panel).toBeHidden();
   await expect(editor(page)).toContainText("int main(void)");
 
   await write(page, "// mine\n" + main);
@@ -196,15 +312,52 @@ test("a public repository opens from its link, and commits need a key", async ({
   await page.getByLabel("Commit message").press("Control+Enter");
   await expect(page.getByRole("alert")).toContainText("Add a GitHub key");
   await page.getByRole("button", { name: "Connect GitHub" }).click();
-  await dialog.getByRole("button", { name: "Add a key" }).click();
+  await panel.getByRole("button", { name: "Add a key" }).click();
   await addKey(page, github.token);
-  await expect(dialog.getByRole("button", { name: /^ada/ })).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(section(page, "On GitHub")).toContainText(
+    "All your repositories",
+  );
+  await rail(page, "Commit").click();
+  await page.getByLabel("Commit message").fill("Try");
   await page.getByRole("button", { name: "Commit 1 file to main" }).click();
   await expect(
     page.getByText("No changes since the last commit."),
   ).toBeVisible();
   expect(github.list()["src/main.c"]).toBe("// mine\n" + main);
+});
+
+test("a second click in the status bar closes what the first one opened", async ({
+  page,
+}) => {
+  const github = await engine();
+  github.isPrivate = false;
+  await start(page, github);
+  const panel = await openPanel(page);
+  await panel.getByLabel("Find a repository").fill("ada/engine");
+  await page.keyboard.press("Enter");
+  await expect(editor(page)).toContainText("int main(void)");
+  const branch = page.getByTitle("Changes to commit");
+  const message = page.getByLabel("Commit message");
+  const sidebar = page.getByRole("complementary");
+  await branch.click();
+  await expect(message).toBeVisible();
+  await branch.click();
+  await expect(sidebar).toBeHidden();
+  // The same from another panel.
+  await rail(page, "GitHub").click();
+  await expect(panel).toBeVisible();
+  await branch.click();
+  await expect(panel).toBeHidden();
+  await expect(message).toBeVisible();
+  await branch.click();
+  await expect(sidebar).toBeHidden();
+
+  const problems = page.locator("footer").getByTitle("Problems");
+  const terminal = page.locator(".terminal");
+  await problems.click();
+  await expect(terminal).toBeVisible();
+  await problems.click();
+  await expect(terminal).toBeHidden();
 });
 
 test("get changes from GitHub and solve a conflict in the editor", async ({
@@ -215,11 +368,11 @@ test("get changes from GitHub and solve a conflict in the editor", async ({
     `int a = ${first};\nint b = 2;\nint c = 3;\nint d = ${last};\n`;
   await github.edit({ "src/main.c": code("1", "4") });
   await start(page, github);
-  const dialog = await openDialog(page);
-  await dialog.getByRole("button", { name: "Add a key" }).click();
+  const panel = await openPanel(page);
+  await panel.getByRole("button", { name: "Add a key" }).click();
   await addKey(page, github.token);
-  await dialog.getByRole("button", { name: /^ada\/engine/ }).click();
-  await expect(dialog).toBeHidden();
+  await panel.getByRole("button", { name: /^engine/ }).click();
+  await expect(panel).toBeHidden();
   await rail(page, "Commit").click();
   const get = page.getByRole("button", { name: "Get changes" });
   await get.click();

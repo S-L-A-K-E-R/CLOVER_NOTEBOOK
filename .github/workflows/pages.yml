@@ -8,9 +8,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request replaces its older run. On main, a run that has
+# started always finishes, so merges in quick succession can't keep each other
+# from being published. Only the newest one waits, and it includes the others.
 concurrency:
   group: clover-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:

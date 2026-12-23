@@ -21,6 +21,7 @@ import { interfaceScale, rem } from "./scale";
 export type Side =
   | "Explorer"
   | "Search"
+  | "GitHub"
   | "Commit"
   | "Libraries"
   | "History"

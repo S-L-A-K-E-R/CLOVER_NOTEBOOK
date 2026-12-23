@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { restore, starter } from "./storage";
+import { previewedScene } from "./loading/preview";
 import { defaults } from "./model";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-700.css";
@@ -11,20 +12,23 @@ import "./ui/glass.css";
 import "./ui/compact.css";
 import "./ui/motion.css";
 
-const root = createRoot(document.getElementById("root")!);
-restore()
-  .then(
-    (saved) => root.render(<App initial={saved} writable />),
-    () => {
-      root.render(
-        <App
-          initial={{ workspace: starter(), settings: defaults, versions: [] }}
-          writable={false}
-        />,
-      );
-    },
-  )
-  // Ends the help for a slow or failed start in index.html.
-  .then(() => dispatchEvent(new Event("clover-ready")));
+// ?loading in the address shows only the loading screen.
+if (previewedScene(location.search) === undefined) {
+  const root = createRoot(document.getElementById("root")!);
+  restore()
+    .then(
+      (saved) => root.render(<App initial={saved} writable />),
+      () => {
+        root.render(
+          <App
+            initial={{ workspace: starter(), settings: defaults, versions: [] }}
+            writable={false}
+          />,
+        );
+      },
+    )
+    // Ends the help for a slow or failed start in index.html.
+    .then(() => dispatchEvent(new Event("clover-ready")));
+}
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js").catch(() => {});

@@ -43,7 +43,8 @@ import { prefixEnd } from "../notebook";
 import { Editor, type EditorProps } from "./Editor";
 import { IconButton, Modal, TextOnly } from "./common";
 import { Pictures, Sounds } from "./Media";
-import { fade, pop } from "./motion";
+import { liquidGlass, popGlass } from "./liquidGlass/liquidGlass";
+import { fade } from "./motion";
 import { NotebookMinimap } from "./NotebookMinimap";
 import { Plots } from "./Plot";
 import { Rearrange } from "./Rearrange";
@@ -169,6 +170,7 @@ function ModePicker({
 }: Pick<Props, "file" | "runner" | "chooseMode">) {
   const mode = modes[file.executionMode ?? "free"];
   const list = useRef<HTMLDivElement>(null);
+  const stopGlass = useRef<() => void>(undefined);
   const close = () => list.current?.hidePopover();
   useEffect(() => {
     if (runner.busy) close();
@@ -212,10 +214,13 @@ function ModePicker({
           buttons[(index + step + buttons.length) % buttons.length].focus();
         }}
         onToggle={(event) => {
-          if (event.newState === "open")
-            event.currentTarget
-              .querySelector<HTMLButtonElement>('[aria-pressed="true"]')
-              ?.focus();
+          stopGlass.current?.();
+          stopGlass.current = undefined;
+          if (event.newState !== "open") return;
+          stopGlass.current = liquidGlass(event.currentTarget);
+          event.currentTarget
+            .querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+            ?.focus();
         }}
       >
         <ModeOptions
@@ -621,7 +626,7 @@ export function Notebook({
                       <div className="curtain" onClick={() => setMenu("")} />
                       <div
                         className="popover cell-menu"
-                        ref={pop}
+                        ref={popGlass}
                         style={
                           above
                             ? { top: "auto", bottom: "calc(100% - 8px)" }

@@ -166,3 +166,61 @@ test("the minimap gives its room to the code on a narrow screen and follows the 
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(map(page)).toBeVisible();
 });
+
+const canvasOpacity = (page: Page) =>
+  page
+    .locator(".minimap canvas")
+    .evaluate((canvas) => +getComputedStyle(canvas).opacity);
+const mapWidth = async (page: Page) => (await map(page).boundingBox())!.width;
+
+test("right-click and Settings choose the same transparency and size, and they are remembered", async ({
+  page,
+}) => {
+  await openFile(page, "long.c", longFile);
+  await expect(map(page)).toBeVisible();
+  const width = await mapWidth(page);
+  const opacity = await canvasOpacity(page);
+
+  await map(page).click({ button: "right" });
+  const menu = page.getByRole("menu");
+  // The menu leaves the map in view, so that its changes can be seen.
+  const menuBox = (await menu.boundingBox())!;
+  expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(
+    (await map(page).boundingBox())!.x,
+  );
+  await menu.getByRole("slider", { name: "Transparency" }).fill("50");
+  await expect.poll(() => canvasOpacity(page)).toBeCloseTo(opacity / 2);
+  await menu.getByRole("slider", { name: "Size" }).fill("150");
+  await expect.poll(() => mapWidth(page)).toBeCloseTo(width * 1.5, -1);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+
+  await page.keyboard.press("Control+,");
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  const transparency = settings.getByRole("slider", { name: "Transparency" });
+  const size = settings.getByRole("slider", { name: "Size" });
+  await expect(transparency).toHaveValue("50");
+  await expect(size).toHaveValue("150");
+  await size.fill("50");
+  await expect.poll(() => mapWidth(page)).toBeCloseTo(width / 2, -1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("main")).toContainText("Saved locally");
+  await page.reload();
+  await expect.poll(() => mapWidth(page)).toBeCloseTo(width / 2, -1);
+  expect(await canvasOpacity(page)).toBeCloseTo(opacity / 2);
+
+  await map(page).click({ button: "right" });
+  await menu.getByRole("menuitem", { name: "Hide minimap" }).click();
+  await expect(map(page)).toHaveCount(0);
+  await page.keyboard.press("Control+,");
+  await expect(transparency).toBeDisabled();
+});
+
+test("a notebook's minimap has the same menu", async ({ page }) => {
+  await page.goto("./");
+  await expect(map(page)).toBeVisible();
+  const width = await mapWidth(page);
+  await map(page).click({ button: "right" });
+  await page.getByRole("slider", { name: "Size" }).fill("200");
+  await expect.poll(() => mapWidth(page)).toBeCloseTo(width * 2, -1);
+});
