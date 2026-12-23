@@ -317,6 +317,9 @@ test("only the tag of a task is tinted in the code, with its color from the TODO
   );
   const marks = page.locator(".cm-content .cm-task");
   await expect(marks).toHaveText(["TODO", "fixme", "BUG"]);
+  // Slanted letters would lean out of the background.
+  for (const mark of await marks.all())
+    await expect(mark).toHaveCSS("font-style", "normal");
   await page
     .getByRole("button", { name: "TODO Explorer", exact: true })
     .click();
