@@ -102,6 +102,7 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 | Ctrl+Shift+F | Find text across the workspace |
 | Ctrl+F / Ctrl+G | Find and replace in an editor / go to line. In the hex viewer, find / go to offset |
 | Ctrl+Space / Ctrl+/ | Complete a word, or a header name after `#include` / toggle a comment |
+| Tab / Shift+Tab | Push what follows the caret to the next tab stop, or indent the whole lines of a selection / move the lines back |
 | Alt+Shift+F | Format the active C file or cell with clang-format |
 | F8 / Shift+F8 | Run the program or all cells / stop |
 | Ctrl+Enter / Shift+Enter | Run the current cell / run it and advance |

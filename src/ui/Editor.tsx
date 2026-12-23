@@ -37,7 +37,6 @@ import {
   historyField,
   defaultKeymap,
   historyKeymap,
-  indentWithTab,
 } from "@codemirror/commands";
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import {
@@ -58,6 +57,7 @@ import { cpp, cppLanguage } from "@codemirror/lang-cpp";
 import { markdown } from "@codemirror/lang-markdown";
 import { buildFileExtension } from "../editor/buildFiles";
 import { codeHighlight } from "../editor/codeColors";
+import { tabKey } from "../editor/tabKey";
 import { commentMarks } from "../editor/commentMarks";
 import { conflictActions } from "../editor/conflictActions";
 import { clangOptions, type Suggest } from "../editor/completion";
@@ -395,7 +395,7 @@ export function Editor(p: EditorProps) {
         ]),
       ),
       keymap.of([
-        indentWithTab,
+        tabKey,
         ...defaultKeymap,
         ...historyKeymap,
         ...searchKeymap,
