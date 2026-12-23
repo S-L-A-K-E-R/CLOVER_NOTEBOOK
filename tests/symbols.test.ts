@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { cell, newDoc, type Doc } from "../src/model.ts";
+import { loadLibraryFunctions } from "../src/editor/signatures.ts";
 import { prepareRename } from "../src/editor/symbols.ts";
 
 test("rename only a bound parameter, preserving fields, strings and loop shadows", () => {
@@ -41,6 +42,8 @@ test("rename functions across prototypes, recursion and calls", () => {
 });
 
 import { definition } from "../src/editor/definition.ts";
+
+await loadLibraryFunctions();
 test("definition prefers local binding, then implementation over prototype, never text or ambiguous matches", () => {
   const file = newDoc(
     "app.c",

@@ -2,7 +2,6 @@ import { cppLanguage } from "@codemirror/lang-cpp";
 import type { SyntaxNode, Tree } from "@lezer/common";
 import type { Doc } from "../model.ts";
 import { resolveInclude } from "../paths.ts";
-import builtins from "./parameters.generated.json" with { type: "json" };
 
 export function declaratorId(node: SyntaxNode | null): SyntaxNode | null {
   while (node?.name.endsWith("Declarator")) node = node.firstChild;
@@ -11,8 +10,19 @@ export function declaratorId(node: SyntaxNode | null): SyntaxNode | null {
 
 type Slot = [display: string, label: string];
 export type Signature = [result: string, parameters: Slot[]];
-const standard = new Map(Object.entries(builtins) as [string, Signature][]);
-export const isLibraryFunction = (name: string) => standard.has(name);
+
+// The functions of the C library. They are a third of Clover's own code, so
+// they load after it started. main.tsx asks for them then.
+let standard: Map<string, Signature> | undefined;
+export async function loadLibraryFunctions() {
+  const { default: functions } = await import("./parameters.generated.json", {
+    with: { type: "json" },
+  });
+  standard ??= new Map(Object.entries(functions) as [string, Signature][]);
+}
+// Until they are here, any name could be one of them, so refuse to rename it.
+export const isLibraryFunction = (name: string) =>
+  !standard || standard.has(name);
 type Source = { source: string };
 type Index = { includes: string[]; functions: Map<string, Signature> };
 const cached = new WeakMap<Source, Index>();

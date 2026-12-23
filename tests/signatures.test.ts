@@ -1,8 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { cppLanguage } from "@codemirror/lang-cpp";
-import { signatures, callAt } from "../src/editor/signatures.ts";
+import {
+  callAt,
+  loadLibraryFunctions,
+  signatures,
+} from "../src/editor/signatures.ts";
 import { newDoc, cell } from "../src/model.ts";
+
+await loadLibraryFunctions();
 test("hint only the innermost call, including complex arguments and unnamed parameters", () => {
   const doc = newDoc("x.ccnb");
   doc.cells = [

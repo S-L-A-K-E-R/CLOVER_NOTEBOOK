@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { cell, newDoc, type Doc } from "../src/model.ts";
 import { definition } from "../src/editor/definition.ts";
+import { loadLibraryFunctions } from "../src/editor/signatures.ts";
 import { prepareRename, symbolAt } from "../src/editor/symbols.ts";
+
+await loadLibraryFunctions();
 
 // "|" marks the caret. Returns every file after the rename, by name.
 function rename(sources: Record<string, string>, next: string) {

@@ -75,7 +75,7 @@ function Library({ header, results }: Report) {
   );
 }
 
-export function LibraryCheck({
+export default function LibraryCheck({
   header,
   close,
 }: {
