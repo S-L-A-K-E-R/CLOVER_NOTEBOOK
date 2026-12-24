@@ -5,6 +5,7 @@ import { joinFormat, splitFormat, type TextFormat } from "./textFormat.ts";
 import { defaultGlassTransparency } from "./glassTransparency.ts";
 import { defaultMinimapLook, type MinimapLook } from "./minimap.ts";
 import { defaultMotionSpeed, type MotionSpeed } from "./motionSpeed.ts";
+import { defaultPrintOptions, type PrintOptions } from "./print/options.ts";
 import { defaultTheme, type ThemeSettings } from "./theme.ts";
 import { defaultZoom } from "./zoom.ts";
 
@@ -148,6 +149,7 @@ export type Settings = ThemeSettings & {
   clear: boolean;
   inlineErrors: boolean;
   autoComplete: boolean;
+  print: PrintOptions;
 };
 export const defaults: Settings = {
   standard: "c17",
@@ -174,6 +176,7 @@ export const defaults: Settings = {
   clear: true,
   inlineErrors: true,
   autoComplete: true,
+  print: defaultPrintOptions,
 };
 export const uid = () => crypto.randomUUID();
 export const cell = (kind: Kind = "code", source = ""): Cell => ({

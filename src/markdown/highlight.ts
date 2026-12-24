@@ -200,15 +200,20 @@ const entities: Record<string, string> = {
 export const escapeHtml = (text: string) =>
   text.replace(/[&<>"]/g, (character) => entities[character]);
 
+/** Emits the code in parts. Returns false for a language without colors. */
+export function highlightParts(code: string, language: string, emit: Emit) {
+  const run = byName.get(language.toLowerCase());
+  run?.(code, emit);
+  return !!run;
+}
+
 /** The code as HTML, or undefined for a language without colors. */
 export function highlight(code: string, language: string) {
-  const run = byName.get(language.toLowerCase());
-  if (!run) return;
   let html = "";
-  run(code, (text, name) => {
+  const known = highlightParts(code, language, (text, name) => {
     if (!text) return;
     const escaped = escapeHtml(text);
     html += name ? `<span class="${name}">${escaped}</span>` : escaped;
   });
-  return html;
+  return known ? html : undefined;
 }

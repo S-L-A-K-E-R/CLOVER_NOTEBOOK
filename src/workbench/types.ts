@@ -76,6 +76,8 @@ export type Dialog =
   | { type: "import"; batch: ImportBatch }
   | { type: "library-check"; header?: string }
   | { type: "remove-repository"; workspace: Workspace }
+  // Starts with these files, or with all of the workspace.
+  | { type: "print"; files: Doc[] }
   | { type: "references"; files: Doc[]; target: Target }
   | { type: "rename-symbol"; plan: RenamePlan };
 
@@ -105,8 +107,10 @@ export type Commands = {
   exportFile: () => void;
   exportWorkspace: () => void;
   downloadFiles: (files: Doc[]) => void;
-  // For Markdown files, as the preview shows them.
-  printMarkdown: (file: Doc) => void;
+  // Opens the print window for these files, or for the active one.
+  print: (files?: Doc[]) => void;
+  printFolder: (folder: string) => void;
+  // For a Markdown file, as the preview shows it.
   downloadWebPage: (file: Doc) => void;
 
   editAction: (run: (view: EditorView) => boolean) => () => void;
