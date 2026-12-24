@@ -154,7 +154,7 @@ The rename covers every file that shares the name: a header and the files that i
 
 ### C++
 
-The name of a file decides its language: `.cpp`, `.cc`, `.cxx` and `.C` are C++, and `.c` is C. The button beside Run, the icons and the status bar follow the open file. A `.h` file is read as C++ when its contents or the files around it are.
+The name of a file decides its language: `.cpp`, `.cc`, `.cxx` and `.C` are C++, and `.c` is C. The button beside Run, the icons and the status bar follow the open file. When a `.c` file has C++ in it, Clover offers to rename it to `.cpp`. A `.h` file is read as C++ when its contents or the files around it are.
 
 - **Every standard**, from C++98 to C++26, and the GNU variants. The default is C++23, the latest published one. It is a setting apart from the one of C.
 - **The C++ standard library** is libc++ 23, with exceptions, RTTI, templates such as `<ranges>` and `<format>`, coroutines and `<filesystem>`. Clover downloads it the first time a program uses C++, about 3 MB. **Standard C++** in the Libraries panel lists its headers with examples and links, and can check each of them.
@@ -235,7 +235,9 @@ Use **Libraries** to filter by header, keyword or common function name. Standard
 
 A yellow **Partial** label marks headers with some features that this web build cannot offer. A red **Unavailable** label marks headers that it cannot offer at all. Open the entry to see which ones. **Check libraries** runs a small program in that language for each feature of every library in your browser and lists what works. It only runs when you ask for it.
 
-Each entry links to its documentation: a list of all functions and, where there is one, a guide. Standard C headers open [cppreference](https://en.cppreference.com/w/c/header.html). Clover's own libraries are described in the [library documentation](https://github.com/clover-notebook/web-ide-libraries/blob/main/docs/README.md), which also lists the links of all others.
+Each entry links to its documentation: a list of all functions and, where there is one, a guide. Standard C headers open [cppreference](https://en.cppreference.com/w/c/header.html). The [library documentation](https://github.com/clover-notebook/web-ide-libraries/blob/main/docs/README.md) lists the links of all others.
+
+The libraries made for Clover Notebook, such as `plot.h`, are in [clover-libraries](https://github.com/clover-notebook/clover-libraries). They work the same in Code::Blocks, CLion, VS Code, Visual Studio or a terminal: copy the header next to your program. There, charts, pictures and sounds are saved as a web page.
 
 All of them work from C and from C++. **C | C++** at the top of the panel chooses the language of the examples and checks, and follows the open file.
 
@@ -243,20 +245,20 @@ All of them work from C and from C++. **C | C++** at the top of the panel choose
 | --- | --- |
 | Standard C | WASI SDK and libm. The runtime lacks signal emulation, non-local jumps and native threads. C23 additions remain on hold. |
 | [SDL3/SDL.h](src/headers/SDL.h) | Independent Canvas subset for single-file video examples. One window, default flags and renderer, lines, points, rectangles, frame presentation, ticks and Escape as SDL_EVENT_QUIT. No audio, textures or general input events. |
-| [stats.h](src/headers/stats.h) | Clover Stats computes a streaming mean, range, population variance and standard deviation. |
+| [stats.h](https://github.com/clover-notebook/clover-libraries/tree/main/stats) | Clover Stats computes a streaming mean, range, population variance and standard deviation. |
 | [stb_ds.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/stb/stb_ds.h) | Dynamic arrays and hash tables. Clover links the implementation automatically unless your source already defines STB_DS_IMPLEMENTATION. |
-| [plot.h](src/headers/plot.h) | Line plots, bar charts, histograms and heatmaps. See [Charts, pictures and sound](#charts-pictures-and-sound). |
-| [picture.h](src/headers/picture.h) | `show_picture` shows pixels from memory as a picture. |
-| [sound.h](src/headers/sound.h) | `play_sound` adds samples from memory as a sound with a player. |
+| [plot.h](https://github.com/clover-notebook/clover-libraries/tree/main/plot) | Line plots, bar charts, histograms and heatmaps. See [Charts, pictures and sound](#charts-pictures-and-sound). |
+| [picture.h](https://github.com/clover-notebook/clover-libraries/tree/main/picture) | `show_picture` shows pixels from memory as a picture. |
+| [sound.h](https://github.com/clover-notebook/clover-libraries/tree/main/sound) | `play_sound` adds samples from memory as a sound with a player. |
 | [stb_image.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/stb/stb_image.h), [stb_image_write.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/stb/stb_image_write.h), [stb_image_resize2.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/stb/stb_image_resize2.h) | stb_image 2.30, stb_image_write 1.16 and stb_image_resize2 2.18. Load, save and resize pictures such as PNG and JPEG. |
 | [kann.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/kann/kann.h) | KANN r557. Trains and runs small neural networks. No multi-threaded training. |
 | [sqlite3.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/sqlite/sqlite3.h) | SQLite 3.55.0, in memory or in a file. No write-ahead log. |
 | [miniaudio.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/miniaudio/miniaudio.h) | miniaudio 0.11.26. Reads WAV, FLAC and MP3 files, mixes, filters and generates sound. It cannot open an audio device: pass the samples to `play_sound`. |
 | [tsf.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/tinysoundfont/tsf.h), [tml.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/tinysoundfont/tml.h) | TinySoundFont 0.9 plays instruments from SoundFont files, and TinyMidiLoader 0.7 reads MIDI files. |
-| [soundfont.h](src/headers/soundfont.h) | `tsf_load_clover` gives TinySoundFont simple built-in instruments, so no SoundFont file is needed. |
+| [soundfont.h](https://github.com/clover-notebook/clover-libraries/tree/main/soundfont) | `tsf_load_clover` gives TinySoundFont simple built-in instruments, so no SoundFont file is needed. |
 | [kiss_fft.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/kissfft/kiss_fft.h), [kiss_fftr.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/kissfft/kiss_fftr.h) | KISS FFT 131.1.0 for complex and real input. |
 | [microui.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/microui/microui.h) | microui 2.02. Windows, buttons, sliders and text boxes. |
-| [microui_raylib.h](src/headers/microui_raylib.h) | Draws microui in Clover's raylib window and passes it the mouse and keyboard. |
+| [microui_raylib.h](https://github.com/clover-notebook/clover-libraries/tree/main/microui_raylib) | Draws microui in Clover's raylib window and passes it the mouse and keyboard. |
 | [unity.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/unity/unity.h) | Unity 2.7.2 test framework. A failed test runs to its end instead of stopping, but its later checks are skipped, because the web build has no non-local jumps. |
 | [cJSON.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/cjson/cJSON.h) | cJSON 1.7.19. A direct include links its implementation automatically. |
 | [raymath.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/raymath/raymath.h) | raymath from raylib 5.5, configured for static inline use |

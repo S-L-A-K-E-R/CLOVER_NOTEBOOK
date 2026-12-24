@@ -15,7 +15,15 @@ const workspaceFiles = [
   ...readdirSync("src/headers")
     .filter((name) => name.endsWith(".h"))
     .map((name) => "src/headers/" + name),
-  ...["cjson/cJSON.h", "raymath/raymath.h", "stb/stb_ds.h"].map(libraryFile),
+  ...[
+    "clover/picture/picture.h",
+    "clover/plot/plot.h",
+    "clover/sound/sound.h",
+    "clover/stats/stats.h",
+    "cjson/cJSON.h",
+    "raymath/raymath.h",
+    "stb/stb_ds.h",
+  ].map(libraryFile),
 ].map((path) => {
   const name = path.slice(path.lastIndexOf("/") + 1);
   return {
@@ -50,6 +58,7 @@ try {
       workspaceFiles,
       compileArgs: [
         "-fgnuc-version=4.2.1",
+        "-DCLOVER_NOTEBOOK",
         "-std=gnu17",
         "-I.",
         "-DRAYMATH_STATIC_INLINE",

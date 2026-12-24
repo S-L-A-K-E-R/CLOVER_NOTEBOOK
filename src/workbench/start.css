@@ -255,7 +255,7 @@
   margin-top: 11px;
 }
 .guide-steps li::marker {
-  color: var(--muted);
+  color: var(--accent);
 }
 .guide-steps code {
   padding: 1px 4px;
