@@ -98,8 +98,8 @@ test("the logo fits beside the other controls at every width", async ({
 test("About shows the title and credits", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { name: "Help", exact: true }).click();
-  await page.getByRole("menuitem", { name: "About CLOVER" }).click();
-  const about = page.getByRole("dialog", { name: "About Clover" });
+  await page.getByRole("menuitem", { name: "About Clover Notebook" }).click();
+  const about = page.getByRole("dialog", { name: "About Clover Notebook" });
   await expect(
     about.getByRole("img", { name: "CLOVER NOTEBOOK" }),
   ).toBeVisible();
@@ -107,10 +107,24 @@ test("About shows the title and credits", async ({ page }) => {
   await expect(
     about.getByRole("link", { name: "Simon Céleste VANDAMME (S-L-A-K-E-R)" }),
   ).toHaveAttribute("href", "https://github.com/S-L-A-K-E-R");
+  await expect(
+    about.getByRole("link", { name: "clover-notebook.net" }),
+  ).toHaveAttribute("href", "https://clover-notebook.net/");
   await page.setViewportSize({ width: 390, height: 700 });
   await expect
     .poll(() => about.evaluate((el) => el.scrollWidth - el.clientWidth))
     .toBe(0);
+});
+
+test("Help opens the website in a new tab", async ({ page, context }) => {
+  await context.route("https://clover-notebook.net/", (route) =>
+    route.fulfill({ contentType: "text/html", body: "Clover Notebook" }),
+  );
+  await page.goto("./");
+  await page.getByRole("button", { name: "Help", exact: true }).click();
+  const opened = context.waitForEvent("page");
+  await page.getByRole("menuitem", { name: "Clover Notebook website" }).click();
+  await expect(await opened).toHaveURL("https://clover-notebook.net/");
 });
 
 test("filled buttons cut all four corners by the same small amount", async ({
