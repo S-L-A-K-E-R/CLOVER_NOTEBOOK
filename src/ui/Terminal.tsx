@@ -38,6 +38,7 @@ import { textFont } from "../runtime/graphics";
 import { Pictures, Sounds } from "./Media";
 import { Plots } from "./Plot";
 import { previewPaste, type Paste } from "../runtime/paste";
+import type { Action } from "../workbench/types";
 import { longestLine } from "../terminalLife/room";
 import { PastePreview } from "./PastePreview";
 import { TerminalLife } from "./TerminalLife";
@@ -45,6 +46,7 @@ import { viewOf } from "./childWindow";
 import { IconButton, download } from "./common";
 import { pop, terminalMotion } from "./motion";
 import { interfaceScale, rem } from "./scale";
+import { terminalActions } from "./terminalMenu";
 import { msg, t } from "../i18n/translate";
 
 export const docks: Dock[] = [
@@ -205,6 +207,9 @@ type Props = {
   jumpToAnalysis: (cell: number, line: number) => void;
   onProblem: (p: Problem) => void;
   notify: Notify;
+  // Opens a right-click menu, in the window that the terminal is in.
+  openMenu: (e: React.MouseEvent, items: Action[]) => void;
+  showPlants: (shown: boolean) => void;
 };
 const panelNames: Record<Panel, string> = {
   Terminal: msg("Terminal"),
@@ -218,7 +223,16 @@ const panelNames: Record<Panel, string> = {
   Coverage: msg("Coverage"),
   Profiler: msg("Profiler"),
 };
-function Console({ r, s }: { r: Runner; s: Settings }) {
+function Console({
+  r,
+  s,
+  notify,
+  copyAll,
+  openMenu,
+  showPlants,
+}: Pick<Props, "r" | "s" | "notify" | "openMenu" | "showPlants"> & {
+  copyAll: () => void;
+}) {
   const [line, edit] = useState("");
   const ref = useRef<HTMLInputElement>(null),
     scroll = useRef<HTMLDivElement>(null);
@@ -241,8 +255,64 @@ function Console({ r, s }: { r: Runner; s: Settings }) {
     if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
   }, [r.log, waiting, preview]);
   const longest = useMemo(() => longestLine(r.log), [r.log]);
+  // Lines are reviewed before they reach the program. Returns whether they are.
+  function reviewLines(field: HTMLInputElement, text: string) {
+    const start = field.selectionStart ?? field.value.length,
+      end = field.selectionEnd ?? start;
+    const paste = previewPaste(text, field.value, start, end);
+    if (!paste) return false;
+    range.current = [start, end];
+    review(paste);
+    return true;
+  }
+  const clipboard = () => viewOf(scroll.current!).navigator.clipboard;
+  const clipboardFailed = () =>
+    notify(
+      t("Clipboard unavailable. Use the keyboard shortcut instead."),
+      "error",
+    );
+  async function pasteInput(field: HTMLInputElement) {
+    try {
+      const text = await clipboard().readText();
+      // The program can end while the browser asks for permission.
+      if (!text || !field.isConnected || reviewLines(field, text)) return;
+      field.focus();
+      // Unlike a new value, this can be undone with Ctrl+Z.
+      field.ownerDocument.execCommand("insertText", false, text);
+    } catch {
+      clipboardFailed();
+    }
+  }
+  function contextMenu(e: React.MouseEvent) {
+    // The browser's own menu pastes without asking, and a long press on a
+    // touchscreen selects text.
+    if (
+      (e.target as Element).closest("input, select") ||
+      (e.nativeEvent as PointerEvent).pointerType === "touch"
+    )
+      return;
+    const selection = e.currentTarget.ownerDocument.getSelection();
+    // The page can have a selection elsewhere, such as in the editor.
+    const selected = e.currentTarget.contains(selection?.anchorNode ?? null)
+      ? String(selection)
+      : "";
+    const field = ref.current;
+    openMenu(
+      e,
+      terminalActions({
+        copySelection: selected
+          ? () => void clipboard().writeText(selected).catch(clipboardFailed)
+          : undefined,
+        copyAll: r.log.length ? copyAll : undefined,
+        paste: field ? () => void pasteInput(field) : undefined,
+        clear: r.log.length ? r.clear : undefined,
+        plants: s.terminalLife,
+        showPlants,
+      }),
+    );
+  }
   return (
-    <div className="console-area">
+    <div className="console-area" onContextMenu={contextMenu}>
       {s.terminalLife && (
         <TerminalLife
           longest={longest}
@@ -304,19 +374,8 @@ function Console({ r, s }: { r: Runner; s: Settings }) {
                 edit(e.target.value);
               }}
               onPaste={(e) => {
-                const field = e.currentTarget;
-                const start = field.selectionStart ?? field.value.length,
-                  end = field.selectionEnd ?? start;
-                const paste = previewPaste(
-                  e.clipboardData.getData("text/plain"),
-                  field.value,
-                  start,
-                  end,
-                );
-                if (!paste) return;
-                e.preventDefault();
-                range.current = [start, end];
-                review(paste);
+                const text = e.clipboardData.getData("text/plain");
+                if (reviewLines(e.currentTarget, text)) e.preventDefault();
               }}
               placeholder={t("Enter input")}
               onKeyDown={(e) => {
@@ -441,6 +500,8 @@ export function Terminal({
   onProblem,
   notify,
   jumpToAnalysis,
+  openMenu,
+  showPlants,
 }: Props) {
   const [menu, toggle] = useState(false),
     ref = useRef<HTMLDivElement>(null);
@@ -469,6 +530,17 @@ export function Terminal({
   if (r.frame) panels.push("Graphics");
   if (r.artifacts.length) panels.push("Files");
   const current = r.panel && panels.includes(r.panel) ? r.panel : "Terminal";
+  async function copyAll() {
+    try {
+      // The clipboard only accepts the window in use.
+      await viewOf(ref.current!).navigator.clipboard.writeText(
+        r.log.map((e) => e.text + (e.kind === "out" ? "" : "\n")).join(""),
+      );
+      notify(t("Terminal copied"));
+    } catch {
+      notify(t("Clipboard unavailable"), "error");
+    }
+  }
   function drag(e: React.PointerEvent) {
     if (!floating || (e.target as HTMLElement).closest("button")) return;
     const b = ref.current!.getBoundingClientRect();
@@ -539,19 +611,7 @@ export function Terminal({
               <IconButton
                 label={t("Copy terminal")}
                 textLabel={t("Copy")}
-                onClick={async () => {
-                  try {
-                    // The clipboard only accepts the window in use.
-                    await viewOf(ref.current!).navigator.clipboard.writeText(
-                      r.log
-                        .map((e) => e.text + (e.kind === "out" ? "" : "\n"))
-                        .join(""),
-                    );
-                    notify(t("Terminal copied"));
-                  } catch {
-                    notify(t("Clipboard unavailable"), "error");
-                  }
-                }}
+                onClick={copyAll}
               >
                 <Copy />
               </IconButton>
@@ -690,7 +750,9 @@ export function Terminal({
           setIndex={r.setStepIndex}
         />
       )}
-      {current === "Terminal" && <Console r={r} s={s} />}
+      {current === "Terminal" && (
+        <Console {...{ r, s, notify, copyAll, openMenu, showPlants }} />
+      )}
       {current === "Problems" && (
         <div className="problems">
           {r.selection && (

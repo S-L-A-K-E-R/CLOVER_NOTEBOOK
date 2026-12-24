@@ -1162,6 +1162,7 @@
   "Pipe": "竖线",
   "Pixels must be 0 or 1 (at byte {at}).": "像素必须为 0 或 1（字节 {at}）。",
   "Place the caret on a name in your C code first.": "请先将光标放在 C 代码中的一个名称上。",
+  "Plant animation": "植物动画",
   "Plants in the empty terminal": "空终端中的植物",
   "Play execution": "播放执行过程",
   "Play notes with the instruments of a SoundFont (SF2). Version 0.9.": "用 SoundFont（SF2）中的乐器演奏音符。版本 0.9。",

@@ -1203,6 +1203,7 @@
   "Pipe": "Senkrechter Strich",
   "Pixels must be 0 or 1 (at byte {at}).": "Pixel müssen 0 oder 1 sein (bei Byte {at}).",
   "Place the caret on a name in your C code first.": "Setzen Sie den Cursor zuerst auf einen Namen in Ihrem C-Code.",
+  "Plant animation": "Pflanzenanimation",
   "Plants in the empty terminal": "Pflanzen im leeren Terminal",
   "Play execution": "Ausführung abspielen",
   "Play notes with the instruments of a SoundFont (SF2). Version 0.9.": "Spielen Sie Noten mit den Instrumenten einer SoundFont (SF2). Version 0.9.",

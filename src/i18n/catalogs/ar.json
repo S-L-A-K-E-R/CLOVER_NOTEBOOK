@@ -1367,6 +1367,7 @@
   "Pipe": "خط عمودي",
   "Pixels must be 0 or 1 (at byte {at}).": "يجب أن تكون البكسلات 0 أو 1 (عند البايت {at}).",
   "Place the caret on a name in your C code first.": "ضع المؤشر على اسم في شيفرة C أولًا.",
+  "Plant animation": "حركة النباتات",
   "Plants in the empty terminal": "نباتات في الطرفية الفارغة",
   "Play execution": "عرض التنفيذ",
   "Play notes with the instruments of a SoundFont (SF2). Version 0.9.": "اعزف النغمات بآلات ملف SoundFont (SF2). الإصدار 0.9.",

@@ -1162,6 +1162,7 @@
   "Pipe": "세로줄",
   "Pixels must be 0 or 1 (at byte {at}).": "픽셀은 0이나 1이어야 합니다({at}번째 바이트).",
   "Place the caret on a name in your C code first.": "먼저 C 코드의 이름 위에 커서를 놓으세요.",
+  "Plant animation": "식물 애니메이션",
   "Plants in the empty terminal": "빈 터미널의 식물",
   "Play execution": "실행 재생",
   "Play notes with the instruments of a SoundFont (SF2). Version 0.9.": "사운드폰트(SF2)의 악기로 음을 연주합니다. 버전 0.9.",
