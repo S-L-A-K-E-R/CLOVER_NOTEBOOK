@@ -9,7 +9,6 @@ import {
 import {
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -17,6 +16,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
+import { fontFamily } from "../codeFonts";
 import {
   compareNames,
   type Doc,
@@ -95,7 +95,6 @@ export default function PrintDialog({
   const [busy, setBusy] = useState("");
   const [fonts, setFonts] = useState<{ family: string; charWidth: number }>();
   const id = useId();
-  const panel = useRef<HTMLDivElement>(null);
   const open = useRef(true);
   useEffect(() => {
     open.current = true;
@@ -105,10 +104,8 @@ export default function PrintDialog({
   }, []);
 
   // The code font. Its width decides how much fits on a line.
-  useLayoutEffect(() => {
-    const family = getComputedStyle(panel.current!)
-      .getPropertyValue("--mono")
-      .trim();
+  useEffect(() => {
+    const family = fontFamily(settings.codeFont);
     const measure = () => {
       const canvas = document.createElement("canvas").getContext("2d")!;
       canvas.font = `100px ${family}`;
@@ -120,7 +117,7 @@ export default function PrintDialog({
         document.fonts.load(`${weight} 100px ${family}`),
       ),
     ).then(measure);
-  }, []);
+  }, [settings.codeFont]);
 
   const scopes = useMemo(() => {
     const all = workspace.files
@@ -140,9 +137,9 @@ export default function PrintDialog({
             : "Selected files",
         picked,
       ],
-      ["open", "Open tabs", all.filter((f) => tabs.has(f.id))],
-      ["c", "C files, headers and notebooks", all.filter(isCSource)],
       ["all", "All files", all],
+      ["c", "C files, headers and notebooks", all.filter(isCSource)],
+      ["open", "Open tabs", all.filter((f) => tabs.has(f.id))],
     ];
     // Each list of files only once.
     const seen = new Set<string>();
@@ -251,7 +248,7 @@ export default function PrintDialog({
   const FormatIcon = options.format === "pdf" ? Printer : Download;
   return (
     <Modal title="Print or export" close={close} wide>
-      <div className="print-window" ref={panel}>
+      <div className="print-window">
         <div className="print-options">
           <div>
             {group(
@@ -410,7 +407,7 @@ export default function PrintDialog({
             <button
               className="primary"
               data-focus
-              disabled={!print || !!busy || tooMany}
+              disabled={!files || !!busy || tooMany}
               onClick={() => void finish()}
             >
               {busy ? <LoaderCircle className="spin" /> : <FormatIcon />}

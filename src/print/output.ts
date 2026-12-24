@@ -20,9 +20,9 @@ const policy =
   "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'";
 
 export const sheetStyles = ({ font, ligatures }: Print) =>
-  `:root, :host { --print-font: ${font}; font-variant-ligatures: ${
-    ligatures ? "normal" : "none"
-  }; }\n${sheetCss}`;
+  `:root, :host { --print-font: ${font}; }
+${sheetCss}
+.sheet * { font-variant-ligatures: ${ligatures ? "normal" : "none"}; }`;
 
 // The font may be any that Clover offers, so its files are looked up in the
 // styles of the page.
