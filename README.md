@@ -51,7 +51,11 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 - **TODO Explorer** — Open the checklist in the left rail. Browse TODO, FIXME and BUG comments grouped by file, filter by tag or text, and click a task to jump to the marker. **How to add a task** at the bottom unfolds to show the comments to write. Only C comments in files, headers and notebook code are indexed. In the code, the words TODO, FIXME and BUG have a background in the same three colors, which stay the same in every theme.
 - **Extensions** — Open the blocks icon on the left. Choose **Download example**, then **Load extension** and pick the downloaded file. Select a few lines and click **Run extension** to preview a change. [Write a local extension](docs/extensions.md)
 
-CLOVER autosaves to IndexedDB in the current browser profile. If another tab saves newer work, export your pending changes before reloading. Clearing site data removes local work. For a shared computer, download your work and clear the site data when finished.
+CLOVER autosaves to IndexedDB in the current browser profile. If another tab saves newer work, export your pending changes before reloading. Clearing site data removes local work.
+
+A browser can also delete what a site saved when the computer runs out of space. The first time you change something, Clover asks the browser never to do that. Firefox shows this question, so choose **Allow**. Other browsers decide by themselves. When there is no room for a new save, the last one stays. Clover then removes the downloaded compiler, which it can download again, and tries once more. If that is not enough, it saves your work without the small steps in History. If nothing helps, it says **Not saved · storage is full** above the editor, tries again every 15 seconds and warns before you close the tab. Click that text, or choose **File → Saved work and storage**, to see whether your work is protected and to free space. Browsers rarely say how much room is really left, so the first warning can come only when space has run out.
+
+For a shared computer, download your work and clear the site data when finished.
 
 ## Sync between devices
 

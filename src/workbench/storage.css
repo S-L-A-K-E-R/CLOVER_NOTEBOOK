@@ -1,0 +1,29 @@
+.storage-size {
+  margin: 2px 0 14px;
+  color: var(--soft);
+  font-size: 12px;
+}
+.storage-kept {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--edge);
+}
+.storage-kept p {
+  flex: 1;
+  margin: 0;
+}
+.storage-kept svg,
+.storage-kept button {
+  flex: none;
+}
+.storage-kept + p {
+  border-top: 1px solid var(--edge);
+  margin: 0;
+  padding-top: 10px;
+}
+/* Two long labels don't fit side by side in every language. */
+.storage + .actions {
+  flex-wrap: wrap;
+}

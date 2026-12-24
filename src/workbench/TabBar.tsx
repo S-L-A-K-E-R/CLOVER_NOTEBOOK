@@ -123,19 +123,24 @@ export function TabBar({
         <Plus />
       </IconButton>
       <span className="fill" />
-      <span
+      <button
         ref={save.badgeRef}
-        className={save.healthy ? "saved" : "saved error"}
+        className={
+          "saved" + (save.healthy ? (save.low ? " low" : "") : " error")
+        }
         aria-busy={save.dirty && save.healthy}
         title={
-          save.isSaved
+          save.isSaved && !save.low
             ? t("Changes are saved automatically in this browser")
             : save.status
         }
+        onClick={() => c.showDialog({ type: "storage" })}
       >
-        {save.healthy ? <CloudCheck /> : <TriangleAlert />}
-        <span>{textOnly && save.isSaved ? t("Saved") : save.status}</span>
-      </span>
+        {save.healthy && !save.low ? <CloudCheck /> : <TriangleAlert />}
+        <span>
+          {textOnly && save.isSaved && !save.low ? t("Saved") : save.status}
+        </span>
+      </button>
       <IconButton
         label={t("Download file")}
         textLabel={t("Download")}

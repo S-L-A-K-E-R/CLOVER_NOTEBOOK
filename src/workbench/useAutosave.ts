@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { persist, StorageConflict, type Saved } from "../storage";
 import { motionAllowed, motionTime } from "../ui/motion";
+import { isFull } from "../storageSpace";
+import type { StorageSpace } from "./useStorageSpace";
 import type { Notify } from "../notice";
 import { msg, t } from "../i18n/translate.ts";
 
 const savedLocally = msg("Saved locally");
 const unsaved = msg("Unsaved · export a copy");
+const full = msg("Not saved · storage is full");
 const writeDelay = 180;
+// Room can come back without a change in Clover, such as from deleted files.
+const retryDelay = 15_000;
 const tipDuration = 3500;
 // Pressing Ctrl+S this often within a minute earns one autosave reminder.
 const tipAfter = 5;
@@ -17,6 +22,7 @@ export function useAutosave({
   data,
   initial,
   writable,
+  space,
   notify,
   dialogOpen,
   noticeOpen,
@@ -25,6 +31,7 @@ export function useAutosave({
   // What storage already holds, or undefined to write as soon as possible.
   initial?: Saved;
   writable: boolean;
+  space: StorageSpace;
   notify: Notify;
   dialogOpen: boolean;
   noticeOpen: boolean;
@@ -41,7 +48,29 @@ export function useAutosave({
     stored.versions !== versions ||
     stored.others !== others;
 
-  const badgeRef = useRef<HTMLSpanElement>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt((n) => n + 1);
+  const blocked = message === full;
+  useEffect(() => {
+    if (!blocked || !dirty) return;
+    const timer = window.setInterval(retry, retryDelay);
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [blocked, dirty]);
+  const { low, firstWarning } = space;
+  useEffect(() => {
+    if (low && !blocked && firstWarning("low"))
+      notify(
+        t("Storage is almost full. Click the warning above the editor."),
+        "error",
+      );
+  }, [low, blocked]);
+
+  const badgeRef = useRef<HTMLButtonElement>(null);
   const recentSaves = useRef<number[]>([]);
   const remindAfter = useRef(0);
   const [tip, setTip] = useState(false);
@@ -64,14 +93,41 @@ export function useAutosave({
       flushed = true;
       clearTimeout(id);
       persist({ workspace, settings, versions, others }).then(
-        () => {
+        (cost) => {
+          space.saved(workspace.files !== initial?.workspace.files, cost);
           if (active) {
             setMessage(savedLocally);
             setStored({ workspace, settings, versions, others });
           }
+          if (cost === "downloads" && firstWarning(cost))
+            notify(
+              t(
+                "Storage is full. Your work is saved, but the compiler will download again.",
+              ),
+              "error",
+            );
+          if (cost === "history" && firstWarning(cost))
+            notify(
+              t(
+                "Storage is full. Your work is saved, but without the small steps in History.",
+              ),
+              "error",
+            );
         },
         (e) => {
-          if (active) {
+          if (isFull(e)) {
+            space.refresh();
+            if (!active) return;
+            setMessage(full);
+            // The badge keeps saying it, so later attempts stay quiet.
+            if (!blocked)
+              notify(
+                t(
+                  "Storage is full. Your last save is safe, but new changes are not saved.",
+                ),
+                "error",
+              );
+          } else if (active) {
             setMessage(unsaved);
             notify(
               e instanceof StorageConflict
@@ -97,7 +153,7 @@ export function useAutosave({
       window.removeEventListener("pagehide", write);
       document.removeEventListener("visibilitychange", onHidden);
     };
-  }, [workspace, settings, versions, writable, dirty, others]);
+  }, [workspace, settings, versions, writable, dirty, others, attempt]);
 
   function highlight() {
     // Count distinct shortcuts only. Never cover a warning or claim a pending save succeeded.
@@ -119,8 +175,16 @@ export function useAutosave({
     healthy,
     dirty,
     isSaved: message === savedLocally && !dirty,
-    status: healthy && dirty ? t("Saving…") : t(message),
-    showTip: tip && healthy && !dirty && !noticeOpen && !dialogOpen,
+    low,
+    blocked,
+    retry,
+    status:
+      healthy && dirty
+        ? t("Saving…")
+        : healthy && low
+          ? t("Saved · storage is almost full")
+          : t(message),
+    showTip: tip && healthy && !low && !dirty && !noticeOpen && !dialogOpen,
     highlight,
   };
 }

@@ -65,6 +65,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/codeFonts.ts`                   | The fonts for code. Their styles are in `src/ui/codeFonts.css`.                           |
 | `src/i18n/`                          | The languages of the interface: finding a text's translation, and one catalog each        |
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
+| `src/storageSpace.ts`                | How much space the browser gives, making room, and asking it to keep the work             |
 | `src/history.ts`                     | The lines of History: what changed, how many are kept, going back to one                  |
 | `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |
 | `src/libraries.ts`, `src/catalog.ts` | Library examples and the library picker's data                                            |
@@ -156,6 +157,7 @@ Breaking one of these can pass a quick check and still harm users.
 - **A new setting needs a default** in `defaults` in `model.ts`. `restore()` uses it for people who saved before the setting existed. If you remove an allowed value, convert it on load, as `restoreStandard` does.
 - **`.ccnb` version 1 files must keep opening.** New fields must be optional. Update `docs/ccnb.md` with any format change.
 - **Keep the revision check in `persist()`.** It stops an old tab from overwriting newer work.
+- **When the browser is full, the last save must survive.** `persist()` writes in one transaction, which changes nothing if it fails. It then removes only what can be downloaded again, and after that leaves out the small steps of History. Tell the user about both.
 - **History compares workspace states.** `useHistory.ts` records every change of a file by itself. When the reason matters, such as an import, change the workspace through `history.because(…)`.
 - **Dialogs and background work must not write back an old copy.** A file can change while a dialog is open or a program runs. Look it up again by `id` and change only the fields you mean to change.
 - **Opening and saving must not change a file.** Read real files with `docFromBytes` and write them with `fileBytes`, both in `contents.ts`. A file's `source` always uses `\n` and has no byte order mark. A file that is not text has `bytes` and an empty `source`, so never save its `source`.

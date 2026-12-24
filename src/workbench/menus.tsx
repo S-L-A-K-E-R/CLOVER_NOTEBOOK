@@ -137,6 +137,10 @@ export function applicationMenus(
         disabled: !w.files.length && !w.folders?.length,
       },
       {
+        label: t("Saved work and storage…"),
+        do: () => c.showDialog({ type: "storage" }),
+      },
+      {
         label: t("Open GitHub repository…"),
         icon: <FolderGit2 />,
         do: c.showRepositories,
