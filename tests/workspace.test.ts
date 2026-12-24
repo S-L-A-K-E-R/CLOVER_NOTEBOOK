@@ -1,16 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { cell, newDoc, type Doc, type Workspace } from "../src/model.ts";
+import { languageOf } from "../src/language.ts";
 import {
   closeTabs,
   deleteFiles,
   fileNameProblem,
+  emptyWorkspace,
+  inLanguage,
   insertFile,
   isCEditor,
   isRunnable,
   openTabs,
   prependLine,
   patchDoc,
+  renameFile,
   sameSource,
   workspaceNameProblem,
 } from "../src/workspace.ts";
@@ -138,4 +142,26 @@ test("a recording matches until source, kind or order changes", () => {
     sameSource(doc, { ...doc, cells: [one, { ...two, source: "3" }] }),
     false,
   );
+});
+
+test("the extension of a notebook changes its language, and marks its results", () => {
+  const notebook = newDoc("lab.ccnb");
+  notebook.cells![0].output = { text: "1", series: [] };
+  const w = {
+    ...emptyWorkspace("Lab"),
+    files: [notebook, newDoc("lab.cppcnb")],
+  };
+  const moved = renameFile(w, notebook.id, "sub/lab.ccnb").files[0];
+  assert.equal(moved.cells![0].output!.stale, undefined);
+  const renamed = renameFile(w, notebook.id, "other.cppcnb").files[0];
+  assert.equal(languageOf(renamed), "c++");
+  assert.equal(renamed.cells![0].output!.stale, true);
+  assert.equal(inLanguage(w, notebook, "c++").name, "lab-2.cppcnb");
+  // One of the first C++ notebooks, which says its language inside.
+  const early = { ...notebook, language: "c++" as const };
+  assert.equal(languageOf(early), "c++");
+  assert.equal(languageOf(inLanguage(w, early, "c")), "c");
+  assert.equal(inLanguage(w, early, "c").name, "lab.ccnb");
+  assert.equal(fileNameProblem("a.cppcnb", w, notebook), undefined);
+  assert.match(fileNameProblem("a.cpp", w, notebook) ?? "", /\.cppcnb/);
 });

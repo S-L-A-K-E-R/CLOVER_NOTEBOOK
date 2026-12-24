@@ -1,4 +1,4 @@
-# Clover C Notebook (.ccnb) v1
+# Clover Notebook (.ccnb and .cppcnb) v1
 
 A notebook is UTF-8 JSON. Importing it never starts execution. Use Run All, the cell play button, Ctrl+Enter or Shift+Enter.
 
@@ -27,7 +27,9 @@ A notebook is UTF-8 JSON. Importing it never starts execution. Use Run All, the 
 
 ## C++ notebooks
 
-The optional top-level field `"language": "c++"` makes a notebook C++. Every notebook without it is in C, and `"language": "c"` means the same. Choose it with **C | C++** in the notebook toolbar, or when you create the notebook. Changing it starts a fresh session and marks outputs for refresh. Everything on this page applies to both languages, with these differences:
+The name of a notebook decides its language, like the name of a source file: `.ccnb` is C and `.cppcnb` is C++. The format is the same. Choose the language when you create the notebook, or change it with **C | C++** in the notebook toolbar, which renames the file. Changing it starts a fresh session and marks outputs for refresh. A `.ccnb` file with the optional top-level field `"language": "c++"` is in C++ too, because the first C++ notebooks were saved that way. A `.cppcnb` file has no such field.
+
+Everything on this page applies to both languages, with these differences:
 
 - `<cstdio>` and `<iostream>` are included automatically, without `using namespace std;`. Write that line in a Declarations cell for the whole notebook, or in a Code cell for the cells after it.
 - Functions, templates, namespaces and member functions defined outside of their class belong in a **Declarations** cell. Lambdas and classes without templates also work in a Code cell.

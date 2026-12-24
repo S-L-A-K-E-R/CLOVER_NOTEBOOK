@@ -14,7 +14,7 @@ Celeste owns the project and makes the product decisions. If Celeste's request c
 
 ## What Clover is
 
-Clover is a free, open source (MIT) IDE for C and C++ that runs entirely in the browser. It should feel like CLion or VS Code with everything already bundled: open the page, write code, run it. It also has notebooks (`.ccnb`).
+Clover is a free, open source (MIT) IDE for C and C++ that runs entirely in the browser. It should feel like CLion or VS Code with everything already bundled: open the page, write code, run it. It also has notebooks (`.ccnb` for C, `.cppcnb` for C++).
 
 | Decision                                    | What it means for your work                                                                                                                                                 |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -113,7 +113,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **How a program ends:** `runtime/ending.ts` ends it with a trap for `exit()` and for errors of the page, because C++ would catch a JavaScript error like an exception of its own. `runtime/wasiFixes.ts` corrects mistakes of the WASI package.
 
-**How C++ notebooks work:** `Doc.language` is set only for them, because a notebook’s name doesn’t tell its language. `planNotebook` makes a C++ program of the cells. In Free mode it ends the last step before the objects are destroyed (`livesOn`), and `SessionRun.hidden` drops what they print then.
+**How C++ notebooks work:** the name decides, `.cppcnb`, as `languageOf` says. `Doc.language` is only for the first ones, `.ccnb` files that name C++ inside. Rename with `renameDoc`, which keeps both in step. `planNotebook` makes a C++ program of the cells. In Free mode it ends the last step before the objects are destroyed (`livesOn`), and `SessionRun.hidden` drops what they print then.
 
 **How large libraries work:** `scripts/native-libraries.mjs` compiles them once, before a build, into `public/toolchain/lib/`. `nativeLibraries.ts` decides which ones a program includes, and the compiler worker downloads and links only those. The compiled files stay in `.cache/`, so only a library that changed is compiled again.
 

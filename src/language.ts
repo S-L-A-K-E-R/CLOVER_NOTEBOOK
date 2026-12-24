@@ -31,6 +31,13 @@ function headerLanguage(file: Doc, files: Doc[]): Language {
   return workspaceLanguage(files);
 }
 
+const cppNotebook = ".cppcnb";
+export const isNotebook = (path: string) =>
+  path.endsWith(".ccnb") || path.endsWith(cppNotebook);
+/** The name of a notebook once it is in this language. */
+export const notebookName = (path: string, language: Language) =>
+  path.replace(/\.(ccnb|cppcnb)$/, language === "c++" ? cppNotebook : ".ccnb");
+
 /** The language of a workspace with programs in only one of them, or else C. */
 export const workspaceLanguage = (files: Doc[]): Language =>
   files.some((f) => isCppSource(f.name)) &&
@@ -43,7 +50,9 @@ export function languageOf(
   file: Pick<Doc, "name" | "source" | "cells" | "language">,
   files: Doc[] = [],
 ): Language {
-  if (file.cells) return file.language ?? "c";
+  // The first C++ notebooks were .ccnb files that say so inside.
+  if (file.cells)
+    return file.name.endsWith(cppNotebook) ? "c++" : (file.language ?? "c");
   if (cppSource.test(file.name) || cppHeader.test(file.name)) return "c++";
   return file.name.endsWith(".h") ? headerLanguage(file as Doc, files) : "c";
 }
