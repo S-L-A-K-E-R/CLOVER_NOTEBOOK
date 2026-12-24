@@ -21,6 +21,7 @@ import { formatNewsDate } from "./news/files";
 import { updates } from "./news/updates";
 import type { Commands } from "./types";
 import "./start.css";
+import "./tutorial.css";
 import { t } from "../i18n/translate";
 import type { LanguageSetting } from "../i18n/languages";
 import { LanguageSelect } from "../ui/LanguageControl";
@@ -99,7 +100,7 @@ export function StartPage({
                 <p>{t("The files you open will be listed here.")}</p>
               )}
             </section>
-            <section aria-labelledby="start-guides">
+            <section className="tutorial" aria-labelledby="start-guides">
               <h3 id="start-guides">{t("Get started")}</h3>
               <ul>
                 <li>

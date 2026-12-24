@@ -154,6 +154,8 @@ The **Notebook tutorial** there opens a notebook made from `src/tutorial/getting
 
 The **setup window** in `src/workbench/setup/` opens after the first new program or notebook. The warnings in its example are Clang’s own words, and `tests/strictness.test.ts` compiles it at every level, so change `sample.ts` with it. In a browser test that creates a program, call `skipSetup(page)` from `tests/examples.ts`.
 
+Everything that teaches Clover is blue in every theme, not the accent color. Give a new tutorial, guide or set of instructions the class `tutorial` (`src/workbench/tutorial.css`), and the accents inside it turn blue.
+
 **Announce an update** with one new file in `src/workbench/news/entries/`, named like `2026-12-23-0143-glass.tsx` after the date, time and feature. Copy a recent one. There is no shared list to edit, so updates in different pull requests do not conflict. Keep it clear, concise and visual:
 
 - A title, one or two sentences for the start page, and up to three short details for its article.

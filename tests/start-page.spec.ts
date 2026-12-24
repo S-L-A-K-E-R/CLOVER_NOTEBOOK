@@ -167,6 +167,38 @@ test("the start page buttons share one shape and the new ones share a color", as
   expect(files).not.toBe(file);
 });
 
+test("tutorials and guides are blue, and what creates files keeps the accent", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await expect(start(page)).toBeVisible();
+  const root = (name: string) =>
+    page.evaluate((name) => {
+      const sample = document.body.appendChild(document.createElement("i"));
+      sample.style.color = `var(${name})`;
+      const { color } = getComputedStyle(sample);
+      sample.remove();
+      return color;
+    }, name);
+  const blue = await root("--tutorial");
+  const accent = await root("--solid");
+  expect(blue).not.toBe(accent);
+
+  const guides = section(page, "Get started").getByRole("button");
+  const icons = section(page, "Get started").locator("li svg");
+  await expect(icons).toHaveCount(await guides.count());
+  for (const icon of await icons.all())
+    await expect(icon).toHaveCSS("color", blue);
+  await expect(
+    start(page).getByRole("button", { name: "New notebook" }),
+  ).toHaveCSS("background-color", accent);
+
+  await guides.filter({ hasText: "Run a program" }).click();
+  await expect(
+    page.getByRole("dialog").getByRole("button", { name: "New C file" }),
+  ).toHaveCSS("background-color", blue);
+});
+
 test("the start page fits small windows and scrolls to both ends", async ({
   page,
 }) => {
