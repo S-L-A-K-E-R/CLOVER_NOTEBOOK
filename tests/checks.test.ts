@@ -64,7 +64,7 @@ test("a check file becomes a program that keeps its line numbers", () => {
     ],
   );
   const program = checkProgram(parsed, [parsed.checks[2]]).split("\n");
-  assert.equal(program[1], "#line 1");
+  assert.equal(program[1], '#line 1 "check.c"');
   assert.equal(program[2 + 1], "static int helper;");
   assert.equal(program[2 + 2], "");
   assert.equal(program[2 + 8], "static int clover_check_0(void) { return 1; }");
@@ -163,7 +163,7 @@ test("reports count features and list every result", () => {
   ];
   assert.equal(summary(count(results)), "2 working · 1 not available");
   assert.match(
-    reportText([{ header: "demo.h", results }]),
-    /demo\.h · .*\n  WORKS  a, b\n  NOT AVAILABLE  c\n    No\./,
+    reportText([{ header: "demo.h", results }], "c++"),
+    /^Library check in C\+\+ · .*\n\ndemo\.h · .*\n  WORKS  a, b\n  NOT AVAILABLE  c\n    No\./,
   );
 });

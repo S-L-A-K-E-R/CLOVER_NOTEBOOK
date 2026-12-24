@@ -142,7 +142,8 @@ The name of a file decides its language: `.cpp`, `.cc`, `.cxx` and `.C` are C++,
 
 - **Every standard**, from C++98 to C++26, and the GNU variants. The default is C++23, the latest published one. It is a setting apart from the one of C.
 - **The C++ standard library** is libc++ 23, with exceptions, RTTI, templates such as `<ranges>` and `<format>`, coroutines and `<filesystem>`. Clover downloads it the first time a program uses C++, about 3 MB.
-- **C and C++ together** in one program work. The included C libraries are being adapted, and some only work in C for now. Functions of C need `extern "C"` in the header that C++ includes, and Clover says so when it is missing.
+- **C and C++ together** in one program work. Functions of C need `extern "C"` in the header that C++ includes, and Clover says so when it is missing.
+- **The included libraries** all work from C++, each with an example in C++. The switch **C | C++** in the Libraries panel follows the open file. [How this is checked](#included-libraries)
 - **Notebooks** can be in C++ too. The switch **C | C++** in the notebook toolbar decides, and a new notebook asks for it. Templates, functions and classes with templates go in a **Declarations** cell. [How C++ notebooks differ](docs/ccnb.md#c-notebooks)
 - **Exceptions** that nobody catches end the program with their type, their message and the line.
 - Completion, the outline, formatting, coverage, the profiler, variables and the visualizer all work. Functions are named with their class, such as `Circle::area`. Functions that the compiler can run by itself (`constexpr`) are not measured, and coroutines only have coverage. The names and namespaces that a standard does not have yet are not offered.
@@ -216,9 +217,11 @@ Signature help covers direct calls in C files and notebooks. It reads workspace 
 
 Use **Libraries** to filter by header, keyword or common function name. Standard C lists the 31 ISO headers through C23 with their introduction dates. A check mark means an explicit include is already present. The panel explains why unsupported headers are unavailable. In Free mode an include goes into the selected C cell when possible. In Top to bottom mode it goes into the first C cell. Run the edited cell before using that header elsewhere.
 
-A yellow **Partial** label marks headers with some features that this web build cannot offer. A red **Unavailable** label marks headers that it cannot offer at all. Open the entry to see which ones. **Check libraries** runs a small C program for each feature of every library in your browser and lists what works. It only runs when you ask for it.
+A yellow **Partial** label marks headers with some features that this web build cannot offer. A red **Unavailable** label marks headers that it cannot offer at all. Open the entry to see which ones. **Check libraries** runs a small program in that language for each feature of every library in your browser and lists what works. It only runs when you ask for it.
 
 Each entry links to its documentation: a list of all functions and, where there is one, a guide. Standard C headers open [cppreference](https://en.cppreference.com/w/c/header.html). Clover's own libraries are described in the [library documentation](https://github.com/clover-notebook/web-ide-libraries/blob/main/docs/README.md), which also lists the links of all others.
+
+All of them work from C and from C++. **C | C++** at the top of the panel chooses the language of the examples and checks, and follows the open file.
 
 | Header | Available functionality |
 | --- | --- |

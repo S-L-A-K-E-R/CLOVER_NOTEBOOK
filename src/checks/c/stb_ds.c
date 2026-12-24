@@ -1,5 +1,13 @@
 #include "stb_ds.h"
 
+/* In C++, hash maps take the address of a key, so a plain value needs a
+   place first. A desktop compiler asks for the same. */
+#ifdef __cplusplus
+template <typename T> static T &placed(T &&value) { return static_cast<T &>(value); }
+#else
+#define placed(value) (value)
+#endif
+
 typedef struct { int key; int value; } Number;
 typedef struct { char *key; int value; } Word;
 /* 0, 1, 2, 3, 4 */
@@ -16,7 +24,7 @@ static int holds(int *values, int count, const int *expected) {
 #define HOLDS(values, ...) holds(values, sizeof((int[]){__VA_ARGS__}) / sizeof(int), (int[]){__VA_ARGS__})
 static Number *numbers(void) {
     Number *map = NULL;
-    for (int i = 0; i < 1000; i++) hmput(map, i * 7, i);
+    for (int i = 0; i < 1000; i++) hmput(map, placed(i * 7), i);
     return map;
 }
 static Word *words(void) {
@@ -84,38 +92,38 @@ CHECK("arrsetcap, arrcap") {
 /* Hash maps */
 CHECK("hmput, hmget, hmgeti, hmlen, hmlenu, hmfree") {
     Number *map = numbers();
-    int right = hmlen(map) == 1000 && hmlenu(map) == 1000 && hmget(map, 700) == 100 && hmgeti(map, 700) == 100 && hmgeti(map, 1) == -1;
-    hmput(map, 700, -5);
-    right &= hmlen(map) == 1000 && hmget(map, 700) == -5;
+    int right = hmlen(map) == 1000 && hmlenu(map) == 1000 && hmget(map, placed(700)) == 100 && hmgeti(map, placed(700)) == 100 && hmgeti(map, placed(1)) == -1;
+    hmput(map, placed(700), -5);
+    right &= hmlen(map) == 1000 && hmget(map, placed(700)) == -5;
     hmfree(map);
     return right && !map;
 }
 CHECK("hmputs, hmgets") {
     Number *map = NULL;
-    hmputs(map, ((Number){3, 4}));
-    int right = hmgets(map, 3).value == 4;
+    hmputs(map, placed(((Number){3, 4})));
+    int right = hmgets(map, placed(3)).value == 4;
     hmfree(map);
     return right;
 }
 CHECK("hmgetp, hmgetp_null") {
     Number *map = numbers();
-    hmgetp(map, 7)->value = 50;
-    int right = hmget(map, 7) == 50 && hmgetp_null(map, 7)->value == 50 && !hmgetp_null(map, 1);
+    hmgetp(map, placed(7))->value = 50;
+    int right = hmget(map, placed(7)) == 50 && hmgetp_null(map, placed(7))->value == 50 && !hmgetp_null(map, placed(1));
     hmfree(map);
     return right;
 }
 CHECK("hmdel") {
     Number *map = numbers();
-    int right = hmdel(map, 7) == 1 && hmdel(map, 7) == 0 && hmlen(map) == 999 && hmgeti(map, 7) == -1 && hmget(map, 14) == 2;
+    int right = hmdel(map, placed(7)) == 1 && hmdel(map, placed(7)) == 0 && hmlen(map) == 999 && hmgeti(map, placed(7)) == -1 && hmget(map, placed(14)) == 2;
     hmfree(map);
     return right;
 }
 CHECK("hmdefault, hmdefaults") {
     Number *map = NULL;
     hmdefault(map, -1);
-    int first = hmget(map, 5) == -1;
+    int first = hmget(map, placed(5)) == -1;
     hmdefaults(map, ((Number){9, 8}));
-    int second = hmgets(map, 5).key == 9 && hmget(map, 5) == 8;
+    int second = hmgets(map, placed(5)).key == 9 && hmget(map, placed(5)) == 8;
     hmfree(map);
     return first && second;
 }
@@ -123,9 +131,9 @@ CHECK("hminit, hmget_ts, hmgeti_ts, hmgetp_ts") {
     Number *map = NULL;
     ptrdiff_t temporary;
     hminit(map);
-    int empty = map && hmget_ts(map, 5, temporary) == 0;
-    hmput(map, 5, 6);
-    int found = hmget_ts(map, 5, temporary) == 6 && hmgeti_ts(map, 5, temporary) == 0 && hmgetp_ts(map, 5, temporary)->value == 6;
+    int empty = map && hmget_ts(map, placed(5), temporary) == 0;
+    hmput(map, placed(5), 6);
+    int found = hmget_ts(map, placed(5), temporary) == 6 && hmgeti_ts(map, placed(5), temporary) == 0 && hmgetp_ts(map, placed(5), temporary)->value == 6;
     hmfree(map);
     return empty && found;
 }

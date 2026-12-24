@@ -34,7 +34,7 @@ static const char deflated[] = {75, -50, -55, 47, 75, 45, 82, 72, -58, 66, 1, 0}
 
 typedef struct { const unsigned char *bytes; int size, at; } Memory;
 static int read_memory(void *user, char *data, int size) {
-    Memory *memory = user;
+    Memory *memory = (Memory *)user;
     int left = memory->size - memory->at;
     if (size > left) size = left;
     memcpy(data, memory->bytes + memory->at, size);
@@ -52,7 +52,12 @@ static const char *save(const char *path, const unsigned char *bytes, size_t siz
 }
 #define SAVE(data) save("picture", data, sizeof data)
 #define MEMORY(data) data, sizeof data
-#define USER(data) &callbacks, &(Memory){data, sizeof data, 0}
+static Memory *memory_of(const unsigned char *bytes, int size) {
+    static Memory memory;
+    memory.bytes = bytes, memory.size = size, memory.at = 0;
+    return &memory;
+}
+#define USER(data) &callbacks, memory_of(data, sizeof data)
 static int x, y, n;
 static int colors(unsigned char *pixels) {
     static const unsigned char expected[] = {255, 0, 0, 0, 255, 0, 0, 0, 255, 10, 20, 30};

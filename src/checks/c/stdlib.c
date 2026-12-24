@@ -39,7 +39,7 @@ CHECK("strtoul, strtoull") {
 
 /* Memory */
 CHECK("malloc, free") {
-    int *values = malloc(1000 * sizeof *values);
+    int *values = (int *)malloc(1000 * sizeof *values);
     if (!values) return 0;
     for (int i = 0; i < 1000; i++) values[i] = i;
     int kept = values[0] == 0 && values[999] == 999;
@@ -48,14 +48,14 @@ CHECK("malloc, free") {
     return kept && (uintptr_t)values % _Alignof(long double) == 0;
 }
 CHECK("malloc: 16 MB, and NULL when it cannot fit") {
-    char *large = malloc(16 << 20);
+    char *large = (char *)malloc(16 << 20);
     if (!large) return 0;
     large[(16 << 20) - 1] = 7;
     free(large);
     return !malloc(whole(3000000000));
 }
 CHECK("calloc") {
-    char *values = calloc(100, 7);
+    char *values = (char *)calloc(100, 7);
     if (!values) return 0;
     for (int i = 0; i < 700; i++)
         if (values[i]) return 0;
@@ -63,9 +63,9 @@ CHECK("calloc") {
     return 1;
 }
 CHECK("realloc") {
-    char *text = malloc(4);
+    char *text = (char *)malloc(4);
     strcpy(text, "abc");
-    text = realloc(text, 100000);
+    text = (char *)realloc(text, 100000);
     int kept = text && same(text, "abc");
     free(text);
     return kept;
@@ -90,7 +90,7 @@ CHECK("bsearch") {
 }
 CHECK("abs, labs, llabs") { return abs(whole(-5)) == 5 && labs(whole(-6)) == 6 && llabs(whole(-9000000000)) == 9000000000; }
 CHECK("div, ldiv, lldiv, div_t, ldiv_t, lldiv_t") {
-    div_t a = div(whole(-7), 2);
+    div_t a = div((int)whole(-7), 2);
     ldiv_t b = ldiv(whole(7), -2);
     lldiv_t c = lldiv(whole(9000000001), 2);
     return a.quot == -3 && a.rem == -1 && b.quot == -3 && b.rem == 1 && c.quot == 4500000000 && c.rem == 1;

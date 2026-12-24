@@ -176,7 +176,7 @@ CHECK("sqlite3_value_type, sqlite3_value_double, sqlite3_value_text, sqlite3_val
 }
 static void product_step(sqlite3_context *context, int count, sqlite3_value **values) {
     (void)count;
-    int *product = sqlite3_aggregate_context(context, sizeof *product);
+    int *product = (int *)sqlite3_aggregate_context(context, sizeof *product);
     *product = (*product ? *product : 1) * sqlite3_value_int(values[0]);
 }
 static void product_end(sqlite3_context *context) { sqlite3_result_int(context, *(int *)sqlite3_aggregate_context(context, sizeof(int))); }
@@ -207,9 +207,9 @@ CHECK("sqlite3_mprintf, sqlite3_snprintf") {
     return right;
 }
 CHECK("sqlite3_malloc, sqlite3_realloc, sqlite3_msize") {
-    char *memory = sqlite3_malloc(10);
+    char *memory = (char *)sqlite3_malloc(10);
     memory[9] = 5;
-    memory = sqlite3_realloc(memory, 1000);
+    memory = (char *)sqlite3_realloc(memory, 1000);
     int right = memory[9] == 5 && sqlite3_msize(memory) >= 1000;
     sqlite3_free(memory);
     return right;

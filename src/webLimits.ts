@@ -1,11 +1,15 @@
 import { msg } from "./i18n/translate.ts";
-// What a browser cannot offer to C programs. The Libraries panel warns about
+import type { Language } from "./language.ts";
+
+// What a browser cannot offer to programs. The Libraries panel warns about
 // these, and the library check confirms that each one is still missing.
 // Keep the wording here, so a pointer to a desktop app only needs one edit.
 export type WebLimit = {
   // The affected names. Without names, the whole header is unavailable.
   names?: string[];
   reason: string;
+  // C++ programs use a newer C library, which has some of what C lacks here.
+  onlyInC?: boolean;
 };
 
 const comingSoon = msg("Coming soon with C23.");
@@ -16,6 +20,7 @@ export const webLimits: Record<string, WebLimit[]> = {
       reason: msg(
         "Not available on the web. This build lacks WebAssembly non-local jump support.",
       ),
+      onlyInC: true,
     },
   ],
   "signal.h": [
@@ -23,6 +28,7 @@ export const webLimits: Record<string, WebLimit[]> = {
       reason: msg(
         "Not available on the web. This build does not link WASI signal emulation.",
       ),
+      onlyInC: true,
     },
   ],
   "threads.h": [
@@ -64,6 +70,7 @@ export const webLimits: Record<string, WebLimit[]> = {
       reason: msg(
         "Not available on the web. The program stops at this conversion. Convert the long double to double and use %f.",
       ),
+      onlyInC: true,
     },
   ],
   "stdlib.h": [
@@ -78,6 +85,7 @@ export const webLimits: Record<string, WebLimit[]> = {
       reason: msg(
         "Not available on the web. The program stops at this call. Use strtod instead.",
       ),
+      onlyInC: true,
     },
   ],
   "wchar.h": [
@@ -86,6 +94,7 @@ export const webLimits: Record<string, WebLimit[]> = {
       reason: msg(
         "Not available on the web. The program stops at this call. Use wcstod instead.",
       ),
+      onlyInC: true,
     },
   ],
   "time.h": [
@@ -94,6 +103,7 @@ export const webLimits: Record<string, WebLimit[]> = {
       reason: msg(
         "Not available on the web. There is no processor clock. Use timespec_get to measure time.",
       ),
+      onlyInC: true,
     },
   ],
   "kann.h": [
@@ -137,17 +147,26 @@ export const webLimits: Record<string, WebLimit[]> = {
     },
   ],
   "stdbit.h": [{ reason: comingSoon }],
-  "stdckdint.h": [{ reason: comingSoon }],
+  "stdckdint.h": [{ reason: comingSoon, onlyInC: true }],
 };
 
-export function headerLimit(header: string) {
-  return webLimits[header]?.find((limit) => !limit.names)?.reason;
+const limitsIn = (header: string, language: Language) =>
+  (webLimits[header] ?? []).filter(
+    (limit) => language === "c" || !limit.onlyInC,
+  );
+
+export function headerLimit(header: string, language: Language = "c") {
+  return limitsIn(header, language).find((limit) => !limit.names)?.reason;
 }
-export function partialLimits(header: string) {
-  return (webLimits[header] ?? []).filter((limit) => limit.names);
+export function partialLimits(header: string, language: Language = "c") {
+  return limitsIn(header, language).filter((limit) => limit.names);
 }
-export function limitOf(header: string, names: string[]) {
-  return webLimits[header]?.find(
+export function limitOf(
+  header: string,
+  names: string[],
+  language: Language = "c",
+) {
+  return limitsIn(header, language).find(
     (limit) => !limit.names || names.every((n) => limit.names!.includes(n)),
   )?.reason;
 }

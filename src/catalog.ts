@@ -1,4 +1,6 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
+import { cppExamples } from "./cppExamples.ts";
+import type { Language } from "./language.ts";
 import { libraries } from "./libraries.ts";
 import type { Doc } from "./model.ts";
 import { headerLimit, partialLimits, type WebLimit } from "./webLimits.ts";
@@ -25,7 +27,7 @@ export type Entry = {
   blocked?: string;
   limits?: WebLimit[];
   note?: string;
-  sample?: (typeof libraries)[number];
+  sample?: { file: string; example: string };
 };
 
 // Include every ISO header through C23, including those absent on wasm32-wasi.
@@ -266,6 +268,9 @@ const extras: [string, Group, string, string?][] = [
     "TEST_ASSERT_EQUAL RUN_TEST unit test assert framework",
   ],
 ];
+// In C++, these are <complex> with types and functions of its own.
+const differentInCpp = ["complex.h", "tgmath.h"];
+
 export const catalog: Entry[] = [
   ...extras.map(([header, group, keywords, note]) => {
     const sample = libraries.find((s) => s.header === header)!;
@@ -295,6 +300,19 @@ export const catalog: Entry[] = [
     };
   }),
 ];
+
+const cppCatalog = catalog
+  .filter(({ header }) => !differentInCpp.includes(header))
+  .map((entry) => ({
+    ...entry,
+    blocked: headerLimit(entry.header, "c++"),
+    limits: partialLimits(entry.header, "c++"),
+    sample: cppExamples[entry.header],
+  }));
+
+/** What programs in a language can include. */
+export const catalogOf = (language: Language) =>
+  language === "c++" ? cppCatalog : catalog;
 
 export function includeLine(header: string) {
   return header === "SDL3/SDL.h" ||

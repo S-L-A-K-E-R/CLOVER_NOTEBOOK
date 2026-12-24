@@ -1,6 +1,7 @@
 // Compiles and runs check files, independently of the browser. The caller
 // supplies the compiler and the machine that executes the program.
 import { headerLimit, limitOf } from "../webLimits.ts";
+import type { Language } from "../language.ts";
 import type { Picture, Sound } from "../media.ts";
 import type { Answer, Event, Source } from "../runtime/protocol.ts";
 import {
@@ -22,6 +23,7 @@ export type Machine = {
   compile: (
     code: string,
     files: Source[],
+    language: Language,
   ) => Promise<{ bytes?: Uint8Array<ArrayBuffer>; text: string }>;
   // Resolves once the program ends. `answer` replies to input and frames.
   execute: (
@@ -199,12 +201,13 @@ export async function checkLibrary(
   source: string,
   support: Support,
   machine: Machine,
+  language: Language = "c",
 ): Promise<Result[]> {
   const file: CheckFile = parseChecks(source);
   const results = new Map<Check, Result>();
   const record = (check: Check, detail?: string) => {
     const { title, names } = check;
-    const limit = limitOf(header, names);
+    const limit = limitOf(header, names, language);
     results.set(
       check,
       detail === undefined
@@ -215,10 +218,14 @@ export async function checkLibrary(
     );
   };
   const compile = (checks: Check[]) =>
-    machine.compile(checkProgram(file, checks), [
-      { path: "check.h", content: support.header },
-      { path: "clover_check_main.c", content: support.main },
-    ]);
+    machine.compile(
+      checkProgram(file, checks, language),
+      [
+        { path: "check.h", content: support.header },
+        { path: "clover_check_main.c", content: support.main },
+      ],
+      language,
+    );
   // One missing function stops the whole build. Split the checks until only
   // the ones that cannot be built are left.
   const build = async (checks: Check[], whole = false): Promise<void> => {
@@ -238,10 +245,12 @@ export async function checkLibrary(
     await build(checks.slice(0, middle));
     await build(checks.slice(middle));
   };
-  if (headerLimit(header)) await build(file.checks, true);
+  if (headerLimit(header, language)) await build(file.checks, true);
   else {
     // Known gaps would break the shared build, so each one gets its own.
-    const limited = file.checks.filter((c) => limitOf(header, c.names));
+    const limited = file.checks.filter((c) =>
+      limitOf(header, c.names, language),
+    );
     await build(
       file.checks.filter((c) => !limited.includes(c)),
       true,

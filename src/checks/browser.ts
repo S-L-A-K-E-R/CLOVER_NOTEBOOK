@@ -1,20 +1,20 @@
 // Runs the library checks with the same compiler and program workers as Run.
 // It uses its own compiler, so a check never disturbs an open session.
 import { defaults, type Settings } from "../model.ts";
+import type { Language } from "../language.ts";
 import type { Build, Compiled, Event, Execute } from "../runtime/protocol.ts";
+import { checkFiles } from "./plan.ts";
 import { checkLibrary, type Machine, type Result } from "./run.ts";
 
-const sources = import.meta.glob<string>("./c/*", {
+const sources = import.meta.glob<string>(["./c/*", "./cpp/*"], {
   query: "?raw",
   import: "default",
 });
-const load = (name: string) => {
-  const read = sources[`./c/${name}`];
-  if (!read) throw Error(`There is no check for ${name}.`);
+const load = (path: string) => {
+  const read = sources["./" + path];
+  if (!read) throw Error(`There is no check for ${path}.`);
   return read();
 };
-const checkFile = (header: string) =>
-  header.slice(header.lastIndexOf("/") + 1).replace(/\.h$/, ".c");
 
 // A check normally takes milliseconds. Silence for this long means it hangs.
 const programTimeout = 10_000;
@@ -31,7 +31,7 @@ function browserMachine(
   signal.addEventListener("abort", () => compiler.terminate());
 
   return {
-    compile: (code, files) =>
+    compile: (code, files, language) =>
       new Promise((resolve, reject) => {
         signal.addEventListener("abort", () => reject(signal.reason));
         compiler.onerror = (e) =>
@@ -43,7 +43,7 @@ function browserMachine(
         };
         compiler.postMessage({
           base: new URL("./toolchain/", document.baseURI).href,
-          fileName: "check.c",
+          fileName: language === "c++" ? "check.cpp" : "check.c",
           code,
           files,
           settings,
@@ -115,6 +115,7 @@ export async function checkLibraries(
     start: (header: string) => void;
     done: (header: string, results: Result[]) => void;
   },
+  language: Language,
 ) {
   const ended = new AbortController();
   const machine = browserMachine(
@@ -123,17 +124,24 @@ export async function checkLibraries(
   );
   try {
     const support = {
-      header: await load("check.h"),
-      main: await load("main.c"),
+      header: await load("c/check.h"),
+      main: await load("c/main.c"),
     };
     for (const header of headers) {
       signal.throwIfAborted();
       progress.start(header);
-      const source = await load(checkFile(header));
-      progress.done(
-        header,
-        await checkLibrary(header, source, support, machine),
-      );
+      const results: Result[] = [];
+      for (const path of checkFiles(header, language, sources))
+        results.push(
+          ...(await checkLibrary(
+            header,
+            await load(path),
+            support,
+            machine,
+            language,
+          )),
+        );
+      progress.done(header, results);
     }
   } finally {
     ended.abort();

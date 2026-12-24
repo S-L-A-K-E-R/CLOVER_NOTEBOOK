@@ -9,8 +9,8 @@ static float *in[SAMPLES], *out[SAMPLES];
 static void samples(int classes) {
     kann_srand(11);
     for (int i = 0; i < SAMPLES; i++) {
-        in[i] = malloc(2 * sizeof(float));
-        out[i] = calloc(2, sizeof(float));
+        in[i] = (float *)malloc(2 * sizeof(float));
+        out[i] = (float *)calloc(2, sizeof(float));
         in[i][0] = kann_drand();
         in[i][1] = kann_drand();
         if (classes) out[i][in[i][0] > in[i][1]] = 1;
@@ -45,7 +45,7 @@ static int is(kad_node_t *root, int count, const float *expected) {
 #define M(rows, columns, ...) kad_const(copy((float[]){__VA_ARGS__}, sizeof(float[]){__VA_ARGS__}), 2, rows, columns)
 #define T3(a, b, c, ...) kad_const(copy((float[]){__VA_ARGS__}, sizeof(float[]){__VA_ARGS__}), 3, a, b, c)
 #define T4(a, b, c, d, ...) kad_const(copy((float[]){__VA_ARGS__}, sizeof(float[]){__VA_ARGS__}), 4, a, b, c, d)
-static float *copy(const float *from, size_t size) { return memcpy(malloc(size), from, size); }
+static float *copy(const float *from, size_t size) { return (float *)memcpy(malloc(size), from, size); }
 
 CHECK("kann_layer_input, kann_layer_dense, kann_layer_cost, kann_new, kann_delete, kann_t, kad_node_t, KANN_C_MSE") {
     kann_t *net = network(1, KANN_C_MSE);
@@ -83,7 +83,7 @@ CHECK("kann_cost, kann_feed_bind, kann_RMSprop, kann_grad_clip, kann_size_var, k
     if (kann_feed_bind(net, KANN_F_IN, 0, &px) != 1 || kann_feed_bind(net, KANN_F_TRUTH, 0, &py) != 1) return 0;
     kann_set_batch_size(net, 2);
     int count = kann_size_var(net);
-    float *memory = calloc(count, sizeof(float)), first = kann_cost(net, 0, 1), last = first;
+    float *memory = (float *)calloc(count, sizeof(float)), first = kann_cost(net, 0, 1), last = first;
     for (int i = 0; i < 200; i++) {
         kann_grad_clip(5, count, net->g);
         kann_RMSprop(count, 0.01f, 0, 0.9f, net->g, net->x, memory);
@@ -276,7 +276,7 @@ CHECK("kad_slice, kad_concat, kad_concat_array, kad_reshape, kad_reverse, kad_sw
            kad_reshape(V(1, 2, 3, 4), 2, (int[]){2, 2})->n_d == 2 && IS(kad_reverse(V(1, 2, 3), 0), 3, 2, 1) && IS(kad_switch(2, choice), 1);
 }
 CHECK("kad_var, kad_compile, kad_grad, kad_eval_at, kad_delete, kad_len, kad_size_var, kad_size_const") {
-    float *x = copy((float[]){3}, 4), *g = calloc(1, 4);
+    float *x = copy((float[]){3}, 4), *g = (float *)calloc(1, 4);
     int n;
     kad_node_t **nodes = kad_compile(&n, 1, kad_reduce_sum(kad_square(kad_var(x, g, 1, 1)), 0));
     if (kad_eval_at(n, nodes, n - 1)[0] != 9) return 0;
@@ -328,7 +328,7 @@ CHECK("kad_srand, kad_drand, kad_drand_normal, kad_saxpy") {
 }
 CHECK("kad_check_grad, kad_trap_fe") {
     int n;
-    float *x = copy((float[]){3}, 4), *g = calloc(1, 4);
+    float *x = copy((float[]){3}, 4), *g = (float *)calloc(1, 4);
     kad_node_t **nodes = kad_compile(&n, 1, kad_reduce_sum(kad_square(kad_var(x, g, 1, 1)), 0));
     kad_trap_fe();
     kad_check_grad(n, nodes, n - 1);

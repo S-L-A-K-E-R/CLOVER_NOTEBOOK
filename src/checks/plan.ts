@@ -7,6 +7,7 @@
 // The title names the features it covers. Comments at the top of the body can
 // describe what happens outside the C program, such as `// prints: text`.
 import type { Chart } from "../charts.ts";
+import type { Language } from "../language.ts";
 import type { Series } from "../model.ts";
 import type { Controls } from "../runtime/protocol.ts";
 
@@ -106,7 +107,11 @@ export function parseChecks(source: string): CheckFile {
 
 // Keep only the selected checks. Removed ones leave blank lines behind, so
 // compiler messages still point at the right line of the check file.
-export function checkProgram({ lines, checks }: CheckFile, selected: Check[]) {
+export function checkProgram(
+  { lines, checks }: CheckFile,
+  selected: Check[],
+  language: Language = "c",
+) {
   const output = [...lines];
   for (const check of checks) {
     const index = selected.indexOf(check);
@@ -118,10 +123,30 @@ export function checkProgram({ lines, checks }: CheckFile, selected: Check[]) {
       );
   }
   const list = selected.map((_, i) => `clover_check_${i}`).join(", ");
+  // main.c is always C, and C++ gives constants a name for one file only.
+  const shared =
+    language === "c++"
+      ? `extern "C" { extern int (*const clover_checks[])(void); extern const int clover_check_count; }\n`
+      : "";
   return `#include "check.h"
-#line 1
+${shared}#line 1 "check.c"
 ${output.join("\n")}
 int (*const clover_checks[])(void) = {${list || "0"}};
 const int clover_check_count = ${selected.length};
 `;
+}
+
+/**
+ * The check files of a library, from this folder. Those of C also have to work
+ * in C++, where cpp/ can have more. `known` has every path, with "./" before it.
+ */
+export function checkFiles(
+  header: string,
+  language: Language,
+  known: Record<string, unknown>,
+) {
+  const stem = header.slice(header.lastIndexOf("/") + 1).replace(/\.h$/, "");
+  const files = [`c/${stem}.c`];
+  if (language === "c++") files.push(`cpp/${stem}.cpp`);
+  return files.filter((path) => "./" + path in known);
 }
