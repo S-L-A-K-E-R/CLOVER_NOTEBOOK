@@ -79,7 +79,7 @@ test("filter libraries, insert a header once and explain unavailable entries", a
   await search.fill("<signal.h>");
   await page.getByText("signal.h", { exact: true }).click();
   await expect(page.locator(".catalog-detail")).toContainText(
-    "signal emulation",
+    "Needs C23 or C++",
   );
   await expect(page.getByRole("button", { name: "Add include" })).toHaveCount(
     0,

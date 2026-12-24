@@ -1,0 +1,27 @@
+#include <stddef.h>
+#include <stdint.h>
+#include <signal.h>
+#include <wchar.h>
+
+#define BITS(type) (8 * sizeof(type))
+CHECK("INT8_WIDTH, INT16_WIDTH, INT32_WIDTH, INT64_WIDTH, UINT8_WIDTH, UINT16_WIDTH, UINT32_WIDTH, UINT64_WIDTH") {
+    return INT8_WIDTH == BITS(int8_t) && UINT8_WIDTH == BITS(uint8_t) && INT16_WIDTH == BITS(int16_t) && UINT16_WIDTH == BITS(uint16_t) && INT32_WIDTH == BITS(int32_t) && UINT32_WIDTH == BITS(uint32_t) &&
+           INT64_WIDTH == BITS(int64_t) && UINT64_WIDTH == BITS(uint64_t);
+}
+CHECK("INT_LEAST8_WIDTH, INT_LEAST16_WIDTH, INT_LEAST32_WIDTH, INT_LEAST64_WIDTH, UINT_LEAST8_WIDTH, UINT_LEAST16_WIDTH, UINT_LEAST32_WIDTH, UINT_LEAST64_WIDTH") {
+    return INT_LEAST8_WIDTH == BITS(int_least8_t) && UINT_LEAST8_WIDTH == BITS(uint_least8_t) && INT_LEAST16_WIDTH == BITS(int_least16_t) && UINT_LEAST16_WIDTH == BITS(uint_least16_t) && INT_LEAST32_WIDTH == BITS(int_least32_t) && UINT_LEAST32_WIDTH == BITS(uint_least32_t) &&
+           INT_LEAST64_WIDTH == BITS(int_least64_t) && UINT_LEAST64_WIDTH == BITS(uint_least64_t);
+}
+CHECK("INT_FAST8_WIDTH, INT_FAST16_WIDTH, INT_FAST32_WIDTH, INT_FAST64_WIDTH, UINT_FAST8_WIDTH, UINT_FAST16_WIDTH, UINT_FAST32_WIDTH, UINT_FAST64_WIDTH") {
+    return INT_FAST8_WIDTH == BITS(int_fast8_t) && UINT_FAST8_WIDTH == BITS(uint_fast8_t) && INT_FAST16_WIDTH == BITS(int_fast16_t) && UINT_FAST16_WIDTH == BITS(uint_fast16_t) && INT_FAST32_WIDTH == BITS(int_fast32_t) && UINT_FAST32_WIDTH == BITS(uint_fast32_t) &&
+           INT_FAST64_WIDTH == BITS(int_fast64_t) && UINT_FAST64_WIDTH == BITS(uint_fast64_t);
+}
+CHECK("INTPTR_WIDTH, UINTPTR_WIDTH, INTMAX_WIDTH, UINTMAX_WIDTH") {
+    return INTPTR_WIDTH == BITS(intptr_t) && UINTPTR_WIDTH == BITS(uintptr_t) && INTMAX_WIDTH == BITS(intmax_t) &&
+           UINTMAX_WIDTH == BITS(uintmax_t);
+}
+CHECK("PTRDIFF_WIDTH, SIG_ATOMIC_WIDTH, SIZE_WIDTH, WCHAR_WIDTH, WINT_WIDTH") {
+    return PTRDIFF_WIDTH == BITS(ptrdiff_t) && SIG_ATOMIC_WIDTH == BITS(sig_atomic_t) && SIZE_WIDTH == BITS(size_t) &&
+           WCHAR_WIDTH == BITS(wchar_t) && WINT_WIDTH == BITS(wint_t);
+}
+CHECK("__STDC_VERSION_STDINT_H__") { return __STDC_VERSION_STDINT_H__ >= 202311L; }

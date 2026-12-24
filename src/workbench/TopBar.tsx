@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import type { Language } from "../language";
 import {
-  availableStandard,
   cppStandards,
   cppStandardYears,
   standards,
@@ -68,8 +67,6 @@ export function TopBar({
         .map((standard) => ({
           label: standard.toUpperCase(),
           year: standardYears[standard],
-          disabled: !availableStandard(standard),
-          comingSoon: !availableStandard(standard),
           do: () => c.changeSettings({ standard }),
         }));
   return (

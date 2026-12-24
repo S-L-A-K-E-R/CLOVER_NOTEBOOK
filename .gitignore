@@ -9,7 +9,5 @@ test-results/
 *.log
 *.local
 .DS_Store
-preview-public/
-dist-c23/
 src/editor/parameters.generated.json
 src/editor/cppNames.generated.json

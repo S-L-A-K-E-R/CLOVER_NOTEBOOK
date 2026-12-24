@@ -14,6 +14,7 @@ const c: [Standard, string][] = [
   ["c99", msg("Declare variables where you need them.")],
   ["c11", msg("Adds static assertions and generic macros.")],
   ["c17", msg("C11 with corrections. A good choice today.")],
+  ["c23", msg("The latest, with nullptr, constexpr and binary numbers.")],
 ];
 const cpp: [CppStandard, string][] = [
   ["c++11", msg("The start of modern C++, with auto and lambdas.")],

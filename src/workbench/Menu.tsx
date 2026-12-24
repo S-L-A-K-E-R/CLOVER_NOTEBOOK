@@ -7,7 +7,6 @@ import {
   type MouseEvent,
 } from "react";
 import type { EditorView } from "@codemirror/view";
-import { comingSoon } from "../model";
 import { popGlass } from "../ui/liquidGlass/liquidGlass";
 import { isReversed } from "../ui/direction";
 import { interfaceScale } from "../ui/scale";
@@ -184,15 +183,8 @@ export function Menu({
               }
               aria-checked={item.checked}
               disabled={item.disabled}
-              className={
-                item.comingSoon
-                  ? "pending-standard"
-                  : item.divider
-                    ? "menu-divider"
-                    : undefined
-              }
+              className={item.divider ? "menu-divider" : undefined}
               aria-label={item.year ? item.label : undefined}
-              aria-describedby={item.comingSoon ? "standard-hint" : undefined}
               aria-description={
                 item.year
                   ? t("Published in {year}", { year: item.year })
@@ -209,9 +201,6 @@ export function Menu({
             >
               {item.icon}
               {item.label}
-              {item.comingSoon && (
-                <span className="standard-status">{t("Coming soon")}</span>
-              )}
               <span className="fill" />
               {item.year && (
                 <span
@@ -229,11 +218,6 @@ export function Menu({
               {item.key && keyHint(item.key)}
             </button>
           ),
-        )}
-        {items.some((item) => item.comingSoon) && (
-          <span id="standard-hint" role="tooltip">
-            {t(comingSoon)}
-          </span>
         )}
       </div>
     </>

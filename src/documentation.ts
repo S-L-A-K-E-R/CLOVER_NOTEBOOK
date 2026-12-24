@@ -98,6 +98,18 @@ const links: Record<string, DocumentationLink[]> = {
   ],
 };
 
+// The headers of C that C23 added to. Our pages about it are where the code is
+// that completes the C library.
+const changedInC23 = new Set(
+  "assert fenv float inttypes limits math stdarg stdatomic stdbit stdckdint stddef stdint stdio stdlib string tgmath time uchar wchar"
+    .split(" ")
+    .map((name) => name + ".h"),
+);
+const c23 = (header: string) => ({
+  label: msg("What C23 added"),
+  url: `https://github.com/S-L-A-K-E-R/C23_compat/blob/main/docs/${header.slice(0, -2)}.md`,
+});
+
 // The standards themselves are not free to read, so their headers use
 // cppreference.
 export function documentation(header: string): DocumentationLink[] {
@@ -109,6 +121,7 @@ export function documentation(header: string): DocumentationLink[] {
             ? "c/header/" + header.slice(0, -2)
             : "cpp/header/" + header),
       ),
+      ...(changedInC23.has(header) ? [c23(header)] : []),
     ]
   );
 }

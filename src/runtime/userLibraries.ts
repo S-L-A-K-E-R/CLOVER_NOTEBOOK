@@ -113,8 +113,8 @@ export async function compileUserLibraries(
   compiler: BrowserClangRuntime,
   libraries: LibraryBuild[],
   bundled: Source[],
-  // Part of a C++ program, which is built with another C library.
-  cpp = false,
+  // Whether the program is built with the newer C library, as for C++ and C23.
+  modern = false,
 ) {
   const objects: string[] = [];
   if (!libraries.length) return objects;
@@ -149,7 +149,7 @@ export async function compileUserLibraries(
         ? (library.cppStandard ?? "gnu++17")
         : (library.cStandard ?? "gnu17");
       const compileArgs = ["-std=" + standard, ...args];
-      const settings = (cpp ? "c++\n" : "") + compileArgs.join("\n");
+      const settings = (modern ? "modern\n" : "") + compileArgs.join("\n");
       const input = join(root, path);
       const object = `${root}/${path.replace(/\W/g, "_")}.o`;
       if (compiled.get(object) !== settings) {

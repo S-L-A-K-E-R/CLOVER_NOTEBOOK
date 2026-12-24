@@ -1,4 +1,4 @@
-import { cppLanguage } from "@codemirror/lang-cpp";
+import { parseC } from "../editor/cSyntax.ts";
 import { parseCpp } from "../editor/cppSyntax.ts";
 import type { SyntaxNode } from "@lezer/common";
 import { functionDeclarator } from "../editor/functions.ts";
@@ -314,7 +314,7 @@ export function instrument(source: string, file: string, notebook: boolean) {
     insert(node.to, snapshot(site(node, "After", fn), scope));
   }
 
-  const tree = cpp ? parseCpp(source) : cppLanguage.parser.parse(source);
+  const tree = cpp ? parseCpp(source) : parseC(source);
   tree.iterate({
     enter(node) {
       // Skipping an initializer could make a later probe read an

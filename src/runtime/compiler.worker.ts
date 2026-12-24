@@ -12,12 +12,7 @@ import raylib from "../headers/raylib.h?raw";
 import plot from "../../libraries/clover/plot/plot.h?raw";
 import picture from "../../libraries/clover/picture/picture.h?raw";
 import sound from "../../libraries/clover/sound/sound.h?raw";
-import {
-  availableStandard,
-  c23Preview,
-  isC23,
-  type Settings,
-} from "../model.ts";
+import { isC23, type Settings } from "../model.ts";
 import { isCppSource, isSource } from "../language.ts";
 import { warningFlags } from "../strictness.ts";
 import { basename } from "../paths.ts";
@@ -29,10 +24,10 @@ import {
   type NativeLibrary,
 } from "./nativeLibraries.ts";
 import {
-  cppToolArguments,
-  mountCpp,
-  type CppManifest,
-} from "./cppToolchain.ts";
+  modernToolArguments,
+  mountModern,
+  type ModernManifest,
+} from "./modernToolchain.ts";
 import type { LibraryBuild } from "../userLibraries/use.ts";
 import { supportParentPaths } from "./parentPaths.ts";
 import {
@@ -50,13 +45,11 @@ import {
 } from "./protocol.ts";
 import { t } from "../i18n/translate.ts";
 
-// Link before libc.a so all narrow printf functions use the same formatter,
-// including calls from other translation units and exported Wasm programs.
-const formatter = "bin/vfprintf.o.bin";
 class CloverRuntime extends BrowserClangRuntime {
-  c23 = false;
   // Whether a file of the program is C++, which then sets how all are built.
-  cpp = false;
+  private cpp = false;
+  // Whether the program uses the newer C library, which C++ and C23 need.
+  private modern = false;
   private standards = { C: "", CPP: "" };
   // C++ takes long to compile, so keep the result for each file of a program.
   // It holds until something changes that every file could see.
@@ -69,6 +62,7 @@ class CloverRuntime extends BrowserClangRuntime {
 
   prepare({ standard, cppStandard }: Settings, cpp: boolean, shared?: string) {
     this.cpp = cpp;
+    this.modern = needsModern(standard, cpp);
     this.standards = { C: "-std=" + standard, CPP: "-std=" + cppStandard };
     // Without it nothing is kept, as for the queries of the editor.
     this.shared = shared ? JSON.stringify(this.standards) + shared : "";
@@ -144,7 +138,7 @@ class CloverRuntime extends BrowserClangRuntime {
     return super.runWithOptions(
       module,
       out,
-      this.cpp ? cppToolArguments(args) : args,
+      this.modern ? modernToolArguments(args, this.cpp) : args,
       ...rest,
     );
   }
@@ -154,7 +148,6 @@ class CloverRuntime extends BrowserClangRuntime {
   ) {
     const inputs = typeof objects === "string" ? [objects] : [...objects];
     inputs.push(...this.libraryObjects);
-    if (c23Preview && this.c23) inputs.push(formatter);
     return super.link(inputs, ...options);
   }
 }
@@ -305,42 +298,42 @@ async function load(base: string) {
   });
   await runtime.ready;
   supportParentPaths(runtime.memfs);
-  if (c23Preview) {
-    const object = bytes.get(base + formatter);
-    if (!object)
-      throw Error(
-        t("Missing C23 formatter. Reload CLOVER to refresh the compiler."),
-      );
-    runtime.memfs.addDirectory("bin");
-    runtime.memfs.addFile(formatter, object);
-  }
   await runtime.getModule(runtime.assetUrls.lld);
   return runtime;
 }
 
-// Downloads the C++ library the first time that something is written in C++.
-let cppReady: Promise<void> | undefined;
-let cppCompiler: CloverRuntime | undefined;
-function loadCpp(base: string, runtime: CloverRuntime) {
-  if (cppCompiler !== runtime) cppReady = undefined;
-  cppCompiler = runtime;
-  cppReady ??= (async () => {
-    const info: CppManifest = await (
-      await fetchAsset(base + "cpp.json")
-    ).json();
-    let received = 0;
-    const archive = await loadAsset(base, info.file, info, (bytes) => {
+const needsModern = (standard: Settings["standard"], cpp: boolean) =>
+  cpp || isC23(standard);
+
+// Downloads the newer C library with the first program in C23, and the C++
+// library as well with the first in C++.
+const modernParts = new Map<keyof ModernManifest, Promise<void>>();
+let modernManifest: Promise<ModernManifest> | undefined;
+let modernCompiler: CloverRuntime | undefined;
+async function loadModern(base: string, runtime: CloverRuntime, cpp: boolean) {
+  if (modernCompiler !== runtime) modernParts.clear();
+  modernCompiler = runtime;
+  modernManifest ??= fetchAsset(base + "modern.json").then((r) => r.json());
+  // A failed download can work on the next Run.
+  modernManifest.catch(() => (modernManifest = undefined));
+  const manifest = await modernManifest;
+  const needed = (cpp ? ["c", "cpp"] : ["c"]) as (keyof ModernManifest)[];
+  const missing = needed.filter((name) => !modernParts.has(name));
+  const total = missing.reduce((sum, name) => sum + manifest[name].bytes, 0);
+  let received = 0;
+  for (const name of missing) {
+    const info = manifest[name];
+    const ready = loadAsset(base, info.file, info, (bytes) => {
       received += bytes;
       report({
         type: "loading",
-        percent: Math.min(100, Math.floor((100 * received) / info.bytes)),
+        percent: Math.min(100, Math.floor((100 * received) / total)),
       });
-    });
-    mountCpp(runtime.memfs, archive);
-  })();
-  // A failed download can work on the next Run.
-  cppReady.catch(() => (cppReady = undefined));
-  return cppReady;
+    }).then((archive) => mountModern(runtime.memfs, archive));
+    modernParts.set(name, ready);
+    ready.catch(() => modernParts.delete(name));
+  }
+  await Promise.all(needed.map((name) => modernParts.get(name)));
 }
 
 const languageOption = (path: string) => (isCppSource(path) ? "CPP" : "C");
@@ -430,7 +423,8 @@ self.onmessage = ({
       try {
         compiler ??= await load(job.base);
         const cpp = language === "c++";
-        if (cpp) await loadCpp(job.base, compiler);
+        if (needsModern(job.settings.standard, cpp))
+          await loadModern(job.base, compiler, cpp);
         compiler.prepare(job.settings, cpp);
         const included = await librariesFor(job);
         const libraryArgs = mountUserLibraries(compiler, job.libraries);
@@ -480,23 +474,14 @@ self.onmessage = ({
 
 async function build(job: Build, send = report) {
   try {
-    if (!availableStandard(job.settings.standard)) {
-      send({
-        type: "failed",
-        message: t(
-          "This C standard is unavailable. Choose a supported version in Compiler settings.",
-        ),
-      });
-      return;
-    }
     compiler ??= await load(job.base);
     const cpp = usesCpp(job);
-    if (cpp) await loadCpp(job.base, compiler);
+    const modern = needsModern(job.settings.standard, cpp);
+    if (modern) await loadModern(job.base, compiler, cpp);
     const included = await librariesFor(job);
     logs = "";
     send({ type: "compiling" });
     const { settings: s, code, files, fileName, libraries: added = [] } = job;
-    compiler.c23 = c23Preview && isC23(s.standard);
     const sources = [
       code,
       ...files.map((f) => f.content),
@@ -564,7 +549,7 @@ async function build(job: Build, send = report) {
           compiler,
           added,
           workspaceFiles.filter((f) => !isSource(f.path)),
-          cpp,
+          modern,
         )),
       );
     } catch (error) {

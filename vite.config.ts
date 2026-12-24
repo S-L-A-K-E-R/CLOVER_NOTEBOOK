@@ -75,10 +75,6 @@ export default defineConfig({
     {
       name: "offline-shell",
       apply: "build",
-      config(_, { mode }) {
-        if (mode === "c23-preview")
-          return { publicDir: "preview-public", build: { outDir: "dist-c23" } };
-      },
       writeBundle({ dir }) {
         if (!dir) throw Error("Missing build directory");
         const shell = [
@@ -88,7 +84,7 @@ export default defineConfig({
           "manifest.webmanifest",
           "toolchain/assets.json",
           "toolchain/libraries.json",
-          "toolchain/cpp.json",
+          "toolchain/modern.json",
           // Screenshots of updates are left out: most people never open them.
           ...readdirSync(join(dir, "assets"), { withFileTypes: true })
             .filter((f) => f.isFile() && !f.name.endsWith(".webp"))
@@ -99,7 +95,7 @@ export default defineConfig({
           .update(readFileSync(join(dir, "index.html")))
           .update(readFileSync(join(dir, "toolchain/assets.json")))
           .update(readFileSync(join(dir, "toolchain/libraries.json")))
-          .update(readFileSync(join(dir, "toolchain/cpp.json")))
+          .update(readFileSync(join(dir, "toolchain/modern.json")))
           .digest("hex")
           .slice(0, 14);
         const worker = readFileSync("public/sw.js", "utf8")

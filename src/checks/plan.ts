@@ -35,6 +35,8 @@ export type Expected = {
   exits?: number;
   // The C++ standard that it needs, if that is not the default one
   standard?: CppStandard;
+  // C23 does not have it anymore
+  removed?: "c23";
   traps?: boolean;
   draws?: Shape[];
   plots?: Series[];
@@ -56,6 +58,7 @@ export type CheckFile = { lines: string[]; checks: Check[] };
 
 const keys = {
   standard: "text",
+  removed: "text",
   input: "text",
   prints: "text",
   errors: "text",
@@ -109,6 +112,10 @@ export function parseChecks(source: string): CheckFile {
   return { lines, checks };
 }
 
+/** The checks for a standard: C23 also removed a few names. */
+export const checksIn = ({ checks }: CheckFile, c23: boolean) =>
+  c23 ? checks.filter(({ expected }) => expected.removed !== "c23") : checks;
+
 // Keep only the selected checks. Removed ones leave blank lines behind, so
 // compiler messages still point at the right line of the check file.
 export function checkProgram(
@@ -142,12 +149,13 @@ const int clover_check_count = ${selected.length};
 
 /**
  * The check files of a library, from this folder. Those of C also have to work
- * in C++, where cpp/ can have more. The standard library has cpp/std/. `known` has every path, with "./" before it.
+ * in C++, where cpp/ can have more, and in C23, where c23/ has what it added. The standard library has cpp/std/. `known` has every path, with "./" before it.
  */
 export function checkFiles(
   header: string,
   language: Language,
   known: Record<string, unknown>,
+  c23 = false,
 ) {
   const fromC = cHeader(header);
   if (!header.endsWith(".h") && !fromC) return [`cpp/std/${header}.cpp`];
@@ -155,5 +163,6 @@ export function checkFiles(
   const stem = header.slice(header.lastIndexOf("/") + 1).replace(/\.h$/, "");
   const files = [`c/${stem}.c`];
   if (language === "c++") files.push(`cpp/${stem}.cpp`);
+  else if (c23) files.push(`c23/${stem}.c`);
   return files.filter((path) => "./" + path in known);
 }

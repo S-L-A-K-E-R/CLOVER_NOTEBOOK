@@ -4,10 +4,15 @@
 #include <wchar.h>
 #include <uchar.h>
 
-CHECK("atomic_init, ATOMIC_VAR_INIT") {
-    atomic_int a = ATOMIC_VAR_INIT(3), b;
-    atomic_init(&b, 4);
-    return atomic_load(&a) == 3 && atomic_load(&b) == 4;
+CHECK("atomic_init") {
+    atomic_int value;
+    atomic_init(&value, 4);
+    return atomic_load(&value) == 4;
+}
+CHECK("ATOMIC_VAR_INIT") {
+    // removed: c23
+    atomic_int value = ATOMIC_VAR_INIT(3);
+    return atomic_load(&value) == 3;
 }
 CHECK("atomic_load, atomic_load_explicit") {
     atomic_int value = 7;

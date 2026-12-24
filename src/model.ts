@@ -12,7 +12,7 @@ import { defaultPrintOptions, type PrintOptions } from "./print/options.ts";
 import { defaultTheme, type ThemeSettings } from "./theme.ts";
 import { defaultStrictness, type Strictness } from "./strictness.ts";
 import { defaultZoom } from "./zoom.ts";
-import { msg, t } from "./i18n/translate.ts";
+import { t } from "./i18n/translate.ts";
 
 export type Kind = "code" | "markdown" | "declarations";
 export type Series = { name: string; points: [number, number][] };
@@ -114,21 +114,11 @@ export const standardYears: Partial<Record<Standard, number>> = {
   c99: 1999,
   c90: 1990,
 } satisfies Record<Extract<Standard, `c${string}`>, number>;
-// Only the separate developer build enables unfinished standards.
-export const c23Preview = import.meta.env?.MODE === "c23-preview";
-export const comingSoon = msg(
-  "Coming soon. We’re finishing C23 support in the standard library.",
-);
 export function isC23(standard: Standard) {
   return standard === "c23" || standard === "gnu23";
 }
-export function availableStandard(value: unknown): value is Standard {
-  return standards.some((id) => id === value && (c23Preview || !isC23(id)));
-}
-export function restoreStandard(value: unknown): Standard {
-  if (availableStandard(value)) return value;
-  return value === "gnu23" ? "gnu17" : "c17";
-}
+export const restoreStandard = (value: unknown): Standard =>
+  standards.find((id) => id === value) ?? "c17";
 export const cppStandards = [
   "c++26",
   "c++23",

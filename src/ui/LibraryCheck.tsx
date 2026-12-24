@@ -9,9 +9,15 @@ import {
 } from "lucide-react";
 import { catalogOf } from "../catalog";
 import { checkLibraries } from "../checks/browser";
-import { count, reportText, summary, type Report } from "../checks/report";
+import {
+  checkedLanguage,
+  count,
+  reportText,
+  summary,
+  type Report,
+} from "../checks/report";
 import type { Status } from "../checks/run";
-import { languageNames, type Language } from "../language";
+import type { Language } from "../language";
 import { err } from "../runtime/protocol";
 import { download, Modal, TextOnly } from "./common";
 import "./libraryCheck.css";
@@ -84,10 +90,12 @@ function Library({ header, results }: Report) {
 export default function LibraryCheck({
   header,
   language,
+  c23,
   close,
 }: {
   header?: string;
   language: Language;
+  c23: boolean;
   close: () => void;
 }) {
   const [attempt, setAttempt] = useState(0);
@@ -96,7 +104,7 @@ export default function LibraryCheck({
   const [error, setError] = useState<string>();
   const headers = header
     ? [header]
-    : catalogOf(language).map((entry) => entry.header);
+    : catalogOf(language, c23).map((entry) => entry.header);
 
   // Closing the dialog stops the check.
   useEffect(() => {
@@ -115,6 +123,7 @@ export default function LibraryCheck({
           setReports((previous) => [...previous, { header: current, results }]),
       },
       language,
+      c23,
     )
       .catch((reason) => {
         if (!stop.signal.aborted) setError(err(reason));
@@ -123,7 +132,7 @@ export default function LibraryCheck({
         if (!stop.signal.aborted) setActivity(undefined);
       });
     return () => stop.abort();
-  }, [header, language, attempt]);
+  }, [header, language, c23, attempt]);
 
   const total = summary(count(reports.flatMap((r) => r.results)));
   return (
@@ -135,7 +144,7 @@ export default function LibraryCheck({
         <p>
           {t(
             "Each feature runs in a small {language} program in this browser. Your files and sessions are not touched.",
-            { language: languageNames[language] },
+            { language: checkedLanguage(language, c23) },
           )}
         </p>
         {activity && (
@@ -162,7 +171,10 @@ export default function LibraryCheck({
             <button
               disabled={!reports.length}
               onClick={() =>
-                download("library-check.txt", reportText(reports, language))
+                download(
+                  "library-check.txt",
+                  reportText(reports, language, c23),
+                )
               }
             >
               <Save />

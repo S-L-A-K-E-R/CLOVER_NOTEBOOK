@@ -32,7 +32,7 @@ export type Entry = {
   sample?: { file: string; example: string };
 };
 
-// Include every ISO header through C23, including those absent on wasm32-wasi.
+// Every ISO header through C23, including those that a standard lacks here.
 const standard: [string, string, string, string][] = [
   ["assert", "C90", msg("Diagnostics and runtime assertions"), "assert NDEBUG"],
   [
@@ -281,7 +281,7 @@ const notForCpp = [
   "stdnoreturn.h",
 ];
 
-export const catalog: Entry[] = [
+const cCatalog = (c23: boolean): Entry[] => [
   ...extras.map(([header, group, keywords, note]) => {
     const sample = libraries.find((s) => s.header === header)!;
     return {
@@ -291,7 +291,7 @@ export const catalog: Entry[] = [
       description: sample.description,
       keywords,
       note,
-      limits: partialLimits(header),
+      limits: partialLimits(header, "c", c23),
       sample,
     };
   }),
@@ -304,12 +304,14 @@ export const catalog: Entry[] = [
       description,
       keywords,
       edition,
-      blocked: headerLimit(header),
-      limits: partialLimits(header),
+      blocked: headerLimit(header, "c", c23),
+      limits: partialLimits(header, "c", c23),
       sample: libraries.find((s) => s.header === header),
     };
   }),
 ];
+export const catalog = cCatalog(false);
+const c23Catalog = cCatalog(true);
 
 const cppNames = new Map(
   cppFromC.map(([stem, edition]) => [
@@ -341,9 +343,9 @@ const cppCatalog = [
   sample: cppExamples[cHeader(entry.header) ?? entry.header],
 }));
 
-/** What programs in a language can include. */
-export const catalogOf = (language: Language) =>
-  language === "c++" ? cppCatalog : catalog;
+/** What programs in a language can include. C23 has more than older C. */
+export const catalogOf = (language: Language, c23 = false) =>
+  language === "c++" ? cppCatalog : c23 ? c23Catalog : catalog;
 
 export function includeLine(header: string) {
   return header === "SDL3/SDL.h" ||

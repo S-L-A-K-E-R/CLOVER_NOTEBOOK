@@ -6,7 +6,7 @@ import type { Build, Compiled, Event, Execute } from "../runtime/protocol.ts";
 import { checkFiles } from "./plan.ts";
 import { checkLibrary, type Machine, type Result } from "./run.ts";
 
-const sources = import.meta.glob<string>(["./c/*", "./cpp/**/*"], {
+const sources = import.meta.glob<string>(["./c/*", "./c23/*", "./cpp/**/*"], {
   query: "?raw",
   import: "default",
 });
@@ -18,12 +18,17 @@ const load = (path: string) => {
 
 // A check normally takes milliseconds. Silence for this long means it hangs.
 const programTimeout = 10_000;
-const settings: Settings = { ...defaults, strictness: "relaxed" };
 
 function browserMachine(
   signal: AbortSignal,
   loading: (percent: number) => void,
+  c23: boolean,
 ): Machine {
+  const settings: Settings = {
+    ...defaults,
+    strictness: "relaxed",
+    standard: c23 ? "c23" : defaults.standard,
+  };
   const compiler = new Worker(
     new URL("../runtime/compiler.worker.ts", import.meta.url),
     { type: "module" },
@@ -116,11 +121,13 @@ export async function checkLibraries(
     done: (header: string, results: Result[]) => void;
   },
   language: Language,
+  c23: boolean,
 ) {
   const ended = new AbortController();
   const machine = browserMachine(
     AbortSignal.any([signal, ended.signal]),
     progress.loading,
+    c23,
   );
   try {
     const support = {
@@ -131,7 +138,7 @@ export async function checkLibraries(
       signal.throwIfAborted();
       progress.start(header);
       const results: Result[] = [];
-      for (const path of checkFiles(header, language, sources))
+      for (const path of checkFiles(header, language, sources, c23))
         results.push(
           ...(await checkLibrary(
             header,
@@ -139,6 +146,7 @@ export async function checkLibraries(
             support,
             machine,
             language,
+            c23,
           )),
         );
       progress.done(header, results);

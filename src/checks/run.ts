@@ -8,6 +8,7 @@ import type { Picture, Sound } from "../media.ts";
 import type { Answer, Event, Source } from "../runtime/protocol.ts";
 import {
   checkProgram,
+  checksIn,
   parseChecks,
   type Check,
   type CheckFile,
@@ -205,15 +206,17 @@ export async function checkLibrary(
   support: Support,
   machine: Machine,
   language: Language = "c",
+  c23 = false,
 ): Promise<Result[]> {
   // <cstdio> has the checks of <stdio.h>.
   const file: CheckFile = parseChecks(
     source.replace(`<${cHeader(header)}>`, `<${header}>`),
   );
+  const selected = checksIn(file, c23);
   const results = new Map<Check, Result>();
   const record = (check: Check, detail?: string) => {
     const { title, names } = check;
-    const limit = limitOf(header, names, language);
+    const limit = limitOf(header, names, language, c23);
     results.set(
       check,
       detail === undefined
@@ -252,13 +255,13 @@ export async function checkLibrary(
     await build(checks.slice(0, middle));
     await build(checks.slice(middle));
   };
-  if (headerLimit(header, language)) await build(file.checks, true);
+  if (headerLimit(header, language, c23)) await build(selected, true);
   else {
     // Known gaps would break the shared build, so each one gets its own.
-    const limited = file.checks.filter((c) =>
-      limitOf(header, c.names, language),
+    const limited = selected.filter((c) =>
+      limitOf(header, c.names, language, c23),
     );
-    const others = file.checks.filter((c) => !limited.includes(c));
+    const others = selected.filter((c) => !limited.includes(c));
     for (const standard of new Set(others.map((c) => c.expected.standard)))
       await build(
         others.filter((c) => c.expected.standard === standard),
@@ -266,5 +269,5 @@ export async function checkLibrary(
       );
     for (const check of limited) await build([check]);
   }
-  return file.checks.map((check) => results.get(check)!);
+  return selected.map((check) => results.get(check)!);
 }
