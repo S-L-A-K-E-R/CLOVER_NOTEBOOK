@@ -95,6 +95,23 @@ Open **GitHub** in the bar on the left and sign in. The panel lists your reposit
 - **Limits** — Up to 1,000 files and 128 MiB. Files over 4 MiB, links, submodules and names that Clover can’t use are listed under Commit and stay on GitHub as they are.
 - **Not synced** — A repository’s workspace is not copied to `clover-workspaces`. Changes you have not committed are only in this browser.
 
+## Links that open code
+
+A link can prepare a workspace. Whoever opens it needs no account, and their own workspaces stay as they are.
+
+```text
+https://ide.clover-notebook.net/#repo=owner/name
+https://ide.clover-notebook.net/#repo=owner/name&branch=main&file=src/main.c
+```
+
+- **Copy one** — Open the repository in Clover Notebook, right-click a file or its tab and choose **Copy link**. The menu beside a repository under **GitHub** has one for the repository itself. The link opens what is on GitHub, so commit your changes first.
+- **Write one** — `branch` and `file` are optional. Without them, the default branch opens with its `main.c`. Write characters such as `&`, `#` or a space in a name as `%26`, `%23` and `%20`.
+- **Which repositories** — Public ones, with the same limits as [without an account](#open-a-github-repository). GitHub allows about 60 requests an hour from one internet connection and opening takes five, so roughly a dozen people on the same network can open one within an hour. People who sign in have a limit of their own.
+- **One file** — `#name=plot.c&code=…` opens a single file, with its text as UTF-8 in base64url. The documentation on the website uses this for its examples. The code is in the link itself and is never sent to a server.
+- **Safety** — Nothing runs by itself. Code that is not from Clover Notebook opens with a warning, and Clover asks whether you trust it before anything in that workspace runs. Until then it is not synced to your GitHub account either. The question comes back when a link adds more code.
+
+What counts as our own code is decided in [official.ts](src/links/official.ts), never by the link: the default branch of a repository that GitHub says belongs to our organization, or an example whose hash is in the list on our website. To check an example, Clover downloads that list from clover-notebook.net. The request is the same for every link and says nothing about the code.
+
 ## Workspace
 
 After Run or Build, Clang errors and warnings appear at the end of the relevant line. Hover for all messages there. Toggle inline messages under Settings → Editor. Editing clears old messages.

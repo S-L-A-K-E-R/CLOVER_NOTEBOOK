@@ -20,6 +20,7 @@ import {
   FolderPlus,
   Folders,
   Globe,
+  Link,
   ListChecks,
   LogOut,
   Maximize,
@@ -587,6 +588,9 @@ export const accountActions = (
     : []),
 ];
 
+const copyLink = (copy?: () => void): Action[] =>
+  copy ? [{ label: t("Copy link"), icon: <Link />, do: copy }] : [];
+
 // The menu of a repository that is in Clover.
 export function repositoryActions(
   c: Commands,
@@ -627,6 +631,7 @@ export function repositoryActions(
           "noopener",
         ),
     },
+    ...copyLink(c.copyLink(w)),
     {
       label: t("Remove from Clover…"),
       icon: <Trash2 />,
@@ -682,6 +687,7 @@ export function fileActions(
   });
   if (explorer?.hasFolders) items.push(move(c, { files }));
   if (explorer && !many) items.push(copyPath(c, f.name));
+  if (!many) items.push(...copyLink(c.copyLink(undefined, f)));
   return [
     ...items,
     {

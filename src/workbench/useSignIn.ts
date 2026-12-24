@@ -12,7 +12,12 @@ import { canSignIn, signInSetup } from "../sync/signInSetup";
 
 // The window that was open when the user left for github.com.
 export type SignInPlace = "sync" | "open-repository";
-type Left = { place: SignInPlace; pending?: PendingSignIn };
+type Left = {
+  place: SignInPlace;
+  pending?: PendingSignIn;
+  // The part after "#" of the link the user was opening.
+  link?: string;
+};
 
 // This tab's own storage, which survives the visit to github.com.
 const leftName = "clover-github-left";
@@ -29,6 +34,7 @@ function leave(url: string, left: Left) {
 // Holds the GitHub sign-in. It lives above the workbench, like the connection.
 export function useSignIn() {
   const [signedIn, setSignedIn] = useState(false);
+  const [ready, setReady] = useState(!canSignIn);
   const [returned, setReturned] = useState<{
     place: SignInPlace;
     problem?: string;
@@ -51,10 +57,12 @@ export function useSignIn() {
     const fromSignIn = query.has("state") && !query.has("setup_action");
     const fromChoosing = query.has("setup_action");
     const update = () =>
-      loadSignIn().then(
-        (saved) => setSignedIn(!!saved),
-        () => {},
-      );
+      loadSignIn()
+        .then(
+          (saved) => setSignedIn(!!saved),
+          () => {},
+        )
+        .finally(() => setReady(true));
     if (!fromSignIn && !fromChoosing) {
       void update();
       return;
@@ -71,23 +79,27 @@ export function useSignIn() {
         problem = err(error);
       }
       await update();
-      if (left || problem) setReturned({ place, problem });
+      // Continues as if the user had just clicked the link.
+      if (left?.link && !problem) location.hash = left.link;
+      else if (left || problem) setReturned({ place, problem });
     })();
   }, [session]);
 
   return {
     available: canSignIn,
     signedIn,
+    // Whether it is known if the user is signed in.
+    ready,
     fetcher: session.fetch,
     // Set once after coming back from github.com.
     returned,
     clearReturned: () => setReturned(undefined),
-    async start(place: SignInPlace) {
+    async start(place: SignInPlace, link?: string) {
       const { url, pending } = await prepareSignIn(
         signInSetup,
         new URL("./", location.href).href,
       );
-      leave(url, { place, pending });
+      leave(url, { place, pending, link });
     },
     chooseRepositories: (place: SignInPlace) =>
       leave(chooseRepositoriesUrl(signInSetup), { place }),

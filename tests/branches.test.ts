@@ -137,7 +137,7 @@ test("work on a branch that was deleted on GitHub can be saved to a new one", as
   await assert.rejects(
     project.commit(),
     (error: GitHubError) =>
-      error.failure === "other" && /feature is no longer/.test(error.message),
+      error.failure === "branch" && /feature is no longer/.test(error.message),
   );
   await project.create("feature-2");
   await project.commit();

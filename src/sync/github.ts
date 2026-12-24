@@ -31,6 +31,7 @@ export type Failure =
   | "key" // expired, revoked or mistyped
   | "permission"
   | "missing"
+  | "branch" // the repository is there, but not this branch
   | "public"
   | "limit"
   | "offline"
@@ -210,17 +211,21 @@ export type RepositoryInfo = {
   // The default branch.
   branch: string;
   isPrivate: boolean;
+  // GitHub's number for the account or organization.
+  owner?: number;
 };
 const readInfo = (found: {
   id: number;
   full_name: string;
   default_branch: string;
   private: boolean;
+  owner?: { id: number };
 }): RepositoryInfo => ({
   repository: found.id,
   path: found.full_name,
   branch: found.default_branch,
   isPrivate: found.private,
+  owner: found.owner?.id,
 });
 
 export async function findRepository(
@@ -510,7 +515,7 @@ export class Repository {
       if (!(await this.#isEmpty(error))) {
         if (error instanceof GitHubError && error.failure === "missing")
           throw new GitHubError(
-            "other",
+            "branch",
             t(
               "The branch {branch} is no longer on GitHub. Your files are still here. Switch to another branch, or create a new one from them.",
               { branch: this.connection.branch },

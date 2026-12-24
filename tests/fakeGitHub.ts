@@ -8,6 +8,8 @@ export class FakeGitHub {
   token = "github_pat_test";
   id = 7;
   path = "ada/clover-workspaces";
+  // GitHub's number for the owner.
+  owner = 1;
   // Whether the key may save, as opposed to only read.
   canWrite = true;
   // Whether a user who signed in lets Clover use the repository.
@@ -141,6 +143,7 @@ export class FakeGitHub {
       full_name: this.path,
       private: this.isPrivate,
       default_branch: "main",
+      owner: { id: this.owner },
     };
     if (path.startsWith("/user/repos?")) return Response.json([info]);
     if (path.startsWith("/user/installations?"))
