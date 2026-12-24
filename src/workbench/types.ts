@@ -77,6 +77,7 @@ export type Dialog =
   | { type: "delete"; files: Doc[]; folder?: string }
   | { type: "import"; batch: ImportBatch }
   | { type: "library-check"; header?: string }
+  | { type: "deleted-file"; file: Doc }
   // With a library: gets its latest version.
   | { type: "add-library"; update?: UserLibrary }
   | { type: "remove-library"; library: UserLibrary }

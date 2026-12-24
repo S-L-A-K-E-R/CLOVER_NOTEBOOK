@@ -10,7 +10,13 @@ import {
   restoreTheme,
   withColor,
 } from "../src/theme.ts";
-import { taskColors, themeIds, themes, type ThemeId } from "../src/themes.ts";
+import {
+  changeColors,
+  taskColors,
+  themeIds,
+  themes,
+  type ThemeId,
+} from "../src/themes.ts";
 
 test("every built-in theme keeps text readable on its background", () => {
   for (const id of themeIds) {
@@ -63,6 +69,20 @@ test("TODO, FIXME and BUG are readable in every theme", () => {
         const word = contrast(colors.fg, tint);
         assert.ok(word >= 4.2, `${id}: text on ${name}, ${surface}: ${word}`);
       }
+  }
+});
+
+test("code stays readable on the colors of a change", () => {
+  for (const id of themeIds) {
+    const { colors, scheme } = themes[id];
+    for (const [name, color] of Object.entries(changeColors[scheme])) {
+      const mark = contrast(color, colors.side);
+      assert.ok(mark >= 3, `${id}: ${name} on side: ${mark}`);
+      // The words that changed get a second tint.
+      const line = mix(colors.bg, color, 0.11);
+      const word = contrast(colors.code, mix(line, color, 0.11));
+      assert.ok(word >= 3.9, `${id}: code on ${name}: ${word}`);
+    }
   }
 });
 
