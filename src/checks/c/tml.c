@@ -8,7 +8,7 @@ static const unsigned char midi[] = {
     0, 0xFF, 0x51, 3, 0x07, 0xA1, 0x20, 0, 0xC0, 40, 0, 0x90, 60, 100, 96, 0x80, 60, 0, 0, 0xFF, 0x2F, 0};
 typedef struct { int at; } Place;
 static int read_midi(void *data, void *to, unsigned int size) {
-    Place *place = data;
+    Place *place = (Place *)data;
     unsigned int left = sizeof midi - place->at;
     if (size > left) size = left;
     memcpy(to, midi + place->at, size);

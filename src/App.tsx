@@ -1156,8 +1156,8 @@ function Workbench({
                 showDialog({ type: "remove-library", library }),
             }}
             insert={include}
-            checkLibraries={(header) =>
-              showDialog({ type: "library-check", header })
+            checkLibraries={(language, header) =>
+              showDialog({ type: "library-check", language, header })
             }
             example={(name, text) => {
               setWorkspace((old) =>
@@ -1584,7 +1584,11 @@ function Workbench({
       )}
       {dialog?.type === "library-check" && (
         <Suspense>
-          <LibraryCheck header={dialog.header} close={close} />
+          <LibraryCheck
+            header={dialog.header}
+            language={dialog.language}
+            close={close}
+          />
         </Suspense>
       )}
       {dialog?.type === "print" && (

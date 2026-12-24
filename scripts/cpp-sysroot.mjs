@@ -52,6 +52,15 @@ function sysroot() {
     "_LIBCPP_PSTL_BACKEND_SERIAL",
   );
   files[settings] = new TextEncoder().encode(site);
+  // int_fast16_t is an int here, but the compiler's own names say short, so
+  // SCNdFAST16 would fill only half of the variable.
+  const formats = "include/__header_inttypes.h";
+  const text = new TextDecoder().decode(files[formats]);
+  if (!text.includes("INT_FAST16_FMT"))
+    throw Error(`Check the formats of int_fast16_t in ${formats}.`);
+  files[formats] = new TextEncoder().encode(
+    text.replaceAll("INT_FAST16_FMT", "INT32_FMT"),
+  );
   const library = `${packageFolder}lib/${target}/`;
   for (const name of [
     "crt1.o",

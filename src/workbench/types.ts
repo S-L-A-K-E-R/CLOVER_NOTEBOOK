@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { EditorView } from "@codemirror/view";
 import type { RenamePlan, Target } from "../editor/symbols";
 import type { ImportBatch } from "../imports";
+import type { Language } from "../language";
 import type { Doc, Settings, Workspace } from "../model";
 import type { Location, Side } from "../ui/Sidebar";
 import type { UserLibrary } from "../userLibraries/library";
@@ -86,7 +87,7 @@ export type Dialog =
   | { type: "move"; entry: Entry }
   | { type: "delete"; files: Doc[]; folder?: string }
   | { type: "import"; batch: ImportBatch }
-  | { type: "library-check"; header?: string }
+  | { type: "library-check"; language: Language; header?: string }
   | { type: "deleted-file"; file: Doc }
   // With a library: gets its latest version.
   | { type: "add-library"; update?: UserLibrary }

@@ -165,12 +165,17 @@ const completionDone = new Error("Syntax-only completion finished");
 const report = (m: Compiled) => self.postMessage(m);
 let compiler: CloverRuntime | undefined,
   logs = "";
+// In version 5.5, "v /= 2" multiplies by 2 in C++.
+const fixedRaymath = raymath.replace(
+  /(operator \/= \(Vector\d& lhs, const float& rhs\)\s*\{\s*lhs = Vector\dScale\(lhs, )(?=rhs\))/g,
+  (start) => start + "1.0f/",
+);
 const headers: Record<string, string> = {
   "SDL3/SDL.h": sdl,
   "stats.h": stats,
   "stb_ds.h": stb,
   "cJSON.h": jsonHeader,
-  "raymath.h": raymath,
+  "raymath.h": fixedRaymath,
   "raylib.h": raylib,
   "plot.h": plot,
   "picture.h": picture,
@@ -388,11 +393,16 @@ async function librariesFor({
 }
 
 // Clover's own copy of a header steps aside for one that the user added.
-const bundledHeaders = ({ libraries = [] }: Build) => {
+// In C++, Clang has more warnings, also for headers that nobody here can edit.
+const quiet = "#pragma clang system_header\n#line 1\n";
+const bundledHeaders = ({ libraries = [] }: Build, cpp: boolean) => {
   const own = new Set(libraries.flatMap((library) => library.headers));
   return Object.entries(headers)
     .filter(([path]) => !own.has(path))
-    .map(([path, content]) => ({ path, content }));
+    .map(([path, content]) => ({
+      path,
+      content: cpp ? quiet + content : content,
+    }));
 };
 
 // Single-thread Clang cannot accept concurrent jobs. Only keep the newest
@@ -426,7 +436,7 @@ self.onmessage = ({
           cVersion: job.settings.standard,
           cppVersion: job.settings.cppStandard,
           workspaceFiles: [
-            ...bundledHeaders(job),
+            ...bundledHeaders(job, cpp),
             ...included.flatMap((library) => library.headers),
             ...job.files,
           ],
@@ -496,7 +506,7 @@ async function build(job: Build, send = report) {
     const usesJSON = sources.some((t) =>
       /#\s*include\s*[<"]cJSON\.h[>"]/.test(t),
     );
-    const workspaceFiles = bundledHeaders(job);
+    const workspaceFiles = bundledHeaders(job, cpp);
     workspaceFiles.push(...included.flatMap((library) => library.headers));
     compiler.libraryObjects = [];
     for (const { name, bytes } of included.flatMap((l) => l.objects)) {

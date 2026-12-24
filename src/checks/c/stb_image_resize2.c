@@ -13,7 +13,7 @@ static float half(float scale, void *user) {
 }
 static const void *input_row(void *space, const void *row, int count, int x, int y, void *user) {
     (void)row, (void)x, (void)user;
-    unsigned char *out = space;
+    unsigned char *out = (unsigned char *)space;
     for (int i = 0; i < count; i++) out[i] = (unsigned char)(y * 50);
     return space;
 }

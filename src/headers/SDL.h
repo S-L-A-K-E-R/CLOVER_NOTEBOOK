@@ -94,7 +94,7 @@ static inline bool SDL_RenderLine(SDL_Renderer *renderer, float x1, float y1, fl
 }
 static inline bool SDL_RenderFillRect(SDL_Renderer *renderer, const SDL_FRect *rect) {
     if (!renderer || !renderer->window) return false;
-    SDL_FRect full = {0, 0, renderer->window->width, renderer->window->height};
+    SDL_FRect full = {0, 0, (float)renderer->window->width, (float)renderer->window->height};
     if (!rect) rect = &full;
     cl_sdl_draw(2, rect->x, rect->y, rect->w, rect->h, renderer->color, NULL);
     return true;
@@ -105,7 +105,7 @@ static inline bool SDL_RenderPoint(SDL_Renderer *renderer, float x, float y) {
 }
 static inline bool SDL_RenderRect(SDL_Renderer *renderer, const SDL_FRect *rect) {
     if (!renderer || !renderer->window) return false;
-    SDL_FRect full = {0, 0, renderer->window->width, renderer->window->height};
+    SDL_FRect full = {0, 0, (float)renderer->window->width, (float)renderer->window->height};
     if (!rect) rect = &full;
     float x = rect->x, y = rect->y, right = x + rect->w, bottom = y + rect->h;
     SDL_RenderLine(renderer, x, y, right, y);

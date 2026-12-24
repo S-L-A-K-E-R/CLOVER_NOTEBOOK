@@ -65,6 +65,9 @@ CHECK("atomic_flag_test_and_set_explicit, atomic_flag_clear_explicit") {
     atomic_flag_clear_explicit(&flag, memory_order_release);
     return !first && second && !atomic_flag_test_and_set(&flag);
 }
+#ifdef __cplusplus
+using std::kill_dependency;
+#endif
 CHECK("atomic_thread_fence, atomic_signal_fence, kill_dependency") {
     atomic_thread_fence(memory_order_seq_cst);
     atomic_signal_fence(memory_order_seq_cst);

@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import type { OutlineHeading } from "../editor/outline";
+import type { Language } from "../language";
 import type { Doc, Workspace } from "../model";
 import { forward } from "./direction";
 import { Libraries } from "./Libraries";
@@ -70,7 +71,7 @@ type Props = {
   userLibraries: UserLibraryCommands;
   insert: (name: string) => void;
   example: (name: string, text: string) => void;
-  checkLibraries: (header?: string) => void;
+  checkLibraries: (language: Language, header?: string) => void;
 };
 function Search({ w, open }: { w: Workspace; open: Props["open"] }) {
   const [q, set] = useState("");
@@ -299,6 +300,7 @@ export function Sidebar(p: Props) {
       {side === "Libraries" && (
         <Libraries
           file={file}
+          files={w.files}
           own={p.userLibraries}
           insert={p.insert}
           example={p.example}

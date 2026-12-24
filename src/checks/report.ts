@@ -1,4 +1,5 @@
 // Counts and describes the results of a library check.
+import { languageNames, type Language } from "../language.ts";
 import type { Result, Status } from "./run.ts";
 import { formatNumber, t } from "../i18n/translate.ts";
 
@@ -28,10 +29,10 @@ const labels: Record<Status, string> = {
   broken: "NOT WORKING",
   unavailable: "NOT AVAILABLE",
 };
-export function reportText(reports: Report[]) {
+export function reportText(reports: Report[], language: Language) {
   const all = summary(count(reports.flatMap((r) => r.results)));
   return [
-    `Library check · ${all}`,
+    `Library check in ${languageNames[language]} · ${all}`,
     ...reports.map(({ header, results }) =>
       [
         `${header} · ${summary(count(results))}`,

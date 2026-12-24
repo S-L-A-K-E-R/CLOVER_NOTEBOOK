@@ -16,12 +16,20 @@ import {
   Sigma,
   TriangleAlert,
 } from "lucide-react";
-import { catalog, groups, included, includeLine, type Entry } from "../catalog";
+import {
+  catalogOf,
+  groups,
+  included,
+  includeLine,
+  type Entry,
+} from "../catalog";
 import { documentation } from "../documentation";
+import { languageOf, type Language } from "../language";
 import type { Doc } from "../model";
 import { isCSource } from "../workspace";
 import { TextOnly } from "./common";
 import { Fold } from "./Fold";
+import { LanguageSwitch } from "./LanguageSwitch";
 import {
   matchesLibrary,
   UserLibrarySection,
@@ -60,16 +68,18 @@ function DocumentationLinks({ entry }: { entry: Entry }) {
 
 export function Libraries({
   file,
+  files,
   own,
   insert,
   example,
   check,
 }: {
   file?: Doc;
+  files: Doc[];
   own: UserLibraryCommands;
   insert: (header: string) => void;
   example: (name: string, source: string) => void;
-  check: (header?: string) => void;
+  check: (language: Language, header?: string) => void;
 }) {
   const textOnly = useContext(TextOnly);
   const [query, search] = useState("");
@@ -77,6 +87,14 @@ export function Libraries({
   const [expanded, setExpanded] = useState<readonly string[]>([]);
   const [searchExpanded, setSearchExpanded] =
     useState<readonly string[]>(groups);
+  // The language of the open file, until the user chooses the other one
+  const [choice, choose] = useState<{ file?: string; language: Language }>();
+  const language =
+    choice && choice.file === file?.id
+      ? choice.language
+      : file
+        ? languageOf(file, files)
+        : "c";
   const headers = useMemo(() => included(file), [file]);
   const words = query
     .trim()
@@ -86,7 +104,7 @@ export function Libraries({
     .filter(Boolean);
   const openGroups = words.length ? searchExpanded : expanded;
   const setOpenGroups = words.length ? setSearchExpanded : setExpanded;
-  const matches = catalog.filter((e) => {
+  const matches = catalogOf(language).filter((e) => {
     const haystack = [
       e.header,
       e.name,
@@ -119,10 +137,17 @@ export function Libraries({
           }}
         />
       </label>
-      <button className="border catalog-check" onClick={() => check()}>
-        <ListChecks />
-        {t("Check libraries")}
-      </button>
+      <div className="catalog-options">
+        <button className="border" onClick={() => check(language)}>
+          <ListChecks />
+          {t("Check libraries")}
+        </button>
+        <LanguageSwitch
+          label={t("Language of the examples and checks")}
+          value={language}
+          change={(next) => choose({ file: file?.id, language: next })}
+        />
+      </div>
       <div className="catalog-list">
         <UserLibrarySection
           commands={own}
@@ -248,7 +273,7 @@ export function Libraries({
                             )}
                             <button
                               className="link"
-                              onClick={() => check(e.header)}
+                              onClick={() => check(language, e.header)}
                             >
                               {t("Check")}
                             </button>

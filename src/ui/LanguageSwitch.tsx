@@ -9,17 +9,15 @@ export function LanguageSwitch({
   value,
   change,
   disabled,
+  label = t("Language of the notebook"),
 }: {
   value: Language;
   change: (language: Language) => void;
   disabled?: boolean;
+  label?: string;
 }) {
   return (
-    <div
-      className="language-switch"
-      role="group"
-      aria-label={t("Language of the notebook")}
-    >
+    <div className="language-switch" role="group" aria-label={label}>
       {languages.map((language) => (
         <button
           key={language}

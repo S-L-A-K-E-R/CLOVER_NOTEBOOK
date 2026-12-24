@@ -7,10 +7,11 @@ import {
   Save,
   TriangleAlert,
 } from "lucide-react";
-import { catalog } from "../catalog";
+import { catalogOf } from "../catalog";
 import { checkLibraries } from "../checks/browser";
 import { count, reportText, summary, type Report } from "../checks/report";
 import type { Status } from "../checks/run";
+import { languageNames, type Language } from "../language";
 import { err } from "../runtime/protocol";
 import { download, Modal, TextOnly } from "./common";
 import "./libraryCheck.css";
@@ -82,16 +83,20 @@ function Library({ header, results }: Report) {
 
 export default function LibraryCheck({
   header,
+  language,
   close,
 }: {
   header?: string;
+  language: Language;
   close: () => void;
 }) {
   const [attempt, setAttempt] = useState(0);
   const [reports, setReports] = useState<Report[]>([]);
   const [activity, setActivity] = useState<string>();
   const [error, setError] = useState<string>();
-  const headers = header ? [header] : catalog.map((entry) => entry.header);
+  const headers = header
+    ? [header]
+    : catalogOf(language).map((entry) => entry.header);
 
   // Closing the dialog stops the check.
   useEffect(() => {
@@ -99,13 +104,18 @@ export default function LibraryCheck({
     setReports([]);
     setError(undefined);
     setActivity(t("Starting the compiler…"));
-    checkLibraries(headers, stop.signal, {
-      loading: (percent) =>
-        setActivity(t("Loading the compiler… {percent}%", { percent })),
-      start: (current) => setActivity(t("Checking {current}…", { current })),
-      done: (current, results) =>
-        setReports((previous) => [...previous, { header: current, results }]),
-    })
+    checkLibraries(
+      headers,
+      stop.signal,
+      {
+        loading: (percent) =>
+          setActivity(t("Loading the compiler… {percent}%", { percent })),
+        start: (current) => setActivity(t("Checking {current}…", { current })),
+        done: (current, results) =>
+          setReports((previous) => [...previous, { header: current, results }]),
+      },
+      language,
+    )
       .catch((reason) => {
         if (!stop.signal.aborted) setError(err(reason));
       })
@@ -113,7 +123,7 @@ export default function LibraryCheck({
         if (!stop.signal.aborted) setActivity(undefined);
       });
     return () => stop.abort();
-  }, [header, attempt]);
+  }, [header, language, attempt]);
 
   const total = summary(count(reports.flatMap((r) => r.results)));
   return (
@@ -124,7 +134,8 @@ export default function LibraryCheck({
       <div className="library-check">
         <p>
           {t(
-            "Each feature runs in a small C program in this browser. Your files and sessions are not touched.",
+            "Each feature runs in a small {language} program in this browser. Your files and sessions are not touched.",
+            { language: languageNames[language] },
           )}
         </p>
         {activity && (
@@ -150,7 +161,9 @@ export default function LibraryCheck({
           <div className="actions">
             <button
               disabled={!reports.length}
-              onClick={() => download("library-check.txt", reportText(reports))}
+              onClick={() =>
+                download("library-check.txt", reportText(reports, language))
+              }
             >
               <Save />
               {t("Save report")}

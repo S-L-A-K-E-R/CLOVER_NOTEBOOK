@@ -73,5 +73,5 @@ static inline void DrawText(const char *s,int x,int y,int size,Color c) {cl_draw
 /* Limits drawing to a rectangle until EndScissorMode or the end of the frame. */
 static inline void BeginScissorMode(int x,int y,int w,int h) {cl_draw(5,x,y,w,h,0,0);}
 static inline void EndScissorMode(void) {cl_draw(6,0,0,0,0,0,0);}
-static inline Vector2 GetMousePosition(void) {return (Vector2){GetMouseX(),GetMouseY()};}
+static inline Vector2 GetMousePosition(void) {return (Vector2){(float)GetMouseX(),(float)GetMouseY()};}
 #endif

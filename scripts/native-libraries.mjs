@@ -32,6 +32,19 @@ const implement = (macros, header) =>
   macros.map((macro) => `#define ${macro}\n`).join("") +
   `#include "${header}"\n`;
 
+// Some headers were only written for C. Every library here is compiled as C, so
+// C++ programs have to declare its functions as such.
+function cLinkage(source) {
+  const lines = source.split("\n");
+  const start =
+    lines.findLastIndex((line) => /^\s*#\s*include\b/.test(line)) + 1 ||
+    lines.findIndex((line) => /^\s*#\s*define\b/.test(line)) + 1;
+  const end = lines.findLastIndex((line) => /^\s*#\s*endif\b/.test(line));
+  lines.splice(end, 0, "#ifdef __cplusplus", "}", "#endif");
+  lines.splice(start, 0, "#ifdef __cplusplus", 'extern "C" {', "#endif");
+  return lines.join("\n");
+}
+
 // Programs must see the same options as the compiled library.
 const audioOptions = `#define MA_NO_DEVICE_IO
 #define MA_NO_THREADING
@@ -149,7 +162,11 @@ export const nativeLibraries = [
     id: "kann",
     headers: () => ({
       "kann.h": read(libraryFile("kann/kann.h")),
-      "kautodiff.h": read(libraryFile("kann/kautodiff.h")),
+      // It removes the word "inline" for old C, which the C++ library needs.
+      "kautodiff.h": read(libraryFile("kann/kautodiff.h")).replace(
+        "#ifdef __STRICT_ANSI__",
+        "#if defined(__STRICT_ANSI__) && !defined(__cplusplus)",
+      ),
     }),
     objects: () => ({
       "kann.c": read(libraryFile("kann/kann.c")),
@@ -181,7 +198,7 @@ export const nativeLibraries = [
   {
     id: "microui",
     headers: () => ({
-      "microui.h": read(libraryFile("microui/microui.h")),
+      "microui.h": cLinkage(read(libraryFile("microui/microui.h"))),
       "microui_raylib.h": read("src/headers/microui_raylib.h"),
     }),
     objects: () => ({ "microui.c": read(libraryFile("microui/microui.c")) }),
