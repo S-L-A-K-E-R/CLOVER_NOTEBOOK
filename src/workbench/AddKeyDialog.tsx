@@ -5,6 +5,8 @@ import { Modal } from "../ui/common";
 import { KeyField } from "./KeyField";
 import type { RepositoryKeys } from "./useRepositoryKeys";
 import type { Notify } from "../notice";
+import { rich } from "../i18n/rich";
+import { t } from "../i18n/translate";
 
 const newKey =
   "https://github.com/settings/personal-access-tokens/new?" +
@@ -29,23 +31,31 @@ export function AddKeyDialog({
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
   return (
-    <Modal title="Add a GitHub key" close={close}>
+    <Modal title={t("Add a GitHub key")} close={close}>
       <p>
-        A key lets Clover open your own repositories and commit your changes.
+        {t(
+          "A key lets Clover open your own repositories and commit your changes.",
+        )}
       </p>
       <ol className="sync-steps">
         <li>
-          <a href={newKey} target="_blank" rel="noreferrer">
-            Create a key
-          </a>
-          . If the repository belongs to an organization, choose it under{" "}
-          <b>Resource owner</b>.
+          {rich(
+            "<link>Create a key</link>. If the repository belongs to an organization, choose it under <b>Resource owner</b>.",
+            {
+              link: (text) => (
+                <a href={newKey} target="_blank" rel="noreferrer">
+                  {text}
+                </a>
+              ),
+            },
+          )}
         </li>
         <li>
-          Under <b>Repository access</b>, choose <b>Only select repositories</b>{" "}
-          and pick those you want to edit.
+          {rich(
+            "Under <b>Repository access</b>, choose <b>Only select repositories</b> and pick those you want to edit.",
+          )}
         </li>
-        <li>Paste the key here.</li>
+        <li>{t("Paste the key here.")}</li>
       </ol>
       <form
         onSubmit={async (e) => {
@@ -56,7 +66,9 @@ export function AddKeyDialog({
             await listRepositories(key.trim());
             if (!(await keys.add(key.trim())))
               notify(
-                "This browser can't remember the key. Add it again next time.",
+                t(
+                  "This browser can't remember the key. Add it again next time.",
+                ),
                 "error",
               );
             close();
@@ -68,8 +80,9 @@ export function AddKeyDialog({
       >
         <KeyField value={key} change={setKey} />
         <p className="muted">
-          The key is stored in this browser and sent only to GitHub. On a shared
-          computer, remove it when you finish.
+          {t(
+            "The key is stored in this browser and sent only to GitHub. On a shared computer, remove it when you finish.",
+          )}
         </p>
         {error && (
           <p className="error" role="alert">
@@ -78,10 +91,10 @@ export function AddKeyDialog({
         )}
         <div className="actions">
           <button type="button" onClick={close}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button className="primary" disabled={checking}>
-            {checking ? "Checking…" : "Add key"}
+            {checking ? t("Checking…") : t("Add key")}
           </button>
         </div>
       </form>

@@ -16,6 +16,7 @@
     "predev": "node scripts/prepare.mjs",
     "prebuild": "node scripts/prepare.mjs",
     "checks": "playwright test --config playwright.checks.config.ts",
+    "translations": "node --experimental-strip-types scripts/translations.ts",
     "check:libraries": "npm run checks -- libraries",
     "example": "node --experimental-strip-types scripts/example.mjs"
   },

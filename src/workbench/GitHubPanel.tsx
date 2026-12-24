@@ -23,6 +23,8 @@ import type { RepositoryKeys } from "./useRepositoryKeys";
 import type { RepositoryList } from "./useRepositoryList";
 import type { SignInState } from "./useSignIn";
 import type { Notify } from "../notice";
+import { rich } from "../i18n/rich";
+import { plural, t } from "../i18n/translate";
 
 const manageKeys = "https://github.com/settings/personal-access-tokens";
 
@@ -90,8 +92,8 @@ export function GitHubPanel({
           <div className="github-user">
             <ConnectedAs account={account} />
             <IconButton
-              label="Account options"
-              textLabel="More"
+              label={t("Account options")}
+              textLabel={t("More")}
               onClick={accountMenu}
             >
               <MoreHorizontal />
@@ -105,17 +107,19 @@ export function GitHubPanel({
             onClick={newRepository}
           >
             <Plus />
-            New repository
+            {t("New repository")}
           </button>
         ) : (
           <>
-            <p>Connect GitHub to see your repositories and open them here.</p>
+            <p>
+              {t("Connect GitHub to see your repositories and open them here.")}
+            </p>
             <div className="github-connect">
               {signIn.available ? (
                 <SignInButton signIn={signIn} place="open-repository" />
               ) : (
                 <button className="primary" onClick={addKey}>
-                  Add a key
+                  {t("Add a key")}
                 </button>
               )}
             </div>
@@ -124,8 +128,8 @@ export function GitHubPanel({
         {(connected || r.workspaces.length > 0) && (
           <input
             id="find-repository"
-            aria-label="Find a repository"
-            placeholder="Find a repository"
+            aria-label={t("Find a repository")}
+            placeholder={t("Find a repository")}
             autoCapitalize="none"
             spellCheck={false}
             value={filter}
@@ -138,7 +142,9 @@ export function GitHubPanel({
             }}
           />
         )}
-        {busy && <p>Finish or stop the current run to open another one.</p>}
+        {busy && (
+          <p>{t("Finish or stop the current run to open another one.")}</p>
+        )}
         <Opening repository={r} />
         {[r.openError, list.error].map(
           (error) =>
@@ -153,7 +159,7 @@ export function GitHubPanel({
       <div className="github-lists">
         {opened.length > 0 && (
           <section aria-labelledby="github-opened">
-            <h3 id="github-opened">In Clover</h3>
+            <h3 id="github-opened">{t("In Clover")}</h3>
             <Rearrange order={opened.map((w) => w.name).join("\n")}>
               {opened.map((w) => {
                 const { path, branch } = w.repository!;
@@ -181,8 +187,12 @@ export function GitHubPanel({
                           {count > 0 && (
                             <>
                               {" · "}
-                              <b title="Changes to commit">
-                                {count === 1 ? "1 change" : `${count} changes`}
+                              <b title={t("Changes to commit")}>
+                                {plural(
+                                  count,
+                                  "{count} change",
+                                  "{count} changes",
+                                )}
                               </b>
                             </>
                           )}
@@ -190,8 +200,8 @@ export function GitHubPanel({
                       </span>
                     </button>
                     <IconButton
-                      label={"Options for " + w.name}
-                      textLabel="More"
+                      label={t("Options for {name}", { name: w.name })}
+                      textLabel={t("More")}
                       onClick={(e) => menu(e, w)}
                     >
                       <MoreHorizontal />
@@ -205,10 +215,10 @@ export function GitHubPanel({
         {connected && (
           <section aria-labelledby="github-others">
             <header>
-              <h3 id="github-others">On GitHub</h3>
+              <h3 id="github-others">{t("On GitHub")}</h3>
               <IconButton
-                label="Refresh list"
-                textLabel="Refresh"
+                label={t("Refresh list")}
+                textLabel={t("Refresh")}
                 disabled={list.loading}
                 onClick={reload}
               >
@@ -219,7 +229,7 @@ export function GitHubPanel({
               <div className="file-row" key={repository}>
                 <button
                   className="file-name"
-                  title={`Open ${path}`}
+                  title={t("Open {path}", { path })}
                   disabled={blocked}
                   onClick={() => void r.open(path)}
                 >
@@ -227,25 +237,29 @@ export function GitHubPanel({
                   <span>
                     {basename(path)}
                     <small>
-                      {dirname(path)} · {isPrivate ? "Private" : "Public"}
+                      {dirname(path)} · {isPrivate ? t("Private") : t("Public")}
                     </small>
                   </span>
                 </button>
               </div>
             ))}
             {!list.found ? (
-              <p role="status">Loading your repositories…</p>
+              <p role="status">{t("Loading your repositories…")}</p>
             ) : (
               !others.length &&
               !list.error && (
                 <p>
                   {filter
-                    ? "No other repository found."
+                    ? t("No other repository found.")
                     : list.found.length
-                      ? "All your repositories are in Clover."
+                      ? t("All your repositories are in Clover.")
                       : signIn.signedIn
-                        ? "Choose on GitHub which repositories Clover can use. GitHub brings you back here."
-                        : "This key opens no repository yet. Add some to it on GitHub."}
+                        ? t(
+                            "Choose on GitHub which repositories Clover can use. GitHub brings you back here.",
+                          )
+                        : t(
+                            "This key opens no repository yet. Add some to it on GitHub.",
+                          )}
                 </p>
               )
             )}
@@ -257,7 +271,7 @@ export function GitHubPanel({
                 onClick={() => signIn.chooseRepositories("open-repository")}
               >
                 <ListChecks />
-                Choose repositories
+                {t("Choose repositories")}
               </button>
             )}
           </section>
@@ -269,11 +283,16 @@ export function GitHubPanel({
           <OpenLink blocked={blocked} open={(path) => void r.open(path)} />
           {connected && !signIn.signedIn && (
             <p>
-              A repository is missing, or you can’t commit to it?{" "}
-              <a href={manageKeys} target="_blank" rel="noreferrer">
-                Add it to your key on GitHub
-              </a>
-              , or add another key.
+              {rich(
+                "A repository is missing, or you can’t commit to it? <link>Add it to your key on GitHub</link>, or add another key.",
+                {
+                  link: (text) => (
+                    <a href={manageKeys} target="_blank" rel="noreferrer">
+                      {text}
+                    </a>
+                  ),
+                },
+              )}
             </p>
           )}
           <div className="github-connect">
@@ -283,25 +302,27 @@ export function GitHubPanel({
             {(connected || signIn.available) && (
               <button className="border" onClick={addKey}>
                 {connected && !signIn.signedIn
-                  ? "Add another key"
-                  : "Use a key"}
+                  ? t("Add another key")
+                  : t("Use a key")}
               </button>
             )}
             {/* The menu of the account needs an answer from GitHub. */}
             {signIn.signedIn && !account && (
-              <button onClick={() => void signOut()}>Sign out</button>
+              <button onClick={() => void signOut()}>{t("Sign out")}</button>
             )}
             {keys.hasOwn && (
               <button
                 onClick={async () => {
                   if (!(await keys.forget()))
                     notify(
-                      "The keys could not be removed. Clear this site's data.",
+                      t(
+                        "The keys could not be removed. Clear this site's data.",
+                      ),
                       "error",
                     );
                 }}
               >
-                Remove keys
+                {t("Remove keys")}
               </button>
             )}
           </div>
@@ -329,7 +350,9 @@ function OpenLink({
         if (link) open(link.path);
       }}
     >
-      <label htmlFor="repository-link">Open a public repository by link</label>
+      <label htmlFor="repository-link">
+        {t("Open a public repository by link")}
+      </label>
       <div>
         <input
           id="repository-link"
@@ -341,11 +364,15 @@ function OpenLink({
           onChange={(e) => setText(e.target.value)}
         />
         <button className="border" disabled={blocked || !link}>
-          Open
+          {t("Open")}
         </button>
       </div>
       {link?.hasBranch && (
-        <p>Clover opens the default branch. Switch to another under Commit.</p>
+        <p>
+          {t(
+            "Clover opens the default branch. Switch to another under Commit.",
+          )}
+        </p>
       )}
     </form>
   );

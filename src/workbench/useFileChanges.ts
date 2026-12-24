@@ -15,6 +15,7 @@ import { comparedTexts } from "../repositories/compare";
 import { err } from "../runtime/protocol";
 import type { Editors } from "../ui/editors";
 import type { RepositoryState } from "./useRepository";
+import { t } from "../i18n/translate";
 
 export type ShownChanges = {
   id: string;
@@ -74,7 +75,9 @@ export function useFileChanges({
     const clicked = request.current;
     const notText = () =>
       notify(
-        `${basename(path)} is not text, so Clover can’t show what changed in it.`,
+        t("{name} is not text, so Clover can’t show what changed in it.", {
+          name: basename(path),
+        }),
         "hint",
       );
     if (doc?.bytes) return notText();
@@ -85,7 +88,10 @@ export function useFileChanges({
         committed = await repository.readCommitted(from ?? path);
       } catch (problem) {
         if (clicked === request.current)
-          notify(`Can’t show what changed. ${err(problem)}`, "error");
+          notify(
+            t("Can’t show what changed. {problem}", { problem: err(problem) }),
+            "error",
+          );
         return;
       } finally {
         if (clicked === request.current) setLoading(undefined);

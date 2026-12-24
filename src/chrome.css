@@ -318,10 +318,12 @@ dialog {
 }
 .app-menu {
   position: fixed;
-  width: 246px;
+  width: max-content;
+  min-width: 246px;
+  max-width: min(420px, calc(100vw - 12px));
 }
 .file-menu {
-  width: 224px;
+  min-width: 224px;
 }
 .file-menu button {
   position: relative;
@@ -510,6 +512,13 @@ dialog h2 {
   max-width: 248px;
   margin-top: 4px;
   font-size: 11.5px;
+}
+.language-icon {
+  width: 15px;
+  height: 15px;
+  margin-right: 7px;
+  vertical-align: -2px;
+  color: var(--accent);
 }
 .pref select,
 .pref input[type="text"] {

@@ -16,6 +16,7 @@ import {
   workspaceNameProblem,
 } from "../workspace";
 import type { Dialog, Entry, NamePurpose } from "./types";
+import { t } from "../i18n/translate.ts";
 
 const initialNames: Partial<Record<NamePurpose, string>> = {
   "New file": "untitled.c",
@@ -62,7 +63,7 @@ export function useNaming({
         ? w.name
         : purpose === "New workspace"
           ? freeWorkspaceName(
-              purpose,
+              t("New workspace"),
               [w, ...others].map((other) => other.name),
             )
           : suggested

@@ -8,6 +8,7 @@ import {
 import { createPortal } from "react-dom";
 import { pageHtml } from "../print/draw";
 import { sheetStyles, type Print } from "../print/output";
+import { formatNumber, t } from "../i18n/translate";
 
 // Pages around the visible ones that are ready too, in pixels.
 const spare = 600;
@@ -100,9 +101,11 @@ export function PagePreview({ print, label }: { print: Print; label: string }) {
             root,
           )}
       </div>
-      <output>
-        Page {(current + 1).toLocaleString("en")} of{" "}
-        {pages.length.toLocaleString("en")}
+      <output dir="auto">
+        {t("Page {page} of {pages}", {
+          page: formatNumber(current + 1),
+          pages: formatNumber(pages.length),
+        })}
       </output>
     </div>
   );

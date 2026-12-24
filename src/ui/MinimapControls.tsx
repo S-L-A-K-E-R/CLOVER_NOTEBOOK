@@ -1,10 +1,11 @@
 import { useId, useLayoutEffect } from "react";
 import { minimapRanges, type MinimapLook } from "../minimap";
 import "./minimapControls.css";
+import { msg, t } from "../i18n/translate";
 
 const rows = [
-  { key: "transparency", name: "Transparency" },
-  { key: "size", name: "Size" },
+  { key: "transparency", name: msg("Transparency") },
+  { key: "size", name: msg("Size") },
 ] as const;
 
 // Every minimap on the page reads its look from the root element.
@@ -35,15 +36,15 @@ export function MinimapControls({
       aria-labelledby={id + "-title"}
       aria-describedby={hidden ? id + "-hidden" : undefined}
     >
-      <span id={id + "-title"}>Minimap</span>
+      <span id={id + "-title"}>{t("Minimap")}</span>
       {hidden && (
         <small id={id + "-hidden"}>
-          It is turned off. Choose View, then Minimap, to show it.
+          {t("It is turned off. Choose View, then Minimap, to show it.")}
         </small>
       )}
       {rows.map(({ key, name }) => (
         <label key={key}>
-          <span>{name}</span>
+          <span>{t(name)}</span>
           <input
             type="range"
             {...minimapRanges[key]}

@@ -9,19 +9,20 @@ import {
   type Theme,
   type ThemeId,
 } from "./themes.ts";
+import { msg } from "./i18n/translate.ts";
 
 export const customizable = [
-  { key: "bg", name: "Background" },
-  { key: "fg", name: "Text" },
-  { key: "accent", name: "Accent" },
-  { key: "keyword", name: "Keywords" },
-  { key: "type", name: "Types" },
-  { key: "fn", name: "Functions" },
-  { key: "string", name: "Strings" },
-  { key: "number", name: "Numbers" },
-  { key: "meta", name: "Preprocessor" },
-  { key: "comment", name: "Comments" },
-  { key: "doc-comment", name: "Documentation" },
+  { key: "bg", name: msg("Background") },
+  { key: "fg", name: msg("Text") },
+  { key: "accent", name: msg("Accent") },
+  { key: "keyword", name: msg("Keywords") },
+  { key: "type", name: msg("Types") },
+  { key: "fn", name: msg("Functions") },
+  { key: "string", name: msg("Strings") },
+  { key: "number", name: msg("Numbers") },
+  { key: "meta", name: msg("Preprocessor") },
+  { key: "comment", name: msg("Comments") },
+  { key: "doc-comment", name: msg("Documentation") },
 ] as const satisfies { key: keyof Palette; name: string }[];
 export type ColorKey = (typeof customizable)[number]["key"];
 export type CustomColors = Partial<Record<ColorKey, string>>;

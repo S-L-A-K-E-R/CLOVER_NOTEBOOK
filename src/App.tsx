@@ -44,7 +44,7 @@ import type { Account } from "./sync/github";
 import { chooseTheme } from "./theme";
 import { themes } from "./themes";
 import { codeActions } from "./ui/codeMenu";
-import { interfaceScale, rem } from "./ui/scale";
+import { rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
 import { Editor, type EditorProps } from "./ui/Editor";
 import { Extensions } from "./ui/Extensions";
@@ -118,7 +118,7 @@ import {
   type Dialog,
   type MenuName,
 } from "./workbench/types";
-import tutorial from "./tutorial/getting-started.md?raw";
+import { loadTutorial } from "./tutorial/load";
 import { newTutorial, tutorialName } from "./tutorial/tutorial";
 import { useAutosave } from "./workbench/useAutosave";
 import { useConnection, type ConnectionState } from "./workbench/useConnection";
@@ -179,6 +179,8 @@ import {
   withCells,
 } from "./workspace";
 import { changeZoom } from "./zoom";
+import { t } from "./i18n/translate";
+import { useLanguage } from "./i18n/useLanguage";
 
 const AddLibraryDialog = lazy(() =>
   import("./workbench/AddLibraryDialog").then((module) => ({
@@ -308,11 +310,19 @@ function Workbench({
     root.current!.dataset.ready = "";
   }, []);
   const [dialog, showDialog] = useState<Dialog | null>(null);
-  const { menu, openMenu, menuAt, closeMenu } = useMenu(
+  const { menu, openMenu, menuAt, menuBeside, closeMenu } = useMenu(
     s.zoom,
     s.density !== "default",
   );
   const { notice, notify, dismissNotice } = useNotice();
+  useLanguage(s.language, () =>
+    notify(
+      t(
+        "This language could not be downloaded. Check your connection, then choose it again.",
+      ),
+      "error",
+    ),
+  );
   const [dragging, setDragging] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
   const filePicker = useRef<HTMLInputElement>(null);
@@ -419,7 +429,8 @@ function Workbench({
   });
   const markdownExport = useMarkdownExport(w.files, notify);
   function switchTo(project: Project, side?: Side) {
-    if (r.busy) return notify("Finish or stop the current run first.", "hint");
+    if (r.busy)
+      return notify(t("Finish or stop the current run first."), "hint");
     activate(
       {
         ...project,
@@ -465,18 +476,18 @@ function Workbench({
   function removeRepository(workspace: Workspace) {
     if (workspace === w) {
       if (r.busy)
-        return notify("Finish or stop the current run first.", "hint");
+        return notify(t("Finish or stop the current run first."), "hint");
       const [next, ...rest] = others.length
         ? others
-        : [{ workspace: emptyWorkspace("My workspace"), versions: [] }];
+        : [{ workspace: emptyWorkspace(t("My workspace")), versions: [] }];
       activate({ ...next, settings: s, others: rest }, "GitHub");
     } else if (others.some((project) => project.workspace === workspace)) {
       sync.restart();
       setOthers((old) =>
         old?.filter((project) => project.workspace !== workspace),
       );
-      notify(`Removed ${workspace.name} from Clover`);
-    } else notify("This workspace just changed. Try again.", "hint");
+      notify(t("Removed {name} from Clover", { name: workspace.name }));
+    } else notify(t("This workspace just changed. Try again."), "hint");
   }
   const { importFiles, applyImport } = useImports({
     workspace: w,
@@ -518,7 +529,7 @@ function Workbench({
     cause = editCause.current,
   ) {
     if (r.watches.enabled(id))
-      r.watches.message(id, "Source changed. Run to refresh values.");
+      r.watches.message(id, t("Source changed. Run to refresh values."));
     const change = cause ? history.because(cause) : setWorkspace;
     change((old) => patchDoc(old, id, patch));
     if (r.busy || r.profile || r.coverage || r.problems.length)
@@ -555,7 +566,10 @@ function Workbench({
     moveFolder: tree.moveFolder,
     onPathsChange: (renamed) => {
       if (renamed && r.watches.enabled(renamed.id))
-        r.watches.message(renamed.id, "Source changed. Run to refresh values.");
+        r.watches.message(
+          renamed.id,
+          t("Source changed. Run to refresh values."),
+        );
       if (r.busy || r.profile || r.coverage || r.problems.length)
         r.clearProblems();
     },
@@ -577,7 +591,7 @@ function Workbench({
   async function format(id = currentId()) {
     const view = editors.current.get(id);
     if (!view || !file || !isCEditor(file, id))
-      return notify("Select C code first.", "hint");
+      return notify(t("Select C code first."), "hint");
     try {
       const formatted = await clangFormat(view, {
         indent: s.indent,
@@ -588,27 +602,33 @@ function Workbench({
           editCause.current = undefined;
         },
       });
-      if (formatted) notify("Formatted with clang-format");
-      else notify("Code changed. Format again.", "hint");
+      if (formatted) notify(t("Formatted with clang-format"));
+      else notify(t("Code changed. Format again."), "hint");
     } catch (e) {
-      notify("Format failed · " + err(e), "error");
+      notify(t("Format failed · {problem}", { problem: err(e) }), "error");
     }
   }
   function include(header: string) {
     if (!file || !isCSource(file))
-      return notify("Select a C file or notebook first.", "hint");
+      return notify(t("Select a C file or notebook first."), "hint");
     if (included(file).has(header))
-      return notify("Header already included.", "hint");
+      return notify(t("Header already included."), "hint");
     update(prependLine(file, includeLine(header), selected));
-    notify("Added " + header);
+    notify(t("Added {name}", { name: header }));
     hideOverlay();
   }
   async function addLibrary(library: UserLibrary) {
     const remembered = await userLibraries.add(library);
     notify(
       remembered
-        ? `Added ${library.name}. Include it with ${includeLine(library.headers[0])}`
-        : `This browser can’t store ${library.name}. You can use it until you close this page.`,
+        ? t("Added {name}. Include it with {line}", {
+            name: library.name,
+            line: includeLine(library.headers[0]),
+          })
+        : t(
+            "This browser can’t store {name}. You can use it until you close this page.",
+            { name: library.name },
+          ),
       remembered ? "done" : "error",
     );
     void libraryChecks.check(library);
@@ -629,21 +649,33 @@ function Workbench({
   async function startExampleLibrary() {
     const { name, files } = await exampleLibrary();
     const folder = addFolder(name, files);
-    notify(`Added the folder ${folder}. Its README explains each file.`);
+    notify(
+      t("Added the folder {folder}. Its README explains each file.", {
+        folder,
+      }),
+    );
   }
 
   async function openTerminalWindow(onTop: boolean) {
     const result = await terminalWindow.open(onTop);
     if (result === "blocked")
       return notify(
-        "Your browser blocked the window. Allow pop-ups for this site, then try again.",
+        t(
+          "Your browser blocked the window. Allow pop-ups for this site, then try again.",
+        ),
         "error",
       );
     if (result === "failed")
-      return notify("Your browser could not keep the window on top.", "error");
+      return notify(
+        t("Your browser could not keep the window on top."),
+        "error",
+      );
     if (result === "needs-click") {
       showDialog({ type: "pin-terminal" });
-      notify("Confirm in the main window to keep the terminal on top.", "hint");
+      notify(
+        t("Confirm in the main window to keep the terminal on top."),
+        "hint",
+      );
       return window.focus();
     }
     // So that the terminal is back in its place when the window closes.
@@ -656,7 +688,7 @@ function Workbench({
       return markdownExport.printMarkdown(files[0]);
     const printable = files.filter(isPrintable);
     if (printable.length) showDialog({ type: "print", files: printable });
-    else notify("There is no text or code to print here.", "hint");
+    else notify(t("There is no text or code to print here."), "hint");
   }
 
   const commands: Commands = {
@@ -666,14 +698,18 @@ function Workbench({
     printFolder: (folder) => print(filesInside(w, folder)),
     exportFile: () => fileCommands.exportFile(),
     create: naming.create,
-    openTutorial() {
+    async openTutorial() {
       const existing = w.files.find((f) => f.name === tutorialName);
       if (existing) open({ doc: existing });
-      else
-        setWorkspace((old) =>
-          insertFile(old, newTutorial(tutorialName, tutorial)),
-        );
       hideOverlay();
+      if (existing) return;
+      const text = await loadTutorial();
+      setWorkspace((old) =>
+        // A second click can come before the text has arrived.
+        old.files.some((f) => f.name === tutorialName)
+          ? old
+          : insertFile(old, newTutorial(tutorialName, text)),
+      );
     },
     renameFolder: naming.renameFolder,
     setAllFolders: tree.setAllFolders,
@@ -684,7 +720,7 @@ function Workbench({
       setWorkspace((old) => moveTabs(old, files, before)),
     editAction: (run) => () => {
       const view = currentEditor();
-      if (!view) return notify("Select an editor first.", "hint");
+      if (!view) return notify(t("Select an editor first."), "hint");
       view.focus();
       run(view);
     },
@@ -735,7 +771,7 @@ function Workbench({
     zoom: (step) => {
       const zoom = changeZoom(s.zoom, step);
       changeSettings({ zoom });
-      notify(`Zoom ${zoom}%`);
+      notify(t("Zoom {zoom}%", { zoom }));
     },
   };
   const menus = applicationMenus(commands, {
@@ -762,7 +798,6 @@ function Workbench({
   }
   function accountMenu(e: React.MouseEvent, from: "bar" | "panel") {
     if (!account) return;
-    const box = e.currentTarget.getBoundingClientRect();
     const actions = accountActions(
       commands,
       account,
@@ -775,8 +810,9 @@ function Workbench({
           }
         : undefined,
     );
-    if (from === "bar") openMenu("account", actions, box.right + 6, box.top);
-    else openMenu("account", actions, box.left, box.bottom + 6);
+    if (from === "bar")
+      menuBeside("account", actions, e.currentTarget.getBoundingClientRect());
+    else menuAt("account", actions, e);
   }
   const explorerActions = (files: Doc[]) =>
     fileActions(commands, files, explorerState);
@@ -838,7 +874,7 @@ function Workbench({
           symbol: onSymbol(c?.source ?? f.source, offset),
           notify,
         });
-        openMenu("code", items, x, y, view);
+        openMenu("code", items, x, y, { view });
       },
       coverage:
         r.panel === "Coverage" && r.coverage?.file.id === f.id
@@ -985,8 +1021,8 @@ function Workbench({
       {focused && (
         <IconButton
           className="exit-focus"
-          label="Exit focus view (Esc)"
-          textLabel="Exit focus"
+          label={t("Exit focus view (Esc)")}
+          textLabel={t("Exit focus")}
           onClick={toggleFocus}
         >
           <Minimize />
@@ -1096,7 +1132,7 @@ function Workbench({
                   library.name.replaceAll(".", "-"),
                   library.files,
                 );
-                notify(`Copied to the folder ${folder}`);
+                notify(t("Copied to the folder {folder}", { folder }));
               },
               remove: (library) =>
                 showDialog({ type: "remove-library", library }),
@@ -1204,10 +1240,10 @@ function Workbench({
               if (!map) return;
               e.preventDefault();
               // Beside the map, so that every change can be seen on it.
-              openMenu(
+              menuBeside(
                 "minimap",
                 minimapActions(commands, s),
-                map.getBoundingClientRect().left - 254 * interfaceScale(),
+                map.getBoundingClientRect(),
                 e.clientY,
               );
             }}
@@ -1275,7 +1311,11 @@ function Workbench({
                 />
               )
             ) : (
-              <StartPage workspace={w} commands={commands} />
+              <StartPage
+                workspace={w}
+                language={s.language}
+                commands={commands}
+              />
             )}
             {r.panel && !terminalView && terminal}
           </div>
@@ -1321,7 +1361,10 @@ function Workbench({
           jumpTo={(location) => {
             close();
             if (!dialog.files.every((f) => w.files.includes(f)))
-              return notify("A file changed. Find references again.", "hint");
+              return notify(
+                t("A file changed. Find references again."),
+                "hint",
+              );
             open(location);
           }}
         />
@@ -1337,10 +1380,15 @@ function Workbench({
               current.length !== dialog.plan.files.length ||
               !current.every((f) => dialog.plan.files.includes(f))
             )
-              throw Error("A file changed. Close this preview and try again.");
+              throw Error(
+                t("A file changed. Close this preview and try again."),
+              );
             if (changed.length > historyLimit)
               throw Error(
-                `This changes ${changed.length} files, and History can only keep ${historyLimit} of them.`,
+                t(
+                  "This changes {count} files, and History can only keep {historyLimit} of them.",
+                  { count: changed.length, historyLimit },
+                ),
               );
             const cause: Cause = {
               kind: "symbol",
@@ -1555,7 +1603,7 @@ function Workbench({
       {dragging && (
         <div className="drop" ref={fade}>
           <BrandMark />
-          Drop files to open
+          {t("Drop files to open")}
         </div>
       )}
       {r.busy && (
@@ -1570,8 +1618,10 @@ function Workbench({
       )}
       {save.showTip && (
         <div className="toast save-tip" role="status" ref={rise}>
-          <CloudCheck /> Clover saves automatically in this browser. You can
-          keep typing.
+          <CloudCheck />{" "}
+          {t(
+            "Clover saves automatically in this browser. You can keep typing.",
+          )}
         </div>
       )}
       {toast}

@@ -2,6 +2,7 @@ import { Modal } from "../ui/common";
 import { guides } from "./guides";
 import type { Commands } from "./types";
 import "./start.css";
+import { t } from "../i18n/translate";
 
 export function GuideDialog({
   id,
@@ -18,15 +19,15 @@ export function GuideDialog({
   const next = guides[(index + 1) % guides.length];
   const { action } = guide;
   return (
-    <Modal title={guide.title} close={close} page={index}>
+    <Modal title={t(guide.title)} close={close} page={index}>
       <ol className="guide-steps" key={id}>
-        {guide.steps.map((step, i) => (
+        {guide.steps().map((step, i) => (
           <li key={i}>{step}</li>
         ))}
       </ol>
       <div className="actions">
         <button onClick={() => c.showDialog({ type: "guide", id: next.id })}>
-          Next: {next.title}
+          {t("Next: {title}", { title: t(next.title) })}
         </button>
         {action && (
           <button
@@ -36,7 +37,7 @@ export function GuideDialog({
               action.do(c);
             }}
           >
-            {action.label}
+            {t(action.label)}
           </button>
         )}
       </div>

@@ -3,6 +3,7 @@ import { escapeHtml } from "../markdown/highlight.ts";
 import { pageHtml, type Titles } from "./draw.ts";
 import { paperSizes, type Plan } from "./pages.ts";
 import sheetCss from "./sheet.css?inline";
+import { t } from "../i18n/translate.ts";
 
 // Makes the finished files: one HTML document for the printer or to keep, or
 // a picture of each page. They have their styles and font inside.
@@ -153,7 +154,9 @@ export async function pagePictures(
       await new Promise<Blob>((resolve, reject) =>
         canvas.toBlob(
           (blob) =>
-            blob ? resolve(blob) : reject(Error("The picture is too large.")),
+            blob
+              ? resolve(blob)
+              : reject(Error(t("The picture is too large."))),
           "image/png",
         ),
       ),

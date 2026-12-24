@@ -27,6 +27,7 @@ import {
   type UserLibraryCommands,
 } from "./UserLibraries";
 import "./libraries.css";
+import { t } from "../i18n/translate";
 
 const icons = {
   "Standard C": FileCode2,
@@ -46,9 +47,9 @@ function DocumentationLinks({ entry }: { entry: Entry }) {
           href={url}
           target="_blank"
           rel="noreferrer"
-          title={`${entry.name}: ${label} (${new URL(url).hostname})`}
+          title={`${entry.name}: ${t(label)} (${new URL(url).hostname})`}
         >
-          {label}
+          {t(label)}
           <ExternalLink aria-hidden />
         </a>
       ))}
@@ -89,7 +90,9 @@ export function Libraries({
       e.header,
       e.name,
       e.group,
+      t(e.group),
       e.description,
+      t(e.description),
       e.keywords,
       e.edition,
       e.sample?.example,
@@ -105,8 +108,8 @@ export function Libraries({
         <Search />
         <input
           type="search"
-          aria-label="Search libraries"
-          placeholder="Header or function"
+          aria-label={t("Search libraries")}
+          placeholder={t("Header or function")}
           value={query}
           onChange={(e) => {
             search(e.target.value);
@@ -117,7 +120,7 @@ export function Libraries({
       </label>
       <button className="border catalog-check" onClick={() => check()}>
         <ListChecks />
-        Check libraries
+        {t("Check libraries")}
       </button>
       <div className="catalog-list">
         <UserLibrarySection
@@ -147,11 +150,11 @@ export function Libraries({
                 }
               >
                 <Icon />
-                {group}
+                {t(group)}
                 <small>{entries.length}</small>
                 {textOnly ? (
                   <small className="group-action">
-                    {open ? "Hide" : "Show"}
+                    {open ? t("Hide") : t("Show")}
                   </small>
                 ) : open ? (
                   <ChevronDown />
@@ -176,40 +179,45 @@ export function Libraries({
                         data-unavailable={!!e.blocked || undefined}
                         aria-expanded={selected}
                         onClick={() => expand(selected ? "" : e.header)}
-                        title={e.description}
+                        title={t(e.description)}
                       >
                         <span>{e.name}</span>
                         {e.blocked ? (
-                          <small className="unavailable">Unavailable</small>
+                          <small className="unavailable">
+                            {t("Unavailable")}
+                          </small>
                         ) : e.limits?.length ? (
-                          <small className="warning">Partial</small>
+                          <small className="warning">{t("Partial")}</small>
                         ) : null}
                         {added ? (
                           textOnly ? (
-                            <small className="mint">Included</small>
+                            <small className="mint">{t("Included")}</small>
                           ) : (
-                            <Check aria-label="Included" className="mint" />
+                            <Check
+                              aria-label={t("Included")}
+                              className="mint"
+                            />
                           )
                         ) : e.blocked ? null : e.edition ? (
                           <small>{e.edition}</small>
                         ) : e.note && !e.limits?.length ? (
-                          <small>Subset</small>
+                          <small>{t("Subset")}</small>
                         ) : null}
                       </button>
                       <Fold open={selected} className="catalog-detail">
                         <code>{includeLine(e.header)}</code>
-                        <p>{e.description}</p>
+                        <p>{t(e.description)}</p>
                         {e.edition && (
                           <p className="catalog-symbols">{e.keywords}</p>
                         )}
                         {e.blocked && (
-                          <p className="unavailable">{e.blocked}</p>
+                          <p className="unavailable">{t(e.blocked)}</p>
                         )}
                         {e.limits?.map((limit) => (
                           <p className="warning" key={limit.reason}>
                             <TriangleAlert />
                             <code>{limit.names!.join(", ")}</code>{" "}
-                            {limit.reason}
+                            {t(limit.reason)}
                           </p>
                         ))}
                         {!e.blocked && (
@@ -219,13 +227,13 @@ export function Libraries({
                               disabled={added || !canInsert}
                               title={
                                 !canInsert
-                                  ? "Open a C file, header or notebook"
+                                  ? t("Open a C file, header or notebook")
                                   : undefined
                               }
                               onClick={() => insert(e.header)}
                             >
                               {added ? <Check /> : <Plus />}
-                              {added ? "Included" : "Add include"}
+                              {added ? t("Included") : t("Add include")}
                             </button>
                             {e.sample && (
                               <button
@@ -234,14 +242,14 @@ export function Libraries({
                                   example(e.sample!.file, e.sample!.example)
                                 }
                               >
-                                Open example
+                                {t("Open example")}
                               </button>
                             )}
                             <button
                               className="link"
                               onClick={() => check(e.header)}
                             >
-                              Check
+                              {t("Check")}
                             </button>
                           </div>
                         )}
@@ -257,9 +265,9 @@ export function Libraries({
         {!matches.length &&
           !own.list.some((library) => matchesLibrary(library, words)) && (
             <div className="catalog-empty">
-              No matching libraries.
+              {t("No matching libraries.")}
               <button className="link" onClick={() => search("")}>
-                Clear search
+                {t("Clear search")}
               </button>
             </div>
           )}

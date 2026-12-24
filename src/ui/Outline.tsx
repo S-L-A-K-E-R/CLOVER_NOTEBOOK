@@ -18,6 +18,7 @@ import { Fold } from "./Fold";
 import { rem } from "./scale";
 import type { Location } from "./Sidebar";
 import { VisibleRows } from "./VisibleRows";
+import { t } from "../i18n/translate";
 
 type Item = {
   key: string;
@@ -36,8 +37,10 @@ function cellItems(cells: NonNullable<Doc["cells"]>): Item[] {
     key: c.id,
     label:
       c.kind === "markdown"
-        ? c.source.split("\n", 1)[0].replace(/^#+\s*/, "") || "Markdown"
-        : (c.kind === "code" ? "Code" : "Declarations") + " " + ++codeNumber,
+        ? c.source.split("\n", 1)[0].replace(/^#+\s*/, "") || t("Markdown")
+        : c.kind === "code"
+          ? t("Code {number}", { number: ++codeNumber })
+          : t("Declarations {number}", { number: ++codeNumber }),
     Icon: c.kind === "markdown" ? Text : c.kind === "code" ? FileCode2 : Braces,
     cell: c.id,
     line: 1,
@@ -99,7 +102,8 @@ export function Outline({
   return (
     <>
       <button className="outline-title" onClick={() => show(!shown)}>
-        {shown ? <ChevronDown /> : <ChevronRight />}Outline
+        {shown ? <ChevronDown /> : <ChevronRight />}
+        {t("Outline")}
       </button>
       <Fold open={shown} className="outline">
         {file && items.length ? (
@@ -117,18 +121,22 @@ export function Outline({
                 style={
                   depth === undefined
                     ? undefined
-                    : { paddingLeft: rem(10 + depth * 12) }
+                    : { paddingInlineStart: rem(10 + depth * 12) }
                 }
                 onClick={() => open({ doc: file, line, cell, heading })}
               >
                 <Icon />
-                {label}
+                <bdi>{label}</bdi>
               </button>
             )}
           </VisibleRows>
         ) : (
           <small>
-            {reading ? "Reading…" : markdown ? "No headings" : "No symbols"}
+            {reading
+              ? t("Reading…")
+              : markdown
+                ? t("No headings")
+                : t("No symbols")}
           </small>
         )}
       </Fold>

@@ -1,4 +1,5 @@
 import type { Notify } from "../notice";
+import { t } from "../i18n/translate";
 import { toggleComment } from "@codemirror/commands";
 import type { EditorView } from "@codemirror/view";
 import {
@@ -51,7 +52,7 @@ export function codeActions(
         view.state.doc !== state.doc ||
         !view.state.selection.eq(state.selection)
       )
-        return commands.notify("Selection changed. Try again.", "hint");
+        return commands.notify(t("Selection changed. Try again."), "hint");
       if (action === "paste" && !insert) return;
       view.dispatch({
         ...state.replaceSelection(insert),
@@ -60,7 +61,7 @@ export function codeActions(
       });
     } catch {
       commands.notify(
-        "Clipboard unavailable. Use the keyboard shortcut instead.",
+        t("Clipboard unavailable. Use the keyboard shortcut instead."),
         "error",
       );
     }
@@ -68,28 +69,28 @@ export function codeActions(
 
   return [
     {
-      label: "Rename symbol",
+      label: t("Rename symbol"),
       key: "F2",
       icon: <Pencil />,
       do: commands.rename,
       disabled: !commands.symbol || commands.busy,
     },
     {
-      label: "Go to definition",
+      label: t("Go to definition"),
       key: "F12",
       icon: <ArrowRightToLine />,
       do: commands.definition,
       disabled: !commands.symbol,
     },
     {
-      label: "Find references",
+      label: t("Find references"),
       key: "Shift F12",
       icon: <ListTree />,
       do: commands.references,
       disabled: !commands.symbol,
     },
     {
-      label: "Cut",
+      label: t("Cut"),
       key: "Ctrl X",
       icon: <Scissors />,
       do: () => clipboard("cut"),
@@ -97,34 +98,34 @@ export function codeActions(
       divider: true,
     },
     {
-      label: "Copy",
+      label: t("Copy"),
       key: "Ctrl C",
       icon: <Copy />,
       do: () => clipboard("copy"),
       disabled: multiple || !range,
     },
     {
-      label: "Paste",
+      label: t("Paste"),
       key: "Ctrl V",
       icon: <ClipboardPaste />,
       do: () => clipboard("paste"),
       disabled: multiple,
     },
     {
-      label: "Find and replace",
+      label: t("Find and replace"),
       key: "Ctrl F",
       icon: <Search />,
       do: commands.find,
       divider: true,
     },
     {
-      label: "Toggle comment",
+      label: t("Toggle comment"),
       key: "Ctrl /",
       icon: <MessageSquareCode />,
       do: () => toggleComment(view),
     },
     {
-      label: "Format C",
+      label: t("Format C"),
       key: "Alt Shift F",
       icon: <WandSparkles />,
       do: commands.format,

@@ -2,12 +2,13 @@ import { execute, supportsJSPI } from "./execute.ts";
 import type { Answer, Event, Execute } from "./protocol.ts";
 import { explainCrash } from "./crash.ts";
 import { textFont } from "./graphics.ts";
+import { t } from "../i18n/translate.ts";
 const send = (event: Event) => self.postMessage(event);
 // Same font as the Graphics panel. Old browsers fall back to an estimate.
 let ruler: OffscreenCanvasRenderingContext2D | null | undefined;
 function measureText(text: string, size: number) {
   ruler ??= new OffscreenCanvas(1, 1).getContext("2d");
-  if (!ruler) throw Error("This browser cannot measure text.");
+  if (!ruler) throw Error(t("This browser cannot measure text."));
   ruler.font = textFont(size);
   return ruler.measureText(text).width;
 }
@@ -27,7 +28,9 @@ self.onmessage = async ({ data: job }: MessageEvent<Execute>) => {
         // Only a dedicated worker blocks. No stdin or source is sent to a server.
         if (!job.bridge)
           throw Error(
-            "Interactive input needs JSPI or a service worker. Refresh on HTTPS and try again.",
+            t(
+              "Interactive input needs JSPI or a service worker. Refresh on HTTPS and try again.",
+            ),
           );
         const ticket = crypto.randomUUID();
         send({ ...event, ticket });
@@ -35,7 +38,9 @@ self.onmessage = async ({ data: job }: MessageEvent<Execute>) => {
         xhr.open("GET", job.bridge + ticket, false);
         xhr.send();
         if (xhr.status !== 200)
-          throw Error("Input bridge disconnected. Refresh the page to retry.");
+          throw Error(
+            t("Input bridge disconnected. Refresh the page to retry."),
+          );
         return JSON.parse(xhr.responseText) as Answer;
       },
     });

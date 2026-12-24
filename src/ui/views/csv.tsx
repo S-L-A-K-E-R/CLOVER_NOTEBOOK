@@ -22,9 +22,14 @@ import { IconButton } from "../common";
 import type { FileViewProps, FileViewType } from "../fileViews";
 import { VirtualGrid, type GridCell } from "../VirtualGrid";
 import "./csv.css";
+import { formatNumber, msg, plural, t } from "../../i18n/translate";
 
-const count = (n: number, noun: string) =>
-  `${n.toLocaleString("en")} ${noun}${n === 1 ? "" : "s"}`;
+const countRows = (n: number) =>
+  plural(n, "{count} row", "{count} rows", { count: formatNumber(n) });
+const countColumns = (n: number) =>
+  plural(n, "{count} column", "{count} columns", { count: formatNumber(n) });
+const countValues = (n: number) =>
+  plural(n, "{count} value", "{count} values", { count: formatNumber(n) });
 // Longer values are cut in the table and shown in full below it.
 const widest = 40;
 const longestShown = 20_000;
@@ -106,7 +111,7 @@ function CsvView({ file, tools, showText }: FileViewProps) {
           <>
             <select
               className="csv-separator"
-              aria-label="Column separator"
+              aria-label={t("Column separator")}
               value={separator}
               onChange={(e) => {
                 chooseSeparator(e.target.value);
@@ -115,7 +120,7 @@ function CsvView({ file, tools, showText }: FileViewProps) {
             >
               {separators.map(({ value, name }) => (
                 <option key={value} value={value}>
-                  {name}
+                  {t(name)}
                 </option>
               ))}
             </select>
@@ -128,14 +133,14 @@ function CsvView({ file, tools, showText }: FileViewProps) {
                   select(undefined);
                 }}
               />
-              Header row
+              {t("Header row")}
             </label>
             <input
               ref={filterField}
               className="csv-filter"
               type="search"
-              aria-label="Filter rows"
-              placeholder="Filter rows"
+              aria-label={t("Filter rows")}
+              placeholder={t("Filter rows")}
               value={filter}
               onChange={(e) => {
                 setFilter(e.target.value);
@@ -173,18 +178,18 @@ function CsvView({ file, tools, showText }: FileViewProps) {
       ) : (
         <p className="csv-empty">
           {names
-            ? "This file only has a header row."
-            : "This file is empty. Switch to Text to add rows."}
+            ? t("This file only has a header row.")
+            : t("This file is empty. Switch to Text to add rows.")}
         </p>
       )}
       {selected && (
-        <section className="csv-value" aria-label="Selected value">
+        <section className="csv-value" aria-label={t("Selected value")}>
           <strong>{columns[selected.column]?.name}</strong>
           <code>
             {value === undefined ? (
-              <i>No value: this row is shorter</i>
+              <i>{t("No value: this row is shorter")}</i>
             ) : value === "" ? (
-              <i>Empty</i>
+              <i>{t("Empty")}</i>
             ) : value.length > longestShown ? (
               value.slice(0, longestShown) + "…"
             ) : (
@@ -192,21 +197,29 @@ function CsvView({ file, tools, showText }: FileViewProps) {
             )}
           </code>
           <IconButton
-            label={`Edit line ${selected.row.line} as text`}
-            textLabel="Edit"
+            label={t("Edit line {line} as text", { line: selected.row.line })}
+            textLabel={t("Edit")}
             onClick={openText}
           >
             <FileInput />
           </IconButton>
-          <IconButton label="Close value" onClick={() => select(undefined)}>
+          <IconButton
+            label={t("Close value")}
+            onClick={() => select(undefined)}
+          >
             <X />
           </IconButton>
         </section>
       )}
       <div className="csv-status">
         <span role="status">
-          {wanted && `${found.length.toLocaleString("en")} of `}
-          {count(rows.length, "row")} · {count(columns.length, "column")}
+          {wanted
+            ? t("{found} of {rows}", {
+                found: formatNumber(found.length),
+                rows: countRows(rows.length),
+              })
+            : countRows(rows.length)}{" "}
+          · {countColumns(columns.length)}
         </span>
         {csv.openQuote !== undefined ? (
           <button
@@ -214,7 +227,9 @@ function CsvView({ file, tools, showText }: FileViewProps) {
             onClick={() => showText(csv.openQuote)}
           >
             <TriangleAlert />
-            The quote on line {csv.openQuote} is never closed
+            {t("The quote on line {line} is never closed", {
+              line: csv.openQuote,
+            })}
           </button>
         ) : (
           uneven.length > 0 && (
@@ -224,8 +239,16 @@ function CsvView({ file, tools, showText }: FileViewProps) {
             >
               <TriangleAlert />
               {uneven.length === 1
-                ? `Line ${uneven[0].line} has ${count(uneven[0].values.length, "value")}, not ${csv.rows[0].values.length}`
-                : `${count(uneven.length, "row")} don’t have ${count(csv.rows[0].values.length, "value")}, first on line ${uneven[0].line}`}
+                ? t("Line {line} has {values}, not {expected}", {
+                    line: uneven[0].line,
+                    values: countValues(uneven[0].values.length),
+                    expected: csv.rows[0].values.length,
+                  })
+                : t("{rows} don’t have {values}, first on line {line}", {
+                    rows: countRows(uneven.length),
+                    values: countValues(csv.rows[0].values.length),
+                    line: uneven[0].line,
+                  })}
             </button>
           )
         )}
@@ -235,7 +258,7 @@ function CsvView({ file, tools, showText }: FileViewProps) {
 }
 
 export default {
-  label: "Table",
+  label: msg("Table"),
   opens: (file) => !file.bytes && isCsv(file.name),
   View: CsvView,
 } satisfies FileViewType;

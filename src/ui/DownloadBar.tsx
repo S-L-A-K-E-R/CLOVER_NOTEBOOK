@@ -7,6 +7,7 @@ import "./downloadBar.css";
 import { motionAllowed, motionTime } from "./motion";
 import { interfaceScale } from "./scale";
 import { ThemePalette } from "./useTheme";
+import { t } from "../i18n/translate";
 
 // In step with downloadBar.css.
 const pictureHeight = 88;
@@ -97,7 +98,7 @@ export function DownloadBar({ done, total }: { done: number; total: number }) {
     <div
       className="download-bar"
       role="progressbar"
-      aria-label="Files downloaded"
+      aria-label={t("Files downloaded")}
       aria-valuemin={0}
       aria-valuemax={total || undefined}
       aria-valuenow={total ? done : undefined}

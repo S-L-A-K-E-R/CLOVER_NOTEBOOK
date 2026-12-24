@@ -14,16 +14,17 @@ import type { Status } from "../checks/run";
 import { err } from "../runtime/protocol";
 import { download, Modal, TextOnly } from "./common";
 import "./libraryCheck.css";
+import { msg, t, translateMessage } from "../i18n/translate";
 
 const marks = {
-  works: [CircleCheck, "mint", "Works"],
-  unavailable: [TriangleAlert, "warning", "Not available"],
-  broken: [CircleX, "error", "Not working"],
+  works: [CircleCheck, "mint", msg("Works")],
+  unavailable: [TriangleAlert, "warning", msg("Not available")],
+  broken: [CircleX, "error", msg("Not working")],
 } as const;
 
 function Mark({
   status,
-  label = marks[status][2],
+  label = t(marks[status][2]),
 }: {
   status: Status;
   label?: string;
@@ -52,7 +53,7 @@ function Library({ header, results }: Report) {
         <Mark
           status={status}
           label={
-            status === "unavailable" && counts.works ? "Partial" : undefined
+            status === "unavailable" && counts.works ? t("Partial") : undefined
           }
         />
         <b>{header}</b>
@@ -66,7 +67,11 @@ function Library({ header, results }: Report) {
               <Mark status={status} />
               <div>
                 <code>{title}</code>
-                {detail && <pre className={marks[status][1]}>{detail}</pre>}
+                {detail && (
+                  <pre className={marks[status][1]}>
+                    {translateMessage(detail)}
+                  </pre>
+                )}
               </div>
             </li>
           ))}
@@ -93,10 +98,11 @@ export default function LibraryCheck({
     const stop = new AbortController();
     setReports([]);
     setError(undefined);
-    setActivity("Starting the compiler…");
+    setActivity(t("Starting the compiler…"));
     checkLibraries(headers, stop.signal, {
-      loading: (percent) => setActivity(`Loading the compiler… ${percent}%`),
-      start: (current) => setActivity(`Checking ${current}…`),
+      loading: (percent) =>
+        setActivity(t("Loading the compiler… {percent}%", { percent })),
+      start: (current) => setActivity(t("Checking {current}…", { current })),
       done: (current, results) =>
         setReports((previous) => [...previous, { header: current, results }]),
     })
@@ -111,22 +117,27 @@ export default function LibraryCheck({
 
   const total = summary(count(reports.flatMap((r) => r.results)));
   return (
-    <Modal title={header ? `Check ${header}` : "Check libraries"} close={close}>
+    <Modal
+      title={header ? t("Check {header}", { header }) : t("Check libraries")}
+      close={close}
+    >
       <div className="library-check">
         <p>
-          Each feature runs in a small C program in this browser. Your files and
-          sessions are not touched.
+          {t(
+            "Each feature runs in a small C program in this browser. Your files and sessions are not touched.",
+          )}
         </p>
         {activity && (
           <progress
-            aria-label="Libraries checked"
+            aria-label={t("Libraries checked")}
             max={headers.length}
             value={reports.length}
           />
         )}
         <p role="status">
           {activity && <LoaderCircle className="spin" />}
-          {activity ?? (error ? "The check stopped." : "Check complete.")}{" "}
+          {activity ??
+            (error ? t("The check stopped.") : t("Check complete."))}{" "}
           {total}
         </p>
         {error && <p className="error">{error}</p>}
@@ -142,11 +153,11 @@ export default function LibraryCheck({
               onClick={() => download("library-check.txt", reportText(reports))}
             >
               <Save />
-              Save report
+              {t("Save report")}
             </button>
             <button className="primary" onClick={() => setAttempt(attempt + 1)}>
               <RefreshCw />
-              Check again
+              {t("Check again")}
             </button>
           </div>
         )}

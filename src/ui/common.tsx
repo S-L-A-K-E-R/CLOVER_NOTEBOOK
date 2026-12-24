@@ -18,6 +18,7 @@ import { isImage } from "../images";
 import { BrandMark, LetterMark } from "./Brand";
 import { SmoothHeight } from "./Rearrange";
 import { dialogIn, dialogOut } from "./motion";
+import { keyNames, t } from "../i18n/translate";
 // Short captions replace icons without changing accessible names or tooltips.
 export const TextOnly = createContext(false);
 
@@ -106,7 +107,7 @@ export function Modal({
       <div>
         <header>
           <h2>{title}</h2>
-          <IconButton label="Close" onClick={close}>
+          <IconButton label={t("Close")} onClick={close}>
             <X />
           </IconButton>
         </header>
@@ -135,5 +136,5 @@ export function download(name: string, data: string | Blob | Uint8Array) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 export function keyHint(key: string) {
-  return <kbd>{key}</kbd>;
+  return <kbd>{keyNames(key)}</kbd>;
 }

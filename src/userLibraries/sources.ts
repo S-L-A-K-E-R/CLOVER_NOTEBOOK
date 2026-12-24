@@ -13,6 +13,7 @@ import { readTree } from "../sync/tree.ts";
 import { decodeText } from "../textFormat.ts";
 import type { LibraryOrigin } from "./library.ts";
 import { maxFiles, mayBelong } from "./read.ts";
+import { t } from "../i18n/translate.ts";
 
 // The places a library can come from. Each gives the files that may belong to it
 // and a name for it, which readLibrary turns into a library.
@@ -71,12 +72,20 @@ export async function fromGitHub(
     if (!wanted.length)
       throw new GitHubError(
         "other",
-        `${folder ? `The folder ${folder} of ${info.path}` : info.path} has no C files.`,
+        folder
+          ? t("The folder {folder} of {path} has no C files.", {
+              folder,
+              path: info.path,
+            })
+          : t("{path} has no C files.", { path: info.path }),
       );
     if (wanted.length > maxFiles)
       throw new GitHubError(
         "other",
-        `This library is too large. Clover Notebook takes up to ${maxFiles} files, and it has ${wanted.length}. A link to one folder of it may work.`,
+        t(
+          "This library is too large. Clover Notebook takes up to {maxFiles} files, and it has {count}. A link to one folder of it may work.",
+          { maxFiles, count: wanted.length },
+        ),
       );
     const total = new Set(wanted.map(({ sha }) => sha)).size;
     let done = 0;

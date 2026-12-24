@@ -17,6 +17,7 @@ import {
 import { sync, type SyncReport } from "../sync/sync";
 import type { ConnectionState } from "./useConnection";
 import type { Notify } from "../notice";
+import { plural, t } from "../i18n/translate.ts";
 
 // Send soon after the user pauses, and look for other devices' work regularly.
 const pause = 8_000;
@@ -169,7 +170,11 @@ export function useSync({
           state: failure === "offline" ? "offline" : "failed",
           message,
         });
-        if (stopped) live.current.notify("Sync stopped · " + message, "error");
+        if (stopped)
+          live.current.notify(
+            t("Sync stopped · {message}", { message }),
+            "error",
+          );
       } finally {
         running = false;
         if (again && !abort.signal.aborted) {
@@ -229,7 +234,7 @@ export function useSync({
       );
       if (!remembered)
         notify(
-          "This browser can't remember this. Connect again next time.",
+          t("This browser can't remember this. Connect again next time."),
           "error",
         );
     },
@@ -244,7 +249,7 @@ export function useSync({
       setReport(undefined);
       if (!(await change()))
         notify(
-          "The key could not be removed. Clear this site's data.",
+          t("The key could not be removed. Clear this site's data."),
           "error",
         );
     },
@@ -255,15 +260,38 @@ export type Sync = ReturnType<typeof useSync>;
 function summary(report: SyncReport) {
   const { conflicts, added, received, renamed, renamedFiles } = report;
   if (conflicts.length === 1)
-    return `Changed on two devices: ${conflicts[0].path}. GitHub's version is in ${conflicts[0].copy}.`;
+    return t("Changed on two devices: {path}. GitHub's version is in {copy}.", {
+      path: conflicts[0].path,
+      copy: conflicts[0].copy,
+    });
   if (conflicts.length)
-    return `${conflicts.length} files changed on two devices. Both versions were kept.`;
+    return plural(
+      conflicts.length,
+      "{count} file changed on two devices. Both versions were kept.",
+      "{count} files changed on two devices. Both versions were kept.",
+    );
   if (added.length)
-    return `Received ${added.length === 1 ? added[0] : added.length + " workspaces"}. Open File → Switch workspace.`;
+    return t("Received {workspaces}. Open File → Switch workspace.", {
+      workspaces:
+        added.length === 1
+          ? added[0]
+          : plural(added.length, "{count} workspace", "{count} workspaces"),
+    });
   if (renamed.length)
-    return `Renamed this workspace to ${renamed[0].to}. GitHub already had ${renamed[0].from}.`;
+    return t("Renamed this workspace to {to}. GitHub already had {from}.", {
+      to: renamed[0].to,
+      from: renamed[0].from,
+    });
   if (renamedFiles.length)
-    return `Renamed ${renamedFiles[0].from} to ${renamedFiles[0].to}. The name was already in use.`;
+    return t("Renamed {from} to {to}. The name was already in use.", {
+      from: renamedFiles[0].from,
+      to: renamedFiles[0].to,
+    });
   if (received.length)
-    return `Received ${received.length === 1 ? received[0] : received.length + " files"} from GitHub`;
+    return t("Received {files} from GitHub", {
+      files:
+        received.length === 1
+          ? received[0]
+          : plural(received.length, "{count} file", "{count} files"),
+    });
 }

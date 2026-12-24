@@ -14,6 +14,7 @@ import {
   maxWorkspaceName,
   startFile,
 } from "../workspace.ts";
+import { t } from "../i18n/translate.ts";
 
 // The same limits as for an imported project.
 const maxFiles = 1000;
@@ -36,7 +37,10 @@ export async function openRepository(
   if (files.size > maxFiles || bytes > maxBytes)
     throw new GitHubError(
       "other",
-      `This repository is too large. Clover opens up to ${maxFiles} files and 128 MiB, and it has ${files.size} files and ${Math.ceil(bytes / 1024 / 1024)} MiB.`,
+      t(
+        "This repository is too large. Clover opens up to {maxFiles} files and 128 MiB, and it has {count} files and {size} MiB.",
+        { maxFiles, count: files.size, size: Math.ceil(bytes / 1024 / 1024) },
+      ),
     );
   const missing = new Set([...files.values()].filter((sha) => !known.has(sha)));
   const total = missing.size;

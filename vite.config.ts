@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { loadingScreen } from "./scripts/loading-screen.ts";
 import { onlyWoff2 } from "./scripts/only-woff2.ts";
 import { scalableCss } from "./scripts/scalable-css.ts";
+import { twoWayCss } from "./scripts/two-way-css.ts";
 
 // What only some files need. Browsers download it on first use and then keep it
 // for offline use, see public/sw.js.
@@ -13,6 +14,9 @@ const onDemand = new RegExp(
   [
     /node_modules[\\/](katex|mermaid|@mermaid-js|pdfjs-dist)[\\/]/,
     /node_modules[\\/]@fontsource[\\/](?!jetbrains-mono)/,
+    /[\\/]i18n[\\/]catalogs[\\/]/,
+    /[\\/]tutorial[\\/]translations[\\/]/,
+    /node_modules[\\/]@fontsource.*-cyrillic-/,
     /[\\/]libraries[\\/]signatures[\\/](?!headers\.json)/,
   ]
     .map(({ source }) => source)
@@ -39,7 +43,7 @@ export default defineConfig({
       output: { entryFileNames: chunkName, chunkFileNames: chunkName },
     },
   },
-  css: { postcss: { plugins: [scalableCss(), onlyWoff2()] } },
+  css: { postcss: { plugins: [twoWayCss(), scalableCss(), onlyWoff2()] } },
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 900,

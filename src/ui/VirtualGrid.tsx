@@ -7,6 +7,7 @@ import {
   type PointerEvent,
 } from "react";
 import "./virtualGrid.css";
+import { t } from "../i18n/translate";
 
 export type GridColumn = { name: string; characters: number; numeric: boolean };
 export type GridRow = { line: number; values: string[] };
@@ -280,7 +281,7 @@ export function VirtualGrid({
             ))}
             <div
               role="columnheader"
-              aria-label="Line"
+              aria-label={t("Line")}
               aria-colindex={1}
               className="grid-line"
               style={{ width: gutter }}

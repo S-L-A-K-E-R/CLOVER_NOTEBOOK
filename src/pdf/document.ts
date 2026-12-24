@@ -11,6 +11,7 @@ import rendererUrl from "pdfjs-dist/legacy/build/pdf.renderer.min.mjs?url";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import type { Size } from "./layout.ts";
 import { joinPieces, type PageText, type Piece } from "./search.ts";
+import { t } from "../i18n/translate.ts";
 
 // Reads PDFs with PDF.js, which works in two workers of its own: one reads the
 // file and one draws the pages, so a heavy page does not freeze Clover. Load
@@ -39,9 +40,10 @@ const extraUrls = new Map(
 class Extras {
   async fetch({ filename }: { filename: string }) {
     const url = extraUrls.get(filename);
-    if (!url) throw Error("PDF.js has no file " + filename);
+    if (!url) throw Error(t("PDF.js has no file {filename}", { filename }));
     const response = await fetch(url);
-    if (!response.ok) throw Error("Could not download " + filename);
+    if (!response.ok)
+      throw Error(t("Could not download {filename}", { filename }));
     return new Uint8Array(await response.arrayBuffer());
   }
 }

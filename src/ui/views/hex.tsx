@@ -26,6 +26,8 @@ import {
 import { IconButton } from "../common";
 import { fileSize, type FileViewProps, type FileViewType } from "../fileViews";
 import "./hex.css";
+import { formatNumber, msg, plural, t } from "../../i18n/translate";
+import { useCurrentLanguage } from "../../i18n/useLanguage";
 
 const none = new Uint8Array();
 const byteKind = (byte: number) =>
@@ -53,6 +55,7 @@ const HexRow = memo(function HexRow({
   to: number;
   cursor?: number;
 }) {
+  useCurrentLanguage();
   const offsets = Array.from(
     { length: Math.min(columns, bytes.length - start) },
     (_, i) => start + i,
@@ -172,10 +175,12 @@ function HexView({ file, download, tools }: FileViewProps) {
   function goToOffset() {
     const offset = parseOffset(offsetText);
     if (offset === undefined)
-      return setMessage("Enter an offset in hex, such as 1F0.");
+      return setMessage(t("Enter an offset in hex, such as 1F0."));
     if (offset > last)
       return setMessage(
-        `The last offset in this file is ${offsetLabel(last)}.`,
+        t("The last offset in this file is {last}.", {
+          last: offsetLabel(last),
+        }),
       );
     select(offset);
   }
@@ -185,13 +190,15 @@ function HexView({ file, download, tools }: FileViewProps) {
     const pattern =
       queryKind === "hex" ? parseBytes(query) : new TextEncoder().encode(query);
     if (!pattern)
-      return setMessage("Enter two hex digits for each byte, such as 7F 45.");
+      return setMessage(
+        t("Enter two hex digits for each byte, such as 7F 45."),
+      );
     // Stay on a match at the cursor unless it is already selected.
     const onMatch =
       count === pattern.length && findBytes(bytes, pattern, from) === from;
     const start = backward ? from - 1 : onMatch ? from + 1 : from;
     const found = findBytes(bytes, pattern, start, backward);
-    if (found < 0) return setMessage("No match in this file.");
+    if (found < 0) return setMessage(t("No match in this file."));
     setSelection({ anchor: found + pattern.length - 1, cursor: found });
     setMessage("");
   }
@@ -201,10 +208,12 @@ function HexView({ file, download, tools }: FileViewProps) {
       await navigator.clipboard.writeText(
         hexText(bytes.subarray(from, to + 1)),
       );
-      setMessage(count === 1 ? "Copied 1 byte." : `Copied ${count} bytes.`);
+      setMessage(
+        plural(count, "Copied {count} byte.", "Copied {count} bytes."),
+      );
     } catch {
       setMessage(
-        "Clipboard unavailable. Allow clipboard access and try again.",
+        t("Clipboard unavailable. Allow clipboard access and try again."),
       );
     }
   }
@@ -287,9 +296,9 @@ function HexView({ file, download, tools }: FileViewProps) {
         <input
           ref={offsetField}
           className="hex-go"
-          aria-label="Go to offset"
-          title="Go to offset, in hex (Ctrl+G)"
-          placeholder="Go to offset"
+          aria-label={t("Go to offset")}
+          title={t("Go to offset, in hex (Ctrl+G)")}
+          placeholder={t("Go to offset")}
           spellCheck={false}
           value={offsetText}
           onChange={(e) => setOffsetText(e.target.value)}
@@ -303,18 +312,18 @@ function HexView({ file, download, tools }: FileViewProps) {
         }}
       >
         <select
-          aria-label="Find as"
+          aria-label={t("Find as")}
           value={queryKind}
           onChange={(e) => setQueryKind(e.target.value as "text" | "hex")}
         >
-          <option value="text">Text</option>
-          <option value="hex">Hex</option>
+          <option value="text">{t("Text")}</option>
+          <option value="hex">{t("Hex")}</option>
         </select>
         <input
           ref={findField}
-          aria-label="Find in file"
-          title="Find (Ctrl+F)"
-          placeholder={queryKind === "hex" ? "Find 7F 45" : "Find text"}
+          aria-label={t("Find in file")}
+          title={t("Find (Ctrl+F)")}
+          placeholder={queryKind === "hex" ? t("Find 7F 45") : t("Find text")}
           spellCheck={false}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -326,13 +335,13 @@ function HexView({ file, download, tools }: FileViewProps) {
         />
         <IconButton
           type="button"
-          label="Previous match"
-          textLabel="Prev"
+          label={t("Previous match")}
+          textLabel={t("Prev")}
           onClick={() => find(true)}
         >
           <ArrowUp />
         </IconButton>
-        <IconButton label="Next match" textLabel="Next">
+        <IconButton label={t("Next match")} textLabel={t("Next")}>
           <ArrowDown />
         </IconButton>
       </form>
@@ -342,7 +351,7 @@ function HexView({ file, download, tools }: FileViewProps) {
       </span>
       <button onClick={download}>
         <Download />
-        Download
+        {t("Download")}
       </button>
     </div>
   );
@@ -355,7 +364,7 @@ function HexView({ file, download, tools }: FileViewProps) {
           className="hex-grid"
           data-columns={columns}
           role="grid"
-          aria-label="Bytes"
+          aria-label={t("Bytes")}
           aria-readonly="true"
           aria-multiselectable="true"
           aria-rowcount={scroller.rows + 1}
@@ -375,7 +384,7 @@ function HexView({ file, download, tools }: FileViewProps) {
           </div>
           <div className="hex-row hex-head" role="row" aria-rowindex={1}>
             <span className="hex-offset" role="columnheader">
-              Offset
+              {t("Offset")}
             </span>
             <span className="hex-bytes" role="presentation">
               {Array.from({ length: columns }, (_, i) => (
@@ -385,7 +394,7 @@ function HexView({ file, download, tools }: FileViewProps) {
               ))}
             </span>
             <span className="hex-text" aria-hidden="true">
-              Text
+              {t("Text")}
             </span>
           </div>
           <div style={{ height }} role="presentation">
@@ -397,25 +406,34 @@ function HexView({ file, download, tools }: FileViewProps) {
             </div>
           </div>
         </div>
-        <aside className="hex-values" aria-label="Values at the selection">
+        <aside className="hex-values" aria-label={t("Values at the selection")}>
           <header>
             <b>{offsetLabel(from)}</b>
             <span>
-              {count === 1
-                ? "1 byte selected"
-                : `${count.toLocaleString("en")} bytes selected`}
+              {plural(
+                count,
+                "{count} byte selected",
+                "{count} bytes selected",
+                {
+                  count: formatNumber(count),
+                },
+              )}
             </span>
-            <IconButton label="Copy as hex" textLabel="Copy" onClick={copy}>
+            <IconButton
+              label={t("Copy as hex")}
+              textLabel={t("Copy")}
+              onClick={copy}
+            >
               <Copy />
             </IconButton>
           </header>
           <select
-            aria-label="Byte order"
+            aria-label={t("Byte order")}
             value={little ? "little" : "big"}
             onChange={(e) => setLittle(e.target.value === "little")}
           >
-            <option value="little">Little endian</option>
-            <option value="big">Big endian</option>
+            <option value="little">{t("Little endian")}</option>
+            <option value="big">{t("Big endian")}</option>
           </select>
           <dl>
             {values.map(({ type, value }) => (
@@ -432,7 +450,7 @@ function HexView({ file, download, tools }: FileViewProps) {
 }
 
 export default {
-  label: "Hex",
+  label: msg("Hex"),
   opens: (file) => !!file.bytes,
   View: HexView,
   last: true,

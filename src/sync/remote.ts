@@ -2,6 +2,7 @@ import { allFolders, uid, validFolder, type Workspace } from "../model.ts";
 import { dirname, isInside } from "../paths.ts";
 import { GitHubError, type Repository, type TreeEntry } from "./github.ts";
 import { readTree } from "./tree.ts";
+import { t } from "../i18n/translate.ts";
 
 // How workspaces look in the repository. Each one is a folder of ordinary files
 // that people can read on GitHub, plus one small description:
@@ -84,7 +85,10 @@ export async function readWorkspaces(
       // Going on would upload this workspace a second time.
       throw new GitHubError(
         "other",
-        `Clover can't read ${entry.path}. Reload to get the latest Clover, or restore that file on GitHub.`,
+        t(
+          "Clover can't read {path}. Reload to get the latest Clover, or restore that file on GitHub.",
+          { path: entry.path },
+        ),
       );
     }
     if (workspaces.some((w) => w.id === described.id)) {

@@ -9,10 +9,19 @@ import {
   StepBack,
   StepForward,
 } from "lucide-react";
+import { allCells, type Site } from "../runtime/instrument";
 import type { Playback, Snapshot } from "../runtime/recording";
 import { viewOf } from "./childWindow";
 import { IconButton, TextOnly } from "./common";
 import "./visualizer.css";
+import { msg, plural, t } from "../i18n/translate";
+
+const kinds: Record<Site["kind"], string> = {
+  Call: msg("Call"),
+  After: msg("After"),
+  Loop: msg("Loop"),
+  Return: msg("Return||step"),
+};
 
 export function Visualizer({
   view,
@@ -55,25 +64,25 @@ export function Visualizer({
     <section
       ref={section}
       className="visualizer"
-      aria-label="Execution playback"
+      aria-label={t("Execution playback")}
     >
       <div className="viz-controls">
         <IconButton
-          label="First step"
+          label={t("First step")}
           disabled={!index}
           onClick={() => seek(0)}
         >
           <SkipBack />
         </IconButton>
         <IconButton
-          label="Previous step"
+          label={t("Previous step")}
           disabled={!index}
           onClick={() => seek(index - 1)}
         >
           <StepBack />
         </IconButton>
         <IconButton
-          label={playing ? "Pause playback" : "Play execution"}
+          label={playing ? t("Pause playback") : t("Play execution")}
           className="mint"
           onClick={() => {
             inspect(0);
@@ -84,14 +93,14 @@ export function Visualizer({
           {playing ? <Pause /> : <Play fill="currentColor" />}
         </IconButton>
         <IconButton
-          label="Next step"
+          label={t("Next step")}
           disabled={index === last}
           onClick={() => seek(index + 1)}
         >
           <StepForward />
         </IconButton>
         <IconButton
-          label="Last step"
+          label={t("Last step")}
           disabled={index === last}
           onClick={() => seek(last)}
         >
@@ -102,14 +111,14 @@ export function Visualizer({
           min={1}
           max={last + 1}
           value={index + 1}
-          aria-label="Execution step"
+          aria-label={t("Execution step")}
           onChange={(e) => seek(+e.target.value - 1)}
         />
         <span>
           {index + 1} / {last + 1}
         </span>
         <select
-          aria-label="Playback speed"
+          aria-label={t("Playback speed")}
           value={delay}
           onChange={(e) => speed(+e.target.value)}
         >
@@ -123,21 +132,30 @@ export function Visualizer({
         <div className="viz-line">
           <span>
             {view.file.name}
-            {step.cell >= 0 && " · Cell " + (step.cell + 1)}
+            {step.cell >= 0 &&
+              " · " + t("Cell {number}", { number: step.cell + 1 })}
             {step.line && " · L" + step.line}
           </span>
-          <b>{step.kind}</b>
-          <code>{step.snippet}</code>
+          <b>{t(kinds[step.kind])}</b>
+          <code>
+            {step.snippet === allCells ? t(step.snippet) : step.snippet}
+          </code>
           {step.result !== undefined && (
             <code className="viz-result">→ {step.result}</code>
           )}
           {view.truncated && (
-            <strong>Recording limit reached · first {last + 1} steps</strong>
+            <strong>
+              {plural(
+                last + 1,
+                "Recording limit reached · first {count} step",
+                "Recording limit reached · first {count} steps",
+              )}
+            </strong>
           )}
         </div>
         <div className="viz-columns">
           <div>
-            <h4>Call stack · {stack.length}</h4>
+            <h4>{t("Call stack · {count}", { count: stack.length })}</h4>
             <div className="viz-stack">
               {stack
                 .slice(0, 12)
@@ -148,7 +166,7 @@ export function Visualizer({
                     <span key={d}>
                       {i ? (
                         textOnly ? (
-                          "calls"
+                          t("calls")
                         ) : (
                           <ChevronRight />
                         )
@@ -157,7 +175,9 @@ export function Visualizer({
                       ) : null}
                       <button
                         aria-pressed={depth === d}
-                        title={"Inspect call " + (stack.length - d)}
+                        title={t("Inspect call {number}", {
+                          number: stack.length - d,
+                        })}
                         onClick={() => {
                           play(false);
                           inspect(d);
@@ -174,13 +194,13 @@ export function Visualizer({
           <div>
             <h4>
               {depth || step.kind === "Return"
-                ? "Last observed values"
-                : "Variables"}{" "}
+                ? t("Last observed values")
+                : t("Variables")}{" "}
               · {selected.fn}()
             </h4>
             <div className="viz-vars">
               {!selected.values.size && (
-                <span>No tracked values at this step</span>
+                <span>{t("No tracked values at this step")}</span>
               )}
               {[...selected.values].map(([id, items]) => {
                 const v = view.variables[id];
@@ -197,14 +217,16 @@ export function Visualizer({
                           {changed && old?.[j] != null && (
                             <>
                               <s>{old[j]}</s>
-                              {textOnly ? "to" : <ArrowRight />}
+                              {textOnly ? t("to") : <ArrowRight />}
                             </>
                           )}
                           {item}
                         </span>
                       );
                     })}
-                    {v.array && items.length === 12 && <small>First 12</small>}
+                    {v.array && items.length === 12 && (
+                      <small>{t("First 12")}</small>
+                    )}
                   </div>
                 );
               })}

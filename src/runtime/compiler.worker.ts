@@ -35,6 +35,7 @@ import {
   type Compiled,
   type TrialBuild,
 } from "./protocol.ts";
+import { t } from "../i18n/translate.ts";
 
 // Link before libc.a so all narrow printf functions use the same formatter,
 // including calls from other translation units and exported Wasm programs.
@@ -100,7 +101,10 @@ async function fetchAsset(url: string) {
   }
   if (!response.ok || !response.body)
     throw Error(
-      `Could not fetch ${new URL(url).pathname} (${response.status}). Check the site address and reopen CLOVER online.`,
+      t(
+        "Could not fetch {pathname} ({status}). Check the site address and reopen CLOVER online.",
+        { pathname: new URL(url).pathname, status: response.status },
+      ),
     );
   return response;
 }
@@ -159,7 +163,9 @@ async function loadAsset(
     progress(value.byteLength);
   }
   if (offset !== info.bytes || !(await valid(data)))
-    throw Error(`Incomplete compiler asset: ${file}. Retry when online.`);
+    throw Error(
+      t("Incomplete compiler asset: {file}. Retry when online.", { file }),
+    );
   await cache?.put(url, new Response(data)).catch(() => undefined);
   return data;
 }
@@ -202,7 +208,7 @@ async function load(base: string) {
     fetchImpl: async (input) => {
       const url = input instanceof Request ? input.url : input.toString();
       const asset = bytes.get(url);
-      if (!asset) throw Error("Unknown compiler resource: " + url);
+      if (!asset) throw Error(t("Unknown compiler resource: {url}", { url }));
       return new Response(asset);
     },
   });
@@ -212,7 +218,7 @@ async function load(base: string) {
     const object = bytes.get(base + formatter);
     if (!object)
       throw Error(
-        "Missing C23 formatter. Reload CLOVER to refresh the compiler.",
+        t("Missing C23 formatter. Reload CLOVER to refresh the compiler."),
       );
     runtime.memfs.addDirectory("bin");
     runtime.memfs.addFile(formatter, object);
@@ -253,7 +259,10 @@ async function librariesFor({
           (zip) => unpackLibrary(id, zip),
           () => {
             throw Error(
-              `Could not download the library for ${known[id].headers[0]}. Check your connection and run again. After the first time, it also works offline.`,
+              t(
+                "Could not download the library for {header}. Check your connection and run again. After the first time, it also works offline.",
+                { header: known[id].headers[0] },
+              ),
             );
           },
         );
@@ -338,8 +347,9 @@ async function build(job: Build, send = report) {
     if (!availableStandard(job.settings.standard)) {
       send({
         type: "failed",
-        message:
+        message: t(
           "This C standard is unavailable. Choose a supported version in Compiler settings.",
+        ),
       });
       return;
     }

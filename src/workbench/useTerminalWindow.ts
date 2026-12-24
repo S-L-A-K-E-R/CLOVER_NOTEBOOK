@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { openChildWindow, openWindowOnTop, type View } from "../ui/childWindow";
+import { t } from "../i18n/translate.ts";
 
 // The terminal's own browser window. `view` is set while the terminal is there,
 // and `onTop` while that window stays above all others.
@@ -21,7 +22,7 @@ export function useTerminalWindow() {
     const panel = document.querySelector(".terminal")?.getBoundingClientRect();
     let ready = false;
     const options = {
-      title: "Terminal · CLOVER NOTEBOOK",
+      title: t("Terminal · CLOVER NOTEBOOK"),
       width:
         old?.innerWidth ?? Math.min(Math.max(panel?.width ?? 0, 640), 1000),
       height:

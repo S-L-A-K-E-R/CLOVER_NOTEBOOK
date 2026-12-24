@@ -1,13 +1,15 @@
 import { useRef, useState, type DragEvent } from "react";
 import type { Doc } from "../model";
+import { isReversed } from "../ui/direction";
 
-// The tab under the pointer's right side, or null after the last tab.
+// The first tab whose middle is after the pointer, or null after the last tab.
 function tabAfter(e: DragEvent) {
   const tabs =
     e.currentTarget.querySelectorAll<HTMLElement>(".tab:not(.leaving)");
+  const reversed = isReversed(e.currentTarget);
   for (const tab of tabs) {
     const { left, width } = tab.getBoundingClientRect();
-    if (e.clientX < left + width / 2) return tab.dataset.item!;
+    if (e.clientX < left + width / 2 !== reversed) return tab.dataset.item!;
   }
   return null;
 }

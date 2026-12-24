@@ -1,4 +1,5 @@
 import { GitHubError, signedInKey, type Fetch } from "./github.ts";
+import { t } from "../i18n/translate.ts";
 
 // Signing in with GitHub, without anything specific to a browser page. The user
 // approves Clover on github.com, which sends them back with a code. A small
@@ -45,16 +46,16 @@ export const chooseRepositoriesUrl = (setup: SignInSetup) =>
   `https://github.com/apps/${setup.app}/installations/new`;
 
 const ended = () =>
-  new GitHubError("key", "Your GitHub sign-in has ended. Sign in again.");
+  new GitHubError("key", t("Your GitHub sign-in has ended. Sign in again."));
 
 // The code in the address, if this browser asked for it. Anything else could be
 // a link that signs the user in to someone else's account.
 export function readCode(query: URLSearchParams, pending?: PendingSignIn) {
   if (query.get("error") === "access_denied")
-    throw new GitHubError("key", "You cancelled the sign-in on GitHub.");
+    throw new GitHubError("key", t("You cancelled the sign-in on GitHub."));
   const code = query.get("code");
   if (!code || !pending || query.get("state") !== pending.state)
-    throw new GitHubError("key", "The sign-in did not finish. Try again.");
+    throw new GitHubError("key", t("The sign-in did not finish. Try again."));
   return { code, verifier: pending.verifier };
 }
 
@@ -78,7 +79,7 @@ async function askHelper(
       body: JSON.stringify(body),
     });
   } catch {
-    throw new GitHubError("offline", "Clover's sign-in can't be reached.");
+    throw new GitHubError("offline", t("Clover's sign-in can't be reached."));
   }
   try {
     answer = await response.json();
@@ -97,11 +98,11 @@ async function askHelper(
   if (error === "unverified_user_email")
     throw new GitHubError(
       "other",
-      "Verify your email address on GitHub, then sign in again.",
+      t("Verify your email address on GitHub, then sign in again."),
     );
   throw new GitHubError(
     "other",
-    "Clover's sign-in is not available right now. Try again later.",
+    t("Clover's sign-in is not available right now. Try again later."),
   );
 }
 

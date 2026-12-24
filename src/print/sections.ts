@@ -1,5 +1,6 @@
 import type { Doc } from "../model.ts";
 import { basename } from "../paths.ts";
+import { msg, t } from "../i18n/translate.ts";
 
 // What a file puts on paper: its lines, in blocks. A notebook has one block for
 // each cell and each output, and other files have a single one.
@@ -77,7 +78,7 @@ export function characterWidth(character: string) {
 
 const empty: Block = {
   kind: "note",
-  label: "Empty file",
+  label: msg("Empty file"),
   lines: [],
   language: "",
 };
@@ -105,20 +106,24 @@ export function readSection(file: Doc, tabSize: number): Section {
       blocks.push({
         kind: "code",
         label:
-          kind === "declarations" ? `Declarations ${i + 1}` : `Cell ${i + 1}`,
+          kind === "declarations"
+            ? t("Declarations {number}", { number: i + 1 })
+            : t("Cell {number}", { number: i + 1 }),
         lines,
         language: "c",
       });
     if (!output) return;
     const results = output.text ? read(output.text) : [];
     for (const { title } of output.charts ?? [])
-      results.push(`[Chart${title ? ": " + title : ""}]`);
+      results.push(`[${title ? t("Chart: {title}", { title }) : t("Chart")}]`);
     for (const { title } of output.pictures ?? [])
-      results.push(`[Picture${title ? ": " + title : ""}]`);
+      results.push(
+        `[${title ? t("Picture: {title}", { title }) : t("Picture")}]`,
+      );
     if (results.length)
       blocks.push({
         kind: "output",
-        label: "Output",
+        label: t("Output"),
         lines: results.flatMap((line) => line.split("\n")),
         language: "",
       });

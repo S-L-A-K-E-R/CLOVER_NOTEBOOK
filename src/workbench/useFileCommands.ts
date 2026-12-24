@@ -29,6 +29,7 @@ import {
 import type { Dialog } from "./types";
 import type { History } from "./useHistory";
 import type { Notify } from "../notice";
+import { plural, t } from "../i18n/translate.ts";
 
 type Clipboard =
   | { files: Doc[] }
@@ -68,14 +69,21 @@ export function useFileCommands({
   function snapshot(files: Doc[]) {
     if (files.length > historyLimit)
       return notify(
-        `History holds up to ${historyLimit} files. Download a ZIP for larger selections.`,
+        t(
+          "History holds up to {historyLimit} files. Download a ZIP for larger selections.",
+          { historyLimit },
+        ),
         "hint",
       );
     history.snapshot(files);
     notify(
       files.length === 1
-        ? "Snapshot saved in History"
-        : `${files.length} snapshots saved in History`,
+        ? t("Snapshot saved in History")
+        : plural(
+            files.length,
+            "{count} snapshot saved in History",
+            "{count} snapshots saved in History",
+          ),
     );
   }
   // Going back changes a file in place. The version it had stays in History.
@@ -92,17 +100,20 @@ export function useFileCommands({
       history.because({ kind: "restored", back: step.when })((old) =>
         insertFile(old, restored),
       );
-      notify("Restored " + free);
+      notify(t("Restored {name}", { name: free }));
     } else if (sameContents(target, step.file)) {
       open({ doc: target });
-      notify(target.name + " already looks like this", "hint");
+      notify(
+        t("{name} already looks like this", { name: target.name }),
+        "hint",
+      );
     } else {
       open({ doc: target });
       patchFile(target.id, (now) => earlierVersion(now, step), {
         kind: "restored",
         back: step.when,
       });
-      notify("Restored " + target.name);
+      notify(t("Restored {name}", { name: target.name }));
     }
     hideOverlay();
   }
@@ -135,14 +146,14 @@ export function useFileCommands({
     setClipboard({ files: structuredClone(files) });
     notify(
       files.length === 1
-        ? "Copied " + files[0].name
-        : `Copied ${files.length} files`,
+        ? t("Copied {name}", { name: files[0].name })
+        : plural(files.length, "Copied {count} file", "Copied {count} files"),
     );
   }
   function copyFolder(folder: string) {
     const { files, folders } = workspace;
     setClipboard({ folder, source: structuredClone({ files, folders }) });
-    notify("Copied " + folder);
+    notify(t("Copied {name}", { name: folder }));
   }
   function addFolderCopy(
     source: Pick<Workspace, "files" | "folders">,
@@ -153,7 +164,7 @@ export function useFileCommands({
       const { add, target } = withFolderCopy(workspace, source, folder, parent);
       history.because({ kind: "copied" })(add);
       reveal(target);
-      notify("Added " + target);
+      notify(t("Added {name}", { name: target }));
     } catch (e) {
       notify(err(e), "error");
     }
@@ -172,8 +183,8 @@ export function useFileCommands({
     sidebarRef.current?.focus();
     notify(
       copies.length === 1
-        ? "Pasted " + copies[0].name
-        : `Pasted ${copies.length} files`,
+        ? t("Pasted {name}", { name: copies[0].name })
+        : plural(copies.length, "Pasted {count} file", "Pasted {count} files"),
     );
   }
   function requestDelete(files: Doc[]) {
@@ -208,7 +219,7 @@ export function useFileCommands({
   function exportFile(f = file) {
     if (!f) return;
     download(basename(f.name), fileBytes(f));
-    notify("Downloaded " + basename(f.name));
+    notify(t("Downloaded {name}", { name: basename(f.name) }));
   }
   // Archive paths are relative to `root`. Folders without files get an entry.
   async function exportZip(
@@ -257,10 +268,10 @@ export function useFileCommands({
   async function copyPath(path: string) {
     try {
       await navigator.clipboard.writeText(path);
-      notify("Copied " + path);
+      notify(t("Copied {path}", { path }));
     } catch {
       notify(
-        "Clipboard unavailable. Allow clipboard access and try again.",
+        t("Clipboard unavailable. Allow clipboard access and try again."),
         "error",
       );
     }

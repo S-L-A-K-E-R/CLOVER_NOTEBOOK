@@ -3,6 +3,7 @@ import { importPlan, type Destination, type ImportBatch } from "../imports";
 import type { Workspace } from "../model";
 import { Modal } from "./common";
 import "./import.css";
+import { plural, t } from "../i18n/translate";
 
 export function ImportPreview({
   batch,
@@ -26,10 +27,13 @@ export function ImportPreview({
   const replacing = destination === "replace" && conflicts.length > 0;
   const renamed = files.some((f, i) => f.name !== batch.files[i].name);
   return (
-    <Modal title="Review import" close={close}>
+    <Modal title={t("Review import")} close={close}>
       <p>
-        {files.length} to open · {conflicts.length} conflicting ·{" "}
-        {batch.skipped.length} skipped
+        {t("{files} to open · {conflicts} conflicting · {skipped} skipped", {
+          files: files.length,
+          conflicts: conflicts.length,
+          skipped: batch.skipped.length,
+        })}
       </p>
       <ul className="import-list">
         {files.map((f, i) => {
@@ -43,76 +47,94 @@ export function ImportPreview({
                 {original}
                 {f.name !== original && " → " + f.name}
               </code>
-              {conflict && <span>Conflicts with {conflict.name}</span>}
+              {conflict && (
+                <span>
+                  {t("Conflicts with {name}", { name: conflict.name })}
+                </span>
+              )}
             </li>
           );
         })}
         {batch.skipped.map(({ path, reason }, i) => (
           <li key={i}>
             <code>{path}</code>
-            <span>Skipped · {reason}</span>
+            <span>{t("Skipped · {reason}", { reason })}</span>
           </li>
         ))}
       </ul>
       {files.length > 0 ? (
         <>
           <label>
-            Destination
+            {t("Destination")}
             <select
               data-focus
               value={destination}
               onChange={(e) => choose(e.target.value as Destination)}
             >
-              <option value="separate">New workspace · {batch.name}</option>
+              <option value="separate">
+                {t("New workspace · {name}", { name: batch.name })}
+              </option>
               {conflicts.length > 0 && (
                 <option value="replace" disabled={repeated || !!blocking}>
-                  Replace conflicting files
+                  {t("Replace conflicting files")}
                 </option>
               )}
               <option value="both" disabled={!!blocking}>
                 {conflicts.length
-                  ? "Keep both in this workspace"
-                  : "Add to this workspace"}
+                  ? t("Keep both in this workspace")
+                  : t("Add to this workspace")}
               </option>
             </select>
           </label>
           {destination === "separate" && (
             <p>
-              Keep {workspace.name} intact. Switch back from Explorer or File →
-              Switch workspace. Switching resets live sessions.
+              {t(
+                "Keep {name} intact. Switch back from Explorer or File → Switch workspace. Switching resets live sessions.",
+                { name: workspace.name },
+              )}
             </p>
           )}
           {replacing && (
             <p className="error">
-              This overwrites {conflicts.length} file(s) in {workspace.name}.
-              Export a ZIP first if you need a backup.
+              {plural(
+                conflicts.length,
+                "This overwrites {count} file in {name}. Export a ZIP first if you need a backup.",
+                "This overwrites {count} files in {name}. Export a ZIP first if you need a backup.",
+                { name: workspace.name },
+              )}
             </p>
           )}
           {renamed && (
             <p className="import-warning">
-              Renamed files are shown above. C references stay unchanged and may
-              read the original data.
+              {t(
+                "Renamed files are shown above. C references stay unchanged and may read the original data.",
+              )}
             </p>
           )}
           {blocking && (
             <p>
-              {workspace.name} has a file where this import needs a folder:{" "}
-              {blocking.name}. Open a new workspace, or rename that file first.
+              {t(
+                "{name} has a file where this import needs a folder: {file}. Open a new workspace, or rename that file first.",
+                { name: workspace.name, file: blocking.name },
+              )}
             </p>
           )}
           {repeated && (
             <p>
-              Repeated names in this selection require renaming. Import
-              separately to preserve them.
+              {t(
+                "Repeated names in this selection require renaming. Import separately to preserve them.",
+              )}
             </p>
           )}
-          {busy && <p>Wait for the current run to finish.</p>}
+          {busy && <p>{t("Wait for the current run to finish.")}</p>}
         </>
       ) : (
-        <p>Nothing to open. The list above says why each file was skipped.</p>
+        <p>
+          {t("Nothing to open. The list above says why each file was skipped.")}
+        </p>
       )}
       <div className="actions">
-        <button onClick={close}>Cancel</button>
+        <button onClick={close}>{t("Cancel")}</button>
         {files.length > 0 && (
           <button
             className={replacing ? "danger" : "primary"}
@@ -120,10 +142,10 @@ export function ImportPreview({
             onClick={() => apply(destination)}
           >
             {replacing
-              ? "Replace and import"
+              ? t("Replace and import")
               : destination === "separate"
-                ? "Open new workspace"
-                : "Import files"}
+                ? t("Open new workspace")
+                : t("Import files")}
           </button>
         )}
       </div>

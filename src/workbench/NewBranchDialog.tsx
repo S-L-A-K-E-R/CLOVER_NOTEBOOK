@@ -3,6 +3,8 @@ import { branchName } from "../repositories/branches";
 import { err } from "../runtime/protocol";
 import { Modal } from "../ui/common";
 import type { RepositoryState } from "./useRepository";
+import { rich } from "../i18n/rich";
+import { plural, t } from "../i18n/translate";
 
 function freeName(taken: string[]) {
   for (let n = 1; ; n++) {
@@ -37,7 +39,7 @@ export function NewBranchDialog({
     }
   }
   return (
-    <Modal title="New branch" close={close}>
+    <Modal title={t("New branch")} close={close}>
       <form
         className="new-repository"
         onSubmit={(e) => {
@@ -46,7 +48,7 @@ export function NewBranchDialog({
         }}
       >
         <label>
-          Name
+          {t("Name")}
           <input
             data-focus
             autoCapitalize="none"
@@ -57,18 +59,23 @@ export function NewBranchDialog({
             onFocus={(e) => e.target.select()}
             onChange={(e) => setTyped(e.target.value)}
           />
-          {name !== typed.trim() && name && <small>Created as {name}</small>}
+          {name !== typed.trim() && name && (
+            <small>{t("Created as {name}", { name })}</small>
+          )}
         </label>
         <p>
-          It starts from <b>{from}</b> as you have it here, and is created on
-          GitHub right away. From then on you commit to the new branch, and{" "}
-          {from} stays as it is.
+          {rich(
+            "It starts from <b>{from}</b> as you have it here, and is created on GitHub right away. From then on you commit to the new branch, and {from} stays as it is.",
+            { from },
+          )}
         </p>
         {changes.length > 0 && (
           <p>
-            {changes.length === 1
-              ? "Your uncommitted change comes along."
-              : `Your ${changes.length} uncommitted changes come along.`}
+            {plural(
+              changes.length,
+              "Your uncommitted change comes along.",
+              "Your {count} uncommitted changes come along.",
+            )}
           </p>
         )}
         {error && (
@@ -78,10 +85,10 @@ export function NewBranchDialog({
         )}
         <div className="actions">
           <button type="button" onClick={close}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button className="primary" disabled={creating || !name}>
-            {creating ? "Creating…" : "Create branch"}
+            {creating ? t("Creating…") : t("Create branch")}
           </button>
         </div>
       </form>

@@ -7,6 +7,7 @@ import { forReading, withKeys } from "../repositories/keys";
 import type { Pull } from "../repositories/pull";
 import { err } from "../runtime/protocol";
 import type { Repository } from "../sync/github";
+import { t } from "../i18n/translate";
 
 // The branches of the repository that the workspace holds.
 export function useBranches({
@@ -87,7 +88,7 @@ export function useBranches({
           switchBranch(sessionFor(token, target, false), current, opened),
         ),
       );
-      notify(`Switched to ${branch}`);
+      notify(t("Switched to {branch}", { branch }));
     } catch (problem) {
       setError(err(problem));
     } finally {
@@ -105,7 +106,7 @@ export function useBranches({
       );
       setWorkspace(apply);
       setFound((names) => names && [...names, name]);
-      notify(`Created ${name} and switched to it`);
+      notify(t("Created {name} and switched to it", { name }));
     } finally {
       setBusy(undefined);
     }

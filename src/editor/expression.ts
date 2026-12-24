@@ -1,4 +1,5 @@
 import { arrayLimit, type Scalar, type Values } from "../runtime/watch.ts";
+import { t } from "../i18n/translate.ts";
 
 type Value = Scalar | Scalar[];
 type Evaluate = (values: Values) => Value;
@@ -19,7 +20,7 @@ const precedence = new Map(
 );
 
 function scalar(value: Value) {
-  if (Array.isArray(value)) throw Error("Choose an array element");
+  if (Array.isArray(value)) throw Error(t("Choose an array element"));
   return value;
 }
 function binary(op: string, left: Value, right: Value): Scalar {
@@ -32,7 +33,7 @@ function binary(op: string, left: Value, right: Value): Scalar {
   if (op === ">=") return BigInt(a >= b);
   if (op === "<=") return BigInt(a <= b);
   if ((op === "/" || op === "%") && (b === 0 || b === 0n))
-    throw Error("Division by zero");
+    throw Error(t("Division by zero"));
   if (typeof a === "bigint" && typeof b === "bigint") {
     switch (op) {
       case "+":
@@ -57,24 +58,24 @@ function binary(op: string, left: Value, right: Value): Scalar {
     case "/":
       return Number(a) / Number(b);
   }
-  throw Error("Remainder requires integers");
+  throw Error(t("Remainder requires integers"));
 }
 
 // Bounded, read-only expression grammar. No user text is executed as C or JS.
 export function expression(source: string): Evaluate {
   if (source.length > 120 || /\+\+|--|\/\*|\/\//.test(source))
-    throw Error("Use a short, read-only expression.");
+    throw Error(t("Use a short, read-only expression."));
   const tokens =
     source.match(
       /[a-zA-Z_]\w*|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|==|!=|>=|<=|\S/g,
     ) ?? [];
   let i = 0;
   function expect(s: string) {
-    if (tokens[i++] !== s) throw Error("Expected " + s);
+    if (tokens[i++] !== s) throw Error(t("Expected {token}", { token: s }));
   }
   function atom(): Evaluate {
     const token = tokens[i++];
-    if (!token) throw Error("Expected a value");
+    if (!token) throw Error(t("Expected a value"));
     if (token === "(") {
       const next = parse(1);
       expect(")");
@@ -91,10 +92,10 @@ export function expression(source: string): Evaluate {
       const n = /^\d+$/.test(token) ? BigInt(token) : Number(token);
       return () => n;
     }
-    if (!/^[a-zA-Z_]\w*$/.test(token)) throw Error("Unsupported expression");
+    if (!/^[a-zA-Z_]\w*$/.test(token)) throw Error(t("Unsupported expression"));
     const read = (values: Values) => {
       const x = values.get(token);
-      if (x === undefined) throw Error(token + " unavailable");
+      if (x === undefined) throw Error(t("{token} unavailable", { token }));
       return x;
     };
     if (tokens[i] !== "[") return read;
@@ -104,13 +105,14 @@ export function expression(source: string): Evaluate {
     return (values) => {
       const array = read(values),
         n = scalar(index(values));
-      if (!Array.isArray(array)) throw Error(token + " is not an array");
+      if (!Array.isArray(array))
+        throw Error(t("{token} is not an array", { token }));
       if (
         typeof n !== "bigint" ||
         n < 0n ||
         n >= Math.min(array.length, arrayLimit)
       )
-        throw Error("Outside captured array");
+        throw Error(t("Outside captured array"));
       return array[Number(n)];
     };
   }
@@ -127,7 +129,7 @@ export function expression(source: string): Evaluate {
   const read = parse(1);
   if (i !== tokens.length)
     throw Error(
-      "Use names, numbers, arithmetic, comparisons or array indexes.",
+      t("Use names, numbers, arithmetic, comparisons or array indexes."),
     );
   return read;
 }

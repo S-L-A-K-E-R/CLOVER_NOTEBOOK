@@ -23,15 +23,16 @@ import { isRunnable } from "../workspace";
 import type { Commands } from "./types";
 import type { RepositoryState } from "./useRepository";
 import type { SyncStatus } from "./useSync";
+import { msg, t } from "../i18n/translate";
 
 const syncLabels: Record<SyncStatus["state"], string> = {
   off: "GitHub",
-  syncing: "Syncing…",
-  synced: "Synced",
-  offline: "Offline",
-  failed: "Sync failed",
-  elsewhere: "Sync paused",
-  reload: "Sync paused",
+  syncing: msg("Syncing…"),
+  synced: msg("Synced"),
+  offline: msg("Offline"),
+  failed: msg("Sync failed"),
+  elsewhere: msg("Sync paused"),
+  reload: msg("Sync paused"),
 };
 function syncIcon({ state }: SyncStatus) {
   if (state === "syncing") return <LoaderCircle className="spin" />;
@@ -47,7 +48,7 @@ function typeLabel(file: Doc) {
   const name = basename(file.name);
   const dot = name.lastIndexOf(".");
   if (dot > 0) return name.slice(dot + 1).toUpperCase();
-  return file.bytes ? "Binary" : "Text";
+  return file.bytes ? t("Binary") : t("Text");
 }
 
 export function StatusBar({
@@ -77,12 +78,12 @@ export function StatusBar({
         onClick={() => c.togglePanel()}
       >
         <SquareTerminal />
-        Terminal
+        {t("Terminal")}
       </button>
-      <button title="Problems" onClick={() => c.togglePanel("Problems")}>
-        {textOnly ? <span>Errors</span> : <CircleX />}
+      <button title={t("Problems")} onClick={() => c.togglePanel("Problems")}>
+        {textOnly ? <span>{t("Errors")}</span> : <CircleX />}
         {r.problems.filter((d) => d.severity === "error").length}
-        {textOnly ? <span>Warnings</span> : <TriangleAlert />}
+        {textOnly ? <span>{t("Warnings")}</span> : <TriangleAlert />}
         {r.problems.filter((d) => d.severity === "warning").length}
       </button>
       <button
@@ -96,7 +97,7 @@ export function StatusBar({
       {repository.opened ? (
         <button
           className="sync-status"
-          title="Changes to commit"
+          title={t("Changes to commit")}
           onClick={() => c.toggleSide("Commit")}
         >
           <GitBranch />
@@ -108,21 +109,24 @@ export function StatusBar({
           className={
             sync.state === "failed" ? "sync-status error" : "sync-status"
           }
-          title="Sync with GitHub"
+          title={t("Sync with GitHub")}
           onClick={() => c.showDialog({ type: "sync" })}
         >
           {syncIcon(sync)}
-          {syncLabels[sync.state]}
+          {t(syncLabels[sync.state])}
         </button>
       )}
       <span className="fill" />
       {editing && (
         <>
           <button className="location" onClick={c.editAction(gotoLine)}>
-            Ln {position[0]}, Col {position[1]}
+            {t("Ln {line}, Col {column}", {
+              line: position[0],
+              column: position[1],
+            })}
           </button>
           <button className="spaces" onClick={() => c.showSettings()}>
-            {file && buildFile(file.name)?.tabs ? "Tab size" : "Spaces"}:{" "}
+            {file && buildFile(file.name)?.tabs ? t("Tab size") : t("Spaces")}:{" "}
             {s.indent}
           </button>
           <span className="utf">
@@ -134,7 +138,8 @@ export function StatusBar({
       <button onClick={() => c.showSettings(1)}>
         {file?.cells ? (
           <>
-            <BookOpen />C Notebook
+            <BookOpen />
+            {t("C Notebook")}
           </>
         ) : isRunnable(file) ? (
           <>
@@ -145,8 +150,8 @@ export function StatusBar({
         )}
       </button>
       <IconButton
-        label="Terminal settings"
-        textLabel="Settings"
+        label={t("Terminal settings")}
+        textLabel={t("Settings")}
         onClick={() => c.showSettings(2)}
       >
         <PanelBottom />

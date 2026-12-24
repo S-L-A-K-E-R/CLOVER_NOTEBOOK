@@ -1,13 +1,15 @@
+import { msg } from "./i18n/translate.ts";
+
 // Reads delimiter-separated text for the table view. It never writes: the
 // file's own text stays the only copy that people edit.
 
 export const separators = [
   // In order of preference when a sample fits several equally well. "1,5;2,5"
   // is two decimal numbers, so the comma comes last.
-  { value: "\t", name: "Tab" },
-  { value: ";", name: "Semicolon" },
-  { value: "|", name: "Pipe" },
-  { value: ",", name: "Comma" },
+  { value: "\t", name: msg("Tab") },
+  { value: ";", name: msg("Semicolon") },
+  { value: "|", name: msg("Pipe") },
+  { value: ",", name: msg("Comma") },
 ];
 export const isCsv = (name: string) => /\.(csv|tsv)$/i.test(name);
 

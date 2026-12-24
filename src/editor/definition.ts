@@ -1,6 +1,7 @@
 import type { Doc } from "../model.ts";
 import { wordAt, type Occurrence } from "./preprocessor.ts";
 import { symbolAt } from "./symbols.ts";
+import { t } from "../i18n/translate.ts";
 
 // Where an occurrence is, in the form the editor opens.
 export function location(files: Doc[], { id, from, to }: Occurrence) {
@@ -32,7 +33,7 @@ export function definition(doc: Doc, id: string, pos: number, files: Doc[]) {
   // The branches of a condition can each define the name in one file.
   if (new Set(places.map((p) => p?.doc)).size > 1)
     throw Error(
-      "Multiple matches for " + name + ". Use Search to choose a file.",
+      t("Multiple matches for {name}. Use Search to choose a file.", { name }),
     );
   return places[0] ?? location(all, occurrences[0]);
 }

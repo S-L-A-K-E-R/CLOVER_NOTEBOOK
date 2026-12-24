@@ -121,7 +121,7 @@ test("custom colors apply to one theme, persist and reset", async ({
   await expect.poll(() => color(page, "keyword")).toBe("#ff0000");
 
   dialog = await openThemeSettings(page);
-  await dialog.getByRole("button", { name: "Reset keywords color" }).click();
+  await dialog.getByRole("button", { name: "Reset color · Keywords" }).click();
   await expect.poll(() => color(page, "keyword")).toBe("#c7a2ff");
   await expect.poll(() => color(page, "accent")).toBe("#ff86ac");
   await dialog.getByRole("button", { name: "Reset all" }).click();

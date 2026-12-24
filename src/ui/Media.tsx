@@ -3,6 +3,7 @@ import { Download } from "lucide-react";
 import { pictureUrl, type Picture, type Sound } from "../media";
 import { download, IconButton } from "./common";
 import "./media.css";
+import { t } from "../i18n/translate";
 
 const fileName = (title: string, fallback: string, extension: string) =>
   (title.replace(/[^\p{L}\p{N} _-]+/gu, " ").trim() || fallback) + extension;
@@ -15,12 +16,16 @@ export function Pictures({ pictures }: { pictures: Picture[] }) {
         return (
           <figure key={i}>
             <figcaption>
-              <span>{title || "Picture"}</span>
+              <span>{title || t("Picture")}</span>
               <small>
                 {width} × {height}
               </small>
               <IconButton
-                label={"Download " + (title || "picture")}
+                label={
+                  title
+                    ? t("Download {name}", { name: title })
+                    : t("Download picture")
+                }
                 textLabel="PNG"
                 onClick={async () => {
                   const image = await fetch(pictureUrl(picture));
@@ -35,7 +40,7 @@ export function Pictures({ pictures }: { pictures: Picture[] }) {
             </figcaption>
             <img
               src={pictureUrl(picture)}
-              alt={title || "Picture shown by the program"}
+              alt={title || t("Picture shown by the program")}
               width={width}
               height={height}
               // Enlarged pixel art and masks stay sharp.
@@ -74,9 +79,11 @@ function Player({ sound }: { sound: Sound }) {
   return (
     <figure>
       <figcaption>
-        <span>{title || "Sound"}</span>
+        <span>{title || t("Sound")}</span>
         <IconButton
-          label={"Download " + (title || "sound")}
+          label={
+            title ? t("Download {name}", { name: title }) : t("Download sound")
+          }
           textLabel="WAV"
           onClick={() => download(fileName(title, "sound", ".wav"), wav)}
         >
@@ -87,7 +94,7 @@ function Player({ sound }: { sound: Sound }) {
         ref={audio}
         controls
         src={url}
-        aria-label={title || "Sound made by the program"}
+        aria-label={title || t("Sound made by the program")}
         onPlay={(e) => {
           playing = e.currentTarget;
         }}

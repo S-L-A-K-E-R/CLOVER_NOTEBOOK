@@ -28,6 +28,8 @@ import type { Doc } from "../model";
 import { IconButton } from "./common";
 import { Rearrange } from "./Rearrange";
 import "./history.css";
+import { markup } from "../i18n/rich";
+import { locale, t } from "../i18n/translate";
 
 const icons: Record<StepKind, LucideIcon> = {
   created: FilePlus2,
@@ -47,14 +49,17 @@ const icons: Record<StepKind, LucideIcon> = {
 };
 
 const time = (when: number) =>
-  new Date(when).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  new Date(when).toLocaleTimeString(locale(), {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 function day(when: number) {
   const date = new Date(when);
   const yesterday = new Date();
-  if (date.toDateString() === yesterday.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return t("Today");
   yesterday.setDate(yesterday.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
-  return date.toLocaleDateString([], { dateStyle: "medium" });
+  if (date.toDateString() === yesterday.toDateString()) return t("Yesterday");
+  return date.toLocaleDateString(locale(), { dateStyle: "medium" });
 }
 
 export type HistoryCommands = {
@@ -78,12 +83,16 @@ export function HistoryPanel({
     <div className="side-body">
       <button className="border" disabled={!file} onClick={saveSnapshot}>
         <Plus />
-        Save snapshot
+        {t("Save snapshot")}
       </button>
       <p>
         {steps.length
-          ? "Click a line to go back to it. The present version stays in the list."
-          : "What you do to your files will be listed here, so that you can go back."}
+          ? t(
+              "Click a line to go back to it. The present version stays in the list.",
+            )
+          : t(
+              "What you do to your files will be listed here, so that you can go back.",
+            )}
       </p>
       <Rearrange
         className="history-steps"
@@ -109,7 +118,7 @@ export function HistoryPanel({
       </Rearrange>
       {steps.length > 0 && (
         <button className="link" onClick={clear}>
-          Clear history
+          {t("Clear history")}
         </button>
       )}
     </div>
@@ -129,17 +138,22 @@ function Row({
 }) {
   const { kind, file, when, back, added, removed, count } = step;
   const Icon = kind ? icons[kind] : Clock3;
-  const { verb, subject } = describeStep(step);
+  const title = describeStep(step);
   const detail =
     back === undefined
       ? stepDetail(step)
-      : `to ${day(back) === "Today" ? "" : day(back) + ", "}${time(back)}`;
+      : t("to {time}", {
+          time:
+            new Date(back).toDateString() === new Date().toDateString()
+              ? time(back)
+              : `${day(back)}, ${time(back)}`,
+        });
   const content = (
     <>
       <Icon />
       <span className="history-text">
         <span className="history-title">
-          {verb} <b>{subject}</b>
+          {markup(t(title.title), { file: title.file })}
         </span>
         <small>
           <time dateTime={new Date(when).toISOString()}>{time(when)}</time>
@@ -162,7 +176,7 @@ function Row({
           <button
             className="history-main"
             aria-current={current || undefined}
-            title={[file.name, detail, new Date(when).toLocaleString()]
+            title={[file.name, detail, new Date(when).toLocaleString(locale())]
               .filter(Boolean)
               .join("\n")}
             onClick={() => goBack(step)}
@@ -170,8 +184,8 @@ function Row({
             {content}
           </button>
           <IconButton
-            label="Open this version as a copy"
-            textLabel="Copy"
+            label={t("Open this version as a copy")}
+            textLabel={t("Copy")}
             onClick={() => openCopy(step)}
           >
             <CopyPlus />

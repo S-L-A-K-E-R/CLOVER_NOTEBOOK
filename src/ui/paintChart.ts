@@ -11,6 +11,7 @@ import {
 } from "../charts.ts";
 import { mix } from "../theme.ts";
 import type { Palette } from "../themes.ts";
+import { t } from "../i18n/translate.ts";
 
 export const seriesColors = [
   "#5bdeb0",
@@ -131,7 +132,7 @@ export type Reading = {
 };
 const short = (n: number) => String(Number(n.toPrecision(3)));
 const shown = (value: number | null) =>
-  value === null ? "no value" : pretty(value);
+  value === null ? t("no value") : pretty(value);
 export function readAt(
   view: View,
   size: Size,
@@ -154,7 +155,7 @@ export function readAt(
     const slot = row * chart.columns + column;
     const value = chart.values[slot];
     return {
-      title: `row ${row}, column ${column}`,
+      title: t("row {row}, column {column}", { row, column }),
       rows: [{ name: chart.name, value: shown(value) }],
       marks: [],
       slot,
@@ -196,7 +197,10 @@ export function readAt(
     Math.min(bins.length - 1, Math.floor((x - bins[0].from) / width)),
   );
   return {
-    title: `${pretty(bins[slot].from)} to ${pretty(bins[slot].to)}`,
+    title: t("{from} to {to}", {
+      from: pretty(bins[slot].from),
+      to: pretty(bins[slot].to),
+    }),
     rows: active.map((series, i) => ({
       name: chart.series[series].name,
       value: String(bins[slot].counts[i]),

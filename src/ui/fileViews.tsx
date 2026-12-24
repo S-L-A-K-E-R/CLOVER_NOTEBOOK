@@ -10,6 +10,7 @@ import { basename } from "../paths";
 import { IconButton } from "./common";
 import type { Location } from "./Sidebar";
 import "./fileViews.css";
+import { msg, plural, t } from "../i18n/translate";
 
 export type FileViewProps = {
   file: Doc;
@@ -43,7 +44,7 @@ const views = Object.values(
   }),
 ).sort((a, b) => Number(!!a.last) - Number(!!b.last));
 
-const textLabel = "Text";
+const textLabel = msg("Text");
 
 // Which view each file is shown with. A file opens with its first view, or as
 // text when it has none, and keeps the choice made for it until a reload.
@@ -101,14 +102,14 @@ export function FileContents({
       {labels.length > 0 && (
         <div className="file-bar">
           {labels.length > 1 && (
-            <div role="group" aria-label="View as" className="view-switch">
+            <div role="group" aria-label={t("View as")} className="view-switch">
               {labels.map((name) => (
                 <button
                   key={name}
                   aria-pressed={name === label}
                   onClick={() => choose(props.file, name)}
                 >
-                  {name}
+                  {t(name)}
                 </button>
               ))}
             </div>
@@ -116,8 +117,8 @@ export function FileContents({
           <div className="view-tools" ref={setTools} />
           {exportMenu && (
             <IconButton
-              label="Print or export"
-              textLabel="Export"
+              label={t("Print or export")}
+              textLabel={t("Export")}
               aria-haspopup="menu"
               onClick={exportMenu}
             >
@@ -132,7 +133,7 @@ export function FileContents({
 }
 
 export function fileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} bytes`;
+  if (bytes < 1024) return plural(bytes, "{count} byte", "{count} bytes");
   return bytes < MAX_FILE / 4
     ? `${(bytes / 1024).toFixed(1)} KiB`
     : `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
@@ -144,13 +145,14 @@ function BinaryFile({ file, download }: FileViewProps) {
       <File />
       <h2>{basename(file.name)}</h2>
       <p>
-        This file isn’t text, so there is nothing to edit here (
-        {fileSize(file.bytes?.length ?? 0)}). Clover keeps it unchanged, and
-        your programs can read it.
+        {t(
+          "This file isn’t text, so there is nothing to edit here ({size}). Clover keeps it unchanged, and your programs can read it.",
+          { size: fileSize(file.bytes?.length ?? 0) },
+        )}
       </p>
       <button className="primary" onClick={download}>
         <Download />
-        Download
+        {t("Download")}
       </button>
     </section>
   );

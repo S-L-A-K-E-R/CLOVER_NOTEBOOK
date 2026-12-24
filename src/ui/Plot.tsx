@@ -7,6 +7,7 @@ import { measure, paint, readAt, seriesColor } from "./paintChart";
 import { viewOf } from "./childWindow";
 import { interfaceScale, rem } from "./scale";
 import { ThemePalette } from "./useTheme";
+import { t } from "../i18n/translate";
 
 // Every chart of a cell or program, in the order they were started. Points
 // added without starting a chart come first.
@@ -76,7 +77,7 @@ function Plot({ chart, large = false }: { chart: Chart; large?: boolean }) {
             <button
               key={i}
               className={hidden.includes(s.name) ? "off" : ""}
-              title={"Toggle " + s.name}
+              title={t("Toggle {name}", { name: s.name })}
               onClick={() =>
                 hide(
                   hidden.includes(s.name)
@@ -94,21 +95,25 @@ function Plot({ chart, large = false }: { chart: Chart; large?: boolean }) {
           )}
           {hidden.length > 0 && (
             <IconButton
-              label="Reset series"
-              textLabel="Reset"
+              label={t("Reset series")}
+              textLabel={t("Reset")}
               onClick={() => hide([])}
             >
               <RotateCcw />
             </IconButton>
           )}
         </div>
-        <IconButton label="Download plot as PNG" textLabel="PNG" onClick={save}>
+        <IconButton
+          label={t("Download plot as PNG")}
+          textLabel="PNG"
+          onClick={save}
+        >
           <Download />
         </IconButton>
         {!large && (
           <IconButton
-            label="Expand plot"
-            textLabel="Expand"
+            label={t("Expand plot")}
+            textLabel={t("Expand")}
             onClick={() => expand(true)}
           >
             <Expand />
@@ -146,7 +151,11 @@ function Plot({ chart, large = false }: { chart: Chart; large?: boolean }) {
         </div>
       )}
       {expanded && (
-        <Modal wide close={() => expand(false)} title={chart.title ?? "Plot"}>
+        <Modal
+          wide
+          close={() => expand(false)}
+          title={chart.title ?? t("Plot")}
+        >
           <Plot chart={chart} large />
         </Modal>
       )}

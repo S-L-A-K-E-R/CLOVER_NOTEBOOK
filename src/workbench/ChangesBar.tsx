@@ -4,8 +4,7 @@ import { goToChange, type ChangeCounts } from "../editor/changes";
 import { IconButton } from "../ui/common";
 import type { ShownChanges } from "./useFileChanges";
 import "./changesBar.css";
-
-const lines = (count: number) => (count === 1 ? "1 line" : `${count} lines`);
+import { plural, t } from "../i18n/translate";
 
 // Above a file that shows what changed: what the colors mean, how much there is,
 // and buttons to go through it.
@@ -21,9 +20,29 @@ export function ChangesBar({
   close: () => void;
 }) {
   const legend = [
-    { kind: "added", label: "added", count: counts.added },
-    { kind: "edited", label: "changed", count: counts.edited },
-    { kind: "removed", label: "removed", count: counts.removed },
+    {
+      kind: "added",
+      count: counts.added,
+      text: plural(counts.added, "{count} line added", "{count} lines added"),
+    },
+    {
+      kind: "edited",
+      count: counts.edited,
+      text: plural(
+        counts.edited,
+        "{count} line changed",
+        "{count} lines changed",
+      ),
+    },
+    {
+      kind: "removed",
+      count: counts.removed,
+      text: plural(
+        counts.removed,
+        "{count} line removed",
+        "{count} lines removed",
+      ),
+    },
   ].filter(({ count }) => count);
   const go = (step: 1 | -1) => {
     const editor = view();
@@ -32,44 +51,50 @@ export function ChangesBar({
     editor.focus();
   };
   return (
-    <div className="changes-bar" role="group" aria-label="Changes">
+    <div className="changes-bar" role="group" aria-label={t("Changes")}>
       <b>
         {from
-          ? `Renamed from ${from}`
+          ? t("Renamed from {from}", { from })
           : committed
-            ? "Since the last commit"
-            : "New file"}
+            ? t("Since the last commit")
+            : t("New file")}
       </b>
       <span className="changes-legend" role="status">
-        {legend.map(({ kind, label, count }) => (
+        {legend.map(({ kind, text }) => (
           <span key={kind} data-change={kind}>
-            {lines(count)} {label}
+            {text}
           </span>
         ))}
         {!legend.length &&
           (from || !committed
-            ? "The text is the same"
-            : "No line is different. The line endings, the encoding or a setting may be.")}
+            ? t("The text is the same")
+            : t(
+                "No line is different. The line endings, the encoding or a setting may be.",
+              ))}
       </span>
       {legend.length > 0 && (
         <>
           <IconButton
-            label="Previous change"
-            textLabel="Previous"
+            label={t("Previous change")}
+            textLabel={t("Previous")}
             onClick={() => go(-1)}
           >
             <ArrowUp />
           </IconButton>
           <IconButton
-            label="Next change"
-            textLabel="Next"
+            label={t("Next change")}
+            textLabel={t("Next")}
             onClick={() => go(1)}
           >
             <ArrowDown />
           </IconButton>
         </>
       )}
-      <IconButton label="Hide changes" textLabel="Hide" onClick={close}>
+      <IconButton
+        label={t("Hide changes")}
+        textLabel={t("Hide")}
+        onClick={close}
+      >
         <X />
       </IconButton>
     </div>

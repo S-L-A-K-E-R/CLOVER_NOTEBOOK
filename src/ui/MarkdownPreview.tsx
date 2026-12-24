@@ -13,6 +13,7 @@ import type { Location } from "./Sidebar";
 import pageCss from "./markdownPage.css?inline";
 import "./markdownPreview.css";
 import { ThemePalette } from "./useTheme";
+import { t } from "../i18n/translate";
 
 // Loaded with the first formula, and then ready for the next page at once.
 let formulas: typeof import("../markdown/formulas") | undefined;
@@ -28,7 +29,9 @@ async function drawMath(root: ShadowRoot, signal: AbortSignal) {
     for (const formula of found)
       formula.setAttribute(
         "title",
-        "Clover could not load what draws formulas. Check your connection and reload the page.",
+        t(
+          "Clover could not load what draws formulas. Check your connection and reload the page.",
+        ),
       );
     return;
   }
@@ -91,8 +94,12 @@ export default function MarkdownPreview({
     for (const element of article.querySelectorAll("a[href]")) {
       const link = fileLink(element.getAttribute("href")!, file.name);
       if (link && !linkedFile(link, files))
-        element.setAttribute("title", `${link.path} is not in this workspace.`);
+        element.setAttribute(
+          "title",
+          t("{path} is not in this workspace.", { path: link.path }),
+        );
     }
+    article.dir = "auto";
     root.replaceChildren(style, article);
     const leaving = new AbortController();
     void drawMath(root, leaving.signal);
@@ -138,7 +145,7 @@ export default function MarkdownPreview({
         .catch(() => {
           button.setAttribute(
             "title",
-            "The browser blocked copying. Select the code and press Ctrl+C.",
+            t("The browser blocked copying. Select the code and press Ctrl+C."),
           );
         });
       return;
@@ -163,7 +170,7 @@ export default function MarkdownPreview({
       ref={scroller}
       className="markdown-preview"
       role="region"
-      aria-label={`Preview of ${file.name}`}
+      aria-label={t("Preview of {name}", { name: file.name })}
       tabIndex={0}
       style={{ colorScheme: dark ? "dark" : "light" }}
       data-scheme={dark ? "dark" : "light"}

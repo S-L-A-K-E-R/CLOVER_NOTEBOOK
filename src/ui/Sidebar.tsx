@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { OutlineHeading } from "../editor/outline";
 import type { Doc, Workspace } from "../model";
+import { forward } from "./direction";
 import { Libraries } from "./Libraries";
 import type { UserLibraryCommands } from "./UserLibraries";
 import { IconButton } from "./common";
@@ -23,6 +24,7 @@ import { easeWidth, sidebarMotion } from "./motion";
 import type { useFileSelection, useFileTree } from "./useFileTree";
 import { fitWidth, setPanelWidth } from "./fitWidth";
 import "./fitWidth.css";
+import { plural, t } from "../i18n/translate";
 export type Side =
   | "Explorer"
   | "Search"
@@ -100,15 +102,20 @@ function Search({ w, open }: { w: Workspace; open: Props["open"] }) {
       <input
         autoFocus
         id="workspace-search"
-        aria-label="Search all files"
-        placeholder="Search all files"
+        aria-label={t("Search all files")}
+        placeholder={t("Search all files")}
         value={q}
         onChange={(e) => set(e.target.value)}
       />
       {q && (
         <p>
-          {found.length}
-          {found.length === 150 ? "+" : ""} matching lines
+          {found.length === 150
+            ? t("More than {count} matching lines", { count: 149 })
+            : plural(
+                found.length,
+                "{count} matching line",
+                "{count} matching lines",
+              )}
         </p>
       )}
       {found.map(({ where, line, key }) => (
@@ -165,11 +172,11 @@ export function Sidebar(p: Props) {
           <>
             <label
               className="file-check"
-              title={all ? "Deselect all files" : "Select all files"}
+              title={all ? t("Deselect all files") : t("Select all files")}
             >
               <input
                 type="checkbox"
-                aria-label="Select all files"
+                aria-label={t("Select all files")}
                 ref={(el) => {
                   if (el) el.indeterminate = !all && selection.length > 0;
                 }}
@@ -181,15 +188,20 @@ export function Sidebar(p: Props) {
               className="selection-menu"
               aria-haspopup="menu"
               disabled={!selection.length}
-              title="Actions for selected files"
+              title={t("Actions for selected files")}
               onClick={(e) => p.selectionMenu(e, selection)}
             >
-              {selection.length} selected <ChevronDown />
+              {plural(
+                selection.length,
+                "{count} selected",
+                "{count} selected||files",
+              )}
+              <ChevronDown />
             </button>
             <span className="fill" />
             <IconButton
-              label="Clear selection"
-              textLabel="Clear"
+              label={t("Clear selection")}
+              textLabel={t("Clear")}
               onClick={() => selectAll(false)}
             >
               <X />
@@ -197,7 +209,7 @@ export function Sidebar(p: Props) {
           </>
         ) : (
           <>
-            {side}
+            {side && t(side)}
             <span className="fill" />
           </>
         )}
@@ -206,26 +218,30 @@ export function Sidebar(p: Props) {
             {w.files.length > 0 && (
               <IconButton
                 className="begin-selection"
-                label="Select files"
-                textLabel="Select"
+                label={t("Select files")}
+                textLabel={t("Select")}
                 onClick={begin}
               >
                 <ListChecks />
               </IconButton>
             )}
-            <IconButton label="New file" textLabel="New" onClick={p.create}>
+            <IconButton
+              label={t("New file")}
+              textLabel={t("New")}
+              onClick={p.create}
+            >
               <FilePlus2 />
             </IconButton>
             <IconButton
-              label="New folder"
-              textLabel="Folder"
+              label={t("New folder")}
+              textLabel={t("Folder")}
               onClick={p.createFolder}
             >
               <FolderPlus />
             </IconButton>
             <IconButton
-              label="Open files"
-              textLabel="Open"
+              label={t("Open files")}
+              textLabel={t("Open")}
               onClick={p.importFiles}
             >
               <FolderOpen />
@@ -234,10 +250,10 @@ export function Sidebar(p: Props) {
               <IconButton
                 label={
                   p.tree.canCollapse
-                    ? "Collapse all folders"
-                    : "Expand all folders"
+                    ? t("Collapse all folders")
+                    : t("Expand all folders")
                 }
-                textLabel={p.tree.canCollapse ? "Collapse" : "Expand"}
+                textLabel={p.tree.canCollapse ? t("Collapse") : t("Expand")}
                 onClick={() => p.tree.setAllFolders(!p.tree.canCollapse)}
               >
                 {p.tree.canCollapse ? <ChevronsDownUp /> : <ChevronsUpDown />}
@@ -246,7 +262,11 @@ export function Sidebar(p: Props) {
           </>
         )}
         {p.narrow && (
-          <IconButton label="Close sidebar" textLabel="Close" onClick={p.close}>
+          <IconButton
+            label={t("Close sidebar")}
+            textLabel={t("Close")}
+            onClick={p.close}
+          >
             <PanelLeftClose />
           </IconButton>
         )}
@@ -289,7 +309,7 @@ export function Sidebar(p: Props) {
       {p.children}
       <div
         className="side-size"
-        title="Drag to resize, double-click to fit the names"
+        title={t("Drag to resize, double-click to fit the names")}
         onDoubleClick={() => fitWidth(el.current!)}
         onPointerDown={(e) => {
           const start = e.clientX,
@@ -298,7 +318,7 @@ export function Sidebar(p: Props) {
           // Follow the pointer exactly instead of easing after it.
           node.dataset.resizing = "";
           const resize = (ev: PointerEvent) =>
-            setPanelWidth(node, width + ev.clientX - start);
+            setPanelWidth(node, width + forward(ev.clientX - start));
           window.addEventListener("pointermove", resize);
           window.addEventListener(
             "pointerup",

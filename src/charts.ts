@@ -1,6 +1,7 @@
 // The charts a program can draw, how they are measured, and how saved ones are
 // read back. Drawing them is up to src/ui/Plot.tsx.
 import type { Series } from "./model.ts";
+import { t } from "./i18n/translate.ts";
 
 export type Values = { name: string; values: number[] };
 export type Bars = { name: string; values: (number | null)[] };
@@ -95,12 +96,12 @@ export function describe(chart: Chart) {
       ? chart.name
       : chart.series.map((s) => s.name).join(", ");
   const kind = {
-    lines: "Line plot",
-    bars: "Bar chart",
-    histogram: "Histogram",
-    heatmap: "Heatmap",
+    lines: t("Line plot of {names}", { names }),
+    bars: t("Bar chart of {names}", { names }),
+    histogram: t("Histogram of {names}", { names }),
+    heatmap: t("Heatmap of {names}", { names }),
   }[chart.kind];
-  return `${chart.title ? chart.title + ". " : ""}${kind} of ${names}`;
+  return `${chart.title ? chart.title + ". " : ""}${kind}`;
 }
 
 const isText = (value: unknown): value is string =>
@@ -113,7 +114,8 @@ const isNumbers = (value: unknown, limit: number): value is number[] =>
   isList(value, limit) && value.every(Number.isFinite);
 
 export function readSeries(value: unknown): Series[] {
-  if (!isList(value, chartLimits.series)) throw Error("Invalid cell output.");
+  if (!isList(value, chartLimits.series))
+    throw Error(t("Invalid cell output."));
   return value.map((item) => {
     const s = item as Series | null;
     if (
@@ -122,14 +124,14 @@ export function readSeries(value: unknown): Series[] {
       !isList(s.points, chartLimits.points) ||
       !s.points.every((p) => isNumbers(p, 2) && p.length === 2)
     )
-      throw Error("Invalid plot data.");
+      throw Error(t("Invalid plot data."));
     return { name: s.name, points: s.points };
   });
 }
 
 // Saved charts come from files, so keep only fields that are known and valid.
 function readChart(value: unknown): Chart {
-  const invalid = () => Error("Invalid chart data.");
+  const invalid = () => Error(t("Invalid chart data."));
   if (!value || typeof value !== "object") throw invalid();
   const chart = value as Record<string, unknown>;
   const titles: Pick<Chart, "title" | "x" | "y"> = {};
@@ -189,6 +191,6 @@ function readChart(value: unknown): Chart {
   throw invalid();
 }
 export function readCharts(value: unknown): Chart[] {
-  if (!isList(value, chartLimits.charts)) throw Error("Invalid chart data.");
+  if (!isList(value, chartLimits.charts)) throw Error(t("Invalid chart data."));
   return value.map(readChart);
 }

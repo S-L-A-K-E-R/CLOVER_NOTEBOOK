@@ -1,25 +1,30 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
 import type { SyntaxNode } from "@lezer/common";
+import { t } from "../i18n/translate.ts";
 
 // Instrument a private build, retaining original user line numbers. Coordinates
 // are resolved before edits, including #line directives from planNotebook.
 export function probeSource(source: string, file: string, notebook: boolean) {
   if (source.length > 128 * 1024)
-    throw Error("Analysis supports up to 128 KiB of C source.");
+    throw Error(t("Analysis supports up to 128 KiB of C source."));
   const text = (node: SyntaxNode) => source.slice(node.from, node.to);
   const tree = cppLanguage.parser.parse(source);
   tree.iterate({
     enter(n) {
       if (n.type.isError)
         throw Error(
-          "Could not parse this C code for analysis. Use Run for compiler diagnostics.",
+          t(
+            "Could not parse this C code for analysis. Use Run for compiler diagnostics.",
+          ),
         );
       if (
         n.name === "PreprocDirective" &&
         /^#\s*(if|else|elif|endif)/.test(text(n.node))
       )
         throw Error(
-          "Analysis does not support conditional compilation. Use Run instead.",
+          t(
+            "Analysis does not support conditional compilation. Use Run instead.",
+          ),
         );
     },
   });
@@ -53,7 +58,7 @@ export function probeSource(source: string, file: string, notebook: boolean) {
   function insert(pos: number, extra: string) {
     size += extra.length;
     if (size > 512 * 1024)
-      throw Error("Too many probes. Try a smaller program.");
+      throw Error(t("Too many probes. Try a smaller program."));
     edits.set(pos, (edits.get(pos) ?? "") + extra);
   }
   function build(prelude: string) {
@@ -74,9 +79,9 @@ export function probeSource(source: string, file: string, notebook: boolean) {
       while (decl?.name === "PointerDeclarator") decl = decl.firstChild;
       const id = decl?.getChild("Identifier");
       if (!body || !id)
-        throw Error("Unsupported function declarator. Use Run instead.");
+        throw Error(t("Unsupported function declarator. Use Run instead."));
       return { body, fn: text(id), id };
     });
-  if (!functions.length) throw Error("No C functions to analyze.");
+  if (!functions.length) throw Error(t("No C functions to analyze."));
   return { functions, text, insert, locate, build, tree };
 }

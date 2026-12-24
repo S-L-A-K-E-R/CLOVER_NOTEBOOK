@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Profile } from "../runtime/profiler";
 import "./profiler.css";
+import { plural, t } from "../i18n/translate";
 
 const duration = (ms: number, calls: number) =>
   !calls ? "—" : ms === 0 ? "< tick" : ms.toFixed(3);
@@ -15,37 +16,39 @@ export function Profiler({
   const elapsed = report.rows.reduce((sum, r) => sum + r.self, 0);
   const calls = report.rows.reduce((sum, r) => sum + r.calls, 0);
   return (
-    <section className="profile-report" aria-label="Execution profiler">
+    <section className="profile-report" aria-label={t("Execution profiler")}>
       <div className="profile-summary">
         <b>{report.file.name}</b>
         <span>
-          {calls} calls · {duration(elapsed, calls)} ms measured
+          {plural(calls, "{count} call", "{count} calls")} ·{" "}
+          {t("{time} ms measured", { time: duration(elapsed, calls) })}
         </span>
-        <span>Instrumented run · Input and frame waits excluded</span>
+        <span>{t("Instrumented run · Input and frame waits excluded")}</span>
       </div>
       {report.incomplete && (
         <p className="warning">
-          Some calls did not return normally. Their times include the interval
-          until exit.
+          {t(
+            "Some calls did not return normally. Their times include the interval until exit.",
+          )}
         </p>
       )}
       <table>
         <thead>
           <tr>
-            <th>Function</th>
+            <th>{t("Function")}</th>
             {(["calls", "self", "total"] as const).map((key) => (
               <th key={key} aria-sort={sort === key ? "descending" : "none"}>
                 <button onClick={() => order(key)}>
                   {key === "self"
-                    ? "Self (ms)"
+                    ? t("Self (ms)")
                     : key === "total"
-                      ? "Inclusive (ms)"
-                      : "Calls"}
+                      ? t("Inclusive (ms)")
+                      : t("Calls")}
                   {sort === key ? " ↓" : ""}
                 </button>
               </th>
             ))}
-            <th>Self share</th>
+            <th>{t("Self share")}</th>
           </tr>
         </thead>
         <tbody>
@@ -60,10 +63,13 @@ export function Profiler({
                       onClick={() => jump(row.cell, row.line)}
                       disabled={!row.line}
                     >
-                      <code>{row.line ? row.fn : "Notebook"}</code>
+                      <code>{row.line ? row.fn : t("Notebook")}</code>
                       {row.line > 0 && (
                         <span>
-                          {row.cell < 0 ? "" : "Cell " + (row.cell + 1) + " · "}
+                          {row.cell < 0
+                            ? ""
+                            : t("Cell {number}", { number: row.cell + 1 }) +
+                              " · "}
                           L{row.line}
                         </span>
                       )}
@@ -74,7 +80,7 @@ export function Profiler({
                   <td>{duration(row.total, row.calls)}</td>
                   <td>
                     <progress
-                      aria-label={row.fn + " self share"}
+                      aria-label={t("{fn} self share", { fn: row.fn })}
                       value={ratio}
                       max={1}
                     />
@@ -86,9 +92,9 @@ export function Profiler({
         </tbody>
       </table>
       <p>
-        Self excludes measured callees. Inclusive adds them, so recursive calls
-        can overlap. “&lt; tick” means no measurable time at the browser’s clock
-        resolution. Probes add overhead.
+        {t(
+          "Self excludes measured callees. Inclusive adds them, so recursive calls can overlap. “< tick” means no measurable time at the browser’s clock resolution. Probes add overhead.",
+        )}
       </p>
     </section>
   );

@@ -9,7 +9,7 @@
   }
   & label {
     display: grid;
-    grid-template-columns: 88px minmax(0, 1fr) 38px;
+    grid-template-columns: 94px minmax(0, 1fr) 38px;
     align-items: center;
     gap: 8px;
     color: var(--soft);

@@ -10,6 +10,7 @@ import {
 import { VisibleRows } from "../ui/VisibleRows";
 import type { Dialog } from "./types";
 import type { RepositoryState } from "./useRepository";
+import { t } from "../i18n/translate";
 
 // Fewer branches than this are found at a glance.
 const filterFrom = 9;
@@ -27,18 +28,18 @@ export function BranchButton({
   return (
     <button
       className="branch-button"
-      aria-label={`Branch ${opened!.branch}`}
+      aria-label={t("Branch {branch}", { branch: opened!.branch })}
       aria-expanded={open}
       disabled={!!busy || conflicts.length > 0}
       title={
         conflicts.length
-          ? "Solve the conflicts first, then switch branch"
-          : `${opened!.branch}: switch or create a branch`
+          ? t("Solve the conflicts first, then switch branch")
+          : t("{branch}: switch or create a branch", { branch: opened!.branch })
       }
       onClick={toggle}
     >
       {switching ? <LoaderCircle className="spin" /> : <GitBranch />}
-      <span>{switching ? "Switching…" : opened!.branch}</span>
+      <span>{switching ? t("Switching…") : opened!.branch}</span>
       {open ? <ChevronUp /> : <ChevronDown />}
     </button>
   );
@@ -77,15 +78,15 @@ export function BranchList({
     <>
       {all.length >= filterFrom && (
         <input
-          aria-label="Find a branch"
-          placeholder="Find a branch"
+          aria-label={t("Find a branch")}
+          placeholder={t("Find a branch")}
           autoCapitalize="none"
           spellCheck={false}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
       )}
-      <div role="group" aria-label="Branches">
+      <div role="group" aria-label={t("Branches")}>
         <VisibleRows
           rows={shown}
           rowKey={(name) => name}
@@ -104,8 +105,12 @@ export function BranchList({
                   {isCurrent && <Check />}
                   <span>{name}</span>
                   {inClover.has(name) && (
-                    <small title="Open in another workspace, with its own changes">
-                      In Clover
+                    <small
+                      title={t(
+                        "Open in another workspace, with its own changes",
+                      )}
+                    >
+                      {t("In Clover")}
                     </small>
                   )}
                 </button>
@@ -114,14 +119,16 @@ export function BranchList({
           }}
         </VisibleRows>
       </div>
-      {!shown.length && <p>No branch found.</p>}
-      {!found && !listError && <p role="status">Loading branches…</p>}
+      {!shown.length && <p>{t("No branch found.")}</p>}
+      {!found && !listError && <p role="status">{t("Loading branches…")}</p>}
       {listError && (
         <p className="error" role="alert">
           {listError}
         </p>
       )}
-      {running && <p>Finish or stop the current run to switch branch.</p>}
+      {running && (
+        <p>{t("Finish or stop the current run to switch branch.")}</p>
+      )}
       {connected ? (
         <button
           onClick={() => {
@@ -130,10 +137,10 @@ export function BranchList({
           }}
         >
           <Plus />
-          New branch…
+          {t("New branch…")}
         </button>
       ) : (
-        <p>Connect a GitHub account below to create branches.</p>
+        <p>{t("Connect a GitHub account below to create branches.")}</p>
       )}
     </>
   );

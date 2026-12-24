@@ -41,6 +41,7 @@ import { printPage } from "../ui/printPage";
 import { isCSource } from "../workspace";
 import { PagePreview } from "./PagePreview";
 import "./print.css";
+import { currentLanguage, locale, msg, plural, t } from "../i18n/translate";
 
 // The pages are plain HTML, so they need the logos as text.
 function markup(node: ReactNode) {
@@ -55,20 +56,20 @@ const mark = markup(<BrandMark small />);
 const logo = markup(<BrandTitle />);
 
 const formatChoices = [
-  ["pdf", "PDF or paper", <FileText />],
-  ["web", "Web page", <Globe />],
-  ["image", "Picture", <ImageIcon />],
+  ["pdf", msg("PDF or paper"), <FileText />],
+  ["web", msg("Web page"), <Globe />],
+  ["image", msg("Picture"), <ImageIcon />],
 ] as const;
 const designChoices = [
   ["clover", "Clover"],
-  ["simple", "Simple"],
-  ["window", "Window"],
-  ["listing", "Listing"],
+  ["simple", msg("Simple")],
+  ["window", msg("Window")],
+  ["listing", msg("Listing")],
 ] as const;
 const colorChoices = [
-  ["light", "Light"],
-  ["dark", "Dark"],
-  ["mono", "Black & white"],
+  ["light", msg("Light")],
+  ["dark", msg("Dark")],
+  ["mono", msg("Black & white")],
 ] as const;
 
 type Scope = "chosen" | "open" | "c" | "all";
@@ -91,6 +92,7 @@ export default function PrintDialog({
   const options = settings.print;
   const set = (patch: Partial<PrintOptions>) =>
     change({ ...options, ...patch });
+  const language = currentLanguage();
   const [scope, setScope] = useState<Scope>("chosen");
   const [busy, setBusy] = useState("");
   const [fonts, setFonts] = useState<{ family: string; charWidth: number }>();
@@ -133,13 +135,13 @@ export default function PrintDialog({
         picked.length === 1
           ? picked[0].name
           : picked.length === all.length
-            ? "All files"
-            : "Selected files",
+            ? t("All files")
+            : t("Selected files"),
         picked,
       ],
-      ["all", "All files", all],
-      ["c", "C files, headers and notebooks", all.filter(isCSource)],
-      ["open", "Open tabs", all.filter((f) => tabs.has(f.id))],
+      ["all", t("All files"), all],
+      ["c", t("C files, headers and notebooks"), all.filter(isCSource)],
+      ["open", t("Open tabs"), all.filter((f) => tabs.has(f.id))],
     ];
     // Each list of files only once.
     const seen = new Set<string>();
@@ -147,7 +149,7 @@ export default function PrintDialog({
       const key = files.map((f) => f.id).join();
       return files.length > 0 && !seen.has(key) && seen.add(key);
     });
-  }, [workspace.files, workspace.tabs, chosen]);
+  }, [workspace.files, workspace.tabs, chosen, language]);
   const files = (scopes.find(([name]) => name === scope) ?? scopes[0])?.[2];
 
   const single = files?.length === 1;
@@ -158,7 +160,7 @@ export default function PrintDialog({
 
   const sections = useMemo(
     () => (files ?? []).map((file) => readSection(file, settings.indent)),
-    [files, settings.indent],
+    [files, settings.indent, language],
   );
   const plan = useMemo(
     () =>
@@ -177,24 +179,24 @@ export default function PrintDialog({
         titles: {
           title,
           subtitle: subtitle.trim(),
-          date: new Date().toLocaleDateString("en", { dateStyle: "long" }),
+          date: new Date().toLocaleDateString(locale(), { dateStyle: "long" }),
           mark,
           logo,
         },
       },
-    [plan, fonts, settings.ligatures, title, subtitle],
+    [plan, fonts, settings.ligatures, title, subtitle, language],
   );
 
   const pages = plan?.pages.length ?? 0;
   const tooMany = options.format === "image" && pages > maxPictures;
   async function finish() {
     if (!print || busy) return;
-    setBusy("Preparing…");
+    setBusy(t("Preparing…"));
     try {
       const name = title.replace(/[\x00-\x1f<>:"/\\|?*]/g, "-");
       if (options.format === "image") {
         const pictures = await pagePictures(print, (done) =>
-          setBusy(`Page ${done} of ${pages}`),
+          setBusy(t("Page {page} of {pages}", { page: done, pages })),
         );
         if (pictures.length === 1) download(name + ".png", pictures[0]);
         else {
@@ -213,17 +215,21 @@ export default function PrintDialog({
           );
         }
         notify(
-          pages === 1 ? "Downloaded 1 picture" : `Downloaded ${pages} pictures`,
+          plural(
+            pages,
+            "Downloaded {count} picture",
+            "Downloaded {count} pictures",
+          ),
         );
       } else {
         const html = await printDocument(print);
         if (options.format === "web") {
           download(name + ".html", new Blob([html], { type: "text/html" }));
-          notify(`Downloaded ${name}.html`);
+          notify(t("Downloaded {name}", { name: name + ".html" }));
         } else if (open.current) await printPage(html, name);
       }
     } catch (e) {
-      notify("Export failed · " + err(e), "error");
+      notify(t("Export failed · {problem}", { problem: err(e) }), "error");
     } finally {
       setBusy("");
     }
@@ -247,12 +253,12 @@ export default function PrintDialog({
   );
   const FormatIcon = options.format === "pdf" ? Printer : Download;
   return (
-    <Modal title="Print or export" close={close} wide>
+    <Modal title={t("Print or export")} close={close} wide>
       <div className="print-window">
         <div className="print-options">
           <div>
             {group(
-              "Format",
+              t("Format"),
               "print-switch",
               formatChoices.map(([format, name, icon]) => (
                 <button
@@ -261,12 +267,12 @@ export default function PrintDialog({
                   onClick={() => set({ format })}
                 >
                   {icon}
-                  {name}
+                  {t(name)}
                 </button>
               )),
             )}
             <label className="print-group">
-              <span>Files</span>
+              <span>{t("Files")}</span>
               <select
                 value={scope}
                 onChange={(e) => setScope(e.target.value as Scope)}
@@ -281,7 +287,7 @@ export default function PrintDialog({
               </select>
             </label>
             {group(
-              "Design",
+              t("Design"),
               "print-designs",
               designChoices.map(([design, name]) => (
                 <button
@@ -290,12 +296,12 @@ export default function PrintDialog({
                   onClick={() => set({ design })}
                 >
                   <Thumbnail design={design} />
-                  {name}
+                  {design === "clover" ? name : t(name)}
                 </button>
               )),
             )}
             {group(
-              "Colors",
+              t("Colors"),
               "print-switch",
               colorChoices.map(([colors, name]) => (
                 <button
@@ -303,27 +309,27 @@ export default function PrintDialog({
                   aria-pressed={options.colors === colors}
                   onClick={() => set({ colors })}
                 >
-                  {name}
+                  {t(name)}
                 </button>
               )),
             )}
             {group(
-              "Show",
+              t("Show"),
               "print-checks",
               <>
-                {check("lineNumbers", "Line numbers")}
-                {check("border", "Border")}
-                {check("fileNames", "File names")}
-                {check("header", "Title and date")}
-                {check("pageNumbers", "Page numbers")}
-                {check("titlePage", "Title page")}
-                {!single && check("contents", "Contents")}
-                {!single && check("newPages", "New page per file")}
+                {check("lineNumbers", t("Line numbers"))}
+                {check("border", t("Border"))}
+                {check("fileNames", t("File names"))}
+                {check("header", t("Title and date"))}
+                {check("pageNumbers", t("Page numbers"))}
+                {check("titlePage", t("Title page"))}
+                {!single && check("contents", t("Contents"))}
+                {!single && check("newPages", t("New page per file"))}
               </>,
             )}
             <div className="print-texts">
               <label>
-                <span>Title</span>
+                <span>{t("Title")}</span>
                 <input
                   type="text"
                   maxLength={120}
@@ -335,7 +341,7 @@ export default function PrintDialog({
               {options.titlePage && (
                 <>
                   <label>
-                    <span>Subtitle</span>
+                    <span>{t("Subtitle")}</span>
                     <input
                       type="text"
                       maxLength={240}
@@ -344,7 +350,7 @@ export default function PrintDialog({
                     />
                   </label>
                   <label>
-                    <span>Author</span>
+                    <span>{t("Author")}</span>
                     <input
                       type="text"
                       maxLength={120}
@@ -355,7 +361,7 @@ export default function PrintDialog({
                 </>
               )}
               <label>
-                <span>Paper</span>
+                <span>{t("Paper")}</span>
                 <select
                   value={options.paper}
                   onChange={(e) =>
@@ -363,46 +369,55 @@ export default function PrintDialog({
                   }
                 >
                   <option value="a4">A4</option>
-                  <option value="letter">US Letter</option>
+                  <option value="letter">{t("US Letter")}</option>
                 </select>
               </label>
               <label>
-                <span>Direction</span>
+                <span>{t("Direction")}</span>
                 <select
                   value={options.landscape ? "landscape" : "portrait"}
                   onChange={(e) =>
                     set({ landscape: e.target.value === "landscape" })
                   }
                 >
-                  <option value="portrait">Portrait</option>
-                  <option value="landscape">Landscape</option>
+                  <option value="portrait">{t("Portrait")}</option>
+                  <option value="landscape">{t("Landscape")}</option>
                 </select>
               </label>
               <label htmlFor={id + "-size"}>
-                <span>Text size</span>
+                <span>{t("Text size")}</span>
                 <input
                   id={id + "-size"}
                   type="range"
                   {...textSizes}
                   value={options.textSize}
-                  aria-valuetext={options.textSize + " points"}
+                  aria-valuetext={t("{textSize} pt", {
+                    textSize: options.textSize,
+                  })}
                   onChange={(e) => set({ textSize: +e.target.value })}
                 />
-                <output>{options.textSize} pt</output>
+                <output>
+                  {t("{textSize} pt", { textSize: options.textSize })}
+                </output>
               </label>
             </div>
           </div>
           <div className="print-finish">
             <small>
               {tooMany
-                ? `Pictures are limited to ${maxPictures} pages. Choose fewer files, or PDF.`
+                ? t(
+                    "Pictures are limited to {maxPictures} pages. Choose fewer files, or PDF.",
+                    { maxPictures },
+                  )
                 : options.format === "pdf"
-                  ? "For a PDF, choose Save as PDF as the printer."
+                  ? t("For a PDF, choose Save as PDF as the printer.")
                   : options.format === "web"
-                    ? "One file that opens in any browser, also offline."
-                    : pages > 1
-                      ? `A ZIP with ${pages} PNG pictures.`
-                      : "One PNG picture."}
+                    ? t("One file that opens in any browser, also offline.")
+                    : plural(
+                        pages || 1,
+                        "One PNG picture.",
+                        "A ZIP with {count} PNG pictures.",
+                      )}
             </small>
             <button
               className="primary"
@@ -413,17 +428,17 @@ export default function PrintDialog({
               {busy ? <LoaderCircle className="spin" /> : <FormatIcon />}
               {busy ||
                 (options.format === "pdf"
-                  ? "Print or save as PDF…"
+                  ? t("Print or save as PDF…")
                   : options.format === "web"
-                    ? "Download web page"
+                    ? t("Download web page")
                     : pages > 1
-                      ? "Download pictures"
-                      : "Download picture")}
+                      ? t("Download pictures")
+                      : t("Download picture"))}
             </button>
           </div>
         </div>
         {print ? (
-          <PagePreview print={print} label="Preview of the pages" />
+          <PagePreview print={print} label={t("Preview of the pages")} />
         ) : (
           <div className="page-preview" aria-busy={!!files} />
         )}

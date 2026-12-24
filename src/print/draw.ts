@@ -1,3 +1,4 @@
+import { formatNumber, plural, t } from "../i18n/translate.ts";
 import { escapeHtml, highlightParts } from "../markdown/highlight.ts";
 import { asciiClover, shade } from "./asciiClover.ts";
 import type { Plan, Row, Segment } from "./pages.ts";
@@ -68,8 +69,10 @@ function rowHtml(section: Section, row: Row, numbered: boolean) {
 const dots =
   '<svg class="dots" viewBox="0 0 56 14"><circle cx="7" cy="7" r="6.6"/><circle cx="28" cy="7" r="6.6"/><circle cx="49" cy="7" r="6.6"/></svg>';
 
-const count = (n: number, word: string) =>
-  `${n.toLocaleString("en")} ${word}${n === 1 ? "" : "s"}`;
+const lineCount = (count: number) =>
+  plural(count, "{count} line", "{count} lines", {
+    count: formatNumber(count),
+  });
 
 function segmentHtml(plan: Plan, segment: Segment) {
   const { layout, options } = plan;
@@ -79,7 +82,7 @@ function segmentHtml(plan: Plan, segment: Segment) {
     ? `<span class="path">${escapeHtml(section.name.slice(0, slash))}<b>${escapeHtml(
         section.name.slice(slash),
       )}</b></span><span class="detail">${
-        segment.first ? count(section.lineCount, "line") : "continued"
+        segment.first ? lineCount(section.lineCount) : t("continued")
       }</span>`
     : "";
   const title = layout.titleHeight
@@ -117,7 +120,11 @@ function cloverHtml() {
 function titleHtml(plan: Plan, titles: Titles) {
   const { design, author, colors } = plan.options;
   const lines = plan.sections.reduce((sum, s) => sum + s.lineCount, 0);
-  const facts = `${count(plan.sections.length, "file")} · ${count(lines, "line")}`;
+  const { length } = plan.sections;
+  const files = plural(length, "{count} file", "{count} files", {
+    count: formatNumber(length),
+  });
+  const facts = `${files} · ${lineCount(lines)}`;
   const text = `<h1>${escapeHtml(titles.title)}</h1>${
     titles.subtitle
       ? `<p class="subtitle">${escapeHtml(titles.subtitle)}</p>`
@@ -141,7 +148,9 @@ export function pageHtml(plan: Plan, index: number, titles: Titles) {
   if (page.kind === "title") body = titleHtml(plan, titles);
   else if (page.kind === "contents")
     body = `${
-      plan.pages[index - 1]?.kind === "contents" ? "" : "<h2>Contents</h2>"
+      plan.pages[index - 1]?.kind === "contents"
+        ? ""
+        : `<h2>${escapeHtml(t("Contents"))}</h2>`
     }${page.sections
       .map(
         (i) =>
