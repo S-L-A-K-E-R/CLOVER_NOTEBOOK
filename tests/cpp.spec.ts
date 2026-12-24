@@ -318,3 +318,98 @@ test("a new C++ file starts with a program, an outline and a formatter of its ow
     "int f() const { return 1; }",
   );
 });
+
+test("a C++ notebook keeps its objects between cells and is saved as C++", async ({
+  page,
+}) => {
+  const bad = "int broken(int x) { return x; }";
+  await open(page, {
+    "demo.ccnb": JSON.stringify({
+      format: "clover-c-notebook",
+      version: 1,
+      language: "c++",
+      cells: [
+        {
+          kind: "declarations",
+          source:
+            'template <class T> T twice(T x) { return x + x; }\nstruct Loud { ~Loud() { std::cout << "gone" << std::endl; } };',
+        },
+        {
+          kind: "code",
+          source:
+            '#include <vector>\nstd::vector<int> list{1, 2};\nLoud loud;\nstd::cout << "first " << twice(21) << std::endl;',
+        },
+        {
+          kind: "code",
+          source:
+            'list.push_back(3);\nstd::cout << "size " << list.size() << std::endl;',
+        },
+        { kind: "code", source: bad },
+      ],
+    }),
+  });
+  const cells = page.locator(".cell");
+  const run = async (index: number) => {
+    await cells.nth(index).locator(".cm-content").click();
+    await page.keyboard.press("Control+Enter");
+  };
+  const language = page.getByRole("group", {
+    name: "Language of the notebook",
+  });
+  await expect(language.getByRole("button", { name: "C++" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("contentinfo")).toContainText("C++ Notebook");
+  await run(0);
+  await expect(cells.nth(0).locator(".cell-gutter")).toContainText("1");
+  await run(1);
+  await expect(cells.nth(1)).toContainText("first 42");
+  await run(2);
+  await expect(cells.nth(2)).toContainText("size 3");
+  await run(2);
+  await expect(cells.nth(2)).toContainText("size 4");
+  await expect(cells.nth(2)).not.toContainText("gone");
+  await expect(cells.nth(2)).not.toContainText("first");
+  await run(3);
+  await page
+    .getByRole("tab", { name: /Problems/ })
+    .or(page.getByRole("button", { name: /^Problems/ }))
+    .first()
+    .click();
+  await expect(page.locator(".format-hint")).toContainText("Declarations cell");
+
+  // As a whole program, the objects are destroyed at its end.
+  await page.getByRole("button", { name: /^Notebook execution mode/ }).click();
+  await page.getByRole("button", { name: "Top to bottom" }).click();
+  await run(2);
+  await expect(cells.nth(2)).toContainText("gone");
+
+  await language.getByRole("button", { name: "C", exact: true }).click();
+  await expect(page.getByRole("contentinfo")).toContainText("C Notebook");
+  await run(1);
+  await expect(cells.nth(0)).toContainText("unknown type name 'template'");
+});
+
+test("a new notebook asks for its language and offers what C++ has", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "New notebook" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "C++", exact: true }).click();
+  await dialog.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(page.getByRole("contentinfo")).toContainText("C++ Notebook");
+  await edit(page, 'std::string name = "Ada";\nstd::cout << name.siz');
+  await page.keyboard.press("Control+Space");
+  await expect(suggestions(page)).toContainText("size");
+  await page.keyboard.press("Escape");
+  await page.keyboard.insertText("e();");
+  await page.keyboard.press("F8");
+  await expect(page.locator(".cell").first().locator(".output")).toContainText(
+    "3",
+  );
+  await expect(page.getByText("Saved locally")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("contentinfo")).toContainText("C++ Notebook");
+});

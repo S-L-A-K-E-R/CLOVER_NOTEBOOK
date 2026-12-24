@@ -78,6 +78,7 @@ function receiveDoc(doc: Doc, bytes: Uint8Array): Doc {
   return {
     ...withCells(doc, receiveCells(doc.cells, next.cells)),
     executionMode: next.executionMode,
+    language: next.language,
   };
 }
 

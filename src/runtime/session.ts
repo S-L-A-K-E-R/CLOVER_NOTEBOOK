@@ -17,11 +17,13 @@ export class SessionRun {
   private readonly previous: Trace[];
   private readonly count: number;
   private readonly recording: boolean;
+  private readonly quietEnd: boolean;
 
   constructor(job: NonNullable<Execute["notebook"]>) {
     this.recording = !job.ordered;
     this.previous = this.recording ? job.previous : [];
     this.count = job.count;
+    this.quietEnd = !!job.livesOn;
     for (const trace of this.previous)
       for (const event of trace) this.measure(event);
   }
@@ -32,6 +34,12 @@ export class SessionRun {
 
   get complete() {
     return this.step === this.count;
+  }
+
+  // Past steps, and what C++ prints while it destroys the objects that the next
+  // cell uses again.
+  get hidden() {
+    return this.silent || (this.quietEnd && this.complete);
   }
 
   get result() {

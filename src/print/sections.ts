@@ -110,7 +110,7 @@ export function readSection(file: Doc, tabSize: number): Section {
             ? t("Declarations {number}", { number: i + 1 })
             : t("Cell {number}", { number: i + 1 }),
         lines,
-        language: "c",
+        language: file.language === "c++" ? "cpp" : "c",
       });
     if (!output) return;
     const results = output.text ? read(output.text) : [];

@@ -60,6 +60,12 @@ auto s = "array<int, 3> x{ or";
     'auto s = "array<int, 3> x{ or";',
     "// not a word",
   ]);
+  assert.equal(
+    readableCpp("vector<int> v{1}; vector<vector<T>> w{};"),
+    "vector<int> v(1); vector<vector<T>> w=0;",
+  );
+  const method = "auto all() -> vector<int> override {}";
+  assert.equal(readableCpp(method), method);
   // The body of a class or function is not a list.
   const body = "template <> struct A<3> B { int x; };";
   assert.equal(readableCpp(body), body);

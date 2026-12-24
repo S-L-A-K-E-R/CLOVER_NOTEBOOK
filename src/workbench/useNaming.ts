@@ -84,6 +84,7 @@ export function useNaming({
     { purpose, target, folder = "" }: Extract<Dialog, { type: "name" }>,
     value: string,
     location: string,
+    notebookLanguage: Language,
   ) {
     const name = value.trim();
     if (purpose === "Rename workspace") {
@@ -116,7 +117,12 @@ export function useNaming({
       if (target) {
         setWorkspace((old) => renameFile(old, target.id, path));
         onPathsChange(target);
-      } else setWorkspace((old) => insertFile(old, newDoc(path)));
+      } else {
+        const doc = newDoc(path);
+        if (doc.cells && notebookLanguage === "c++")
+          doc.language = notebookLanguage;
+        setWorkspace((old) => insertFile(old, doc));
+      }
       reveal(path);
     }
     onDone();

@@ -2,6 +2,7 @@ import { cppLanguage } from "@codemirror/lang-cpp";
 import { parseCpp } from "../editor/cppSyntax.ts";
 import type { SyntaxNode } from "@lezer/common";
 import { functionDeclarator } from "../editor/functions.ts";
+import { generatedStatement } from "../notebook.ts";
 import { msg, t } from "../i18n/translate.ts";
 import {
   cppFunctions,
@@ -306,13 +307,7 @@ export function instrument(source: string, file: string, notebook: boolean) {
       return;
     }
     if (kind !== "Declaration" && kind !== "ExpressionStatement") return;
-    if (
-      notebook &&
-      fn === "main" &&
-      /^(?:\(void\)arg[cv]|fflush\(NULL\)|clover_cell\(\d+\));$/.test(
-        text(node),
-      )
-    )
+    if (notebook && fn === "main" && generatedStatement.test(text(node)))
       return;
     if (kind === "Declaration") declare(node, scope);
     assigned(node.getChild("AssignmentExpression"), scope);

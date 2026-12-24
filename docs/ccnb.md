@@ -25,6 +25,15 @@ A notebook is UTF-8 JSON. Importing it never starts execution. Use Run All, the 
 - **Declarations** cells appear at file scope, in order, before the generated main. Define functions, macros and types here. Put their own includes above their definitions.
 - **Markdown** cells contain formatted text. Double-click to edit, then press Ctrl+Enter to render. Rendered HTML is restricted to text, code, lists, links and tables.
 
+## C++ notebooks
+
+The optional top-level field `"language": "c++"` makes a notebook C++. Every notebook without it is in C, and `"language": "c"` means the same. Choose it with **C | C++** in the notebook toolbar, or when you create the notebook. Changing it starts a fresh session and marks outputs for refresh. Everything on this page applies to both languages, with these differences:
+
+- `<cstdio>` and `<iostream>` are included automatically, without `using namespace std;`. Write that line in a Declarations cell for the whole notebook, or in a Code cell for the cells after it.
+- Functions, templates, namespaces and member functions defined outside of their class belong in a **Declarations** cell. Lambdas and classes without templates also work in a Code cell.
+- In **Free** mode, objects live on for the next cell. They are destroyed only at the end of each hidden program, so nothing that their destructors print or draw then is shown. Put an object in its own `{ }` to see its destructor at work. In **Top to bottom** mode each run is a whole program, so the last cell shows what the destructors print.
+- An exception that no cell catches ends the run like any other failure, and leaves the previous session intact in Free mode.
+
 ## Execution order
 
 Choose the mode at the right of the notebook toolbar or under **Run → Notebook execution mode**. The setting applies to the play button, **Ctrl+Enter**, **Shift+Enter** and **Run again**. Shift+Enter also advances to the next cell.

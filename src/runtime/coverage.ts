@@ -1,5 +1,6 @@
 import type { SyntaxNode } from "@lezer/common";
 import type { Doc } from "../model.ts";
+import { generatedStatement } from "../notebook.ts";
 import { isStatement, lambdasIn } from "./cppProbes.ts";
 import { probeSource } from "./probes.ts";
 import { t } from "../i18n/translate.ts";
@@ -76,8 +77,7 @@ export function coverSource(source: string, file: string, notebook: boolean) {
       generated &&
       ((n.parent?.parent?.name === "FunctionDefinition" &&
         type !== "CompoundStatement") ||
-        (type === "ExpressionStatement" &&
-          /^(fflush\(NULL\)|clover_cell\(\d+\));$/.test(text(n))))
+        (type === "ExpressionStatement" && generatedStatement.test(text(n))))
     )
       return;
     if (
