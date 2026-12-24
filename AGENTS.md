@@ -95,9 +95,9 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/repositories/`                  | Opening a GitHub repository, committing to it, getting changes and merging them           |
 | `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |
 | `src/print/`                         | Printing code: options, dividing files into pages, drawing them, making the finished file |
-| `src/headers/`                       | C headers written for Clover                                                              |
+| `src/headers/`                       | Our small versions of raylib and SDL, which draw on a canvas                              |
 | `src/vendor/`                        | Modified WASI libc for the C23 preview, and the licenses of color palettes                |
-| `libraries/`                         | Third-party C libraries, downloaded by `scripts/libraries.mjs`. Never edit or commit it.  |
+| `libraries/`                         | All other C libraries, downloaded by `scripts/libraries.mjs`. Never edit or commit it.    |
 | `public/sw.js`                       | Offline cache, and terminal input for browsers without JSPI                               |
 | `tests/*.test.ts`                    | Unit tests, run directly by Node                                                          |
 | `tests/*.spec.ts`                    | Browser tests, run by Playwright                                                          |
@@ -118,6 +118,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 **How large libraries work:** `scripts/native-libraries.mjs` compiles them once, before a build, into `public/toolchain/lib/`. `nativeLibraries.ts` decides which ones a program includes, and the compiler worker downloads and links only those. The compiled files stay in `.cache/`, so only a library that changed is compiled again.
 
 **Where the C libraries are:** in [web-ide-libraries](https://github.com/clover-notebook/web-ide-libraries), so that this repository stays small. `scripts/libraries.mjs` downloads them into `libraries/` before the tests and a build, from one fixed commit, and checks every file. Later runs use the files that are there, also offline.
+
+**Where the libraries made for Clover Notebook are:** `plot.h`, `picture.h`, `sound.h`, `stats.h`, `soundfont.h` and `microui_raylib.h` are in [clover-libraries](https://github.com/clover-notebook/clover-libraries), with their documentation, and are downloaded in the same way into `libraries/clover/`. People use the same files in every other C and C++ program, so never change or replace them here. Programs built in Clover Notebook define `CLOVER_NOTEBOOK`, and only then do these headers call the functions of `execute.ts`. Elsewhere they save a web page.
 
 **How the user's own libraries work:** `read.ts` turns a folder of files into a `UserLibrary`, which says what to compile and what programs can include. Each is one record in IndexedDB, outside the workspaces. For a run, `use.ts` finds the libraries that the program reaches, and `runtime/userLibraries.ts` compiles them in a folder of their own and keeps the compiled files in the browser's cache. [docs/libraries.md](docs/libraries.md) describes the format for users, and `examples/library/` is the example that the app also offers. Keep all three in step.
 
@@ -270,9 +272,9 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 
 ### Add a C library
 
-1. Put the header in `src/headers/` if it is written for Clover, or in [web-ide-libraries](https://github.com/clover-notebook/web-ide-libraries) if it is third-party. Follow the README there, push it first, then update the commit and checksum in `scripts/libraries.mjs`.
+1. Put it in [clover-libraries](https://github.com/clover-notebook/clover-libraries) if it is written for Clover Notebook, where it must work in every other program too, or in [web-ide-libraries](https://github.com/clover-notebook/web-ide-libraries) if it is third-party. Follow the README there, merge it first, then update the commit and checksum in `scripts/libraries.mjs`.
 2. Register it in `headers` in `src/runtime/compiler.worker.ts`. If it has a small `.c` implementation, link it there as cJSON does. For a larger one, leave this file alone and add an entry to `scripts/native-libraries.mjs` instead, with its license notice. Skip step 4 then.
-3. Add an example in C to `src/libraries.ts` and one in C++ to `src/cppExamples.ts`, then its entry to `extras` in `src/catalog.ts` and its documentation to `src/documentation.ts`. Add the same links to `docs/README.md` in web-ide-libraries. A library written for Clover gets its own page there, in `docs/clover/`. Update that page when you change its header.
+3. Add an example in C to `src/libraries.ts` and one in C++ to `src/cppExamples.ts`, then its entry to `extras` in `src/catalog.ts` and its documentation to `src/documentation.ts`. Add the same links to `docs/README.md` in web-ide-libraries. A library written for Clover Notebook has its page beside it, in clover-libraries.
 4. For third-party code, add its license notice in `scripts/prepare.mjs`.
 5. Add a check for each feature in `src/checks/c/`, named after the header (`src/checks/plan.ts` lists what a check can expect, such as output or charts), and list its public names in `tests/library-names.ts`. Then run `npm run build` and `npm run check:libraries`, which tries every feature in C and in C++. A C header needs `extern "C"` for C++. If it has none, add it with `cLinkage()` in `scripts/native-libraries.mjs`. List what cannot work in `src/webLimits.ts`.
 6. Add tests and update the library table in the README.

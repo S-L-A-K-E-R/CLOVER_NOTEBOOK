@@ -1704,6 +1704,7 @@
   "Use a key instead": "代わりにキーを使う",
   "Use a short, read-only expression.": "読み取り専用の短い式を使ってください。",
   "Use double quotes around text": "テキストは二重引用符で囲んでください",
+  "Use it in other programs": "ほかのプログラムで使う",
   "Use Libraries for the built-in headers and example programs. The Raylib adapter supports a subset of 2D calls.": "「ライブラリ」には内蔵のヘッダーとサンプルプログラムがあります。Raylib アダプターは 2D の呼び出しの一部に対応しています。",
   "Use names, numbers, arithmetic, comparisons or array indexes.": "名前、数値、算術、比較、配列の添字を使ってください。",
   "Use selection": "選択を使う",

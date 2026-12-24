@@ -1929,6 +1929,7 @@
   "Use a key instead": "استخدام مفتاح بدلًا من ذلك",
   "Use a short, read-only expression.": "استخدم تعبيرًا قصيرًا للقراءة فقط.",
   "Use double quotes around text": "ضع النص بين علامتي اقتباس مزدوجتين",
+  "Use it in other programs": "استخدامها في برامج أخرى",
   "Use Libraries for the built-in headers and example programs. The Raylib adapter supports a subset of 2D calls.": "استخدم «المكتبات» لملفات الترويسة المدمجة والبرامج النموذجية. يدعم محوّل Raylib مجموعة جزئية من استدعاءات ثنائية الأبعاد.",
   "Use names, numbers, arithmetic, comparisons or array indexes.": "استخدم الأسماء أو الأعداد أو الحساب أو المقارنات أو فهارس المصفوفات.",
   "Use selection": "استخدام الاختيار",

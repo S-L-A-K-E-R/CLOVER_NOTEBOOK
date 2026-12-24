@@ -138,7 +138,7 @@ test("libraries link to their documentation, also when unavailable", async ({
   const search = page.getByLabel("Search libraries");
   const link = (name: string) => page.getByRole("link", { name });
   for (const [header, entry, label, address] of [
-    ["plot.h", "Clover Plot", "All functions", /docs\/clover\/plot\.md$/],
+    ["plot.h", "Clover Plot", "All functions", /\/plot\/README\.md#all-f/],
     ["raylib.h", "Raylib 2D", "Supported functions", /clover\/raylib\.md$/],
     ["signal.h", "signal.h", "All functions", /cppreference.*\/signal$/],
   ] as const) {
@@ -149,6 +149,10 @@ test("libraries link to their documentation, also when unavailable", async ({
       .click();
     await expect(link(label)).toHaveAttribute("href", address);
     await expect(link(label)).toHaveAttribute("target", "_blank");
+    // Only what is made for Clover Notebook says how to use it elsewhere.
+    await expect(link("Use it in other programs")).toHaveCount(
+      header === "plot.h" ? 1 : 0,
+    );
   }
 });
 test("the libraries follow the language of the open file", async ({ page }) => {

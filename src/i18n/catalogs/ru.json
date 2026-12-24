@@ -1839,6 +1839,7 @@
   "Use a key instead": "Использовать ключ",
   "Use a short, read-only expression.": "Используйте короткое выражение только для чтения.",
   "Use double quotes around text": "Заключите текст в двойные кавычки",
+  "Use it in other programs": "Использовать в других программах",
   "Use Libraries for the built-in headers and example programs. The Raylib adapter supports a subset of 2D calls.": "В разделе «Библиотеки» есть встроенные заголовки и примеры программ. Адаптер Raylib поддерживает часть вызовов 2D.",
   "Use names, numbers, arithmetic, comparisons or array indexes.": "Используйте имена, числа, арифметику, сравнения или индексы массива.",
   "Use selection": "Использовать выбор",

@@ -1749,6 +1749,7 @@
   "Use a key instead": "Usar una clave en su lugar",
   "Use a short, read-only expression.": "Usa una expresión corta de solo lectura.",
   "Use double quotes around text": "Usa comillas dobles alrededor del texto",
+  "Use it in other programs": "Usarla en otros programas",
   "Use Libraries for the built-in headers and example programs. The Raylib adapter supports a subset of 2D calls.": "Usa Bibliotecas para las cabeceras integradas y los programas de ejemplo. El adaptador de Raylib admite una parte de las llamadas 2D.",
   "Use names, numbers, arithmetic, comparisons or array indexes.": "Usa nombres, números, aritmética, comparaciones o índices de array.",
   "Use selection": "Usar la selección",

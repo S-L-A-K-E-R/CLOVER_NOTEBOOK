@@ -27,3 +27,15 @@ test("Clover's partial versions link to what they support first", () => {
       ["Supported functions", "Official documentation"],
     );
 });
+
+test("the libraries made for Clover Notebook say how to use them elsewhere", () => {
+  for (const header of [
+    "plot.h",
+    "picture.h",
+    "sound.h",
+    "stats.h",
+    "soundfont.h",
+    "microui_raylib.h",
+  ])
+    assert.match(documentation(header)[1].url, /clover-libraries.*#import-it$/);
+});
