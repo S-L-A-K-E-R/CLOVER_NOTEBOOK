@@ -63,6 +63,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/themes.ts`                      | The built-in themes as data. Add a preset here.                                           |
 | `src/theme.ts`                       | Switching themes, custom colors and contrast checks                                       |
 | `src/codeFonts.ts`                   | The fonts for code. Their styles are in `src/ui/codeFonts.css`.                           |
+| `src/i18n/`                          | The languages of the interface: finding a text's translation, and one catalog each        |
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
 | `src/history.ts`                     | The lines of History: what changed, how many are kept, going back to one                  |
 | `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |
@@ -125,6 +126,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 **How changes since a commit are shown:** a click in the Commit panel reaches `useFileChanges.ts`, which gets the committed version by its hash (`readCommitted` in `useRepository.ts`). `editor/changes.ts` marks the differences in the normal editor with `@codemirror/merge`, and `compareText.ts` finds them line by line first, because the library's own comparison gives up on long files. A notebook is compared as one Markdown text (`repositories/compare.ts`) that can't be edited.
 
 **How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
+
+**How the languages work:** the English text in the code is also the key of its translations, `src/i18n/catalogs/*.json`. `load.ts` downloads the catalog of the language in use, and a text without a translation shows in English. `scripts/two-way-css.ts` turns left and right around in our stylesheets for languages written from right to left, and `src/ui/direction.css` keeps code, charts and the brand as they are.
 
 Keep `src/App.tsx` for shared state and connections. Do not add new features inside it: put them in their own module and connect them there. For a new menu item, shortcut or toolbar button, add the action to `Commands` in `src/workbench/types.ts`, then offer it from `menus.tsx` or `useShortcuts.ts`.
 
@@ -218,6 +221,13 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 ### Interface
 
 - Reuse the components in `src/ui/common.tsx` and the color variables defined in `src/themes.ts`, such as `var(--accent)`. Do not write fixed colors for text or surfaces.
+- **Every text of the interface goes through `t()`**, also labels, tooltips, messages and errors. Unit and browser tests check it.
+  - `t("Delete {name}?", { name })` fills in values. Never build a sentence from pieces, because the order of words differs. Use `plural()` for a number of things, `rich()` for a text with elements inside, `formatNumber()` for numbers and `locale()` for dates.
+  - `t()` works while something is drawn. For a text in a constant, write `msg("…")` there and `t(…)` where it is shown.
+  - The same English word can need two translations. Tell them apart with `t("Open||adjective")`, which shows "Open".
+  - After you add or change a text, run `npm run translations -- --fix` and fill in the empty lines of **every** catalog. Match the words that a catalog already uses. The name Clover Notebook, code, file names and Git's own words are not translated.
+  - C diagnostics from Clang, the update news, commit messages and everything written into the user's files stay in English.
+  - Check a new part of the interface with `?lang=ar`, which is laid out from right to left, and `?lang=de`, which has long words. In CSS write `left` and `right` as usual. In TypeScript, use the helpers in `src/ui/direction.ts` for pointer movements and arrow keys.
 - For a logo, use `src/ui/Brand.tsx`, and never redraw or recolor it. It keeps the brand colors in every theme: mint `#0ae2a2` on dark, jade `#00835d` on light. Dark and Light are built on the same colors. Icons for browsers and installed apps are in `public/icons/`. The kit reserves the mark with open pages under the C for very large displays.
 - The terminal can be in a browser window of its own (`src/ui/childWindow.ts`). Inside it, use the element's own window and document (`viewOf`, `node.ownerDocument`) for the clipboard, observers, timers, selection and pixel sizes, not the global ones.
 - **Clover must stay light with big projects.** Try a visible change with a thousand files and a 200-cell notebook. A list that can get long and whose rows are equally high uses `src/ui/VisibleRows.tsx`, which only creates the rows near the visible part. Work that every key press repeats must not read all files again.

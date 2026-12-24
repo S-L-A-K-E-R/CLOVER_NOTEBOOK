@@ -4,7 +4,7 @@
 //   npm run translations -- --fix   also sorts the catalogs, adds missing texts
 //                                   as "" to fill in and removes unused ones
 //
-// tests/translations.test.ts makes the same checks.
+// tests/languages.test.ts makes the same checks.
 import { globSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { parseSync } from "vite";
