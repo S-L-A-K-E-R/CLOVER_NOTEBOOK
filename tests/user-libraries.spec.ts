@@ -3,15 +3,16 @@ import { expect, test, type Page } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
 import { FakeGitHub } from "./fakeGitHub";
 
-const root = "examples/library";
-const example = Object.fromEntries(
-  readdirSync(root, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => {
-      const path = `${entry.parentPath}/${entry.name}`;
-      return [path.slice(root.length + 1), readFileSync(path, "utf8")];
-    }),
-);
+const folder = (root: string) =>
+  Object.fromEntries(
+    readdirSync(root, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => {
+        const path = `${entry.parentPath}/${entry.name}`;
+        return [path.slice(root.length + 1), readFileSync(path, "utf8")];
+      }),
+  );
+const example = folder("examples/library");
 const zip = (name: string, files: Record<string, string>) => ({
   name,
   mimeType: "application/zip",
@@ -67,7 +68,7 @@ test("a library from a ZIP compiles, runs, survives a reload and can be removed"
     .getByLabel("Choose a ZIP or files")
     .setInputFiles(zip("greet-main.zip", example));
   await expect(dialog(page)).toContainText('#include "greet.h"');
-  await expect(dialog(page)).toContainText("2 C files");
+  await expect(dialog(page)).toContainText("2 source files");
   await dialog(page).getByRole("button", { name: "Add library" }).click();
   await row(page, "greet").click();
   const details = page.locator(".user-libraries .catalog-detail");
@@ -162,7 +163,7 @@ test("something that is no library is explained", async ({ page }) => {
   await dialog(page)
     .getByLabel("Choose a ZIP or files")
     .setInputFiles(zip("notes.zip", { "a.c": "int a;" }));
-  await expect(dialog(page).getByRole("alert")).toContainText("no C header");
+  await expect(dialog(page).getByRole("alert")).toContainText("no header");
   await dialog(page).getByLabel("Repository or link").fill("nonsense");
   await dialog(page).getByRole("button", { name: "Get" }).click();
   await expect(dialog(page).getByRole("alert")).toContainText(
@@ -174,9 +175,7 @@ test("the example is written in the workspace and added from there", async ({
   page,
 }) => {
   await openDialog(page);
-  await dialog(page)
-    .getByRole("button", { name: "Start from the example library" })
-    .click();
+  await dialog(page).getByRole("button", { name: "C", exact: true }).click();
   await expect(
     page.locator(".file-row, .folder-row").filter({ hasText: "greet" }).first(),
   ).toBeVisible();
@@ -195,8 +194,10 @@ test("the example is written in the workspace and added from there", async ({
 
 test("a folder on the computer is added as a library", async ({ page }) => {
   await openDialog(page);
-  await dialog(page).getByLabel("Choose a folder").setInputFiles(root);
-  await expect(dialog(page)).toContainText("2 C files");
+  await dialog(page)
+    .getByLabel("Choose a folder")
+    .setInputFiles("examples/library");
+  await expect(dialog(page)).toContainText("2 source files");
   await dialog(page).getByRole("button", { name: "Add library" }).click();
   await expect(row(page, "greet")).toContainText("1.0.0");
 });
@@ -244,4 +245,68 @@ test("a library from a folder on GitHub is added and updated", async ({
   await expect(dialog(page)).toContainText("This replaces greet 1.0.0");
   await dialog(page).getByRole("button", { name: "Update library" }).click();
   await expect(row(page, "greet")).toContainText("1.1.0");
+});
+
+test("a C++ library: classes, a template and exceptions", async ({ page }) => {
+  await addZip(page, zip("shapes-main.zip", folder("examples/library-cpp")));
+  await row(page, "shapes").click();
+  const details = page.locator(".user-libraries .catalog-detail");
+  await expect(details).toContainText("For C++ only");
+  await expect(details).toContainText("It compiles.");
+  await details.getByRole("button", { name: "Open example" }).click();
+  await expect(page.locator(".tab.current")).toContainText("areas.cpp");
+  await page.keyboard.press("F8");
+  await expect(terminal(page)).toContainText("Together: 49.5664");
+  await expect(terminal(page)).toContainText("The radius can't be negative.");
+});
+
+test("a C program uses a C++ library through extern C", async ({ page }) => {
+  await addZip(
+    page,
+    zip("words.zip", {
+      "words.h": `#ifndef WORDS_H
+#define WORDS_H
+#ifdef __cplusplus
+extern "C" {
+#endif
+int count_words(const char *text);
+#ifdef __cplusplus
+}
+#endif
+#endif
+`,
+      "words.cpp": `#include "words.h"
+#include <sstream>
+#include <string>
+int count_words(const char *text) {
+  std::istringstream in(text);
+  int count = 0;
+  for (std::string word; in >> word;) count++;
+  return count;
+}
+`,
+    }),
+  );
+  await row(page, "words").click();
+  const details = page.locator(".user-libraries .catalog-detail");
+  await expect(details).toContainText("It compiles.");
+  await expect(details).not.toContainText("For C++ only");
+  await openProgram(
+    page,
+    "count.c",
+    '#include "words.h"\n#include <stdio.h>\nint main(void) {\n  printf("%d words\\n", count_words("one two  three"));\n}\n',
+  );
+  await page.keyboard.press("F8");
+  await expect(terminal(page)).toContainText("3 words");
+});
+
+test("the C++ example is written in the workspace", async ({ page }) => {
+  await openDialog(page);
+  await dialog(page).getByRole("button", { name: "C++", exact: true }).click();
+  await expect(
+    page
+      .locator(".file-row, .folder-row")
+      .filter({ hasText: "shapes" })
+      .first(),
+  ).toBeVisible();
 });

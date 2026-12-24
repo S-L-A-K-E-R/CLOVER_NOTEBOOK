@@ -15,7 +15,12 @@ export type Manifest = {
   sources?: string[];
   examples?: string[];
   defines?: string[];
+  cStandard?: string;
+  cppStandard?: string;
 };
+
+const cStandard = /^(c|gnu)(89|90|99|11|17)$/;
+const cppStandard = /^(c|gnu)\+\+(98|03|11|14|17|20|23|26)$/;
 
 const texts = ["name", "version", "description", "license"] as const;
 const lists = [
@@ -100,6 +105,14 @@ export function readManifest(text: string): Manifest {
     )
       throw wrong("documentation", t("a link that starts with https://"));
     manifest.documentation = data.documentation;
+  }
+  if (data.standard !== undefined) {
+    const { standard } = data;
+    if (typeof standard === "string" && cStandard.test(standard))
+      manifest.cStandard = standard;
+    else if (typeof standard === "string" && cppStandard.test(standard))
+      manifest.cppStandard = standard;
+    else throw wrong("standard", t("a standard such as c11 or c++20"));
   }
   if (data.defines !== undefined) manifest.defines = readDefines(data.defines);
   return manifest;

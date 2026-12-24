@@ -1,5 +1,12 @@
 import { newDoc, validPath, type Doc } from "../model.ts";
-import { basename, dirname, isInside, join, resolveInclude } from "../paths.ts";
+import {
+  basename,
+  dirname,
+  isInside,
+  join,
+  resolveInclude,
+  resolvePath,
+} from "../paths.ts";
 import type { Source } from "../runtime/protocol.ts";
 import {
   includesOf,
@@ -20,6 +27,8 @@ export type LibraryBuild = Pick<
   | "privateFolders"
   | "headers"
   | "defines"
+  | "cStandard"
+  | "cppStandard"
 > & {
   units: LibraryUnit[];
   // Headers that its files include and that no added library has: those of the C
@@ -27,8 +36,10 @@ export type LibraryBuild = Pick<
   outside: string[];
 };
 
+const implementing = /^[ \t]*#[ \t]*define[ \t]+(\w+_IMPLEMENT(?:ATION)?)\b/m;
+
 // The libraries that a program includes, directly or through a header or another
-// library. `roots` are the paths of its C files. A header of the workspace wins
+// library. `roots` are the paths of its source files. A header of the workspace wins
 // over one of a library, as in the compiler.
 export function librariesFor(
   libraries: UserLibrary[],
@@ -68,7 +79,9 @@ export function librariesFor(
     const { headers, outside } = used.get(library)!;
     for (const { name } of includesOf(file.content)) {
       const inside = library.files.find((other) =>
-        folders.some((folder) => join(folder, name) === other.path),
+        folders.some(
+          (folder) => resolvePath(join(folder, name)) === other.path,
+        ),
       );
       if (inside) {
         if (headers.has(inside.path)) continue;
@@ -97,6 +110,14 @@ export function librariesFor(
         file.content,
       ),
     );
+  // A source file that only turns on the code in the header of its library. A
+  // program can do it instead, also with a longer macro, such as doctest's
+  // DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN.
+  const doneByProgram = (library: UserLibrary, path: string) => {
+    const source = library.files.find((file) => file.path === path)?.content;
+    const macro = implementing.exec(source ?? "")?.[1];
+    return !!macro && defined(macro + "\\w*");
+  };
   return [...used].map(([library, { headers, outside }]) => ({
     key: library.key,
     name: library.name,
@@ -108,9 +129,13 @@ export function librariesFor(
     privateFolders: library.privateFolders,
     headers: library.headers,
     defines: library.defines,
+    cStandard: library.cStandard,
+    cppStandard: library.cppStandard,
     outside: [...outside],
     units: [
-      ...library.sources.map((path) => ({ path })),
+      ...library.sources
+        .filter((path) => !doneByProgram(library, path))
+        .map((path) => ({ path })),
       ...library.implementations
         .filter(
           ({ header, macro }) =>
@@ -119,7 +144,9 @@ export function librariesFor(
             !defined(macro),
         )
         .map(({ header, macro }) => ({
-          path: `clover_${basename(header).replace(/\W/g, "_")}.c`,
+          path:
+            `clover_${basename(header).replace(/\W/g, "_")}` +
+            (library.language === "c++" ? ".cpp" : ".c"),
           content: `#define ${macro}\n#include "${header}"\n`,
         })),
     ],
@@ -128,7 +155,9 @@ export function librariesFor(
 
 // A small program that shows whether the library compiles.
 export const trialProgram = (library: UserLibrary) =>
-  `#include "${library.headers[0]}"\n\nint main(void) { return 0; }\n`;
+  `#include "${library.headers[0]}"\n\nint main() { return 0; }\n`;
+export const trialName = (library: UserLibrary) =>
+  library.language === "c++" ? "main.cpp" : "main.c";
 
 // The headers as documents named the way programs include them, so that the
 // editor can read them like those of the workspace.

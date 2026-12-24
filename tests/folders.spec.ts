@@ -118,7 +118,9 @@ int main(void) {
 }`,
     "src/math/total.c":
       '#include "../../include/total.h"\nint total(int a, int b) { return a + b; }\n',
-    "include/total.h": "#pragma once\nint total(int a, int b);\n",
+    "include/total.h":
+      '#pragma once\n#include "./parts/type.h"\ntype total(type a, type b);\n',
+    "include/parts/type.h": "#pragma once\ntypedef int type;\n",
     "data/input.txt": "19 23",
     "lab/helper.h": "#define FROM_LAB 7\n",
     "lab/try.ccnb": JSON.stringify({
@@ -167,6 +169,7 @@ int main(void) {
   const files = unzipSync(await readFile(await (await pending).path()));
   expect(Object.keys(files).sort()).toEqual([
     "data/input.txt",
+    "include/parts/type.h",
     "include/total.h",
     "lab/helper.h",
     "lab/try.ccnb",

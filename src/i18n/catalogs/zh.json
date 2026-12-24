@@ -10,9 +10,6 @@
   "{count} bytes selected": {
     "other": "已选择 {count} 字节"
   },
-  "{count} C files": {
-    "other": "{count} 个 C 文件"
-  },
   "{count} calls": {
     "other": "{count} 次调用"
   },
@@ -93,6 +90,9 @@
   "{count} snapshots saved in History": {
     "other": "{count} 个快照已保存到历史记录"
   },
+  "{count} source files": {
+    "other": "{count} 个源文件"
+  },
   "{count} spaces": {
     "other": "{count} 个空格"
   },
@@ -118,7 +118,7 @@
   "{manifestName} must hold an object in {braces}.": "{manifestName} 必须包含一个位于 {braces} 中的对象。",
   "{manifestName}: \"{field}\" must be {expected}.": "{manifestName}：“{field}”必须是{expected}。",
   "{manifestName}: \"{unknown}\" in \"headers\" is not in {folders}. Write it as programs include it.": "{manifestName}：“headers”中的“{unknown}”不在 {folders} 中。请按程序包含它的方式书写。",
-  "{manifestName}: no C file matches \"{pattern}\" in \"sources\".": "{manifestName}：没有 C 文件符合“sources”中的“{pattern}”。",
+  "{manifestName}: no source file matches \"{pattern}\" in \"sources\".": "{manifestName}：没有 源文件符合“sources”中的“{pattern}”。",
   "{manifestName}: the folder \"{folder}\" in \"include\" has no headers.": "{manifestName}：“include”中的文件夹“{folder}”没有头文件。",
   "{name} already exists in {folder}.": "{folder} 中已有 {name}。",
   "{name} already looks like this": "{name} 已经相同",
@@ -144,7 +144,7 @@
   "{next} would cause a duplicate declaration or change which symbol a reference uses.": "{next} 会造成重复声明，或改变某处引用所指的符号。",
   "{path} · GitHub’s version is <b>{copy}</b>": "{path} · GitHub 的版本是 <b>{copy}</b>",
   "{path} changed on both sides. GitHub’s version is in {copy}. Copy what you need, then delete the one you don’t want.": "{path} 在两边都有更改。GitHub 的版本在 {copy} 中。请复制需要的内容，然后删除不要的版本。",
-  "{path} has no C files.": "{path} 中没有 C 文件。",
+  "{path} has no C or C++ files.": "{path} 中没有 C 或 C++ 文件。",
   "{path} is empty. Add a README on GitHub, then open it again.": "{path} 是空的。请在 GitHub 上添加 README，然后重新打开。",
   "{path} is not in this workspace.": "{path} 不在此工作区中。",
   "{path} is public now, so anyone can read what you commit. Nothing was committed. Commit again if that is what you want.": "{path} 现在是公开的，任何人都能读取您的提交。未提交任何内容。如果这正是您想要的，请再次提交。",
@@ -193,7 +193,7 @@
   "A folder already uses this name.": "已有文件夹使用该名称。",
   "A folder can't be moved into itself.": "文件夹不能移动到自身内部。",
   "A key lets Clover open your own repositories and commit your changes.": "有了密钥，Clover 就能打开您的仓库并向其提交。",
-  "A library is a folder with one or more headers (<code>.h</code>) and usually C files. Clover Notebook compiles it once and links it into programs that include it. <link>What a library needs{icon}</link>": "库是一个文件夹，包含一个或多个头文件（<code>.h</code>），通常还有 C 文件。Clover Notebook 只编译一次，并将其链接到包含它的程序。<link>库需要什么{icon}</link>",
+  "A library is a folder with one or more headers (<code>.h</code> or <code>.hpp</code>) and usually source files. Clover Notebook compiles it once and links it into programs that include it. <link>What a library needs{icon}</link>": "库是一个文件夹，包含一个或多个头文件（<code>.h</code> 或 <code>.hpp</code>），通常还有 源文件。Clover Notebook 只编译一次，并将其链接到包含它的程序。<link>库需要什么{icon}</link>",
   "a link that starts with https://": "以 https:// 开头的链接",
   "a list of texts": "文本列表",
   "A page that describes your project.": "介绍您项目的页面。",
@@ -203,6 +203,7 @@
   "A selected source was removed. Reset the file selection in Problems.": "所选的源文件已被删除。请在“问题”中重置文件选择。",
   "a short text": "简短的文本",
   "A soft animation that makes way for your output.": "柔和的动画，会为您的输出让出空间。",
+  "a standard such as c11 or c++20": "标准，例如 c11 或 c++20",
   "A value is missing at the end": "末尾缺少一个值",
   "A ZIP with {count} PNG pictures.": {
     "other": "{count} 张 PNG 图片（多张时为 ZIP）。"
@@ -217,7 +218,7 @@
   "Actions for selected files": "所选文件的操作",
   "Add": "添加",
   "Add a {language} code cell": "添加 {language} 代码单元格",
-  "Add a C library from your computer or GitHub. Every workspace in this browser can include it.": "从您的电脑或 GitHub 添加 C 库。此浏览器中的所有工作区都可以包含它。",
+  "Add a C or C++ library from your computer or GitHub. Every workspace in this browser can include it.": "从您的电脑或 GitHub 添加 C 或 C++ 库。此浏览器中的所有工作区都可以包含它。",
   "Add a GitHub key": "添加 GitHub 密钥",
   "Add a GitHub key first.": "请先添加 GitHub 密钥。",
   "Add a key": "添加密钥",
@@ -747,6 +748,7 @@
   "For {type} in {name}, consider {conversion}.": "在 {name} 中输出 {type} 时，请尝试 {conversion}。",
   "For a PDF, choose Save as PDF as the printer.": "要得到 PDF，请将打印机选为“另存为 PDF”。",
   "For C": "适用于 C",
+  "For C++ only": "仅限 C++",
   "For everything that opens, closes or moves.": "适用于所有打开、关闭或移动的内容。",
   "For the menus and messages of Clover Notebook. Your code stays as it is.": "用于 Clover Notebook 的菜单和消息。您的代码不会改变。",
   "Forget variables and execution history. Keep previous outputs.": "清除变量和运行历史。保留之前的输出。",
@@ -1560,7 +1562,7 @@
   "The file is damaged or incomplete.": "文件已损坏或不完整。",
   "The file is empty": "文件为空",
   "The files you open will be listed here.": "您打开的文件会显示在此处。",
-  "The folder {folder} of {path} has no C files.": "{path} 的文件夹 {folder} 中没有 C 文件。",
+  "The folder {folder} of {path} has no C or C++ files.": "{path} 的文件夹 {folder} 中没有 C 或 C++ 文件。",
   "The key could not be removed. Clear this site's data.": "无法移除密钥。请清除此网站的数据。",
   "The key is stored in this browser and sent only to GitHub. On a shared computer, disconnect when you finish.": "密钥保存在此浏览器中，只会发送给 GitHub。在共用电脑上，用完后请断开连接。",
   "The key is stored in this browser and sent only to GitHub. On a shared computer, remove it when you finish.": "密钥保存在此浏览器中，只会发送给 GitHub。在共用电脑上，用完后请移除密钥。",
@@ -1592,10 +1594,10 @@
   "The text is the same": "文本相同",
   "the top folder": "根文件夹",
   "Theme": "主题",
-  "There are no C files here.": "这里没有 C 文件。",
+  "There are no C or C++ files here.": "这里没有 C 或 C++ 文件。",
   "There is already a branch named {name}. Choose another name.": "已有名为 {name} 的分支。请选择其他名称。",
   "There is already a repository named {name}. Choose another name.": "已有名为 {name} 的仓库。请选择其他名称。",
-  "There is no C header here. A library needs at least one .h file that programs can include.": "这里没有 C 头文件。库至少需要一个可供程序包含的 .h 文件。",
+  "There is no header here. A library needs at least one .h or .hpp file that programs can include.": "这里没有 头文件。库至少需要一个可供程序包含的 .h 或 .hpp 文件。",
   "There is no text or code to print here.": "这里没有可打印的文本或代码。",
   "These files changed on two devices. Both versions were kept. Copy what you need from GitHub’s version, then delete it.": "这些文件在两台设备上都有更改。两个版本都已保留。请从 GitHub 的版本中复制需要的内容，然后将其删除。",
   "Third-party notices": "第三方声明",
@@ -1619,7 +1621,7 @@
   "This key can't save to the repository. Give it read and write access to Contents.": "此密钥无法保存到仓库。请为其授予“Contents”的读写权限。",
   "This key opens no repository yet. Add some to it on GitHub.": "此密钥尚不能打开任何仓库。请在 GitHub 上为其添加仓库。",
   "This language could not be downloaded. Check your connection, then choose it again.": "无法下载此语言。请检查网络连接，然后重新选择。",
-  "This library is too large. Clover Notebook takes up to {maxFiles} files and {maxSize} MiB of C code. It has {files} files and {size} MiB.": "此库过大。Clover Notebook 最多接受 {maxFiles} 个文件和 {maxSize} MiB 的 C 代码。它有 {files} 个文件，共 {size} MiB。",
+  "This library is too large. Clover Notebook takes up to {maxFiles} files and {maxSize} MiB of code. It has {files} files and {size} MiB.": "此库过大。Clover Notebook 最多接受 {maxFiles} 个文件和 {maxSize} MiB 的 代码。它有 {files} 个文件，共 {size} MiB。",
   "This library is too large. Clover Notebook takes up to {maxFiles} files, and it has {count}. A link to one folder of it may work.": "此库过大。Clover Notebook 最多接受 {maxFiles} 个文件，而它有 {count} 个。可以尝试使用其中某个文件夹的链接。",
   "This looks like C++, but the name makes it C.": "这看起来像 C++，但文件名使其成为 C。",
   "This notebook file is not valid JSON.": "此笔记本文件不是有效的 JSON。",
@@ -1754,7 +1756,7 @@
   "Waiting for a number of threads once": "一次性等待若干线程",
   "Waiting for another thread": "等待另一个线程",
   "Waiting for input": "等待输入",
-  "Want to write your own? <button>Start from the example library</button>": "想自己编写？<button>从示例库开始</button>",
+  "Want to write your own? Start from the example library in <c>C</c> or <cpp>C++</cpp>.": "想自己编写？从示例库开始：<c>C</c> 或 <cpp>C++</cpp>。",
   "warning": "警告",
   "Warnings": "警告",
   "Watch": "监视",

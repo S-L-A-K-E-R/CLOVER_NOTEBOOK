@@ -142,7 +142,7 @@ The name of a file decides its language: `.cpp`, `.cc`, `.cxx` and `.C` are C++,
 - **Every standard**, from C++98 to C++26, and the GNU variants. The default is C++23, the latest published one. It is a setting apart from the one of C.
 - **The C++ standard library** is libc++ 23, with exceptions, RTTI, templates such as `<ranges>` and `<format>`, coroutines and `<filesystem>`. Clover downloads it the first time a program uses C++, about 3 MB. **Standard C++** in the Libraries panel lists its headers with examples and links, and can check each of them.
 - **C and C++ together** in one program work. Functions of C need `extern "C"` in the header that C++ includes, and Clover says so when it is missing.
-- **The included libraries** all work from C++, each with an example in C++. The switch **C | C++** in the Libraries panel follows the open file. [How this is checked](#included-libraries)
+- **The included libraries** all work from C++, each with an example in C++. The switch **C | C++** in the Libraries panel follows the open file. [How this is checked](#included-libraries) [Your own libraries](docs/libraries.md#libraries-in-c) can be in C++ too, such as nlohmann/json or fmt.
 - **Notebooks** in C++ are `.cppcnb` files, and those in C are `.ccnb` files. A new notebook asks for its language, and the switch **C | C++** in the notebook toolbar changes it together with the name. Templates, functions and classes with templates go in a **Declarations** cell. [How C++ notebooks differ](docs/ccnb.md#c-notebooks)
 - **Exceptions** that nobody catches end the program with their type, their message and the line.
 - Completion, the outline, formatting, coverage, the profiler, variables and the visualizer all work. Functions are named with their class, such as `Circle::area`. Functions that the compiler can run by itself (`constexpr`) are not measured, and coroutines only have coverage. The names and namespaces that a standard does not have yet are not offered.
@@ -251,7 +251,7 @@ The larger libraries are compiled in advance. Clover downloads one the first tim
 
 ### Your own libraries
 
-Press **+** beside **Your libraries** to add a C library from a folder, a ZIP, a GitHub repository or a folder of the workspace. Clover Notebook finds its headers and C files, compiles them once and links them into programs and notebooks that include it. The libraries are kept in the browser, apart from the workspaces, and every workspace can use them. [Add your own C libraries](docs/libraries.md) explains what a library needs, with [an example to copy](examples/library).
+Press **+** beside **Your libraries** to add a C or C++ library from a folder, a ZIP, a GitHub repository or a folder of the workspace. Clover Notebook finds its headers and code, compiles them once and links them into programs and notebooks that include it. The libraries are kept in the browser, apart from the workspaces, and every workspace can use them. [Add your own C and C++ libraries](docs/libraries.md) explains what a library needs, with an example to copy [in C](examples/library) and [in C++](examples/library-cpp).
 
 ### Charts, pictures and sound
 

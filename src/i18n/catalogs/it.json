@@ -12,10 +12,6 @@
     "one": "{count} byte selezionato",
     "other": "{count} byte selezionati"
   },
-  "{count} C files": {
-    "one": "{count} file C",
-    "other": "{count} file C"
-  },
   "{count} calls": {
     "one": "{count} chiamata",
     "other": "{count} chiamate"
@@ -122,6 +118,10 @@
     "one": "{count} istantanea salvata nella cronologia",
     "other": "{count} istantanee salvate nella cronologia"
   },
+  "{count} source files": {
+    "one": "{count} file sorgente",
+    "other": "{count} file sorgente"
+  },
   "{count} spaces": {
     "one": "{count} spazio",
     "other": "{count} spazi"
@@ -151,7 +151,7 @@
   "{manifestName} must hold an object in {braces}.": "{manifestName} deve contenere un oggetto tra {braces}.",
   "{manifestName}: \"{field}\" must be {expected}.": "{manifestName}: «{field}» deve essere {expected}.",
   "{manifestName}: \"{unknown}\" in \"headers\" is not in {folders}. Write it as programs include it.": "{manifestName}: «{unknown}» in «headers» non è in {folders}. Scrivilo come lo includono i programmi.",
-  "{manifestName}: no C file matches \"{pattern}\" in \"sources\".": "{manifestName}: nessun file C corrisponde a «{pattern}» in «sources».",
+  "{manifestName}: no source file matches \"{pattern}\" in \"sources\".": "{manifestName}: nessun file sorgente corrisponde a «{pattern}» in «sources».",
   "{manifestName}: the folder \"{folder}\" in \"include\" has no headers.": "{manifestName}: la cartella «{folder}» in «include» non ha header.",
   "{name} already exists in {folder}.": "{name} esiste già in {folder}.",
   "{name} already looks like this": "{name} è già identico",
@@ -177,7 +177,7 @@
   "{next} would cause a duplicate declaration or change which symbol a reference uses.": "{next} creerebbe una dichiarazione doppia o cambierebbe il simbolo a cui si riferisce un riferimento.",
   "{path} · GitHub’s version is <b>{copy}</b>": "{path} · la versione di GitHub è <b>{copy}</b>",
   "{path} changed on both sides. GitHub’s version is in {copy}. Copy what you need, then delete the one you don’t want.": "{path} è cambiato da entrambe le parti. La versione di GitHub è in {copy}. Copia ciò che ti serve, poi elimina quella che non vuoi.",
-  "{path} has no C files.": "{path} non ha file C.",
+  "{path} has no C or C++ files.": "{path} non ha file C o C++.",
   "{path} is empty. Add a README on GitHub, then open it again.": "{path} è vuoto. Aggiungi un README su GitHub, poi riaprilo.",
   "{path} is not in this workspace.": "{path} non è in questa area di lavoro.",
   "{path} is public now, so anyone can read what you commit. Nothing was committed. Commit again if that is what you want.": "{path} ora è pubblico, quindi chiunque può leggere i tuoi commit. Non è stato fatto alcun commit. Rifallo se è quello che vuoi.",
@@ -226,7 +226,7 @@
   "A folder already uses this name.": "Una cartella usa già questo nome.",
   "A folder can't be moved into itself.": "Una cartella non può essere spostata dentro sé stessa.",
   "A key lets Clover open your own repositories and commit your changes.": "Una chiave permette a Clover di aprire i tuoi repository e di farvi commit.",
-  "A library is a folder with one or more headers (<code>.h</code>) and usually C files. Clover Notebook compiles it once and links it into programs that include it. <link>What a library needs{icon}</link>": "Una libreria è una cartella con uno o più header (<code>.h</code>) e di solito file C. Clover Notebook la compila una volta e la collega ai programmi che la includono. <link>Che cosa serve a una libreria{icon}</link>",
+  "A library is a folder with one or more headers (<code>.h</code> or <code>.hpp</code>) and usually source files. Clover Notebook compiles it once and links it into programs that include it. <link>What a library needs{icon}</link>": "Una libreria è una cartella con uno o più header (<code>.h</code> o <code>.hpp</code>) e di solito file sorgente. Clover Notebook la compila una volta e la collega ai programmi che la includono. <link>Che cosa serve a una libreria{icon}</link>",
   "a link that starts with https://": "un link che inizia con https://",
   "a list of texts": "un elenco di testi",
   "A page that describes your project.": "Una pagina che descrive il tuo progetto.",
@@ -236,6 +236,7 @@
   "A selected source was removed. Reset the file selection in Problems.": "Un file sorgente selezionato è stato eliminato. Reimposta la selezione dei file in Problemi.",
   "a short text": "un testo breve",
   "A soft animation that makes way for your output.": "Un’animazione delicata che lascia spazio al tuo output.",
+  "a standard such as c11 or c++20": "uno standard come c11 o c++20",
   "A value is missing at the end": "Manca un valore alla fine",
   "A ZIP with {count} PNG pictures.": {
     "one": "Un’immagine PNG.",
@@ -251,7 +252,7 @@
   "Actions for selected files": "Azioni per i file selezionati",
   "Add": "Aggiungi",
   "Add a {language} code cell": "Aggiungi una cella di codice {language}",
-  "Add a C library from your computer or GitHub. Every workspace in this browser can include it.": "Aggiungi una libreria C dal tuo computer o da GitHub. Ogni area di lavoro in questo browser può includerla.",
+  "Add a C or C++ library from your computer or GitHub. Every workspace in this browser can include it.": "Aggiungi una libreria C o C++ dal tuo computer o da GitHub. Ogni area di lavoro in questo browser può includerla.",
   "Add a GitHub key": "Aggiungi una chiave GitHub",
   "Add a GitHub key first.": "Prima aggiungi una chiave GitHub.",
   "Add a key": "Aggiungi una chiave",
@@ -786,6 +787,7 @@
   "For {type} in {name}, consider {conversion}.": "Per {type} in {name}, prova {conversion}.",
   "For a PDF, choose Save as PDF as the printer.": "Per un PDF, scegli Salva come PDF come stampante.",
   "For C": "Per il C",
+  "For C++ only": "Solo per C++",
   "For everything that opens, closes or moves.": "Per tutto ciò che si apre, si chiude o si sposta.",
   "For the menus and messages of Clover Notebook. Your code stays as it is.": "Per i menu e i messaggi di Clover Notebook. Il tuo codice non cambia.",
   "Forget variables and execution history. Keep previous outputs.": "Dimentica le variabili e la cronologia di esecuzione. Conserva gli output precedenti.",
@@ -1604,7 +1606,7 @@
   "The file is damaged or incomplete.": "Il file è danneggiato o incompleto.",
   "The file is empty": "Il file è vuoto",
   "The files you open will be listed here.": "I file che apri appariranno qui.",
-  "The folder {folder} of {path} has no C files.": "La cartella {folder} di {path} non ha file C.",
+  "The folder {folder} of {path} has no C or C++ files.": "La cartella {folder} di {path} non ha file C o C++.",
   "The key could not be removed. Clear this site's data.": "Impossibile rimuovere la chiave. Cancella i dati di questo sito.",
   "The key is stored in this browser and sent only to GitHub. On a shared computer, disconnect when you finish.": "La chiave viene salvata in questo browser e inviata solo a GitHub. Su un computer condiviso, scollega quando hai finito.",
   "The key is stored in this browser and sent only to GitHub. On a shared computer, remove it when you finish.": "La chiave viene salvata in questo browser e inviata solo a GitHub. Su un computer condiviso, rimuovila quando hai finito.",
@@ -1636,10 +1638,10 @@
   "The text is the same": "Il testo è lo stesso",
   "the top folder": "la cartella principale",
   "Theme": "Tema",
-  "There are no C files here.": "Qui non ci sono file C.",
+  "There are no C or C++ files here.": "Qui non ci sono file C o C++.",
   "There is already a branch named {name}. Choose another name.": "Esiste già un ramo chiamato {name}. Scegli un altro nome.",
   "There is already a repository named {name}. Choose another name.": "Esiste già un repository chiamato {name}. Scegli un altro nome.",
-  "There is no C header here. A library needs at least one .h file that programs can include.": "Qui non c’è alcun header C. Una libreria richiede almeno un file .h che i programmi possano includere.",
+  "There is no header here. A library needs at least one .h or .hpp file that programs can include.": "Qui non c’è alcun header. Una libreria richiede almeno un file .h o .hpp che i programmi possano includere.",
   "There is no text or code to print here.": "Qui non c’è testo né codice da stampare.",
   "These files changed on two devices. Both versions were kept. Copy what you need from GitHub’s version, then delete it.": "Questi file sono cambiati su due dispositivi. Entrambe le versioni sono state conservate. Copia ciò che ti serve dalla versione di GitHub, poi eliminala.",
   "Third-party notices": "Avvisi di terze parti",
@@ -1663,7 +1665,7 @@
   "This key can't save to the repository. Give it read and write access to Contents.": "Questa chiave non può salvare nel repository. Dalle accesso in lettura e scrittura a «Contents».",
   "This key opens no repository yet. Add some to it on GitHub.": "Questa chiave non apre ancora nessun repository. Aggiungine qualcuno su GitHub.",
   "This language could not be downloaded. Check your connection, then choose it again.": "Impossibile scaricare questa lingua. Controlla la connessione, poi selezionala di nuovo.",
-  "This library is too large. Clover Notebook takes up to {maxFiles} files and {maxSize} MiB of C code. It has {files} files and {size} MiB.": "Questa libreria è troppo grande. Clover Notebook accetta fino a {maxFiles} file e {maxSize} MiB di codice C. Questa ha {files} file e {size} MiB.",
+  "This library is too large. Clover Notebook takes up to {maxFiles} files and {maxSize} MiB of code. It has {files} files and {size} MiB.": "Questa libreria è troppo grande. Clover Notebook accetta fino a {maxFiles} file e {maxSize} MiB di codice. Questa ha {files} file e {size} MiB.",
   "This library is too large. Clover Notebook takes up to {maxFiles} files, and it has {count}. A link to one folder of it may work.": "Questa libreria è troppo grande. Clover Notebook accetta fino a {maxFiles} file, e questa ne ha {count}. Un link a una delle sue cartelle potrebbe funzionare.",
   "This looks like C++, but the name makes it C.": "Sembra C++, ma il nome lo rende C.",
   "This notebook file is not valid JSON.": "Questo file di notebook non è JSON valido.",
@@ -1799,7 +1801,7 @@
   "Waiting for a number of threads once": "Attendere una volta un certo numero di thread",
   "Waiting for another thread": "Attendere un altro thread",
   "Waiting for input": "In attesa di input",
-  "Want to write your own? <button>Start from the example library</button>": "Vuoi scriverne una tua? <button>Parti dalla libreria di esempio</button>",
+  "Want to write your own? Start from the example library in <c>C</c> or <cpp>C++</cpp>.": "Vuoi scriverne una tua? Parti dalla libreria di esempio in <c>C</c> o <cpp>C++</cpp>.",
   "warning": "avviso",
   "Warnings": "Avvisi",
   "Watch": "Osserva",

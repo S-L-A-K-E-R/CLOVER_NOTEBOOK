@@ -18,13 +18,14 @@ type CompilerFiles = {
 };
 
 const resolved = (path: string) =>
-  path.split("/").includes("..")
+  /(^|\/)\.\.(\/|$)|\/\.(\/|$)/.test(path)
     ? (path.startsWith("/") ? "/" : "") + (resolvePath(path) || ".")
     : path;
 
 // Clang asks for `#include "../include/list.h"` in src/main.c as
 // "src/../include/list.h". The compiler's in-memory file system compares paths
-// literally and has no such file, so resolve ".." before it looks.
+// literally and has no such file, so resolve ".." before it looks, and the "." of
+// `#include "./list.h"` too.
 export function supportParentPaths(files: CompilerFiles) {
   // Each tool run installs its own memory, which reads the requested paths.
   let memory: HostMemory;

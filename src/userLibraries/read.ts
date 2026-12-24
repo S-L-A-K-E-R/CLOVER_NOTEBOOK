@@ -1,10 +1,13 @@
 import { catalog } from "../catalog.ts";
+import { cppEdition, cppYear } from "../cppHeaders.ts";
+import { isCppSource, isSource } from "../language.ts";
 import { uid } from "../model.ts";
 import { basename, dirname, isInside, join, resolvePath } from "../paths.ts";
 import type { Source } from "../runtime/protocol.ts";
 import {
   includesOf,
   isHeader,
+  languageOfLibrary,
   manifestName,
   sortHeaders,
   type LibraryOrigin,
@@ -22,7 +25,8 @@ const tests =
 const extras =
   /^(docs?|tools?|scripts?|build|cmake.*|contrib|extras?|programs?|apps?|deprecated|oss-?fuzz)$/i;
 const exampleFolder = /^(examples?|demos?|samples?)$/i;
-const code = /\.(c|h|inc|inl|def|tbl|tab|x)$/i;
+const code =
+  /\.(c|cc|cpp|cxx|h|hh|hpp|hxx|h\+\+|inc|inl|ipp|tpp|tcc|txx|def|tbl|tab|x)$/i;
 const readme = /^readme(\.\w+)?$/i;
 const licenseFile = /^(licen[cs]e|copying|unlicense)([.-].*)?$/i;
 
@@ -55,7 +59,10 @@ export const mayBelong = (path: string) =>
 // A main function that every build of the file has. Libraries often keep a small
 // test program behind an #ifdef.
 export function isProgram(source: string) {
-  const main = /^[ \t]*(?:\w+[ \t]+)*main\s*\([^;{)]*\)\s*\{/m.exec(source);
+  const main =
+    /^[ \t]*(?:\w+[ \t]+)*main\s*\([^;{)]*\)\s*(?:->\s*int\s*)?\{/m.exec(
+      source,
+    );
   if (!main) return false;
   let depth = 0;
   for (const [, word] of source
@@ -181,7 +188,7 @@ function findPublic(files: Source[], include?: string[]) {
     : { folders: [folder, ""], headers: named(folder, beside(folder)) };
 }
 
-// The C files that belong to the library when no manifest says so. Projects keep
+// The source files that belong to the library when no manifest says so. Projects keep
 // other programs and copies of other libraries beside it.
 function likelySources(
   paths: string[],
@@ -200,6 +207,29 @@ function likelySources(
 
 const implementation =
   /^[ \t]*#[ \t]*if(?:def)?\b[^\n]*?\b([A-Za-z_]\w*_(?:IMPLEMENTATION|IMPL))\b/m;
+
+// The file of a C++ module, which Clover can't build. Libraries that have one
+// also work with headers alone.
+const isModule = /^\s*(export\s+)?module\s*[\w.:]*\s*;/m;
+
+// The standard that the files ask for: C++17, or the one that brought a header
+// they include or a word they use.
+function neededCpp(files: Source[]) {
+  if (!files.some(({ path }) => isCppSource(path) || /\.(hh|h..)$/i.test(path)))
+    return;
+  const years = files.flatMap(({ path, content }) => [
+    /^\s*(concept\s+\w+\s*=|requires\b|co_(await|return|yield)\b|consteval\b|constinit\b)/m.test(
+      isHeader(path) || isCppSource(path) ? content : "",
+    )
+      ? 2020
+      : 2017,
+    ...includesOf(content)
+      .filter((entry) => !entry.conditional)
+      .map(({ name }) => cppYear(cppEdition.get(name) ?? "C++17")),
+  ]);
+  // C++98 is 1998, so the newest is the largest.
+  return "gnu++" + (Math.max(...years) % 100);
+}
 
 export type Reading = {
   library: UserLibrary;
@@ -223,7 +253,7 @@ export function readLibrary(
   );
   const programs = new Set(
     own
-      .filter(({ path, content }) => /\.c$/i.test(path) && isProgram(content))
+      .filter(({ path, content }) => isSource(path) && isProgram(content))
       .map((file) => file.path),
   );
   const kept = own.filter((file) => !programs.has(file.path));
@@ -234,7 +264,7 @@ export function readLibrary(
     (header) => !cHeaders.has(header),
   );
   const name =
-    (manifest.name ?? suggestedName.replace(/\.[ch]$/i, ""))
+    (manifest.name ?? suggestedName.replace(/\.(c|h)(pp|xx|\+\+|\1)?$/i, ""))
       .replace(/[^\w .+-]+/g, "-")
       .replace(/^[^a-z0-9_]+|[ .-]+$/gi, "")
       .slice(0, 48) || "library";
@@ -260,19 +290,26 @@ export function readLibrary(
     throw Error(
       all.length || !input.length
         ? t(
-            "There is no C header here. A library needs at least one .h file that programs can include.",
+            "There is no header here. A library needs at least one .h or .hpp file that programs can include.",
           )
-        : t("There are no C files here."),
+        : t("There are no C or C++ files here."),
     );
 
-  const macros = headers.flatMap((header) => {
-    const file = kept.find(({ path }) =>
+  const fileOf = (header: string) =>
+    kept.find(({ path }) =>
       found.folders.some((folder) => join(folder, header) === path),
     );
+  const mainHeader = fileOf(headers[0]);
+  const macros = headers.flatMap((header) => {
+    const file = fileOf(header);
     const macro = implementation.exec(file?.content ?? "")?.[1];
     return macro ? [{ header, macro }] : [];
   });
-  const cFiles = kept.filter((file) => /\.c$/i.test(file.path));
+  const codeFiles = kept.filter(
+    (file) =>
+      isSource(file.path) &&
+      !(isCppSource(file.path) && isModule.test(file.content)),
+  );
   // Files that others include whole. Some have an #if around it to borrow parts of
   // a file that is compiled by itself too.
   const included = new Set(
@@ -289,13 +326,16 @@ export function readLibrary(
         manifest.sources.flatMap((pattern) => {
           const list = own
             .map((file) => file.path)
-            .filter((path) => /\.c$/i.test(path) && matches(pattern, path));
+            .filter((path) => isSource(path) && matches(pattern, path));
           if (!list.length)
             throw Error(
-              t('{manifestName}: no C file matches "{pattern}" in "sources".', {
-                manifestName,
-                pattern,
-              }),
+              t(
+                '{manifestName}: no source file matches "{pattern}" in "sources".',
+                {
+                  manifestName,
+                  pattern,
+                },
+              ),
             );
           return list;
         }),
@@ -310,10 +350,10 @@ export function readLibrary(
         ),
       );
   }
-  // A C file that another file includes is compiled as a part of that one.
+  // A source file that another file includes is compiled as a part of that one.
   else
     sources = likelySources(
-      cFiles.map((file) => file.path),
+      codeFiles.map((file) => file.path),
       found.folders[0],
       macros.length > 0,
     ).filter((path) => !included.has(path));
@@ -324,7 +364,7 @@ export function readLibrary(
   const examples = all
     .filter(
       ({ path, content }) =>
-        /\.c$/i.test(path) &&
+        isSource(path) &&
         isProgram(content) &&
         (manifest.examples
           ? manifest.examples.some((pattern) => matches(pattern, path))
@@ -334,7 +374,7 @@ export function readLibrary(
     .slice(0, 20);
 
   const { privateFolders, missing } = findPrivate(kept, found.folders);
-  // Unless one of its own C files holds the code already.
+  // Unless one of its own source files holds the code already.
   const implementations = macros.filter(
     ({ macro }) =>
       !sources.some((path) =>
@@ -354,7 +394,7 @@ export function readLibrary(
   if (files.length > maxFiles || size > maxBytes)
     throw Error(
       t(
-        "This library is too large. Clover Notebook takes up to {maxFiles} files and {maxSize} MiB of C code. It has {files} files and {size} MiB.",
+        "This library is too large. Clover Notebook takes up to {maxFiles} files and {maxSize} MiB of code. It has {files} files and {size} MiB.",
         {
           maxFiles,
           maxSize: maxBytes / 1024 / 1024,
@@ -375,6 +415,11 @@ export function readLibrary(
         (origin ? "https://github.com/" + origin.path : undefined),
       keywords: manifest.keywords ?? [],
       headers,
+      language:
+        mainHeader &&
+        languageOfLibrary(mainHeader, kept, found.folders, sources),
+      cStandard: manifest.cStandard,
+      cppStandard: manifest.cppStandard ?? neededCpp(kept),
       includeFolders: found.folders,
       privateFolders,
       sources,

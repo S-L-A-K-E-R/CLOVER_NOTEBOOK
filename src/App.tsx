@@ -34,7 +34,7 @@ import { Notice } from "./workbench/Notice";
 import { viewOf } from "./ui/childWindow";
 import { rememberLook } from "./loading/look";
 import { motionScale } from "./motionSpeed";
-import { languageOf, workspaceLanguage } from "./language";
+import { languageOf, workspaceLanguage, type Language } from "./language";
 import { cellIndex, type Problem } from "./notebook";
 import { err } from "./runtime/protocol";
 import { useRunner } from "./runtime/useRunner";
@@ -663,8 +663,8 @@ function Workbench({
     tree.reveal(target);
     return target;
   }
-  async function startExampleLibrary() {
-    const { name, files } = await exampleLibrary();
+  async function startExampleLibrary(language: Language) {
+    const { name, files } = await exampleLibrary(language);
     const folder = addFolder(name, files);
     notify(
       t("Added the folder {folder}. Its README explains each file.", {
@@ -1611,7 +1611,7 @@ function Workbench({
             repositories={(repositoryList.found ?? []).map(({ path }) => path)}
             fetcher={signIn.fetcher}
             add={(library) => void addLibrary(library)}
-            startExample={() => void startExampleLibrary()}
+            startExample={(language) => void startExampleLibrary(language)}
             close={close}
           />
         </Suspense>
