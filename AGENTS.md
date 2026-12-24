@@ -78,6 +78,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/workbench/`                     | The window around the editor: bars, menus, dialogs, shortcuts, autosave, file commands    |
 | `src/loading/`                       | The loading screen: ASCII scenes, shown when loading takes over a second                  |
 | `src/downloads/`                     | The ASCII pictures that fill up while a repository downloads                              |
+| `src/terminalLife/`                  | The ASCII plants in the empty terminal, and how they keep out of the way of output        |
 | `src/ui/Brand.tsx`                   | The logos, drawn inline: icon, title and top bar signature                                |
 | `src/ui/`                            | React components, each with its own CSS file where needed                                 |
 | `src/ui/views/`                      | One module for each type of file that is not shown as text                                |
@@ -120,7 +121,7 @@ Keep `src/App.tsx` for shared state and connections. Do not add new features ins
 
 User-facing behavior is described in [README.md](README.md), the notebook format in [docs/ccnb.md](docs/ccnb.md) and extensions in [docs/extensions.md](docs/extensions.md).
 
-**How the loading screen works:** `scripts/loading-screen.ts` builds `src/loading/start.ts` on its own and writes it into `index.html`, so it runs before the app is downloaded. Keep it small and never import app code there. After one second it draws a random scene from `src/loading/scenes/`, and it leaves when `#root` gets its first content. Open `?loading` to see it on purpose, or `?loading=meadow` for one scene. To add a scene, write a module there and list it in `scenes.ts`. The pictures of a download (`src/downloads/designs/`, shown by `src/ui/DownloadBar.tsx`) are drawn with the same grid and painter, and are added the same way in `designs.ts`.
+**How the loading screen works:** `scripts/loading-screen.ts` builds `src/loading/start.ts` on its own and writes it into `index.html`, so it runs before the app is downloaded. Keep it small and never import app code there. After one second it draws a random scene from `src/loading/scenes/`, and it leaves when `#root` gets its first content. Open `?loading` to see it on purpose, or `?loading=meadow` for one scene. To add a scene, write a module there and list it in `scenes.ts`. The pictures of a download (`src/downloads/designs/`, shown by `src/ui/DownloadBar.tsx`) are drawn with the same grid and painter, and are added the same way in `designs.ts`. So are the plants of the empty terminal (`src/terminalLife/scenes/`, shown by `src/ui/TerminalLife.tsx`): keep their main part near the right edge, the only side left once there is output.
 
 The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add an update as described below, and correct any guide it makes wrong.
 
