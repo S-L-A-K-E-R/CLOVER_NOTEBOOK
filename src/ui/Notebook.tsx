@@ -1,4 +1,4 @@
-import { languageNames } from "../language";
+import { languageNames, languageOf } from "../language";
 import { LanguageSwitch } from "./LanguageSwitch";
 import {
   Fragment,
@@ -438,7 +438,7 @@ export function Notebook({
   const cells = file.cells!;
   const textOnly = useContext(TextOnly);
   const ordered = file.executionMode === "top-to-bottom";
-  const language = file.language ?? "c";
+  const language = languageOf(file);
   const end = ordered ? prefixEnd(cells, r.history ?? []) : cells.length;
   const [above, flip] = useState(false);
   const [editing, edit] = useState(""),

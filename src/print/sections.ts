@@ -1,3 +1,4 @@
+import { languageOf as programLanguage } from "../language.ts";
 import type { Doc } from "../model.ts";
 import { basename } from "../paths.ts";
 import { msg, t } from "../i18n/translate.ts";
@@ -110,7 +111,7 @@ export function readSection(file: Doc, tabSize: number): Section {
             ? t("Declarations {number}", { number: i + 1 })
             : t("Cell {number}", { number: i + 1 }),
         lines,
-        language: file.language === "c++" ? "cpp" : "c",
+        language: programLanguage(file) === "c++" ? "cpp" : "c",
       });
     if (!output) return;
     const results = output.text ? read(output.text) : [];

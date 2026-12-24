@@ -907,7 +907,9 @@ function Workbench({
         libraries: userLibraries.list,
       },
       text: c?.source ?? f.source,
-      name: c ? `cell-${i + 1}${f.language === "c++" ? ".cpp" : ".c"}` : f.name,
+      name: c
+        ? `cell-${i + 1}${languageOf(f) === "c++" ? ".cpp" : ".c"}`
+        : f.name,
       settings: s,
       md: f.name.endsWith(".md"),
       problems: !c || r.owner === f.id ? r.problems : emptyProblems,
@@ -1443,10 +1445,7 @@ function Workbench({
           initial={dialog.name}
           folder={dialog.folder}
           folders={folders}
-          language={language}
-          submit={(name, location, notebookLanguage) =>
-            naming.submitName(dialog, name, location, notebookLanguage)
-          }
+          submit={(name, location) => naming.submitName(dialog, name, location)}
           close={close}
         />
       )}

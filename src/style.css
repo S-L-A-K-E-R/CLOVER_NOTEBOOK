@@ -590,7 +590,7 @@ footer {
   font-size: 14px;
 }
 /* The plus signs of C++ share the space of one letter. */
-:is(.c-logo, .h-logo):has(small) {
+:is(.c-logo, .h-logo, .file-mark):has(small) {
   letter-spacing: -1px;
   & svg {
     height: 11px;

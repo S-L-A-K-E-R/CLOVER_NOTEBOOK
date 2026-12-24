@@ -426,6 +426,7 @@ test("a C++ notebook keeps its objects between cells and is saved as C++", async
 
   await language.getByRole("button", { name: "C", exact: true }).click();
   await expect(page.getByRole("contentinfo")).toContainText("C Notebook");
+  await expect(page.locator(".tab.current")).toContainText(/\.ccnb/);
   await run(1);
   await expect(cells.nth(0)).toContainText("unknown type name 'template'");
 });
@@ -436,7 +437,9 @@ test("a new notebook asks for its language and offers what C++ has", async ({
   await page.goto("./");
   await page.getByRole("button", { name: "New notebook" }).first().click();
   const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("File name")).toHaveValue("untitled.ccnb");
   await dialog.getByRole("button", { name: "C++", exact: true }).click();
+  await expect(dialog.getByLabel("File name")).toHaveValue("untitled.cppcnb");
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByRole("contentinfo")).toContainText("C++ Notebook");
   await edit(page, 'std::string name = "Ada";\nstd::cout << name.siz');
@@ -451,4 +454,18 @@ test("a new notebook asks for its language and offers what C++ has", async ({
   await expect(page.getByText("Saved locally")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("contentinfo")).toContainText("C++ Notebook");
+
+  // The language, the name and the results change together.
+  const language = page.getByRole("group", {
+    name: "Language of the notebook",
+  });
+  await language.getByRole("button", { name: "C", exact: true }).click();
+  await expect(page.locator(".tab.current")).toContainText("untitled.ccnb");
+  await expect(page.getByRole("contentinfo")).toContainText("C Notebook");
+  await language.getByRole("button", { name: "C++", exact: true }).click();
+  await expect(page.locator(".tab.current")).toContainText("untitled.cppcnb");
+  await page.keyboard.press("F8");
+  await expect(page.locator(".cell").first().locator(".output")).toContainText(
+    "3",
+  );
 });

@@ -1,5 +1,5 @@
 import type { LanguageSetting } from "./i18n/languages.ts";
-import { isCppSource, type Language } from "./language.ts";
+import { isCppSource, type Language, isNotebook } from "./language.ts";
 import { basename, dirname, join, parents, splitExtension } from "./paths.ts";
 import { readCharts, readSeries, type Chart } from "./charts.ts";
 import { mediaLimits, readPictures, type Picture } from "./media.ts";
@@ -274,7 +274,7 @@ export function validFolder(path: string) {
           part.length > 0 &&
           part.length <= 64 &&
           portable(part) &&
-          !/\.(c|h|ccnb|txt|md|csv|json|dat)$/i.test(part) &&
+          !/\.(c|h|ccnb|cppcnb|txt|md|csv|json|dat)$/i.test(part) &&
           !["__wasm_idle_build", ".git"].includes(part.toLowerCase()),
       )
   );
@@ -308,7 +308,7 @@ export function checkPath(path: string) {
 export function newDoc(name: string, source?: string): Doc {
   checkPath(name);
   const id = uid();
-  if (name.endsWith(".ccnb"))
+  if (isNotebook(name))
     return {
       id,
       name,
@@ -316,6 +316,8 @@ export function newDoc(name: string, source?: string): Doc {
       ...(source === undefined
         ? { cells: [cell()], executionMode: "free" }
         : decodeNotebook(source)),
+      // Its name says it.
+      ...(name.endsWith(".cppcnb") && { language: undefined }),
     };
   return {
     id,
@@ -358,7 +360,7 @@ export function serialize(file: Doc, includeOutput = true) {
           file.executionMode === "top-to-bottom"
             ? file.executionMode
             : undefined,
-        // Only C++ needs it. Every notebook without it is in C.
+        // Only for a C++ notebook that is still a .ccnb file.
         language: file.language === "c++" ? file.language : undefined,
         cells: cells.map(({ kind, source }, i) => ({
           kind,
@@ -422,7 +424,7 @@ export function decodeNotebook(source: string): {
   try {
     data = JSON.parse(source);
   } catch {
-    throw Error(t("This .ccnb file is not valid JSON."));
+    throw Error(t("This notebook file is not valid JSON."));
   }
   if (
     !data ||
