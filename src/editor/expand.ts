@@ -1,6 +1,7 @@
 import type { Doc } from "../model.ts";
 import { resolveInclude } from "../paths.ts";
 import { cToken } from "./preprocessor.ts";
+import { t } from "../i18n/translate.ts";
 
 // Expands includes, conditions and macros while every token keeps the place it
 // was written. A name inside a macro body can then be traced to its meaning.
@@ -252,7 +253,7 @@ export class Preprocessor {
     while (stack.length) {
       const token = stack.pop()!;
       if (++this.count > maxTokens)
-        throw Error("The macros in this program expand to too much code.");
+        throw Error(t("The macros in this program expand to too much code."));
       const macro =
         token.kind === "name" && !token.hidden?.includes(token.text)
           ? this.macros.get(token.text)

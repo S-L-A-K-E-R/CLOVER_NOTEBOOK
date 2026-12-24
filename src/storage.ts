@@ -12,14 +12,17 @@ import {
 } from "./model";
 import type { Connection } from "./sync/github";
 import type { SignIn } from "./sync/signIn";
+import { restoreLanguage } from "./i18n/languages.ts";
 import { libraryId, type UserLibrary } from "./userLibraries/library";
 import { restoreCodeFont } from "./codeFonts";
 import { restoreGlassTransparency } from "./glassTransparency";
 import { restoreMinimapLook } from "./minimap";
 import { restoreMotionSpeed } from "./motionSpeed";
+import { restorePrintOptions } from "./print/options";
 import { systemScheme } from "./systemScheme";
 import { defaultTheme, restoreTheme } from "./theme";
 import { restoreZoom } from "./zoom";
+import { t } from "./i18n/translate.ts";
 
 // What a new browser starts with: example files in the Explorer and nothing
 // open, so the start page is the first thing people see.
@@ -42,7 +45,7 @@ static inline double clamp(double x, double min, double max) {
     files: [notebook, main, header],
     tabs: [],
     active: "",
-    name: "My workspace",
+    name: t("My workspace"),
   };
 }
 /** The settings of a first visit. */
@@ -99,6 +102,7 @@ export async function restore(): Promise<Saved> {
     ...result.settings,
     ...restoreTheme(result.settings, systemScheme()),
   };
+  settings.language = restoreLanguage(settings.language);
   settings.standard = restoreStandard(settings.standard);
   settings.parameterHelp = restoreParameterHelp(settings.parameterHelp);
   settings.zoom = restoreZoom(settings.zoom);
@@ -108,6 +112,7 @@ export async function restore(): Promise<Saved> {
   );
   settings.codeFont = restoreCodeFont(settings.codeFont);
   settings.minimapLook = restoreMinimapLook(settings.minimapLook);
+  settings.print = restorePrintOptions(settings.print);
   return {
     ...upgradeProject(result),
     settings,
@@ -170,7 +175,7 @@ async function saveRecord(name: string, value: unknown) {
 }
 export function persist(data: Saved) {
   const open = db;
-  if (!open) return Promise.reject(Error("Storage is unavailable."));
+  if (!open) return Promise.reject(Error(t("Storage is unavailable.")));
   return new Promise<void>((resolve, reject) => {
     const tx = open.transaction("workbench", "readwrite");
     // Comparing inside the same read/write transaction prevents an older
@@ -180,7 +185,7 @@ export function persist(data: Saved) {
     const version = store.get("revision");
     version.onsuccess = () => {
       if (version.result !== revision) {
-        reject(new StorageConflict("A different tab saved newer changes."));
+        reject(new StorageConflict(t("A different tab saved newer changes.")));
         tx.abort();
         return;
       }

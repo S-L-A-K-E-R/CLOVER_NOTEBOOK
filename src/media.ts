@@ -1,3 +1,4 @@
+import { t } from "./i18n/translate.ts";
 // Pictures and sounds that a program shows, as ordinary PNG and WAV files.
 // runtime/encodeMedia.ts makes them in the program's worker.
 export type Picture = {
@@ -31,7 +32,7 @@ export function readPictures(value: unknown): Picture[] {
     (n as number) > 0 &&
     (n as number) <= mediaLimits.side;
   if (!Array.isArray(value) || value.length > mediaLimits.pictures)
-    throw Error("Invalid picture data.");
+    throw Error(t("Invalid picture data."));
   return value.map((item) => {
     if (
       !item ||
@@ -43,7 +44,7 @@ export function readPictures(value: unknown): Picture[] {
       // The start of every PNG file
       !/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(item.png)
     )
-      throw Error("Invalid picture data.");
+      throw Error(t("Invalid picture data."));
     const { title, width, height, png } = item;
     return { title, width, height, png };
   });

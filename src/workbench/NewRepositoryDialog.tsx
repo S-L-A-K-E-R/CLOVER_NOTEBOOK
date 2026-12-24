@@ -16,6 +16,8 @@ import {
 } from "../sync/github";
 import { Modal } from "../ui/common";
 import { AdvancedOptions } from "./AdvancedOptions";
+import { rich } from "../i18n/rich";
+import { t } from "../i18n/translate";
 
 // Enough to choose from if GitHub's own lists can't be loaded.
 const commonGitignores = ["C", "C++", "CMake"];
@@ -138,7 +140,7 @@ export function NewRepositoryDialog({
   }
 
   return (
-    <Modal title="New repository" close={close}>
+    <Modal title={t("New repository")} close={close}>
       <form
         className="new-repository"
         onSubmit={(e) => {
@@ -147,7 +149,7 @@ export function NewRepositoryDialog({
         }}
       >
         <label>
-          Name
+          {t("Name")}
           <input
             data-focus
             autoCapitalize="none"
@@ -158,7 +160,9 @@ export function NewRepositoryDialog({
             onFocus={(e) => e.target.select()}
             onChange={(e) => setTyped(e.target.value)}
           />
-          {name !== typed.trim() && name && <small>Created as {name}</small>}
+          {name !== typed.trim() && name && (
+            <small>{t("Created as {name}", { name })}</small>
+          )}
         </label>
         <label className="check">
           <input
@@ -167,65 +171,67 @@ export function NewRepositoryDialog({
             onChange={(e) => setPrivate(e.target.checked)}
           />
           <span>
-            Private
+            {t("Private")}
             <small>
               {isPrivate
-                ? "Only you and people you choose can see it."
-                : "Everyone can see it."}
+                ? t("Only you and people you choose can see it.")
+                : t("Everyone can see it.")}
             </small>
           </span>
         </label>
         <AdvancedOptions>
           <label>
-            Description
+            {t("Description")}
             <input
               value={description}
               maxLength={350}
-              placeholder="Optional"
+              placeholder={t("Optional")}
               onChange={(e) => setDescription(e.target.value)}
             />
           </label>
           <div className="option-pairs">
             <label>
-              Owner
+              {t("Owner")}
               <select
                 value={organization}
                 onChange={(e) => setOrganization(e.target.value)}
               >
-                <option value="">{login ?? "Your account"}</option>
+                <option value="">{login ?? t("Your account")}</option>
                 {organizations.map((owner) => (
                   <option key={owner}>{owner}</option>
                 ))}
               </select>
             </label>
             <label>
-              Hash
+              {t("Hash")}
               <select
                 value={hash}
-                title="How Git identifies commits. It can't change later."
+                title={t("How Git identifies commits. It can't change later.")}
                 onChange={(e) =>
                   setHash(e.target.value as NewRepository["hash"])
                 }
               >
-                <option value="sha1">SHA-1 (works everywhere)</option>
-                <option value="sha256">SHA-256 (newer, in preview)</option>
+                <option value="sha1">{t("SHA-1 (works everywhere)")}</option>
+                <option value="sha256">
+                  {t("SHA-256 (newer, in preview)")}
+                </option>
               </select>
             </label>
             <label>
               .gitignore
               <select
                 value={gitignore}
-                title="Files that Git leaves out, such as compiled ones"
+                title={t("Files that Git leaves out, such as compiled ones")}
                 onChange={(e) => setGitignore(e.target.value)}
               >
-                <option value="">None</option>
-                <optgroup label="For C">
+                <option value="">{t("None")}</option>
+                <optgroup label={t("For C")}>
                   {commonGitignores.map((template) => (
                     <option key={template}>{template}</option>
                   ))}
                 </optgroup>
                 {gitignores.length > commonGitignores.length && (
-                  <optgroup label="Others">
+                  <optgroup label={t("Others")}>
                     {gitignores
                       .filter(
                         (template) => !commonGitignores.includes(template),
@@ -238,13 +244,13 @@ export function NewRepositoryDialog({
               </select>
             </label>
             <label>
-              License
+              {t("License")}
               <select
                 value={license}
-                title="What others may do with your code"
+                title={t("What others may do with your code")}
                 onChange={(e) => setLicense(e.target.value)}
               >
-                <option value="">None</option>
+                <option value="">{t("None")}</option>
                 {licenses.map(({ key, name }) => (
                   <option key={key} value={key}>
                     {name}
@@ -260,8 +266,8 @@ export function NewRepositoryDialog({
               onChange={(e) => setReadme(e.target.checked)}
             />
             <span>
-              Add a README
-              <small>A page that describes your project.</small>
+              {t("Add a README")}
+              <small>{t("A page that describes your project.")}</small>
             </span>
           </label>
         </AdvancedOptions>
@@ -270,44 +276,56 @@ export function NewRepositoryDialog({
             {error.text}{" "}
             {error.refused && (
               <>
-                {signedIn && (
-                  <>
-                    <a href={acceptPermission} target="_blank" rel="noreferrer">
-                      Accept the new permission
-                    </a>{" "}
-                    and try again, or create{" "}
-                  </>
-                )}
-                {!signedIn && "Create "}
-                it on GitHub with the link below.
+                {signedIn
+                  ? rich(
+                      "<link>Accept the new permission</link> and try again, or create it on GitHub with the link below.",
+                      {
+                        link: (text) => (
+                          <a
+                            href={acceptPermission}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {text}
+                          </a>
+                        ),
+                      },
+                    )
+                  : t("Create it on GitHub with the link below.")}
               </>
             )}
           </p>
         )}
         <p className="on-github">
-          Need a template or more settings?{" "}
-          <a
-            href={onGitHub}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => {
-              close();
-              onGoToGitHub();
-            }}
-          >
-            Create it on GitHub
-            <ExternalLink />
-          </a>
+          {rich(
+            "Need a template or more settings? <link>Create it on GitHub{icon}</link>",
+            {
+              icon: <ExternalLink />,
+              link: (text) => (
+                <a
+                  href={onGitHub}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => {
+                    close();
+                    onGoToGitHub();
+                  }}
+                >
+                  {text}
+                </a>
+              ),
+            },
+          )}
         </p>
         <div className="actions">
           <button type="button" onClick={close}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             className="primary"
             disabled={creating || !name || /^\.+$/.test(name)}
           >
-            {creating ? "Creating…" : "Create and open"}
+            {creating ? t("Creating…") : t("Create and open")}
           </button>
         </div>
       </form>

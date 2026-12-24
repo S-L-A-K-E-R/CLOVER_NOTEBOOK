@@ -1,3 +1,4 @@
+import type { LanguageSetting } from "./i18n/languages.ts";
 import { basename, dirname, join, parents, splitExtension } from "./paths.ts";
 import { readCharts, readSeries, type Chart } from "./charts.ts";
 import { mediaLimits, readPictures, type Picture } from "./media.ts";
@@ -6,8 +7,10 @@ import { defaultCodeFont, type CodeFont } from "./codeFonts.ts";
 import { defaultGlassTransparency } from "./glassTransparency.ts";
 import { defaultMinimapLook, type MinimapLook } from "./minimap.ts";
 import { defaultMotionSpeed, type MotionSpeed } from "./motionSpeed.ts";
+import { defaultPrintOptions, type PrintOptions } from "./print/options.ts";
 import { defaultTheme, type ThemeSettings } from "./theme.ts";
 import { defaultZoom } from "./zoom.ts";
+import { msg, t } from "./i18n/translate.ts";
 
 export type Kind = "code" | "markdown" | "declarations";
 export type Series = { name: string; points: [number, number][] };
@@ -105,8 +108,9 @@ export const standardYears: Partial<Record<Standard, number>> = {
 } satisfies Record<Extract<Standard, `c${string}`>, number>;
 // Only the separate developer build enables unfinished standards.
 export const c23Preview = import.meta.env?.MODE === "c23-preview";
-export const comingSoon =
-  "Coming soon. We’re finishing C23 support in the standard library.";
+export const comingSoon = msg(
+  "Coming soon. We’re finishing C23 support in the standard library.",
+);
 export function isC23(standard: Standard) {
   return standard === "c23" || standard === "gnu23";
 }
@@ -123,6 +127,7 @@ export const restoreParameterHelp = (value: unknown): ParameterHelp =>
   value === "Automatic" || value === "Off" ? value : "Hold Ctrl";
 export type Dock = "Bottom" | "Right" | "Floating" | "Full screen";
 export type Settings = ThemeSettings & {
+  language: LanguageSetting;
   standard: Standard;
   optimization: "0" | "1" | "2" | "3" | "s";
   warnings: boolean;
@@ -152,8 +157,10 @@ export type Settings = ThemeSettings & {
   clear: boolean;
   inlineErrors: boolean;
   autoComplete: boolean;
+  print: PrintOptions;
 };
 export const defaults: Settings = {
+  language: "auto",
   standard: "c17",
   optimization: "0",
   warnings: true,
@@ -180,6 +187,7 @@ export const defaults: Settings = {
   clear: true,
   inlineErrors: true,
   autoComplete: true,
+  print: defaultPrintOptions,
 };
 export const uid = () => crypto.randomUUID();
 export const cell = (kind: Kind = "code", source = ""): Cell => ({
@@ -248,7 +256,9 @@ export function allFolders(w: { files: Doc[]; folders?: string[] }) {
 export function checkPath(path: string) {
   if (!validPath(path))
     throw Error(
-      'Choose a shorter filename without < > : " \\ | ? * or a dot or space at the end.',
+      t(
+        'Choose a shorter filename without < > : " \\ | ? * or a dot or space at the end.',
+      ),
     );
 }
 export function newDoc(name: string, source?: string): Doc {
@@ -347,7 +357,7 @@ export function serialize(file: Doc, includeOutput = true) {
   );
 }
 function readOutput(o: Output): Output {
-  if (!o || typeof o.text !== "string") throw Error("Invalid cell output.");
+  if (!o || typeof o.text !== "string") throw Error(t("Invalid cell output."));
   return {
     text: o.text,
     series: readSeries(o.series),
@@ -365,7 +375,7 @@ export function decodeNotebook(source: string): {
   try {
     data = JSON.parse(source);
   } catch {
-    throw Error("This .ccnb file is not valid JSON.");
+    throw Error(t("This .ccnb file is not valid JSON."));
   }
   if (
     !data ||
@@ -374,17 +384,17 @@ export function decodeNotebook(source: string): {
     !Array.isArray(data.cells) ||
     data.cells.length > 200
   )
-    throw Error("Expected a CLOVER notebook (version 1, up to 200 cells).");
+    throw Error(t("Expected a CLOVER notebook (version 1, up to 200 cells)."));
   const { executionMode = "free" } = data;
   if (executionMode !== "free" && executionMode !== "top-to-bottom")
-    throw Error("Unknown notebook execution mode.");
+    throw Error(t("Unknown notebook execution mode."));
   const cells = data.cells.map((c: Cell, i: number) => {
     if (
       !c ||
       !["code", "markdown", "declarations"].includes(c.kind) ||
       typeof c.source !== "string"
     )
-      throw Error(`Invalid cell ${i + 1}.`);
+      throw Error(t("Invalid cell {number}.", { number: i + 1 }));
     return {
       ...cell(c.kind, c.source),
       output: c.output === undefined ? undefined : readOutput(c.output),
@@ -426,7 +436,7 @@ export function argv(command: string) {
     }
   }
   if (quote || escape)
-    throw Error("Close the quote or escape in program arguments.");
+    throw Error(t("Close the quote or escape in program arguments."));
   if (active) words.push(word);
   return words;
 }

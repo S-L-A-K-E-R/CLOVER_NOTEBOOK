@@ -1,5 +1,6 @@
 import { uid, type Cell, type Doc } from "./model.ts";
 import { basename, dirname } from "./paths.ts";
+import { msg, plural, t } from "./i18n/translate.ts";
 
 // History: one line for each thing that happened to a file, newest first. A line
 // holds the file as it was right after, so going back to it is always possible.
@@ -289,37 +290,48 @@ export const currentStep = (steps: HistoryStep[], file?: Doc) =>
       sameContents(s.file, file),
   );
 
-const verbs: Record<StepKind, string> = {
-  created: "Created",
-  copied: "Added copy",
-  imported: "Imported",
-  received: "Received",
-  edited: "Edited",
-  formatted: "Formatted",
-  symbol: "Renamed symbol in",
-  renamed: "Renamed",
-  moved: "Moved",
-  deleted: "Deleted",
-  replaced: "Replaced",
-  restored: "Restored",
-  snapshot: "Snapshot of",
-  start: "Before changes to",
+const titles: Record<StepKind, string> = {
+  created: msg("Created <b>{file}</b>"),
+  copied: msg("Added copy <b>{file}</b>"),
+  imported: msg("Imported <b>{file}</b>"),
+  received: msg("Received <b>{file}</b>"),
+  edited: msg("Edited <b>{file}</b>"),
+  formatted: msg("Formatted <b>{file}</b>"),
+  symbol: msg("Renamed symbol in <b>{file}</b>"),
+  renamed: msg("Renamed <b>{file}</b>"),
+  moved: msg("Moved <b>{file}</b>"),
+  deleted: msg("Deleted <b>{file}</b>"),
+  replaced: msg("Replaced <b>{file}</b>"),
+  restored: msg("Restored <b>{file}</b>"),
+  snapshot: msg("Snapshot of <b>{file}</b>"),
+  start: msg("Before changes to <b>{file}</b>"),
 };
 
+// The title of a line, with <b> around the file it is about.
 export const describeStep = ({ kind, count, file }: HistoryStep) => ({
-  verb: kind ? verbs[kind] : "Saved version of",
-  subject: count ? `${count} files` : basename(file.name),
+  title: kind ? titles[kind] : msg("Saved version of <b>{file}</b>"),
+  file: count
+    ? plural(count, "{count} file", "{count} files")
+    : basename(file.name),
 });
 
 export function stepDetail({ kind, detail, count, file }: HistoryStep) {
-  if (count) return `${basename(file.name)} and ${count - 1} more`;
-  if (kind === "renamed") return `from ${basename(detail ?? "")}`;
+  if (count)
+    return t("{files} and {more} more", {
+      files: basename(file.name),
+      more: count - 1,
+    });
+  if (kind === "renamed")
+    return t("from {file}", { file: basename(detail ?? "") });
   if (kind === "moved")
-    return `from ${detail || "the top folder"} to ${dirname(file.name) || "the top folder"}`;
-  if (kind === "replaced") return "by an imported file";
+    return t("from {folder} to {newFolder}", {
+      folder: detail || t("the top folder"),
+      newFolder: dirname(file.name) || t("the top folder"),
+    });
+  if (kind === "replaced") return t("by an imported file");
   return [
     dirname(file.name),
-    kind === "received" ? "from GitHub" : (detail ?? ""),
+    kind === "received" ? t("from GitHub") : (detail ?? ""),
   ]
     .filter(Boolean)
     .join(" · ");

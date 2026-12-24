@@ -1,5 +1,6 @@
 import type { Doc } from "../model.ts";
 import { probeSource } from "./probes.ts";
+import { t } from "../i18n/translate.ts";
 
 const prelude = `
 __attribute__((import_module("clover"),import_name("profile_enter"))) void __cp_enter(int);
@@ -58,7 +59,7 @@ export function profiler(count: number, clock = () => performance.now()) {
     imports: {
       profile_enter(id: number) {
         if (!timings[id] || stack.length >= 32768)
-          throw Error("Invalid profiler frame or depth limit reached.");
+          throw Error(t("Invalid profiler frame or depth limit reached."));
         timings[id].calls++;
         stack.push({ id, start: time(), children: 0 });
       },

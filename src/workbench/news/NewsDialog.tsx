@@ -3,6 +3,7 @@ import { Modal } from "../../ui/common";
 import { formatNewsDate } from "./files";
 import { updates } from "./updates";
 import "./news.css";
+import { t } from "../../i18n/translate";
 
 // Every update as a short article, with a list of titles to jump between them.
 export function NewsDialog({ id, close }: { id?: string; close: () => void }) {
@@ -16,11 +17,11 @@ export function NewsDialog({ id, close }: { id?: string; close: () => void }) {
     if (id) show(id);
   }, [id]);
   return (
-    <Modal title="What’s new" close={close}>
+    <Modal title={t("What’s new")} close={close}>
       <div className="news">
-        <nav aria-label="Updates">
+        <nav aria-label={t("Updates")}>
           {updates.map((update) => (
-            <button key={update.id} onClick={() => show(update.id)}>
+            <button key={update.id} dir="auto" onClick={() => show(update.id)}>
               {update.title}
             </button>
           ))}
@@ -30,9 +31,9 @@ export function NewsDialog({ id, close }: { id?: string; close: () => void }) {
             <article key={id} data-update={id} aria-label={update.title}>
               <Banner />
               <time dateTime={update.date}>{formatNewsDate(update.date)}</time>
-              <h3>{update.title}</h3>
-              <p>{update.text}</p>
-              <ul>
+              <h3 dir="auto">{update.title}</h3>
+              <p dir="auto">{update.text}</p>
+              <ul dir="auto">
                 {update.details.map((detail, i) => (
                   <li key={i}>{detail}</li>
                 ))}

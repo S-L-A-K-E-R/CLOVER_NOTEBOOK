@@ -1,5 +1,6 @@
 import { resolvePath } from "./paths.ts";
 import { staleCell, type Cell, type Doc, type ExecutionMode } from "./model.ts";
+import { t } from "./i18n/translate.ts";
 
 // Capture the source as it ran. Never include a cell's mutable output or
 // consult its current contents to reconstruct the value of a variable.
@@ -45,7 +46,7 @@ export function planNotebook(
     selected !== undefined &&
     (!cells[selected] || cells[selected].kind === "markdown")
   )
-    throw Error("Select a Code or Declarations cell to run.");
+    throw Error(t("Select a Code or Declarations cell to run."));
   const through = mode === "top-to-bottom";
   const previous = selected === undefined || through ? [] : history;
   const fresh = cells
@@ -55,13 +56,16 @@ export function planNotebook(
         (selected === undefined || (through ? i <= selected : i === selected)),
     )
     .map(({ id, source, kind }) => ({ id, source, kind }));
-  if (!fresh.length) throw Error("Select a Code or Declarations cell to run.");
+  if (!fresh.length)
+    throw Error(t("Select a Code or Declarations cell to run."));
   const steps = [...previous, ...fresh];
   if (
     steps.length > MAX_STEPS ||
     steps.reduce((n, c) => n + c.source.length, 0) > 8 * 1024 * 1024
   )
-    throw Error("Notebook session full. Restart the session or use Run All.");
+    throw Error(
+      t("Notebook session full. Restart the session or use Run All."),
+    );
 
   const positions = new Map(cells.map((c, i) => [c.id, i]));
   const indices = steps.map((step) => positions.get(step.id) ?? -1);

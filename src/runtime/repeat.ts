@@ -1,14 +1,19 @@
 import type { Doc } from "../model.ts";
+import { msg, t } from "../i18n/translate.ts";
 
 export const actions = {
-  run: "Run",
-  check: "Build",
-  wasm: "Export",
-  visualize: "Visualize",
-  coverage: "Coverage",
-  profile: "Profile",
+  run: msg("Run"),
+  check: msg("Build"),
+  wasm: msg("Export"),
+  visualize: msg("Visualize"),
+  coverage: msg("Coverage"),
+  profile: msg("Profile"),
 };
 export type Action = keyof typeof actions;
+export const cellLabel = (index: number, through = false) =>
+  through
+    ? t("through cell {number}", { number: index + 1 })
+    : t("cell {number}", { number: index + 1 });
 export type LastAction = {
   fileId: string;
   action: Action;
@@ -29,19 +34,21 @@ export function resolveAction(last: LastAction, files: Doc[]) {
         );
   if (last.cellId !== undefined && (index === undefined || index < 0)) return;
   const through = last.through || file.executionMode === "top-to-bottom";
-  const suffix =
-    index === undefined
-      ? ""
-      : (through ? " · through cell " : " · cell ") + (index + 1);
-  const verb =
-    last.action === "run" ? "Rerun" : actions[last.action] + " again ·";
+  const again =
+    last.action === "run"
+      ? t("Rerun {file}", { file: file.name })
+      : t("{action} again · {file}", {
+          action: t(actions[last.action]),
+          file: file.name,
+        });
   return {
     file:
       through && index !== undefined
         ? { ...file, executionMode: "top-to-bottom" as const }
         : file,
     index,
-    label: verb + " " + file.name + suffix,
+    label:
+      index === undefined ? again : again + " · " + cellLabel(index, through),
   };
 }
 
@@ -54,7 +61,7 @@ export function alternativeTargets(last: LastAction, files: Doc[]) {
         if (cell.kind !== "markdown")
           targets.push({
             id: cell.id,
-            label: file.name + " · cell " + (index + 1),
+            label: file.name + " · " + cellLabel(index),
             file,
             index,
           });

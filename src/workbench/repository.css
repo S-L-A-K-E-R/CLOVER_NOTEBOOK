@@ -286,22 +286,65 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
-  padding: 4px 4px 4px 13px;
+  padding: 4px;
   border-top: 1px solid var(--line);
   font-size: 12px;
 }
-.commit-repository > div span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-}
 .commit-repository button {
   flex: none;
-  margin-left: auto;
   gap: 6px;
   padding: 5px 9px;
   font-size: 12px;
+}
+.commit-repository > div > button:last-child {
+  margin-left: auto;
+}
+.commit-repository .branch-button {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.branch-button span,
+.branch-list [data-item] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.commit-repository > .branch-list {
+  display: block;
+  padding: 6px;
+}
+.branch-list input {
+  width: 100%;
+  margin-bottom: 6px;
+}
+.branch-list > div {
+  position: relative;
+  max-height: 230px;
+  overflow: auto;
+}
+.branch-list button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+.branch-list [aria-current] {
+  color: var(--fg);
+  font-weight: 600;
+}
+.branch-list [data-item] button > svg {
+  color: var(--accent);
+}
+/* Names line up whether or not they have a check mark. */
+.branch-list [data-item] button:not([aria-current]) {
+  padding-left: 29px;
+}
+.branch-list small {
+  margin-left: auto;
+  flex: none;
+}
+.branch-list p {
+  margin: 4px 9px 8px;
+  color: var(--muted);
 }
 .commit-text {
   border: 1px solid var(--line);
@@ -369,11 +412,20 @@
   margin-left: auto;
   color: var(--warn);
 }
+/* The same colors as in the file that a click opens. */
 .commit-files [data-kind="added"] {
-  color: var(--accent);
+  color: var(--change-added);
+}
+.commit-files :is([data-kind="changed"], [data-kind="renamed"]) {
+  color: var(--change-edited);
 }
 .commit-files [data-kind="deleted"] {
-  color: var(--bad);
+  color: var(--change-removed);
+}
+.commit-files b svg {
+  display: block;
+  width: 13px;
+  height: 13px;
 }
 .commit-files {
   position: relative;

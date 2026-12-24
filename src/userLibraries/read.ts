@@ -11,6 +11,7 @@ import {
   type UserLibrary,
 } from "./library.ts";
 import { matches, readManifest } from "./manifest.ts";
+import { t } from "../i18n/translate.ts";
 
 export const maxFiles = 500;
 const maxBytes = 8 * 1024 * 1024;
@@ -130,7 +131,7 @@ function findLicense(files: Source[]) {
     [/permission to use, copy, modify, and/i, "ISC"],
   ];
   return (
-    known.find(([pattern]) => pattern.test(text))?.[1] ?? "See its license"
+    known.find(([pattern]) => pattern.test(text))?.[1] ?? t("See its license")
   );
 }
 
@@ -153,7 +154,10 @@ function findPublic(files: Source[], include?: string[]) {
     const empty = folders.find((folder) => !below(folder).length);
     if (empty !== undefined)
       throw Error(
-        `${manifestName}: the folder "${empty || "."}" in "include" has no headers.`,
+        t(
+          '{manifestName}: the folder "{folder}" in "include" has no headers.',
+          { manifestName, folder: empty || "." },
+        ),
       );
     return {
       folders,
@@ -237,7 +241,17 @@ export function readLibrary(
   const unknown = manifest.headers?.find((path) => !available.includes(path));
   if (unknown)
     throw Error(
-      `${manifestName}: "${unknown}" in "headers" is not in ${found.folders.map((folder) => folder || "the main folder").join(" or ") || "any folder"}. Write it as programs include it.`,
+      t(
+        '{manifestName}: "{unknown}" in "headers" is not in {folders}. Write it as programs include it.',
+        {
+          manifestName,
+          unknown,
+          folders:
+            found.folders
+              .map((folder) => folder || t("the main folder"))
+              .join(", ") || t("any folder"),
+        },
+      ),
     );
   const headers = manifest.headers?.length
     ? manifest.headers
@@ -245,8 +259,10 @@ export function readLibrary(
   if (!headers.length)
     throw Error(
       all.length || !input.length
-        ? "There is no C header here. A library needs at least one .h file that programs can include."
-        : "There are no C files here.",
+        ? t(
+            "There is no C header here. A library needs at least one .h file that programs can include.",
+          )
+        : t("There are no C files here."),
     );
 
   const macros = headers.flatMap((header) => {
@@ -276,7 +292,10 @@ export function readLibrary(
             .filter((path) => /\.c$/i.test(path) && matches(pattern, path));
           if (!list.length)
             throw Error(
-              `${manifestName}: no C file matches "${pattern}" in "sources".`,
+              t('{manifestName}: no C file matches "{pattern}" in "sources".', {
+                manifestName,
+                pattern,
+              }),
             );
           return list;
         }),
@@ -285,7 +304,10 @@ export function readLibrary(
     const program = sources.find((path) => programs.has(path));
     if (program)
       throw Error(
-        `${program} has a main function, so it can't be part of a library. Take it out of "sources".`,
+        t(
+          '{program} has a main function, so it can\'t be part of a library. Take it out of "sources".',
+          { program },
+        ),
       );
   }
   // A C file that another file includes is compiled as a part of that one.
@@ -331,7 +353,15 @@ export function readLibrary(
   const size = files.reduce((sum, file) => sum + file.content.length, 0);
   if (files.length > maxFiles || size > maxBytes)
     throw Error(
-      `This library is too large. Clover Notebook takes up to ${maxFiles} files and ${maxBytes / 1024 / 1024} MiB of C code, and it has ${files.length} files and ${Math.ceil(size / 1024 / 1024)} MiB.`,
+      t(
+        "This library is too large. Clover Notebook takes up to {maxFiles} files and {maxSize} MiB of C code. It has {files} files and {size} MiB.",
+        {
+          maxFiles,
+          maxSize: maxBytes / 1024 / 1024,
+          files: files.length,
+          size: Math.ceil(size / 1024 / 1024),
+        },
+      ),
     );
   return {
     library: {

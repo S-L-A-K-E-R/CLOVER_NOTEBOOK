@@ -14,17 +14,20 @@ import {
   maxWorkspaceName,
   startFile,
 } from "../workspace.ts";
+import { t } from "../i18n/translate.ts";
 
 // The same limits as for an imported project.
 const maxFiles = 1000;
 const maxBytes = 128 * 1024 * 1024;
 
-// Turn the latest commit of a branch into a new workspace.
+// Turn the latest commit of a branch into a new workspace. `known` holds files
+// that need no download, by hash.
 export async function openRepository(
   repository: Repository,
   { isPrivate }: Pick<RepositoryInfo, "isPrivate">,
   takenNames: string[],
   onProgress: (done: number, total: number) => void = () => {},
+  known: Map<string, Uint8Array> = new Map(),
 ): Promise<Workspace> {
   const head = await repository.head();
   const { files, blocked } = readTree(head.entries);
@@ -34,18 +37,22 @@ export async function openRepository(
   if (files.size > maxFiles || bytes > maxBytes)
     throw new GitHubError(
       "other",
-      `This repository is too large. Clover opens up to ${maxFiles} files and 128 MiB, and it has ${files.size} files and ${Math.ceil(bytes / 1024 / 1024)} MiB.`,
+      t(
+        "This repository is too large. Clover opens up to {maxFiles} files and 128 MiB, and it has {count} files and {size} MiB.",
+        { maxFiles, count: files.size, size: Math.ceil(bytes / 1024 / 1024) },
+      ),
     );
-  const total = new Set(files.values()).size;
+  const missing = new Set([...files.values()].filter((sha) => !known.has(sha)));
+  const total = missing.size;
   let done = 0;
   onProgress(done, total);
-  const contents = await repository.readAll(files.values(), () =>
+  const downloaded = await repository.readAll(missing, () =>
     onProgress(++done, total),
   );
 
   const { repository: id, path, branch } = repository.connection;
   const docs = [...files].map(([name, sha]) =>
-    docFromBytes(name, contents.get(sha)!),
+    docFromBytes(name, downloaded.get(sha) ?? known.get(sha)!),
   );
   const start = startFile(docs);
   const workspace: Workspace = {

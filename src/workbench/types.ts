@@ -7,6 +7,7 @@ import type { Location, Side } from "../ui/Sidebar";
 import type { UserLibrary } from "../userLibraries/library";
 import type { Panel } from "../runtime/useRunner";
 import type { ZoomChange } from "../zoom";
+import { msg } from "../i18n/translate.ts";
 
 export type Action = {
   label: string;
@@ -26,6 +27,13 @@ export type Action = {
   content?: ReactNode;
 };
 export type MenuName = "File" | "Edit" | "View" | "Run" | "Help";
+export const menuNames: Record<MenuName, string> = {
+  File: msg("File"),
+  Edit: msg("Edit||menu"),
+  View: msg("View||menu"),
+  Run: msg("Run"),
+  Help: msg("Help"),
+};
 export type Menus = Record<MenuName, Action[]>;
 // Buttons elsewhere that open one of these menus. They have their own id, so
 // that only the button that was clicked lights up.
@@ -54,6 +62,7 @@ export type Dialog =
         | "clear"
         | "execution"
         | "keys"
+        | "new-branch"
         | "new-repository"
         | "palette"
         | "pin-terminal"
@@ -76,10 +85,14 @@ export type Dialog =
   | { type: "delete"; files: Doc[]; folder?: string }
   | { type: "import"; batch: ImportBatch }
   | { type: "library-check"; header?: string }
+  | { type: "deleted-file"; file: Doc }
   // With a library: gets its latest version.
   | { type: "add-library"; update?: UserLibrary }
   | { type: "remove-library"; library: UserLibrary }
   | { type: "remove-repository"; workspace: Workspace }
+  // Starts with these files, or with all of the workspace.
+  | { type: "print"; files: Doc[] }
+  | { type: "switch-branch"; branch: string }
   | { type: "references"; files: Doc[]; target: Target }
   | { type: "rename-symbol"; plan: RenamePlan };
 
@@ -109,8 +122,10 @@ export type Commands = {
   exportFile: () => void;
   exportWorkspace: () => void;
   downloadFiles: (files: Doc[]) => void;
-  // For Markdown files, as the preview shows them.
-  printMarkdown: (file: Doc) => void;
+  // Opens the print window for these files, or for the active one.
+  print: (files?: Doc[]) => void;
+  printFolder: (folder: string) => void;
+  // For a Markdown file, as the preview shows it.
   downloadWebPage: (file: Doc) => void;
 
   editAction: (run: (view: EditorView) => boolean) => () => void;

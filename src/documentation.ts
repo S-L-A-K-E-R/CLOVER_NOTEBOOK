@@ -1,3 +1,5 @@
+import { msg } from "./i18n/translate.ts";
+
 // Where each library in the Libraries panel is documented. The same list, with
 // the pages about Clover's own libraries, is in web-ide-libraries under docs/.
 export type DocumentationLink = { label: string; url: string };
@@ -9,14 +11,17 @@ const clover = (page: string) => `${libraries}docs/clover/${page}.md`;
 
 // "All functions" opens the most complete list there is. Some authors document
 // their functions only in the header, so it opens the version Clover uses.
-const all = (url: string) => ({ label: "All functions", url });
-const guide = (url: string) => ({ label: "Guide", url });
+const all = (url: string) => ({ label: msg("All functions"), url });
+const guide = (url: string) => ({ label: msg("Guide"), url });
 // For Clover's own small versions of larger libraries
 const supported = (page: string) => ({
-  label: "Supported functions",
+  label: msg("Supported functions"),
   url: clover(page),
 });
-const official = (url: string) => ({ label: "Official documentation", url });
+const official = (url: string) => ({
+  label: msg("Official documentation"),
+  url,
+});
 
 const links: Record<string, DocumentationLink[]> = {
   "plot.h": [all(clover("plot"))],

@@ -8,6 +8,7 @@ import {
 } from "../codeFonts";
 import { Fold } from "./Fold";
 import "./codeFonts.css";
+import { t } from "../i18n/translate";
 
 // Everything that shows code reads its font from the root element.
 export function useCodeFont(font: CodeFont) {
@@ -32,7 +33,7 @@ export function CodeFontControl({
   return (
     <div className="code-font">
       <div className="pref">
-        <span id={id + "-title"}>Code font</span>
+        <span id={id + "-title"}>{t("Code font")}</span>
         <button
           id={id + "-current"}
           aria-labelledby={`${id}-title ${id}-current`}
@@ -46,7 +47,7 @@ export function CodeFontControl({
         </button>
       </div>
       <Fold open={open}>
-        <div className="font-cards" role="group" aria-label="Code font">
+        <div className="font-cards" role="group" aria-label={t("Code font")}>
           {codeFontIds.map((id) => (
             <button
               key={id}
@@ -56,7 +57,7 @@ export function CodeFontControl({
             >
               <span>
                 {codeFonts[id].name}
-                {codeFonts[id].ligatures && <small>Ligatures</small>}
+                {codeFonts[id].ligatures && <small>{t("Ligatures")}</small>}
               </span>
               <code style={{ fontFamily: fontFamily(id) }}>
                 {"if (p->id != 0)\n  n += 0x1Fl;"}

@@ -1,0 +1,143 @@
+/* What the interface needs in languages written from right to left, such as
+   Arabic. scripts/two-way-css.ts already turns left and right around in every
+   stylesheet. */
+
+/* Code, data, charts and the brand read from left to right in every language. */
+.cm-editor,
+.sleeping-code,
+.console,
+.game,
+canvas,
+.minimap,
+.hex-body,
+.csv-table,
+.json-tree,
+.pdf-view,
+.image-view,
+.viz-line,
+.viz-var,
+.watch-row > :first-child,
+.coverage-row,
+.theme-preview,
+.paste-preview,
+.page-preview,
+.rename-sites,
+.font-cards code,
+.brand,
+.brand-title,
+.letter-mark,
+.game canvas {
+  direction: ltr;
+}
+code,
+kbd,
+pre {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+[dir="rtl"] {
+  /* A name such as ".gitignore" keeps its dot in front, and stays on the side
+     where the line starts. */
+  &
+    :is(
+      .file-name span,
+      .tab,
+      .tab > span,
+      .commit-files span,
+      .commit-files small,
+      .branch-list span,
+      .start-columns section:first-child :is(span, small),
+      .workspace-switch b,
+      .chunk
+    ) {
+    unicode-bidi: plaintext;
+  }
+  & .file-name span,
+  & .commit-files :is(span, small) {
+    /* same in every direction */
+    text-align: right;
+  }
+  /* Where the code on the left leaves room. */
+  & .cell-tools {
+    direction: ltr;
+  }
+  & .cell-menu {
+    /* same in every direction */
+    right: 8px;
+    left: auto;
+  }
+  & .chunk {
+    /* same in every direction */
+    text-align: left;
+  }
+  & .repeat-action > * {
+    unicode-bidi: plaintext;
+  }
+  /* What Clang says is English. */
+  & .problems .link {
+    /* same in every direction */
+    unicode-bidi: plaintext;
+    text-align: right;
+  }
+  /* Centered with a transform, which has no logical version. */
+  & .progress {
+    transform: translateX(50%);
+  }
+  &
+    :is(
+      .lucide-chevron-right,
+      .lucide-arrow-right,
+      .lucide-panel-left,
+      .lucide-panel-left-close,
+      .lucide-log-out
+    ):not(.json-tree *) {
+    scale: -1 1;
+  }
+}
+
+/* Texts are often longer than in English, so the search box takes the middle of
+   what the menus leave, and the guides get more room than the recent files. */
+:root:not(:lang(en)) {
+  --start-columns: 2fr 3fr;
+
+  & .quick {
+    position: static;
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-inline-start: auto;
+    transform: none;
+  }
+  & .quick + .fill {
+    flex: none;
+    margin-inline-start: auto;
+  }
+}
+
+/* The brand's own font has no letters for these languages, and wide letters
+   take joined Arabic ones apart. */
+:lang(ar),
+:lang(zh),
+:lang(ja),
+:lang(ko) {
+  --label-font: Inter, sans-serif;
+}
+:lang(ar) * {
+  letter-spacing: 0 !important;
+}
+:is(:lang(zh), :lang(ja), :lang(ko)) :is(.side-title, .outline-title) {
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+/* Lists every language, also "Русский". Without the Cyrillic letters of Inter,
+   which would be downloaded for everyone just for this. */
+@font-face {
+  font-family: "Inter Latin";
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root:not(:lang(ru)) .language-select {
+  font-family: "Inter Latin", sans-serif;
+}

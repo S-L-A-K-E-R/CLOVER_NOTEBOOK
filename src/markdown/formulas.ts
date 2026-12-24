@@ -3,6 +3,7 @@ import "katex/dist/katex.min.css";
 import css from "katex/dist/katex.min.css?inline";
 import { dataUrl } from "./dataUrl.ts";
 import { formulaSource } from "./math.ts";
+import { t } from "../i18n/translate.ts";
 
 // Draws formulas with KaTeX. Load this module only for a page with formulas.
 
@@ -16,7 +17,7 @@ export function formulaStyles() {
     .filter((sheet) => !sheet.href || sheet.href.startsWith(location.origin))
     .map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText))
     .find((texts) => texts.some((text) => text.startsWith(".katex ")));
-  if (!rules) throw Error("The styles for formulas are missing.");
+  if (!rules) throw Error(t("The styles for formulas are missing."));
   styles = new CSSStyleSheet();
   styles.replaceSync(
     rules.filter((text) => !text.startsWith("@font-face")).join("\n"),

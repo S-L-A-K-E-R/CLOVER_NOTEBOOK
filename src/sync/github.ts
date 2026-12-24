@@ -1,4 +1,5 @@
 import { blobSha, hashKind } from "./blob.ts";
+import { t } from "../i18n/translate.ts";
 
 // The few GitHub REST calls that Clover needs. api.github.com accepts requests from
 // any website, so the browser talks to it directly and nothing sits in between.
@@ -91,7 +92,7 @@ async function send(
     });
   } catch (error) {
     if (signal?.aborted || error instanceof GitHubError) throw error;
-    throw new GitHubError("offline", "GitHub can't be reached.");
+    throw new GitHubError("offline", t("GitHub can't be reached."));
   }
   if (response.ok) return response;
   const detail: string = await response.json().then(
@@ -111,8 +112,12 @@ function explain(response: Response, detail: string, token: string) {
     return new GitHubError(
       "key",
       signedIn
-        ? "GitHub does not accept your sign-in. Sign out, then sign in again."
-        : "GitHub does not accept this key. It may have expired. Create a new one.",
+        ? t(
+            "GitHub does not accept your sign-in. Sign out, then sign in again.",
+          )
+        : t(
+            "GitHub does not accept this key. It may have expired. Create a new one.",
+          ),
     );
   if (
     status === 429 ||
@@ -123,28 +128,42 @@ function explain(response: Response, detail: string, token: string) {
     return new GitHubError(
       "limit",
       token === noKey
-        ? "GitHub answers only a few requests an hour without an account. Connect yours, or try again later."
-        : "GitHub asked Clover to slow down for a few minutes.",
+        ? t(
+            "GitHub answers only a few requests an hour without an account. Connect yours, or try again later.",
+          )
+        : t("GitHub asked Clover to slow down for a few minutes."),
     );
   if (status === 403)
     return new GitHubError(
       "permission",
       signedIn
-        ? "Clover can't save to this repository. Add it to the repositories Clover can use on GitHub, and check that you can change it yourself."
-        : "This key can't save to the repository. Give it read and write access to Contents.",
+        ? t(
+            "Clover can't save to this repository. Add it to the repositories Clover can use on GitHub, and check that you can change it yourself.",
+          )
+        : t(
+            "This key can't save to the repository. Give it read and write access to Contents.",
+          ),
     );
   if (status === 404)
     return new GitHubError(
       "missing",
       token === noKey
-        ? "GitHub has no public repository with this name. To open a private one, connect your account first."
+        ? t(
+            "GitHub has no public repository with this name. To open a private one, connect your account first.",
+          )
         : signedIn
-          ? "GitHub can't find this repository, or Clover may not use it yet."
-          : "GitHub can't find this repository, or the key has no access to it.",
+          ? t(
+              "GitHub can't find this repository, or Clover may not use it yet.",
+            )
+          : t(
+              "GitHub can't find this repository, or the key has no access to it.",
+            ),
     );
   return new GitHubError(
     "other",
-    `GitHub answered with an error (${status}${detail ? ": " + detail : ""}).`,
+    t("GitHub answered with an error ({status}).", {
+      status: detail ? `${status}: ${detail}` : status,
+    }),
   );
 }
 
@@ -266,15 +285,21 @@ export async function createRepository(
     if (/already exists/i.test(error.message))
       throw new GitHubError(
         "other",
-        `There is already a repository named ${name}. Choose another name.`,
+        t("There is already a repository named {name}. Choose another name.", {
+          name,
+        }),
       );
     // GitHub answers "not found" for an organization that refuses.
     if (error.failure === "permission" || error.failure === "missing")
       throw new GitHubError(
         "permission",
         token === signedInKey
-          ? `Clover may not create repositories ${organization ? "in " + organization : "for you"} yet.`
-          : "This key can't create repositories.",
+          ? organization
+            ? t("Clover may not create repositories in {organization} yet.", {
+                organization,
+              })
+            : t("Clover may not create repositories for you yet.")
+          : t("This key can't create repositories."),
       );
     throw error;
   }
@@ -324,7 +349,6 @@ export const repositoryName = (text: string) =>
   text.trim().replace(/[^\w.-]+/g, "-");
 
 const perPage = 100;
-const maxPages = 5;
 type Listed = Parameters<typeof readInfo>[0] & { pushed_at?: string | null };
 
 async function listPages<T>(
@@ -333,6 +357,7 @@ async function listPages<T>(
   read: (answer: any) => T[],
   fetcher: Fetch,
   signal?: AbortSignal,
+  maxPages = 5,
 ) {
   const result: T[] = [];
   for (let page = 1; page <= maxPages; page++) {
@@ -400,7 +425,10 @@ function checkPrivate({ path, isPrivate }: RepositoryInfo) {
   if (!isPrivate)
     throw new GitHubError(
       "public",
-      `${path} is public, so anyone could read your code. Make it private on GitHub, then try again.`,
+      t(
+        "{path} is public, so anyone could read your code. Make it private on GitHub, then try again.",
+        { path },
+      ),
     );
 }
 
@@ -453,12 +481,15 @@ export class Repository {
     else if (isPrivate && !now.isPrivate)
       throw new GitHubError(
         "public",
-        `${now.path} is public now, so anyone can read what you commit. Nothing was committed. Commit again if that is what you want.`,
+        t(
+          "{path} is public now, so anyone can read what you commit. Nothing was committed. Commit again if that is what you want.",
+          { path: now.path },
+        ),
       );
     if (now.repository !== this.connection.repository)
       throw new GitHubError(
         "missing",
-        "This repository was replaced by another one. Connect again.",
+        t("This repository was replaced by another one. Connect again."),
       );
     this.connection = {
       token,
@@ -476,11 +507,23 @@ export class Repository {
     try {
       commit = (await this.#json("git/ref/" + this.#ref)).object.sha;
     } catch (error) {
-      if (!(await this.#isEmpty(error))) throw error;
+      if (!(await this.#isEmpty(error))) {
+        if (error instanceof GitHubError && error.failure === "missing")
+          throw new GitHubError(
+            "other",
+            t(
+              "The branch {branch} is no longer on GitHub. Your files are still here. Switch to another branch, or create a new one from them.",
+              { branch: this.connection.branch },
+            ),
+          );
+        throw error;
+      }
       if (this.#purpose === "open")
         throw new GitHubError(
           "other",
-          `${this.connection.path} is empty. Add a README on GitHub, then open it again.`,
+          t("{path} is empty. Add a README on GitHub, then open it again.", {
+            path: this.connection.path,
+          }),
         );
       commit = await this.#initialize();
     }
@@ -493,8 +536,10 @@ export class Repository {
       throw new GitHubError(
         "other",
         this.#purpose === "sync"
-          ? "This repository has too many files to sync. Use a separate one for Clover."
-          : "This repository has too many files for Clover.",
+          ? t(
+              "This repository has too many files to sync. Use a separate one for Clover.",
+            )
+          : t("This repository has too many files for Clover."),
       );
     this.#remember({ commit, tree, entries: listing.tree });
     return this.#head!;
@@ -522,8 +567,36 @@ export class Repository {
     return created.commit.sha;
   }
 
-  async #readPublic(path: string) {
-    const file = `${this.connection.path}/${this.#head!.commit}/${path}`;
+  async branches() {
+    return listPages<string>(
+      this.connection.token,
+      `/repos/${encodePath(this.connection.path)}/branches`,
+      (answer) => answer.map(({ name }: { name: string }) => name),
+      this.#fetch,
+      this.#signal,
+      20,
+    );
+  }
+  async createBranch(name: string, commit: string) {
+    try {
+      await this.#json("git/refs", {
+        method: "POST",
+        body: { ref: "refs/heads/" + name, sha: commit },
+      });
+    } catch (error) {
+      if (error instanceof GitHubError && /already exists/i.test(error.message))
+        throw new GitHubError(
+          "other",
+          t("There is already a branch named {name}. Choose another name.", {
+            name,
+          }),
+        );
+      throw error;
+    }
+  }
+
+  async #readPublic(path: string, commit: string) {
+    const file = `${this.connection.path}/${commit}/${path}`;
     let response: Response;
     try {
       response = await this.#fetch(`${publicFiles}/${encodePath(file)}`, {
@@ -531,26 +604,34 @@ export class Repository {
       });
     } catch (error) {
       if (this.#signal?.aborted) throw error;
-      throw new GitHubError("offline", "GitHub can't be reached.");
+      throw new GitHubError("offline", t("GitHub can't be reached."));
     }
     if (!response.ok) throw explain(response, "", noKey);
     return response;
   }
-  async read(sha: string) {
-    // Only the files of the latest commit have an address there.
-    const latest =
-      this.connection.token === noKey &&
-      this.#head?.entries.find((entry) => entry.sha === sha);
-    const response = latest
-      ? await this.#readPublic(latest.path)
-      : await this.#send("git/blobs/" + sha, { raw: true });
+  // `place` is where the file is, if it may not be in the latest commit.
+  async read(sha: string, place?: { path: string; commit: string }) {
+    // There, a file has an address by its path in a commit, not by its hash.
+    const latest = this.#head?.entries.find((entry) => entry.sha === sha);
+    const known =
+      place ?? (latest && { path: latest.path, commit: this.#head!.commit });
+    const response =
+      this.connection.token === noKey && known
+        ? await this.#readPublic(known.path, known.commit)
+        : await this.#send("git/blobs/" + sha, { raw: true });
     const bytes = new Uint8Array(
       await response.arrayBuffer().catch(() => {
-        throw new GitHubError("offline", "The connection to GitHub was lost.");
+        throw new GitHubError(
+          "offline",
+          t("The connection to GitHub was lost."),
+        );
       }),
     );
     if ((await blobSha(bytes, hashKind(sha))) !== sha)
-      throw new GitHubError("other", "A file from GitHub arrived incomplete.");
+      throw new GitHubError(
+        "other",
+        t("A file from GitHub arrived incomplete."),
+      );
     return bytes;
   }
   // By hash. Fails as a whole if one file can't be read.

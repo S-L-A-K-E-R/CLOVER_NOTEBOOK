@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { err } from "../runtime/protocol";
 import type { SignInPlace, SignInState } from "./useSignIn";
+import { t } from "../i18n/translate";
 
 // The first page of the GitHub windows. A key remains possible, for people who
 // can't or don't want to use the sign-in.
@@ -19,12 +20,12 @@ export function SignInPage({
     <>
       <p>{children}</p>
       <p className="muted">
-        You choose on GitHub which repositories Clover can use. Your code goes
-        straight from this browser to GitHub. On a shared computer, sign out
-        when you finish.
+        {t(
+          "You choose on GitHub which repositories Clover can use. Your code goes straight from this browser to GitHub. On a shared computer, sign out when you finish.",
+        )}
       </p>
       <div className="actions">
-        <button onClick={useKey}>Use a key instead</button>
+        <button onClick={useKey}>{t("Use a key instead")}</button>
         <SignInButton signIn={signIn} place={place} />
       </div>
     </>
@@ -59,7 +60,7 @@ export function SignInButton({
           });
         }}
       >
-        {leaving ? "Opening GitHub…" : "Sign in with GitHub"}
+        {leaving ? t("Opening GitHub…") : t("Sign in with GitHub")}
       </button>
     </>
   );

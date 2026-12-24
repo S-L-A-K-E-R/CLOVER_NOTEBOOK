@@ -21,8 +21,8 @@ const doc = (name: string, source = "", id = name): Doc => ({
 });
 const told = (steps: HistoryStep[]) =>
   steps.map((s) => {
-    const { verb, subject } = describeStep(s);
-    return `${verb} ${subject}`;
+    const { title, file } = describeStep(s);
+    return title.replace("<b>{file}</b>", file);
   });
 
 test("each change of the files becomes a line that says what happened", () => {

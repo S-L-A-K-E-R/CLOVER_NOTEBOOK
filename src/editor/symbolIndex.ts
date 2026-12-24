@@ -8,6 +8,7 @@ import {
   Preprocessor,
   type Token,
 } from "./expand.ts";
+import { t } from "../i18n/translate.ts";
 
 // A program is one .c file or notebook with every workspace header it reaches.
 export type Program = { root: Doc; files: Doc[] };
@@ -74,7 +75,7 @@ export class SymbolIndex {
       0,
     );
     if (size > 4 * 1024 * 1024)
-      throw Error("Symbol tools support up to 4 MiB of connected C code.");
+      throw Error(t("Symbol tools support up to 4 MiB of connected C code."));
     const linked = new Map<string, CSymbol[]>();
     for (const program of list) {
       const count = passes(program.files.flatMap(parts));

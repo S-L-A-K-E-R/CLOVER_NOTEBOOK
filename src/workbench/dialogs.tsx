@@ -6,12 +6,14 @@ import { basename, dirname } from "../paths";
 import { historyLimit } from "../history";
 import type { Project } from "../storage";
 import { BrandTitle } from "../ui/Brand";
-import { Modal } from "../ui/common";
+import { keyHint, Modal } from "../ui/common";
 import { filesOf, SymbolSites } from "../ui/RenameSymbol";
 import type { Location } from "../ui/Sidebar";
 import { repository, sponsoring, website } from "./links";
 import { shortcuts } from "./shortcuts";
 import type { Entry, NamePurpose } from "./types";
+import { rich } from "../i18n/rich";
+import { msg, plural, t } from "../i18n/translate";
 
 type Close = { close: () => void };
 
@@ -30,7 +32,7 @@ function LocationSelect({
     <label>
       {label}
       <select value={value} onChange={(e) => change(e.target.value)}>
-        <option value="">Workspace root</option>
+        <option value="">{t("Workspace root")}</option>
         {folders.map((folder) => (
           <option key={folder}>{folder}</option>
         ))}
@@ -63,7 +65,7 @@ export function NameDialog({
       : "File";
   const [error, setError] = useState<string>();
   return (
-    <Modal title={purpose} close={close}>
+    <Modal title={t(purposes[purpose])} close={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -71,7 +73,7 @@ export function NameDialog({
         }}
       >
         <label>
-          {kind} name
+          {t(nameLabels[kind])}
           <input
             data-focus
             value={name}
@@ -91,15 +93,16 @@ export function NameDialog({
         </label>
         {purpose === "New workspace" && (
           <p className="muted">
-            It starts empty. Your other workspaces stay under File, Switch
-            workspace.
+            {t(
+              "It starts empty. Your other workspaces stay under File, Switch workspace.",
+            )}
           </p>
         )}
         {purpose.startsWith("New") &&
           kind !== "Workspace" &&
           folders.length > 0 && (
             <LocationSelect
-              label="Location"
+              label={t("Location")}
               folders={folders}
               value={location}
               change={(next) => {
@@ -110,22 +113,39 @@ export function NameDialog({
           )}
         {kind === "File" && (
           <p className="muted">
-            Any file type works, such as main.c, list.h, lab.ccnb or Makefile.
+            {t(
+              "Any file type works, such as main.c, list.h, lab.ccnb or Makefile.",
+            )}
           </p>
         )}
         {error && <p className="error">{error}</p>}
         <div className="actions">
           <button type="button" onClick={close}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button className="primary">
-            {purpose.startsWith("Rename") ? "Rename" : "Create"}
+            {purpose.startsWith("Rename") ? t("Rename") : t("Create")}
           </button>
         </div>
       </form>
     </Modal>
   );
 }
+
+const purposes: Record<NamePurpose, string> = {
+  "New file": msg("New file"),
+  "New notebook": msg("New notebook"),
+  "New folder": msg("New folder"),
+  "New workspace": msg("New workspace"),
+  "Rename file": msg("Rename file"),
+  "Rename folder": msg("Rename folder"),
+  "Rename workspace": msg("Rename workspace"),
+};
+const nameLabels = {
+  File: msg("File name"),
+  Folder: msg("Folder name"),
+  Workspace: msg("Workspace name"),
+};
 
 export function MoveDialog({
   entry,
@@ -144,12 +164,12 @@ export function MoveDialog({
           dirname(entry.files[0].name),
           entry.files.length === 1
             ? basename(entry.files[0].name)
-            : `${entry.files.length} files`,
+            : plural(entry.files.length, "{count} file", "{count} files"),
         ];
   const [location, setLocation] = useState(current);
   const [error, setError] = useState<string>();
   return (
-    <Modal title={"Move " + name} close={close}>
+    <Modal title={t("Move {name}", { name })} close={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -157,7 +177,7 @@ export function MoveDialog({
         }}
       >
         <LocationSelect
-          label="Move to"
+          label={t("Move to")}
           folders={folders}
           value={location}
           change={(next) => {
@@ -166,15 +186,16 @@ export function MoveDialog({
           }}
         />
         <p className="muted">
-          Moving does not edit your code. Check the #include lines that use the
-          old location.
+          {t(
+            "Moving does not edit your code. Check the #include lines that use the old location.",
+          )}
         </p>
         {error && <p className="error">{error}</p>}
         <div className="actions">
           <button type="button" onClick={close}>
-            Cancel
+            {t("Cancel")}
           </button>
-          <button className="primary">Move</button>
+          <button className="primary">{t("Move")}</button>
         </div>
       </form>
     </Modal>
@@ -191,10 +212,14 @@ export function DeleteDialog({
     <Modal
       title={
         folder !== undefined
-          ? `Delete folder ${folder}?`
+          ? t("Delete folder {folder}?", { folder })
           : files.length === 1
-            ? `Delete ${files[0].name}?`
-            : `Delete ${files.length} files?`
+            ? t("Delete {name}?", { name: files[0].name })
+            : plural(
+                files.length,
+                "Delete {count} file?",
+                "Delete {count} files?",
+              )
       }
       close={close}
     >
@@ -207,19 +232,26 @@ export function DeleteDialog({
       )}
       <p>
         {!files.length
-          ? "This folder has no files."
+          ? t("This folder has no files.")
           : files.length > historyLimit
-            ? `Only the last ${historyLimit} files in this list will be recoverable from History. Download a ZIP first to keep them all.`
+            ? t(
+                "Only the last {historyLimit} files in this list will be recoverable from History. Download a ZIP first to keep them all.",
+                { historyLimit },
+              )
             : files.length === 1
-              ? "A copy will stay in History until cleared or replaced by newer snapshots."
-              : "Copies will stay in History until cleared or replaced by newer snapshots."}
+              ? t(
+                  "A copy will stay in History until cleared or replaced by newer snapshots.",
+                )
+              : t(
+                  "Copies will stay in History until cleared or replaced by newer snapshots.",
+                )}
       </p>
       <div className="actions">
         <button data-focus onClick={close}>
-          Cancel
+          {t("Cancel")}
         </button>
         <button className="danger" onClick={confirm}>
-          Delete
+          {t("Delete")}
         </button>
       </div>
     </Modal>
@@ -231,17 +263,18 @@ export function ClearHistoryDialog({
   close,
 }: Close & { confirm: () => void }) {
   return (
-    <Modal title="Clear local history?" close={close}>
+    <Modal title={t("Clear local history?")} close={close}>
       <p>
-        This permanently removes every earlier version, snapshot and deleted
-        file. The files in your workspace stay as they are.
+        {t(
+          "This permanently removes every earlier version, snapshot and deleted file. The files in your workspace stay as they are.",
+        )}
       </p>
       <div className="actions">
         <button data-focus onClick={close}>
-          Cancel
+          {t("Cancel")}
         </button>
         <button className="danger" onClick={confirm}>
-          Clear history
+          {t("Clear history")}
         </button>
       </div>
     </Modal>
@@ -254,15 +287,16 @@ export function PinTerminalDialog({
   close,
 }: Close & { confirm: () => void }) {
   return (
-    <Modal title="Keep the terminal on top?" close={close}>
+    <Modal title={t("Keep the terminal on top?")} close={close}>
       <p>
-        Your browser asks for one more click here, in the main window. The
-        terminal then stays above all your other windows.
+        {t(
+          "Your browser asks for one more click here, in the main window. The terminal then stays above all your other windows.",
+        )}
       </p>
       <div className="actions">
-        <button onClick={close}>Cancel</button>
+        <button onClick={close}>{t("Cancel")}</button>
         <button className="primary" data-focus onClick={confirm}>
-          Keep on top
+          {t("Keep on top")}
         </button>
       </div>
     </Modal>
@@ -282,12 +316,14 @@ export function WorkspacesDialog({
   switchTo: (project: Project) => void;
 }) {
   return (
-    <Modal title="Switch workspace" close={close}>
+    <Modal title={t("Switch workspace")} close={close}>
       <p>
-        Current workspace · {current.name}. Switching resets live sessions.
-        Files and saved outputs stay in each workspace.
+        {t(
+          "Current workspace · {name}. Switching resets live sessions. Files and saved outputs stay in each workspace.",
+          { name: current.name },
+        )}
       </p>
-      {busy && <p>Finish or stop the current run first.</p>}
+      {busy && <p>{t("Finish or stop the current run first.")}</p>}
       {others.map((project, i) => (
         <button
           className="workspace-switch"
@@ -295,7 +331,12 @@ export function WorkspacesDialog({
           disabled={busy}
           onClick={() => switchTo(project)}
         >
-          {project.workspace.name} · {project.workspace.files.length} files
+          {project.workspace.name} ·{" "}
+          {plural(
+            project.workspace.files.length,
+            "{count} file",
+            "{count} files",
+          )}
           {project.workspace.repository &&
             ` · ${project.workspace.repository.path}`}
         </button>
@@ -315,10 +356,20 @@ export function ReferencesDialog({
   jumpTo: (location: Location) => void;
 }) {
   return (
-    <Modal title="Find references" close={close}>
+    <Modal title={t("Find references")} close={close}>
       <p>
-        <code>{target.name}</code> · {filesOf(files, target)} ·{" "}
-        {target.occurrences.length} matches including the declaration
+        {rich(
+          "<code>{name}</code> · {files} · {matches} including the declaration",
+          {
+            name: target.name,
+            files: filesOf(files, target),
+            matches: plural(
+              target.occurrences.length,
+              "{count} match",
+              "{count} matches",
+            ),
+          },
+        )}
       </p>
       <SymbolSites files={files} target={target} jumpTo={jumpTo} />
     </Modal>
@@ -327,12 +378,12 @@ export function ReferencesDialog({
 
 export function ShortcutsDialog({ close }: Close) {
   return (
-    <Modal title="Shortcuts" close={close}>
+    <Modal title={t("Shortcuts")} close={close}>
       <div className="shortcuts">
         {shortcuts.map(([name, key]) => (
           <div key={name}>
-            {name}
-            <kbd>{key}</kbd>
+            {t(name)}
+            {keyHint(t(key))}
           </div>
         ))}
       </div>
@@ -342,35 +393,36 @@ export function ShortcutsDialog({ close }: Close) {
 
 export function AboutDialog({ close }: Close) {
   return (
-    <Modal title="About Clover Notebook" close={close}>
+    <Modal title={t("About Clover Notebook")} close={close}>
       <div className="about-brand">
         <BrandTitle />
-        <p>Version {version} · Clang 22.1.8 · wasm32-wasi</p>
+        <p>
+          {t("Version {version} · Clang 22.1.8 · wasm32-wasi", { version })}
+        </p>
       </div>
       <p>
-        Code runs in this browser. The first build downloads about 29 MB. Export
-        your files for a portable backup, or sync them with your GitHub account.
-        Clearing site data removes local work and history.
+        {t(
+          "Code runs in this browser. The first build downloads about 29 MB. Export your files for a portable backup, or sync them with your GitHub account. Clearing site data removes local work and history.",
+        )}
       </p>
       <p>
-        Choose the execution mode in the notebook toolbar. Ctrl+Enter runs the
-        selected cell in Free mode. In Top to bottom mode, it starts fresh and
-        runs through that cell. Run All always starts at the top. Use
-        Declarations for functions and global types. Markdown renders on
-        Ctrl+Enter.
+        {t(
+          "Choose the execution mode in the notebook toolbar. Ctrl+Enter runs the selected cell in Free mode. In Top to bottom mode, it starts fresh and runs through that cell. Run All always starts at the top. Use Declarations for functions and global types. Markdown renders on Ctrl+Enter.",
+        )}
       </p>
       <p>
-        Use Libraries for the built-in headers and example programs. The Raylib
-        adapter supports a subset of 2D calls.
+        {t(
+          "Use Libraries for the built-in headers and example programs. The Raylib adapter supports a subset of 2D calls.",
+        )}
       </p>
       <dl className="about-list">
-        <dt>Website</dt>
+        <dt>{t("Website")}</dt>
         <dd>
           <a href={website} target="_blank" rel="noreferrer">
             clover-notebook.net
           </a>
         </dd>
-        <dt>Created by</dt>
+        <dt>{t("Created by")}</dt>
         <dd>
           <a
             href="https://github.com/S-L-A-K-E-R"
@@ -380,34 +432,38 @@ export function AboutDialog({ close }: Close) {
             Simon Céleste VANDAMME (S-L-A-K-E-R)
           </a>
         </dd>
-        <dt>Sponsors</dt>
+        <dt>{t("Sponsors")}</dt>
         <dd>
-          None yet.{" "}
-          <a href={sponsoring} target="_blank" rel="noreferrer">
-            Become the first sponsor
-          </a>
+          {rich("None yet. <link>Become the first sponsor</link>", {
+            link: (text) => (
+              <a href={sponsoring} target="_blank" rel="noreferrer">
+                {text}
+              </a>
+            ),
+          })}
         </dd>
-        <dt>Built with</dt>
+        <dt>{t("Built with")}</dt>
         <dd>
-          Clang and LLVM, WASI libc, CodeMirror, React and Lucide, among others.
-          Their licenses are in the third-party notices.
+          {t(
+            "Clang and LLVM, WASI libc, CodeMirror, React and Lucide, among others. Their licenses are in the third-party notices.",
+          )}
         </dd>
-        <dt>License</dt>
-        <dd>Free and open source under the MIT license.</dd>
+        <dt>{t("License")}</dt>
+        <dd>{t("Free and open source under the MIT license.")}</dd>
       </dl>
       <p className="about-links">
         <a href={repository} target="_blank" rel="noreferrer">
-          Source on GitHub
+          {t("Source on GitHub")}
         </a>
         <a
           href={repository + "/blob/main/LICENSE"}
           target="_blank"
           rel="noreferrer"
         >
-          License
+          {t("License")}
         </a>
         <a href="./third-party/notices.txt" target="_blank" rel="noreferrer">
-          Third-party notices
+          {t("Third-party notices")}
         </a>
       </p>
     </Modal>

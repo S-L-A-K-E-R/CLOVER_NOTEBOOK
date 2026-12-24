@@ -17,10 +17,11 @@ import {
 } from "../model";
 import type { Runner } from "../runtime/useRunner";
 import { BrandSignature } from "../ui/Brand";
-import { IconButton, TextOnly } from "../ui/common";
+import { IconButton, keyHint, TextOnly } from "../ui/common";
 import { isRunnable } from "../workspace";
 import type { MenuAt } from "./Menu";
-import type { Commands, Menus } from "./types";
+import { menuNames, type Commands, type MenuName, type Menus } from "./types";
+import { t } from "../i18n/translate";
 
 export function TopBar({
   file,
@@ -52,23 +53,23 @@ export function TopBar({
             className={openMenu === label ? "picked" : ""}
             onClick={(e) => menuAt(label, items, e)}
           >
-            {label}
+            {t(menuNames[label as MenuName])}
           </button>
         ))}
       </nav>
       <button
         className="quick"
         onClick={() => c.showDialog({ type: "palette" })}
-        aria-label="Search files and commands"
+        aria-label={t("Search files and commands")}
       >
         <Search />
-        <span>Search files and commands</span>
-        <kbd>Ctrl K</kbd>
+        <span>{t("Search files and commands")}</span>
+        {keyHint("Ctrl K")}
       </button>
       <span className="fill" />
       <IconButton
-        label="Command palette"
-        textLabel="Commands"
+        label={t("Command palette")}
+        textLabel={t("Commands")}
         className="mini-search"
         onClick={() => c.showDialog({ type: "palette" })}
       >
@@ -76,15 +77,15 @@ export function TopBar({
       </IconButton>
       <div className="layout-btns">
         <IconButton
-          label="Toggle sidebar"
-          textLabel="Sidebar"
+          label={t("Toggle sidebar")}
+          textLabel={t("Sidebar")}
           onClick={c.toggleSidebar}
         >
           <PanelLeft />
         </IconButton>
         <IconButton
-          label="Toggle terminal"
-          textLabel="Terminal"
+          label={t("Toggle terminal")}
+          textLabel={t("Terminal")}
           onClick={() => c.togglePanel()}
           className={r.panel ? "mint" : ""}
         >
@@ -94,7 +95,7 @@ export function TopBar({
       <span className="separator" />
       <button
         className="std"
-        aria-label="C standard"
+        aria-label={t("C standard")}
         onClick={(e) =>
           menuAt(
             "standard",
@@ -108,7 +109,10 @@ export function TopBar({
                   comingSoon: !availableStandard(standard),
                   do: () => c.changeSettings({ standard }),
                 })),
-              { label: "More compiler settings…", do: () => c.showSettings(1) },
+              {
+                label: t("More compiler settings…"),
+                do: () => c.showSettings(1),
+              },
             ],
             e,
             true,
@@ -124,10 +128,10 @@ export function TopBar({
           onClick={() => (r.busy ? c.stop() : c.run())}
           title={
             r.busy
-              ? "Stop (Shift+F8)"
+              ? t("Stop (Shift+F8)")
               : file?.cells
-                ? "Run all cells from a fresh session (F8)"
-                : "Run (F8)"
+                ? t("Run all cells from a fresh session (F8)")
+                : t("Run (F8)")
           }
         >
           {r.busy ? (
@@ -135,21 +139,21 @@ export function TopBar({
           ) : (
             <Play fill="currentColor" />
           )}
-          {r.busy ? "Stop" : file?.cells ? "Run All" : "Run"}
+          {r.busy ? t("Stop") : file?.cells ? t("Run All") : t("Run")}
         </button>
         <button
-          title="Run options"
-          aria-label="Run options"
+          title={t("Run options")}
+          aria-label={t("Run options")}
           aria-haspopup="menu"
           aria-expanded={openMenu === "run-options"}
           onClick={(e) => menuAt("run-options", menus.Run, e, true)}
         >
-          {textOnly ? "More" : <ChevronDown />}
+          {textOnly ? t("More") : <ChevronDown />}
         </button>
       </div>
       <IconButton
-        label="All commands"
-        textLabel="Menu"
+        label={t("All commands")}
+        textLabel={t("Menu")}
         className="mobile-menu"
         onClick={() => c.showDialog({ type: "palette" })}
       >

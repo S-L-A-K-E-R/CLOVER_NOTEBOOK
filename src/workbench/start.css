@@ -96,7 +96,7 @@
 }
 .start-columns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: var(--start-columns, 1fr 1fr);
   gap: 32px;
   margin-top: 38px;
 }
@@ -204,7 +204,7 @@
   gap: 4px 10px;
   margin-top: 30px;
 }
-.start-links :is(a, button) {
+.start-links :is(a, button, label) {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -213,7 +213,7 @@
   color: var(--muted);
   text-decoration: none;
 }
-.start-links a:hover {
+.start-links :is(a, label):hover {
   background: var(--hover);
   color: var(--fg);
 }
@@ -243,6 +243,19 @@
 }
 .start-sponsor:hover b {
   text-decoration: underline;
+}
+/* The list looks like the links beside it. */
+.start-links select {
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.start-links option {
+  background: var(--panel);
+  color: var(--fg);
 }
 @container start (max-width: 620px) {
   .start-content {
@@ -293,7 +306,7 @@
 }
 .about-brand p {
   margin: 14px 0 0;
-  font: 12px/1.5 var(--brand-mono);
+  font: 12px/1.5 var(--label-font);
 }
 @container page (max-width: 680px) {
   /* The dialog has less padding here. */

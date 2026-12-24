@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Command as CommandIcon } from "lucide-react";
-import { Modal } from "../ui/common";
+import { keyHint, Modal } from "../ui/common";
 import type { Action } from "./types";
+import { t } from "../i18n/translate";
 
 export function Palette({
   items,
@@ -25,10 +26,10 @@ export function Palette({
       ?.scrollIntoView({ block: "nearest" });
   }, [index]);
   return (
-    <Modal title="Search files and commands" close={close}>
+    <Modal title={t("Search files and commands")} close={close}>
       <input
         data-focus
-        placeholder="Type a filename or command…"
+        placeholder={t("Type a filename or command…")}
         value={query}
         onChange={(e) => {
           search(e.target.value);
@@ -64,12 +65,12 @@ export function Palette({
             {a.label}
             <span className="fill" />
             {a.checked !== undefined && (
-              <small aria-hidden="true">{a.checked ? "On" : "Off"}</small>
+              <small aria-hidden="true">{a.checked ? t("On") : t("Off")}</small>
             )}
-            {a.key && <kbd>{a.key}</kbd>}
+            {a.key && keyHint(a.key)}
           </button>
         ))}
-        {!matches.length && <p>No results</p>}
+        {!matches.length && <p>{t("No results")}</p>}
       </div>
     </Modal>
   );

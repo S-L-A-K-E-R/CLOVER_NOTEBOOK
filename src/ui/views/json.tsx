@@ -27,6 +27,7 @@ import type { FileViewProps, FileViewType } from "../fileViews";
 import { IconButton } from "../common";
 import { Rearrange } from "../Rearrange";
 import "./json.css";
+import { formatNumber, msg, plural, t } from "../../i18n/translate";
 
 // How many rows a file shows when it is first opened.
 const initialRows = 200;
@@ -50,23 +51,37 @@ function JsonTree(props: FileViewProps) {
       <TriangleAlert />
       {"error" in result ? (
         <>
-          <h2>{basename(file.name)} is not valid JSON</h2>
+          <h2>
+            {t("{name} is not valid JSON", { name: basename(file.name) })}
+          </h2>
           <p>
-            Line {result.line}, column {result.col}: {result.error}.
+            {t("Line {line}, column {col}: {error}.", {
+              line: result.line,
+              col: result.col,
+              error: result.error,
+            })}
           </p>
           <button
             className="primary"
             onClick={() => showText(result.line, result.col)}
           >
-            Go to the error
+            {t("Go to the error")}
           </button>
         </>
       ) : (
         <>
-          <h2>{basename(file.name)} is too large for the tree</h2>
-          <p>{result.tooLarge} You can still read and edit it as text.</p>
+          <h2>
+            {t("{name} is too large for the tree", {
+              name: basename(file.name),
+            })}
+          </h2>
+          <p>
+            {t("{tooLarge} You can still read and edit it as text.", {
+              tooLarge: result.tooLarge,
+            })}
+          </p>
           <button className="primary" onClick={() => showText()}>
-            Show the text
+            {t("Show the text")}
           </button>
         </>
       )}
@@ -208,15 +223,15 @@ function Tree({
         createPortal(
           <>
             <IconButton
-              label="Expand all"
-              textLabel="Expand"
+              label={t("Expand all")}
+              textLabel={t("Expand")}
               onClick={() => setOpen(openPaths(root))}
             >
               <ChevronsUpDown />
             </IconButton>
             <IconButton
-              label="Collapse all"
-              textLabel="Collapse"
+              label={t("Collapse all")}
+              textLabel={t("Collapse")}
               onClick={() => setOpen(new Set())}
             >
               <ChevronsDownUp />
@@ -282,7 +297,7 @@ function Row({
       aria-setsize={row.siblings}
       aria-expanded={count ? open : undefined}
       aria-selected={active}
-      title={count ? undefined : "Double-click to show in the text"}
+      title={count ? undefined : t("Double-click to show in the text")}
       style={{ "--row": index, "--depth": row.depth } as React.CSSProperties}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
@@ -297,7 +312,13 @@ function Row({
         <span className="json-summary">
           {node.type === "object" ? "{ " : "[ "}
           {!!count &&
-            `${count.toLocaleString("en")} ${plural(node.type, count)} `}
+            (node.type === "object"
+              ? plural(count, "{count} field", "{count} fields", {
+                  count: formatNumber(count),
+                })
+              : plural(count, "{count} item", "{count} items", {
+                  count: formatNumber(count),
+                })) + " "}
           {node.type === "object" ? "}" : "]"}
         </span>
       ) : (
@@ -311,11 +332,8 @@ function Row({
   );
 }
 
-const plural = (type: JsonNode["type"], count: number) =>
-  (type === "object" ? "field" : "item") + (count === 1 ? "" : "s");
-
 export default {
-  label: "Tree",
+  label: msg("Tree"),
   opens: (file) => !file.bytes && /\.json$/i.test(file.name),
   View: JsonTree,
 } satisfies FileViewType;

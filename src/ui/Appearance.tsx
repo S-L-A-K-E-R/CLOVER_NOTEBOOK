@@ -12,19 +12,20 @@ import { IconButton } from "./common";
 import { GlassControl } from "./liquidGlass/GlassControl";
 import { MotionControl } from "./MotionControl";
 import "./appearance.css";
+import { msg, t } from "../i18n/translate";
 
-const schemes: [Scheme, string][] = [
-  ["light", "Light"],
-  ["dark", "Dark"],
+const schemes: [Scheme, string, string][] = [
+  ["light", msg("Light themes"), msg("Light")],
+  ["dark", msg("Dark themes"), msg("Dark")],
 ];
 
 const accents = [
-  ["Mint", "#0ae2a2"],
-  ["Blue", "#6cb2ff"],
-  ["Purple", "#b79bff"],
-  ["Pink", "#ff86ac"],
-  ["Orange", "#ffa657"],
-  ["Yellow", "#e9d66b"],
+  [msg("Mint accent"), msg("Mint"), "#0ae2a2"],
+  [msg("Blue accent"), msg("Blue"), "#6cb2ff"],
+  [msg("Purple accent"), msg("Purple"), "#b79bff"],
+  [msg("Pink accent"), msg("Pink"), "#ff86ac"],
+  [msg("Orange accent"), msg("Orange"), "#ffa657"],
+  [msg("Yellow accent"), msg("Yellow"), "#e9d66b"],
 ] as const;
 
 function Preview({
@@ -81,31 +82,31 @@ export function Appearance({
       onClick={() => change(chooseTheme(settings, id))}
     >
       <Preview colors={resolveTheme({ theme: id, themeColors }).colors} />
-      {themes[id].name}
+      {t(themes[id].name)}
     </button>
   );
   return (
     <>
-      {schemes.map(([scheme, name]) => (
+      {schemes.map(([scheme, label, name]) => (
         <div
           key={scheme}
           className="theme-group"
           role="group"
-          aria-label={name + " themes"}
+          aria-label={t(label)}
         >
-          <h3>{name}</h3>
+          <h3>{t(name)}</h3>
           <div className="theme-cards">
             {themeIds.filter((id) => themes[id].scheme === scheme).map(card)}
           </div>
         </div>
       ))}
-      <div className="accents" role="group" aria-label="Accent color">
-        <span>Accent</span>
-        {accents.map(([name, color]) => (
+      <div className="accents" role="group" aria-label={t("Accent color")}>
+        <span>{t("Accent")}</span>
+        {accents.map(([label, name, color]) => (
           <button
             key={name}
-            title={name}
-            aria-label={name + " accent"}
+            title={t(name)}
+            aria-label={t(label)}
             aria-pressed={custom.accent === color}
             style={{ background: color }}
             onClick={() => setColor("accent", color)}
@@ -118,7 +119,7 @@ export function Appearance({
       />
       <GlassControl settings={settings} change={change} />
       <h3 className="colors-title">
-        {themes[theme].name} colors
+        {t("{theme} colors", { theme: themes[theme].name })}
         <button
           disabled={!Object.keys(custom).length}
           onClick={() =>
@@ -126,11 +127,11 @@ export function Appearance({
           }
         >
           <RotateCcw />
-          Reset all
+          {t("Reset all")}
         </button>
       </h3>
       <p className="muted">
-        Pick a color to change it. Each theme keeps its own colors.
+        {t("Pick a color to change it. Each theme keeps its own colors.")}
       </p>
       <div className="theme-colors">
         {customizable.map(({ key, name }) => (
@@ -141,12 +142,12 @@ export function Appearance({
                 value={custom[key] ?? colors[key]}
                 onChange={(e) => setColor(key, e.target.value)}
               />
-              {name}
+              {t(name)}
             </label>
             {custom[key] && (
               <IconButton
-                label={`Reset ${name.toLowerCase()} color`}
-                textLabel="Reset"
+                label={t("Reset color · {name}", { name: t(name) })}
+                textLabel={t("Reset")}
                 onClick={() => setColor(key)}
               >
                 <RotateCcw />
@@ -157,7 +158,9 @@ export function Appearance({
       </div>
       {unclear.length > 0 && (
         <p className="color-warning" role="status">
-          Hard to read on this background: {unclear.join(", ")}.
+          {t("Hard to read on this background: {colors}.", {
+            colors: unclear.map((name) => t(name)).join(", "),
+          })}
         </p>
       )}
     </>

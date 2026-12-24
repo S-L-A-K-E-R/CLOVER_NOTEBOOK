@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { translatedLanguages } from "../src/i18n/languages.ts";
 import { decodeNotebook, serialize } from "../src/model.ts";
 import {
   newTutorial,
   readTutorial,
   tutorialName,
+  withCode,
 } from "../src/tutorial/tutorial.ts";
 
 const short = (markdown: string) =>
@@ -54,4 +56,32 @@ test("the tutorial starts with a normal cell and can be saved", () => {
     decodeNotebook(serialize(file)).cells.map(({ source }) => source),
     file.cells!.map(({ source }) => source),
   );
+});
+
+test("every translation of the tutorial has the same parts", () => {
+  const english = readFileSync("src/tutorial/getting-started.md", "utf8");
+  const parts = (text: string) => ({
+    kinds: readTutorial(text).map(({ kind }) => kind),
+    code: text.match(/^```[^]*?^```$/gm),
+    headings: text.match(/^#+(?= )/gm),
+    names: [...new Set(text.match(/`[^`\n]+`/g))].sort(),
+  });
+  for (const language of translatedLanguages) {
+    const file = `src/tutorial/translations/${language}.md`;
+    const text = withCode(english, readFileSync(file, "utf8"));
+    assert.deepEqual(parts(text), parts(english), language);
+    assert.doesNotMatch(text, /^@$|^undefined$/m, language);
+  }
+});
+
+test("the tutorial names buttons as the interface does", () => {
+  const names = ["Declarations", "Libraries", "Restart session"];
+  names.push("Free||execution mode", "Top to bottom", "Get started", "Code");
+  for (const language of translatedLanguages) {
+    const read = (file: string) => readFileSync(file, "utf8");
+    const text = read(`src/tutorial/translations/${language}.md`);
+    const catalog = JSON.parse(read(`src/i18n/catalogs/${language}.json`));
+    for (const name of names)
+      assert.ok(text.includes(`**${catalog[name]}**`), `${language}: ${name}`);
+  }
 });

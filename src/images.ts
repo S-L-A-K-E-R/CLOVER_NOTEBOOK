@@ -1,4 +1,5 @@
 // Which files are images, and a reader for the ones browsers cannot show.
+import { t } from "./i18n/translate.ts";
 
 // Formats that every browser reads by itself, with their media types.
 const browserTypes: Record<string, string> = {
@@ -34,7 +35,7 @@ const isDigit = (byte: number) => byte >= 48 && byte <= 57;
 export function readPixmap(bytes: Uint8Array): Pixels {
   const kind = bytes[0] === 80 ? bytes[1] - 48 : 0;
   if (!(kind >= 1 && kind <= 6))
-    throw Error("A PPM, PGM or PBM file must start with P1 to P6.");
+    throw Error(t("A PPM, PGM or PBM file must start with P1 to P6."));
   let at = 2;
   function skipSpace() {
     for (; at < bytes.length; at++) {
@@ -50,24 +51,29 @@ export function readPixmap(bytes: Uint8Array): Pixels {
     let value = 0;
     while (isDigit(bytes[at])) value = value * 10 + bytes[at++] - 48;
     if (at === start)
-      throw Error(`The ${what} is not a whole number (at byte ${at}).`);
+      throw Error(
+        t("The {what} is not a whole number (at byte {at}).", { what, at }),
+      );
     return value;
   }
   function header(what: string) {
     const value = number(what);
-    if (!value) throw Error(`The ${what} is missing or zero.`);
+    if (!value) throw Error(t("The {what} is missing or zero.", { what }));
     return value;
   }
 
-  const width = header("width"),
-    height = header("height");
+  const width = header(t("width")),
+    height = header(t("height"));
   if (width > maxSide || height > maxSide)
     throw Error(
-      `This image is ${width} × ${height}. Clover shows up to ${maxSide} pixels on each side.`,
+      t(
+        "This image is {width} × {height}. Clover shows up to {maxSide} pixels on each side.",
+        { width, height, maxSide },
+      ),
     );
   const bits = kind === 1 || kind === 4;
-  const max = bits ? 1 : header("largest color value");
-  if (max > 65535) throw Error("The largest color value is above 65535.");
+  const max = bits ? 1 : header(t("largest color value"));
+  if (max > 65535) throw Error(t("The largest color value is above 65535."));
   const channels = kind === 3 || kind === 6 ? 3 : 1;
   const count = width * height * channels;
 
@@ -81,8 +87,15 @@ export function readPixmap(bytes: Uint8Array): Pixels {
   if (left < needed)
     throw Error(
       raw
-        ? `The file ends early: ${width} × ${height} needs ${needed} bytes of pixels, but it has ${left}.`
-        : `The file ends early: ${width} × ${height} needs ${count} values.`,
+        ? t(
+            "The file ends early: {width} × {height} needs {needed} bytes of pixels, but it has {left}.",
+            { width, height, needed, left },
+          )
+        : t("The file ends early: {width} × {height} needs {count} values.", {
+            width,
+            height,
+            count,
+          }),
     );
 
   function sample(index: number) {
@@ -101,11 +114,14 @@ export function readPixmap(bytes: Uint8Array): Pixels {
       skipSpace();
       value = at < bytes.length ? bytes[at++] - 48 : undefined;
       if (value !== undefined && value !== 0 && value !== 1)
-        throw Error(`Pixels must be 0 or 1 (at byte ${at - 1}).`);
-    } else value = number("color value");
+        throw Error(t("Pixels must be 0 or 1 (at byte {at}).", { at: at - 1 }));
+    } else value = number(t("color value"));
     if (value === undefined)
       throw Error(
-        `The file ends early: ${width} × ${height} needs ${count} values, but it has ${index}.`,
+        t(
+          "The file ends early: {width} × {height} needs {count} values, but it has {index}.",
+          { width, height, count, index },
+        ),
       );
     return value;
   }

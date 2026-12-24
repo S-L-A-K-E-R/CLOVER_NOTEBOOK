@@ -58,6 +58,7 @@ import { markdown } from "@codemirror/lang-markdown";
 import { buildFileExtension } from "../editor/buildFiles";
 import { codeHighlight } from "../editor/codeColors";
 import { tabKey } from "../editor/tabKey";
+import { showChanges, type ChangeCounts } from "../editor/changes";
 import { commentMarks } from "../editor/commentMarks";
 import { conflictActions } from "../editor/conflictActions";
 import { clangOptions, type Suggest } from "../editor/completion";
@@ -70,6 +71,8 @@ import { standardWords, edition } from "../editor/standardWords";
 import { whenNear } from "./nearView";
 import { SleepingCode } from "./SleepingCode";
 import { announceChanges, editorMinimap } from "./Minimap";
+import { currentLanguage } from "../i18n/translate";
+import { editorPhrases } from "../editor/phrases";
 
 const snippets = [
   snippetCompletion("for (int ${i} = 0; ${i} < ${n}; ${i}++) {\n\t${}\n}", {
@@ -202,6 +205,7 @@ async function completions(context: CompletionContext) {
 }
 function configure(s: Settings, mini = false) {
   return [
+    editorPhrases(),
     EditorState.tabSize.of(s.indent),
     indentUnit.of(" ".repeat(s.indent)),
     EditorView.theme({}, { dark: resolveTheme(s).scheme === "dark" }),
@@ -247,6 +251,10 @@ export type EditorProps = {
   mini?: boolean;
   coverage?: CoverageLine[];
   playbackLine?: number;
+  // An earlier version, to mark what changed since. Undefined marks nothing,
+  // and null is for a file that is new as a whole.
+  before?: string | null;
+  onChangeCounts?: (counts: ChangeCounts) => void;
   md?: boolean;
   settings: Settings;
   problems: Problem[];
@@ -268,6 +276,7 @@ export function Editor(p: EditorProps) {
     props = useRef(p);
   const playback = useRef(new Compartment());
   const conf = useRef(new Compartment());
+  const changes = useRef(new Compartment());
   const sleeping = useRef<SleepingCode>(null);
   // Changes when the editor is created, so that everything below reaches it.
   const [created, setCreated] = useState(0);
@@ -377,6 +386,7 @@ export function Editor(p: EditorProps) {
         autocapitalize: "off",
       }),
       playback.current.of([]),
+      changes.current.of([]),
       Prec.highest(
         keymap.of([
           {
@@ -493,10 +503,22 @@ export function Editor(p: EditorProps) {
     view.current.dispatch({
       effects: conf.current.reconfigure(configure(p.settings, p.mini)),
     });
-  }, [p.settings, p.mini]);
+  }, [p.settings, p.mini, currentLanguage()]);
   useEffect(() => {
     view.current?.dispatch({ effects: displayCoverage.of(p.coverage ?? []) });
   }, [p.coverage, p.identity, p.name, created]);
+  useEffect(() => {
+    const v = view.current;
+    if (!v || p.before === undefined) return;
+    const marks = showChanges(p.before, (counts) =>
+      props.current.onChangeCounts?.(counts),
+    );
+    v.dispatch({ effects: changes.current.reconfigure(marks) });
+    return () => {
+      if (view.current === v)
+        v.dispatch({ effects: changes.current.reconfigure([]) });
+    };
+  }, [p.before, p.identity, p.name, created]);
   useEffect(() => {
     const v = view.current;
     const line = p.playbackLine;

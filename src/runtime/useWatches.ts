@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Doc } from "../model";
 import type { Values } from "./watch";
+import { t } from "../i18n/translate.ts";
 
 export type WatchState = {
   enabled: boolean;
@@ -35,7 +36,10 @@ export function useWatches(active: string, files: Doc[]) {
       update(active, (old) => ({
         ...patch,
         ...(!patch.enabled && old.current
-          ? { stale: true, notice: "Capture was turned off. Run to refresh." }
+          ? {
+              stale: true,
+              notice: t("Capture was turned off. Run to refresh."),
+            }
           : {}),
       })),
     message: (id: string, notice: string) =>

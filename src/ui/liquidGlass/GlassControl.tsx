@@ -4,6 +4,8 @@ import type { Settings } from "../../model";
 import { Fold } from "../Fold";
 import { liquidGlass } from "./liquidGlass";
 import "./glassControl.css";
+import { keyHint } from "../common";
+import { t } from "../../i18n/translate";
 
 // A small menu over a lot of code, because Settings covers the real page.
 function Sample() {
@@ -23,13 +25,13 @@ function Sample() {
       </pre>
       <div className="popover" ref={menu}>
         {[
-          ["Go to definition", "F12"],
-          ["Find references", "Shift F12"],
-          ["Rename symbol", "F2"],
+          [t("Go to definition"), "F12"],
+          [t("Find references"), "Shift F12"],
+          [t("Rename symbol"), "F2"],
         ].map(([name, key]) => (
           <span key={name}>
             {name}
-            <kbd>{key}</kbd>
+            {keyHint(key)}
           </span>
         ))}
       </div>
@@ -50,9 +52,11 @@ export function GlassControl({
     <div className="glass-control">
       <label className="pref">
         <span>
-          Liquid glass menus
+          {t("Liquid glass menus")}
           <small>
-            Menus like thick glass that bends the page behind their edges.
+            {t(
+              "Menus like thick glass that bends the page behind their edges.",
+            )}
           </small>
         </span>
         <input
@@ -63,7 +67,7 @@ export function GlassControl({
       </label>
       <Fold open={on}>
         <div className="glass-transparency">
-          <label htmlFor={id}>Glass transparency</label>
+          <label htmlFor={id}>{t("Glass transparency")}</label>
           <input
             id={id}
             type="range"

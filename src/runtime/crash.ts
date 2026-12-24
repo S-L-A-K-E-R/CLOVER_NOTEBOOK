@@ -1,3 +1,5 @@
+import { t } from "../i18n/translate.ts";
+
 // Explains in the words of C why a program crashed. WebAssembly's own messages,
 // such as "unreachable", say nothing about the source.
 
@@ -31,24 +33,55 @@ export function explainCrash(error: unknown, notebook = false) {
   if (stack[0]?.startsWith("undefined_weak:")) {
     const name = stack[0].slice("undefined_weak:".length);
     return /main/.test(name)
-      ? "This program has no main function. Open the file that contains main and run it."
-      : `The program called ${name}(), which is not defined.`;
+      ? t(
+          "This program has no main function. Open the file that contains main and run it.",
+        )
+      : t("The program called {name}(), which is not defined.", { name });
   }
   // The cells of a notebook share a main function the user never sees.
   const known =
     stack[0] && !stack[0].startsWith("_") && !(notebook && stack[0] === "main");
-  const where = known ? ` in ${stack[0]}()` : "";
+  const name = known ? stack[0] : undefined;
   const repeating = stack.length >= 8 && new Set(stack.slice(0, 8)).size <= 2;
   if (tooDeep || (/out of bounds/.test(message) && repeating))
-    return `Out of stack space${where}. A function probably keeps calling itself.`;
+    return name
+      ? t(
+          "Out of stack space in {name}(). A function probably keeps calling itself.",
+          { name },
+        )
+      : t("Out of stack space. A function probably keeps calling itself.");
   if (stack[0] === "abort")
-    return "The program stopped itself with abort() or a failed assert().";
+    return t("The program stopped itself with abort() or a failed assert().");
   if (/table|null function|signature|indirect call/i.test(message))
-    return `Invalid function pointer called${where}. It is null or its type does not match the function.`;
+    return name
+      ? t(
+          "Invalid function pointer called in {name}(). It is null or its type does not match the function.",
+          { name },
+        )
+      : t(
+          "Invalid function pointer called. It is null or its type does not match the function.",
+        );
   if (/out of bounds/.test(message))
-    return `Invalid memory access${where}. Check pointers and array indexes.`;
-  if (/divi(de|sion) by zero/.test(message)) return `Division by zero${where}.`;
+    return name
+      ? t(
+          "Invalid memory access in {name}(). Check pointers and array indexes.",
+          { name },
+        )
+      : t("Invalid memory access. Check pointers and array indexes.");
+  if (/divi(de|sion) by zero/.test(message))
+    return name
+      ? t("Division by zero in {name}().", { name })
+      : t("Division by zero.");
   if (/unreachable/.test(message))
-    return `The program reached a point that should be impossible${where}. A function may lack a return, or the code has undefined behavior.`;
-  return `The program crashed${where}: ${message}`;
+    return name
+      ? t(
+          "The program reached a point that should be impossible in {name}(). A function may lack a return, or the code has undefined behavior.",
+          { name },
+        )
+      : t(
+          "The program reached a point that should be impossible. A function may lack a return, or the code has undefined behavior.",
+        );
+  return name
+    ? t("The program crashed in {name}(): {message}", { name, message })
+    : t("The program crashed: {message}", { message });
 }

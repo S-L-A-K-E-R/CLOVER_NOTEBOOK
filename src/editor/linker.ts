@@ -2,6 +2,7 @@ import { cppLanguage } from "@codemirror/lang-cpp";
 import type { Doc } from "../model.ts";
 import type { Problem } from "../notebook.ts";
 import { declaratorId, declaredName } from "./signatures.ts";
+import { t } from "../i18n/translate.ts";
 
 type Source = Pick<Doc, "name" | "id">;
 export type LinkReport = {
@@ -103,17 +104,26 @@ export function explainLinks(
     const list = relevant.map((f) => f.name).join(", ");
     const entry = duplicate && symbol === "main";
     const message = entry
-      ? "Multiple main functions in this build."
+      ? t("Multiple main functions in this build.")
       : duplicate
-        ? `Multiple definitions of ${symbol}.`
-        : `No definition of ${symbol} was linked.`;
+        ? t("Multiple definitions of {symbol}.", { symbol })
+        : t("No definition of {symbol} was linked.", { symbol });
     const hint = entry
-      ? `Choose one entry point${list ? " from " + list : ""}.`
+      ? list
+        ? t("Choose one entry point from {files}.", { files: list })
+        : t("Choose one entry point.")
       : duplicate
-        ? `Keep a single external definition${list ? " in " + list : ""}.`
+        ? list
+          ? t("Keep a single external definition in {files}.", { files: list })
+          : t("Keep a single external definition.")
         : list
-          ? `Possible definition in ${list}. Include the matching source file.`
-          : "Check spelling and include the .c file that defines this symbol. A declaration alone is insufficient.";
+          ? t(
+              "Possible definition in {files}. Include the matching source file.",
+              { files: list },
+            )
+          : t(
+              "Check spelling and include the .c file that defines this symbol. A declaration alone is insufficient.",
+            );
     if (!duplicate && relevant.length === 1) suggested.add(relevant[0].id);
     // Another program's file cannot help: it has a main of its own.
     const helpers = relevant.filter((f) => !entries.includes(f.id));

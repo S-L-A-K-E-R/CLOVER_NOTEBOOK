@@ -1,5 +1,6 @@
 import { useInsertionEffect } from "react";
 import { flushSync } from "react-dom";
+import { isReversed } from "./direction";
 import {
   defaultMotionSpeed,
   motionEasing,
@@ -207,11 +208,12 @@ export function dialogOut(node: HTMLDialogElement) {
 }
 
 // A docked panel slides past the edge it is attached to. The negative margin
-// lets its neighbor grow or shrink along with it. On the left, the clip keeps
+// lets its neighbor grow or shrink along with it. Left and right change sides in
+// languages written from right to left. On the left, the clip keeps
 // the panel from covering the navigation rail.
 const margins = {
-  left: "marginLeft",
-  right: "marginRight",
+  left: "marginInlineStart",
+  right: "marginInlineEnd",
   bottom: "marginBottom",
 } as const;
 
@@ -220,7 +222,9 @@ function slideFrames(edge: Edge, from: number, to: number) {
     [margins[edge]]: [from + "px", to + "px"],
   };
   if (edge === "left")
-    frames.clipPath = [from, to].map((x) => `inset(0 0 0 ${-x}px)`);
+    frames.clipPath = [from, to].map((x) =>
+      isReversed() ? `inset(0 ${-x}px 0 0)` : `inset(0 0 0 ${-x}px)`,
+    );
   return frames;
 }
 const lengthOf = (node: HTMLElement, edge: Edge) =>

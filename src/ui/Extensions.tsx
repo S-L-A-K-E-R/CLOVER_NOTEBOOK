@@ -5,6 +5,7 @@ import { runExtension, type Extension, type Result } from "../extensions/host";
 import type { Doc } from "../model";
 import template from "../../examples/comment-lines.js?raw";
 import { download, IconButton } from "./common";
+import { t } from "../i18n/translate";
 
 type Props = {
   extensions: Extension[];
@@ -46,9 +47,9 @@ export function Extensions({
       !module.size ||
       module.size > 256 * 1024
     )
-      return setError("Choose a non-empty .js or .mjs file up to 256 KiB.");
+      return setError(t("Choose a non-empty .js or .mjs file up to 256 KiB."));
     if (extensions.some((ext) => ext.name === module.name))
-      return setError("Remove the previous copy first.");
+      return setError(t("Remove the previous copy first."));
     try {
       const source = await module.text();
       change((list) =>
@@ -57,7 +58,7 @@ export function Extensions({
           : [...list, { name: module.name, source }],
       );
     } catch {
-      setError("Could not read the file.");
+      setError(t("Could not read the file."));
     }
   }
 
@@ -66,7 +67,7 @@ export function Extensions({
     show(undefined);
     const view = editor();
     if (!file || !view)
-      return setError("Open a file or edit a notebook cell first.");
+      return setError(t("Open a file or edit a notebook cell first."));
     const state = view.state;
     const { from, to } = state.selection.main;
     const task = new AbortController();
@@ -88,7 +89,7 @@ export function Extensions({
       show({ ...result, view, state, name: ext.name });
     } catch (e) {
       if (!task.signal.aborted)
-        setError(e instanceof Error ? e.message : "Extension failed.");
+        setError(e instanceof Error ? e.message : t("Extension failed."));
     } finally {
       controller.current = null;
       setRunning("");
@@ -104,7 +105,7 @@ export function Extensions({
       !view.state.selection.eq(state.selection)
     )
       return setError(
-        "The editor or selection changed. Run the extension again.",
+        t("The editor or selection changed. Run the extension again."),
       );
     const { from, to } = state.selection.main;
     const text = state.toText(insert);
@@ -124,7 +125,7 @@ export function Extensions({
         ref={picker}
         type="file"
         accept=".js,.mjs"
-        aria-label="Local extension"
+        aria-label={t("Local extension")}
         onChange={(event) => {
           const module = event.target.files?.[0];
           event.target.value = "";
@@ -133,24 +134,25 @@ export function Extensions({
       />
       <button className="primary" onClick={() => picker.current?.click()}>
         <Plus />
-        Load extension
+        {t("Load extension")}
       </button>
       <p>
-        Load trusted .js or .mjs files for this tab only. Each extension reads
-        the active file or cell when you run it. Reload to clear all.
+        {t(
+          "Load trusted .js or .mjs files for this tab only. Each extension reads the active file or cell when you run it. Reload to clear all.",
+        )}
       </p>
       <button
         className="link"
         onClick={() => download("comment-lines.js", template)}
       >
         <Download />
-        Download example
+        {t("Download example")}
       </button>
       {extensions.length > 0 && (
         <div className="extension-target">
           {file
             ? file.name + (cell ? " · Cell " + (index + 1) : "")
-            : "No active file"}
+            : t("No active file")}
         </div>
       )}
       {extensions.map((ext) => (
@@ -164,8 +166,8 @@ export function Extensions({
             <Blocks className="mint" />
             <strong>{ext.name}</strong>
             <IconButton
-              label={"Remove " + ext.name}
-              textLabel="Remove"
+              label={t("Remove {name}", { name: ext.name })}
+              textLabel={t("Remove")}
               onClick={() => {
                 if (running === ext.name) controller.current?.abort();
                 if (preview?.name === ext.name) show(undefined);
@@ -182,7 +184,7 @@ export function Extensions({
             onClick={() => run(ext)}
           >
             <Play />
-            {running === ext.name ? "Running…" : "Run extension"}
+            {running === ext.name ? t("Running…") : t("Run extension")}
           </button>
           {preview?.name === ext.name && (
             <div className="extension-result" role="status">
@@ -192,8 +194,8 @@ export function Extensions({
                   <pre>{preview.insert}</pre>
                   <button className="primary" onClick={() => apply(preview)}>
                     {preview.state.selection.main.empty
-                      ? "Insert at cursor"
-                      : "Replace selection"}
+                      ? t("Insert at cursor")
+                      : t("Replace selection")}
                   </button>
                 </>
               )}

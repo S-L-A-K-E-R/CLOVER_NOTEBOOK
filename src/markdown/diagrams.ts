@@ -1,4 +1,5 @@
 import type { DiagramRequest, Drawing } from "./diagram.worker.ts";
+import { t, translateMessage } from "../i18n/translate.ts";
 
 // Shows Mermaid diagrams as images: an image can't run scripts, follow links or
 // load anything from another site, whatever its file asks for.
@@ -21,12 +22,12 @@ function draw(worker: Worker, request: DiagramRequest) {
   return new Promise<Drawing>((resolve) => {
     const fail = (error: string) => resolve({ error, mistake: false });
     timer = setTimeout(
-      () => fail("It took too long, so Clover stopped."),
+      () => fail(t("It took too long, so Clover stopped.")),
       patience,
     );
     worker.onmessage = ({ data }: MessageEvent<Drawing>) => resolve(data);
     worker.onerror = () =>
-      fail("Check your connection, then close the file and open it again.");
+      fail(t("Check your connection, then close the file and open it again."));
     worker.postMessage(request);
   }).finally(() => clearTimeout(timer));
 }
@@ -38,7 +39,7 @@ function show(diagram: Element, drawing: Drawing) {
     image.src =
       "data:image/svg+xml;charset=utf-8," + encodeURIComponent(drawing.svg);
     const title = /<title[^>]*>([^<]*)/.exec(drawing.svg)?.[1];
-    image.alt = title ? `Diagram: ${title}` : "Diagram";
+    image.alt = title ? t("Diagram: {title}", { title }) : t("Diagram");
     // In rem, so that it grows with the text around it.
     image.style.setProperty("--width", `${drawing.width / 16}rem`);
     const box = document.createElement("div");
@@ -51,10 +52,10 @@ function show(diagram: Element, drawing: Drawing) {
   const message = document.createElement("div");
   message.className = "diagram-error";
   message.textContent = drawing.mistake
-    ? "This diagram has a mistake:"
-    : "Clover could not draw this diagram:";
+    ? t("This diagram has a mistake:")
+    : t("Clover could not draw this diagram:");
   const details = document.createElement("pre");
-  details.textContent = drawing.error;
+  details.textContent = translateMessage(drawing.error);
   message.append(details);
   diagram.prepend(message);
 }

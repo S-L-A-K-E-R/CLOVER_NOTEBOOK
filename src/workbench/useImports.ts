@@ -13,12 +13,15 @@ import { freeWorkspaceName, insertFile } from "../workspace";
 import type { Dialog } from "./types";
 import type { History } from "./useHistory";
 import type { Notify } from "../notice";
+import { plural, t } from "../i18n/translate.ts";
 
 function openedMessage(files: Doc[]) {
   const damaged = files.find(isDamagedNotebook);
   return damaged
-    ? `${damaged.name} is not a valid notebook, so it opened as text`
-    : `Opened ${files.length} file(s)`;
+    ? t("{name} is not a valid notebook, so it opened as text", {
+        name: damaged.name,
+      })
+    : plural(files.length, "Opened {count} file", "Opened {count} files");
 }
 
 export function useImports({
@@ -82,7 +85,7 @@ export function useImports({
       notify(openedMessage(batch.files));
       hideOverlay();
     } catch (e) {
-      notify("Import failed · " + err(e), "error");
+      notify(t("Import failed · {problem}", { problem: err(e) }), "error");
     } finally {
       importing.current = false;
     }

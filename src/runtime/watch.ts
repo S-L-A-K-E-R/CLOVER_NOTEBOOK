@@ -1,6 +1,7 @@
 import type { SyntaxNode } from "@lezer/common";
 import { probeSource } from "./probes.ts";
 import { declaratorId } from "../editor/signatures.ts";
+import { t } from "../i18n/translate.ts";
 
 export type Scalar = number | bigint;
 export type Values = Map<string, Scalar | Scalar[]>;
@@ -26,7 +27,8 @@ export function watchSource(source: string, file: string, notebook: boolean) {
     notebook,
   );
   const main = functions.find((f) => f.fn === "main");
-  if (!main) throw Error("Open the file defining main to capture variables.");
+  if (!main)
+    throw Error(t("Open the file defining main to capture variables."));
   tree.iterate({
     enter(n) {
       if (
@@ -34,7 +36,9 @@ export function watchSource(source: string, file: string, notebook: boolean) {
         (n.name === "PreprocDirective" &&
           /^#\s*(define|undef)\b/.test(text(n.node)))
       )
-        throw Error("Variable capture skips goto and local macro definitions.");
+        throw Error(
+          t("Variable capture skips goto and local macro definitions."),
+        );
     },
   });
   const variables: Variable[] = [];

@@ -6,6 +6,7 @@ import { deleteLibrary, loadLibraries, saveLibrary } from "../storage";
 import { forgetCompiled } from "../runtime/userLibraries";
 import { libraryId, type UserLibrary } from "../userLibraries/library";
 import { headerDocs } from "../userLibraries/use";
+import { t } from "../i18n/translate.ts";
 
 const channelName = "clover-libraries";
 const byName = (list: UserLibrary[]) =>
@@ -90,7 +91,7 @@ export function useLibraryChecks(runner: Runner, notify: Notify) {
     });
   async function check(library: UserLibrary) {
     if (runner.busy)
-      return notify("Finish or stop the current run first.", "hint");
+      return notify(t("Finish or stop the current run first."), "hint");
     set(library, "checking");
     try {
       const errors = await runner.tryLibrary(library);

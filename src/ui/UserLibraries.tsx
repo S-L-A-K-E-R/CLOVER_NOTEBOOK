@@ -15,6 +15,7 @@ import type { UserLibrary } from "../userLibraries/library";
 import type { LibraryState } from "../workbench/useUserLibraries";
 import { IconButton, TextOnly } from "./common";
 import { Fold } from "./Fold";
+import { plural, t } from "../i18n/translate";
 
 export type UserLibraryCommands = {
   list: UserLibrary[];
@@ -68,10 +69,12 @@ export function UserLibrarySection({
           onClick={() => setOpen(!open)}
         >
           <LibraryBig />
-          Your libraries
+          {t("Your libraries")}
           <small>{shown.length}</small>
           {textOnly ? (
-            <small className="group-action">{isOpen ? "Hide" : "Show"}</small>
+            <small className="group-action">
+              {isOpen ? t("Hide") : t("Show")}
+            </small>
           ) : isOpen ? (
             <ChevronDown />
           ) : (
@@ -79,8 +82,8 @@ export function UserLibrarySection({
           )}
         </button>
         <IconButton
-          label="Add a library"
-          textLabel="Add"
+          label={t("Add a library")}
+          textLabel={t("Add")}
           onClick={() => {
             setOpen(true);
             commands.add();
@@ -92,10 +95,11 @@ export function UserLibrarySection({
       <Fold open={isOpen}>
         {!list.length && (
           <div className="catalog-empty">
-            Add a C library from your computer or GitHub. Every workspace in
-            this browser can include it.
+            {t(
+              "Add a C library from your computer or GitHub. Every workspace in this browser can include it.",
+            )}
             <button className="link" onClick={commands.add}>
-              Add a library
+              {t("Add a library")}
             </button>
           </div>
         )}
@@ -117,13 +121,13 @@ export function UserLibrarySection({
               >
                 <span>{library.name}</span>
                 {typeof state === "object" && (
-                  <small className="unavailable">Error</small>
+                  <small className="unavailable">{t("Error")}</small>
                 )}
                 {isIncluded ? (
                   textOnly ? (
-                    <small className="mint">Included</small>
+                    <small className="mint">{t("Included")}</small>
                   ) : (
-                    <Check aria-label="Included" className="mint" />
+                    <Check aria-label={t("Included")} className="mint" />
                   )
                 ) : (
                   library.version && <small>{library.version}</small>
@@ -164,15 +168,15 @@ function Details({
   const added = included.has(header);
   const [firstExample] = library.examples;
   const facts = [
-    library.version && "Version " + library.version,
+    library.version && t("Version {version}", { version: library.version }),
     library.license,
-    countOf(library.headers.length, "header"),
+    plural(library.headers.length, "{count} header", "{count} headers"),
   ].filter(Boolean);
   return (
     <>
       {library.headers.length > 1 ? (
         <select
-          aria-label={`Header of ${library.name}`}
+          aria-label={t("Header of {name}", { name: library.name })}
           value={header}
           onChange={(e) => choose(e.target.value)}
         >
@@ -187,18 +191,18 @@ function Details({
       <p className="catalog-symbols">{facts.join(" · ")}</p>
       {state === "checking" ? (
         <p role="status">
-          <LoaderCircle className="spin" /> Checking that it compiles…
+          <LoaderCircle className="spin" /> {t("Checking that it compiles…")}
         </p>
       ) : state === "works" ? (
         <p role="status" className="mint">
-          <Check /> It compiles.
+          <Check /> {t("It compiles.")}
         </p>
       ) : (
         state && (
           <div role="status">
             <p className="warning">
               <TriangleAlert />
-              It does not compile here:
+              {t("It does not compile here:")}
             </p>
             <pre>{state.errors}</pre>
           </div>
@@ -208,11 +212,11 @@ function Details({
         <button
           className="border"
           disabled={added || !canInsert}
-          title={canInsert ? undefined : "Open a C file, header or notebook"}
+          title={canInsert ? undefined : t("Open a C file, header or notebook")}
           onClick={() => insert(header)}
         >
           {added ? <Check /> : <Plus />}
-          {added ? "Included" : "Add include"}
+          {added ? t("Included") : t("Add include")}
         </button>
         {firstExample && (
           <button
@@ -225,7 +229,7 @@ function Details({
               )
             }
           >
-            Open example
+            {t("Open example")}
           </button>
         )}
         <button
@@ -233,34 +237,36 @@ function Details({
           disabled={state === "checking"}
           onClick={() => commands.check(library)}
         >
-          Check
+          {t("Check")}
         </button>
         <button
           className="link"
-          title="Puts its files in this workspace, to read or change them"
+          title={t("Puts its files in this workspace, to read or change them")}
           onClick={() => commands.copy(library)}
         >
-          Copy to workspace
+          {t("Copy to workspace")}
         </button>
         {library.origin && (
           <button
             className="link"
-            title={`Gets it again from ${library.origin.path} on GitHub`}
+            title={t("Gets it again from {path} on GitHub", {
+              path: library.origin.path,
+            })}
             onClick={() => commands.update(library)}
           >
-            Update
+            {t("Update")}
           </button>
         )}
         <button className="link" onClick={() => commands.remove(library)}>
-          Remove
+          {t("Remove")}
         </button>
       </div>
       {library.documentation && (
         <div className="catalog-docs">
           <a href={library.documentation} target="_blank" rel="noreferrer">
             {library.documentation.startsWith("https://github.com/")
-              ? "On GitHub"
-              : "Documentation"}
+              ? t("On GitHub")
+              : t("Documentation")}
             <ExternalLink aria-hidden />
           </a>
         </div>
@@ -268,6 +274,3 @@ function Details({
     </>
   );
 }
-
-export const countOf = (count: number, thing: string) =>
-  `${count} ${thing}${count === 1 ? "" : "s"}`;

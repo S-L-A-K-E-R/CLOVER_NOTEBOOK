@@ -21,6 +21,7 @@ import type {
   Execute,
   Frame,
 } from "./protocol.ts";
+import { t } from "../i18n/translate.ts";
 
 type Host = {
   send: (m: Event) => void;
@@ -72,7 +73,9 @@ export async function execute(job: Execute, host: Host) {
       total += chunk.length;
       if (total > 512 * 1024)
         throw Error(
-          "Output stopped at 512 KiB. Check the program for an endless loop.",
+          t(
+            "Output stopped at 512 KiB. Check the program for an endless loop.",
+          ),
         );
       if (channel !== stderr) flush();
       channel = stderr;
@@ -103,7 +106,7 @@ export async function execute(job: Execute, host: Host) {
       if (saved) {
         if (saved.bytes.length !== size)
           throw Error(
-            "Random input size changed. Restart the notebook session.",
+            t("Random input size changed. Restart the notebook session."),
           );
         data.set(saved.bytes);
         return 0;
@@ -227,7 +230,7 @@ export async function execute(job: Execute, host: Host) {
       ...watches?.imports,
       ...(coverage && { cover: coverage.cover }),
       cell: (index: number) => {
-        if (!session) throw Error("Missing notebook session.");
+        if (!session) throw Error(t("Missing notebook session."));
         finishCell();
         session.enter(index);
         if (!session.silent && !session.complete) send({ type: "cell", index });
@@ -260,10 +263,12 @@ export async function execute(job: Execute, host: Host) {
         const count = rows * columns;
         if (rows < 1 || columns < 1 || count > chartLimits.cells)
           throw Error(
-            "plot_heatmap needs at least one row and column, and up to 65,536 values.",
+            t(
+              "plot_heatmap needs at least one row and column, and up to 65,536 values.",
+            ),
           );
         if (!values || values % 8 || values + count * 8 > mem().byteLength)
-          throw Error("plot_heatmap needs a pointer to its double values.");
+          throw Error(t("plot_heatmap needs a pointer to its double values."));
         charts.heatmap(
           str(name, 128) || "Heatmap",
           [...new Float64Array(mem(), values, count)],
@@ -308,7 +313,7 @@ export async function execute(job: Execute, host: Host) {
       },
       InitWindow: (w: number, h: number, p: number) => {
         if (w <= 0 || h <= 0 || w > 2560 || h > 1600)
-          throw Error("Choose a canvas up to 2560 × 1600.");
+          throw Error(t("Choose a canvas up to 2560 × 1600."));
         width = w;
         height = h;
         title = str(p);
@@ -354,7 +359,7 @@ export async function execute(job: Execute, host: Host) {
       ) => {
         if (session?.silent) return;
         if (draw.length >= 30000)
-          throw Error("Frame exceeds 30,000 primitives.");
+          throw Error(t("Frame exceeds 30,000 primitives."));
         draw.push([op, x, y, a, b, color, label ? str(label, 1024) : ""]);
       },
       EndDrawing: suspend(frame),

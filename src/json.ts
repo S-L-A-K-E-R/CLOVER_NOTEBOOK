@@ -1,3 +1,4 @@
+import { formatNumber, t } from "./i18n/translate.ts";
 // Reads JSON for the tree view. JSON.parse would drop what a C programmer needs
 // to see: it rounds large integers, reorders numeric keys, keeps only the last
 // duplicate key and does not say where each value is in the file.
@@ -48,25 +49,29 @@ class Parser {
     const char = this.source[this.at];
     const pair = this.source.slice(this.at, this.at + 2);
     if (pair === "//" || pair === "/*")
-      this.fail("JSON does not allow comments");
+      this.fail(t("JSON does not allow comments"));
     return char;
   }
 
   document() {
-    if (this.next() === undefined) this.fail("The file is empty");
+    if (this.next() === undefined) this.fail(t("The file is empty"));
     const root = this.value(0);
     if (this.next() !== undefined)
-      this.fail("Unexpected text after the end of the JSON value");
+      this.fail(t("Unexpected text after the end of the JSON value"));
     return root;
   }
 
   value(depth: number, key?: string): JsonNode {
     if (++this.values > maxValues)
       throw new TooLarge(
-        `It has more than ${maxValues.toLocaleString("en")} values.`,
+        t("It has more than {limit} values.", {
+          limit: formatNumber(maxValues),
+        }),
       );
     if (depth > maxDepth)
-      throw new TooLarge(`It is nested more than ${maxDepth} levels deep.`);
+      throw new TooLarge(
+        t("It is nested more than {maxDepth} levels deep.", { maxDepth }),
+      );
     const char = this.next();
     const offset = this.at;
     if (char === "{" || char === "[") {
@@ -76,8 +81,8 @@ class Parser {
     }
     if (char === '"')
       return { type: "string", text: this.string(), key, offset };
-    if (char === "'") this.fail("Use double quotes around text");
-    if (char === undefined) this.fail("A value is missing at the end");
+    if (char === "'") this.fail(t("Use double quotes around text"));
+    if (char === undefined) this.fail(t("A value is missing at the end"));
 
     const word = /[-+.\w]*/y;
     word.lastIndex = offset;
@@ -88,11 +93,16 @@ class Parser {
     if (/^-?(0|[1-9]\d*)(\.\d+)?([eE][-+]?\d+)?$/.test(text))
       return { type: "number", text, key, offset };
     if (/^[-+.]?\d/.test(text))
-      this.fail(`“${shorten(text)}” is not a valid JSON number`, offset);
+      this.fail(
+        t("“{text}” is not a valid JSON number", { text: shorten(text) }),
+        offset,
+      );
     this.fail(
       text
-        ? `“${shorten(text)}” is not a JSON value. Put text in double quotes`
-        : `Expected a value but found “${char}”`,
+        ? t("“{text}” is not a JSON value. Put text in double quotes", {
+            text: shorten(text),
+          })
+        : t("Expected a value but found “{char}”", { char }),
       offset,
     );
   }
@@ -108,9 +118,10 @@ class Parser {
     while (true) {
       let key: string | undefined;
       if (type === "object") {
-        if (this.next() !== '"') this.fail("Expected a name in double quotes");
+        if (this.next() !== '"')
+          this.fail(t("Expected a name in double quotes"));
         key = this.string();
-        if (this.next() !== ":") this.fail("Expected “:” after the name");
+        if (this.next() !== ":") this.fail(t("Expected “:” after the name"));
         this.at++;
       }
       children.push(this.value(depth + 1, key));
@@ -119,10 +130,10 @@ class Parser {
         this.at++;
         return children;
       }
-      if (char !== ",") this.fail(`Expected “,” or “${end}”`);
+      if (char !== ",") this.fail(t("Expected “,” or “{end}”", { end }));
       const comma = this.at++;
       if (this.next() === end)
-        this.fail(`Remove the comma before “${end}”`, comma);
+        this.fail(t("Remove the comma before “{end}”", { end }), comma);
     }
   }
 
@@ -136,16 +147,18 @@ class Parser {
       if (char === '"') return source.slice(start, ++this.at);
       if (char === "\n") break;
       if (char < " ")
-        this.fail("Write tabs and control characters as escapes, such as \\t");
+        this.fail(
+          t("Write tabs and control characters as escapes, such as \\t"),
+        );
       if (char === "\\") {
         const escape = /\\(?:["\\/bfnrt]|u[\da-fA-F]{4})/y;
         escape.lastIndex = this.at;
         const match = escape.exec(source);
-        if (!match) this.fail("This \\ does not start a valid escape");
+        if (!match) this.fail(t("This \\ does not start a valid escape"));
         this.at += match[0].length;
       } else this.at++;
     }
-    this.fail("This text has no closing quote", start);
+    this.fail(t("This text has no closing quote"), start);
   }
 }
 

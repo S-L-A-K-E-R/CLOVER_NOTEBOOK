@@ -16,6 +16,7 @@ import {
   SymbolIndex,
   type Program,
 } from "./symbolIndex.ts";
+import { t } from "../i18n/translate.ts";
 
 // What the rename and reference dialogs show.
 export type Target = {
@@ -120,7 +121,7 @@ function find(
   const files = [doc, ...workspace.filter((f) => f.id !== doc.id)].filter(isC);
   const word = wordAt(doc, id, offset);
   if (!word || keywords.has(word.name))
-    throw Error("Place the caret on a name in your C code first.");
+    throw Error(t("Place the caret on a name in your C code first."));
   const { name } = word;
   if (word.parameter) return findParameter(doc, word);
 
@@ -134,11 +135,16 @@ function find(
     // The preprocessor replaces a macro's name wherever it appears, whatever
     // the scope, so every use belongs to the same macro.
     const problem = librarySetting.test(name)
-      ? `Cannot rename ${name}. A library reads this setting by name.`
+      ? t("Cannot rename {name}. A library reads this setting by name.", {
+          name,
+        })
       : libraryMacro.test(name) || isLibraryFunction(name)
-        ? `Cannot rename ${name}. The C library uses this name too.`
+        ? t("Cannot rename {name}. The C library uses this name too.", { name })
         : uses.some((w) => w.pasted)
-          ? `Cannot safely rename ${name}. A macro builds other text from it with ##.`
+          ? t(
+              "Cannot safely rename {name}. A macro builds other text from it with ##.",
+              { name },
+            )
           : undefined;
     return {
       target: { name, kind: "macro", occurrences: uses, definitions: defines },
@@ -161,7 +167,10 @@ function find(
     );
     if (fields.length > 1)
       throw Error(
-        `Several structures have a field called ${name}, and the type of this expression is unknown. Start from the field's declaration.`,
+        t(
+          "Several structures have a field called {name}, and the type of this expression is unknown. Start from the field's declaration.",
+          { name },
+        ),
       );
     symbol = fields[0];
   }
@@ -170,12 +179,21 @@ function find(
   if (!symbol) {
     if (word.directive)
       throw Error(
-        `${name} is not used through this line, so Clover cannot tell what it means. Start from its declaration.`,
+        t(
+          "{name} is not used through this line, so Clover cannot tell what it means. Start from its declaration.",
+          { name },
+        ),
       );
     throw Error(
       here
-        ? `${name} is not declared in this workspace. It may come from a library.`
-        : `Clover could not read the code around ${name}. Resolve syntax errors there first.`,
+        ? t(
+            "{name} is not declared in this workspace. It may come from a library.",
+            { name },
+          )
+        : t(
+            "Clover could not read the code around {name}. Resolve syntax errors there first.",
+            { name },
+          ),
     );
   }
   return describe(files, related, index, symbol, name);
@@ -209,7 +227,10 @@ function findUndeclared(files: Doc[], index: SymbolIndex, name: string): Found {
   }
   if (!definitions.length)
     throw Error(
-      `${name} is not declared in this workspace. It may come from a library.`,
+      t(
+        "{name} is not declared in this workspace. It may come from a library.",
+        { name },
+      ),
     );
   return {
     target: { name, kind: "variable", occurrences: definitions, definitions },
@@ -257,7 +278,11 @@ function describe(
     .filter((w) => w.name === name && !w.parameter && !w.header);
   let problem: string | undefined;
   const unclear = (w: DocWord, why: string) => {
-    problem ??= `Cannot safely rename ${name}. ${why} (${place(files, w)}).`;
+    problem ??= t("Cannot safely rename {name}. {why} ({files}).", {
+      name,
+      why,
+      files: place(files, w),
+    });
   };
   const isField = symbol.kind === "field";
   const occurrences = text.filter((w) => {
@@ -265,7 +290,7 @@ function describe(
     if (unknownFields.includes(key(w))) {
       if (!isField) return false;
       if (!others) return true;
-      unclear(w, "Clover cannot tell which structure this field belongs to");
+      unclear(w, t("Clover cannot tell which structure this field belongs to"));
       return false;
     }
     if (index.places.has(key(w))) return false;
@@ -273,7 +298,7 @@ function describe(
     // with a syntax error. With one meaning in reach, it can only be this one.
     if (!others) return true;
     if (!w.directive && !disabled(files, w))
-      unclear(w, "The name has several meanings, and one use is unreadable");
+      unclear(w, t("The name has several meanings, and one use is unreadable"));
     return false;
   });
 
@@ -284,11 +309,19 @@ function describe(
   );
   const generated = [...members].some((s) => index.generated.has(s));
   if (generated || [...own].some((at) => index.pasted.has(at)))
-    problem ??= `Cannot safely rename ${name}. A macro builds names from it with ##.`;
+    problem ??= t(
+      "Cannot safely rename {name}. A macro builds names from it with ##.",
+      { name },
+    );
   if (library)
-    problem ??= `Cannot safely rename ${name}. One use can also mean something that is not declared here.`;
+    problem ??= t(
+      "Cannot safely rename {name}. One use can also mean something that is not declared here.",
+      { name },
+    );
   if (!definitions.length && isLibraryFunction(name))
-    problem ??= `Cannot rename ${name}. It belongs to the C library.`;
+    problem ??= t("Cannot rename {name}. It belongs to the C library.", {
+      name,
+    });
   return {
     target: { name, kind: symbol.kind, occurrences, definitions },
     scope,
@@ -382,14 +415,14 @@ export function prepareRename(
       next.length > 128 ||
       (next.length - name.length) * occurrences.length > 3 * 1024 * 1024
     )
-      throw Error("The new name or resulting change is too long.");
+      throw Error(t("The new name or resulting change is too long."));
     if (
       !/^[a-zA-Z_]\w*$/.test(next) ||
       keywords.has(next) ||
       /^_[_A-Z]/.test(next)
     )
-      throw Error("Enter a valid, non-reserved C identifier.");
-    if (next === name) throw Error("Enter a different name.");
+      throw Error(t("Enter a valid, non-reserved C identifier."));
+    if (next === name) throw Error(t("Enter a different name."));
     const rewritten = new Map(
       files.map((f) => [f, replaceNames(f, occurrences, next)]),
     );
@@ -399,14 +432,18 @@ export function prepareRename(
     if (kind === "macro parameter") {
       const inside = new Set(defineLine(doc, occurrences[0]).map(key));
       if (used.some((w) => inside.has(key(w))))
-        throw Error(`${next} is already used in this macro.`);
+        throw Error(t("{next} is already used in this macro.", { next }));
       return result;
     }
-    const conflict = (w: DocWord, why: string) =>
-      Error(`${next} ${why} (${place(files, w)}). Choose another name.`);
     // A macro would replace the new name, or have its own meaning changed.
     const taken = kind === "macro" ? used[0] : used.find((w) => w.directive);
-    if (taken) throw conflict(taken, "is already used");
+    if (taken)
+      throw Error(
+        t("{next} is already used ({files}). Choose another name.", {
+          next,
+          files: place(files, taken),
+        }),
+      );
     if (!index || !symbol) return result;
 
     // Read the new program and compare what every name means. An inner
@@ -427,13 +464,24 @@ export function prepareRename(
       old.meanings.some((meaning, i) => meaning !== fresh.meanings[i])
     )
       throw Error(
-        `${next} would cause a duplicate declaration or change which symbol a reference uses.`,
+        t(
+          "{next} would cause a duplicate declaration or change which symbol a reference uses.",
+          { next },
+        ),
       );
     const unread = used.find((w) => !old.places.has(key(w)) && !w.parameter);
-    if (unread) throw conflict(unread, "appears in code Clover could not read");
+    if (unread)
+      throw Error(
+        t(
+          "{next} appears in code Clover could not read ({files}). Choose another name.",
+          { next, files: place(files, unread) },
+        ),
+      );
     const linked = index.members(symbol).some((s) => s.external);
     if (linked && isLibraryFunction(next))
-      throw Error(`${next} belongs to the C library. Choose another name.`);
+      throw Error(
+        t("{next} belongs to the C library. Choose another name.", { next }),
+      );
     if (linked) {
       const list = programs(files).filter((p) =>
         p.files.some((f) => mentions(f, next)),
@@ -443,7 +491,10 @@ export function prepareRename(
       );
       if (place)
         throw Error(
-          `${next} already names a function or variable that other files can use. Choose another name.`,
+          t(
+            "{next} already names a function or variable that other files can use. Choose another name.",
+            { next },
+          ),
         );
     }
     return result;

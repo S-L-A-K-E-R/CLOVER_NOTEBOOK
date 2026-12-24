@@ -63,6 +63,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/themes.ts`                      | The built-in themes as data. Add a preset here.                                           |
 | `src/theme.ts`                       | Switching themes, custom colors and contrast checks                                       |
 | `src/codeFonts.ts`                   | The fonts for code. Their styles are in `src/ui/codeFonts.css`.                           |
+| `src/i18n/`                          | The languages of the interface: finding a text's translation, and one catalog each        |
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
 | `src/history.ts`                     | The lines of History: what changed, how many are kept, going back to one                  |
 | `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |
@@ -74,6 +75,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/minimap.ts`                     | The minimap's layout and colored words. `src/ui/Minimap.ts` draws them.                   |
 | `src/tutorial/`                      | The notebook tutorial, written as one Markdown file, and what turns it into cells         |
 | `src/workbench/news/`                | The updates under "What’s new", one file each in `entries/`, and their window             |
+| `src/matchItems.ts`                  | Which lines two versions of a text share, for merging and for showing changes             |
 | `src/paths.ts`, `src/explorer.ts`    | Paths and include lookup, the Explorer's visible rows                                     |
 | `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
 | `src/workbench/`                     | The window around the editor: bars, menus, dialogs, shortcuts, autosave, file commands    |
@@ -89,6 +91,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `helper/sign-in.js`                  | The one part on a server: exchanges a GitHub sign-in code for a token                     |
 | `src/repositories/`                  | Opening a GitHub repository, committing to it, getting changes and merging them           |
 | `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |
+| `src/print/`                         | Printing code: options, dividing files into pages, drawing them, making the finished file |
 | `src/extensions/`                    | Sandbox for user extensions                                                               |
 | `src/headers/`                       | C headers written for Clover                                                              |
 | `src/vendor/`                        | Modified WASI libc for the C23 preview, and the licenses of color palettes                |
@@ -114,11 +117,17 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **How Markdown is printed and exported:** `standalonePage.ts` makes one HTML document with its images, styles and fonts inside. `src/ui/printPage.ts` prints it from a hidden frame, and `paper.css` fits it to pages. When you change how the preview looks, check a PDF too, in Chromium and Firefox.
 
+**How printing code works:** `sections.ts` reads files into lines and `pages.ts` divides them into pages by counting characters, without a browser. `draw.ts` turns one page at a time into HTML for `sheet.css`, so `PagePreview.tsx` only creates the visible ones, also for thousands of pages. `output.ts` uses the same HTML for the printer, the web page and the pictures. The heights in `pages.ts` and `sheet.css` must agree. To add a design, list it in `options.ts` and add its styles and its thumbnail in `PrintDialog.tsx`.
+
 **How the PDF viewer stays light:** `src/pdf/document.ts` is the only module that loads PDF.js. Import it only with `import()`, once a PDF is opened. PDF.js reads and draws in two workers, and `views/pdf.tsx` keeps only the pages near the visible one.
 
 **How function parameters are found:** `signatures.ts` combines three sources: the libraries that Clover includes (`parameters.generated.json`), lists for libraries that it cannot compile, and the headers of the project, which win. The lists come from `signatures/` in web-ide-libraries, whose README says how to add one. `librarySignatures.ts` downloads a list once a file includes its header, so they add nothing to the start.
 
+**How changes since a commit are shown:** a click in the Commit panel reaches `useFileChanges.ts`, which gets the committed version by its hash (`readCommitted` in `useRepository.ts`). `editor/changes.ts` marks the differences in the normal editor with `@codemirror/merge`, and `compareText.ts` finds them line by line first, because the library's own comparison gives up on long files. A notebook is compared as one Markdown text (`repositories/compare.ts`) that can't be edited.
+
 **How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
+
+**How the languages work:** the English text in the code is also the key of its translations, `src/i18n/catalogs/*.json`. `load.ts` downloads the catalog of the language in use, and a text without a translation shows in English. `scripts/two-way-css.ts` turns left and right around in our stylesheets for languages written from right to left, and `src/ui/direction.css` keeps code, charts and the brand as they are.
 
 Keep `src/App.tsx` for shared state and connections. Do not add new features inside it: put them in their own module and connect them there. For a new menu item, shortcut or toolbar button, add the action to `Commands` in `src/workbench/types.ts`, then offer it from `menus.tsx` or `useShortcuts.ts`.
 
@@ -128,7 +137,7 @@ User-facing behavior is described in [README.md](README.md), the notebook format
 
 The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add an update as described below, and correct any guide it makes wrong.
 
-The **Notebook tutorial** there opens a notebook made from `src/tutorial/getting-started.md`. It explains how notebooks work, not the C language. Blocks that start with ` ```c cell ` or ` ```c declarations ` become cells that run, and other blocks stay in the notes. `tests/tutorial.spec.ts` runs all of it, so update its expected results with it.
+The **Notebook tutorial** there opens a notebook made from `src/tutorial/getting-started.md`. It explains how notebooks work, not the C language. Blocks that start with ` ```c cell ` or ` ```c declarations ` become cells that run, and other blocks stay in the notes. `tests/tutorial.spec.ts` runs all of it, so update its expected results with it. Its translations in `src/tutorial/translations/` have only the text, with an `@` for each block of code. Change them too.
 
 **Announce an update** with one new file in `src/workbench/news/entries/`, named like `2026-12-23-0143-glass.tsx` after the date, time and feature. Copy a recent one. There is no shared list to edit, so updates in different pull requests do not conflict. Keep it clear, concise and visual:
 
@@ -162,6 +171,7 @@ Breaking one of these can pass a quick check and still harm users.
 - **Use `signedInKey` in place of a signed-in user's token.** `src/sync/signIn.ts` swaps in the real one for each request, because it changes every few hours.
 - **Send the key only to `api.github.com`.** Each kind of key has its own record in storage and must never enter a workspace, an export or a log.
 - **A workspace with `repository` is one branch on GitHub.** It is saved by the user's commits and never synced. Its changes are its differences from `repository.files`, so update that only with what a commit really saved. Never commit on top of work the user has not seen. `pull.ts` brings that work in and moves `repository` to the new commit in the same step.
+- **Switching branch must not lose uncommitted work.** `branches.ts` replaces the files of the workspace when nothing is uncommitted. Otherwise the user decides: bring the changes, or leave them in this workspace and open the other branch in one of its own. Never open the same branch twice by switching: go to the workspace that has it.
 - **Call `sync.restart()` before adding or removing a workspace.** A running sync knows the workspaces by their position. Switching workspace does it by itself.
 - **Keep `src/sync/` and `src/repositories/` free of React.** `tests/fakeGitHub.ts` stands in for GitHub in both kinds of test.
 
@@ -211,6 +221,13 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 ### Interface
 
 - Reuse the components in `src/ui/common.tsx` and the color variables defined in `src/themes.ts`, such as `var(--accent)`. Do not write fixed colors for text or surfaces.
+- **Every text of the interface goes through `t()`**, also labels, tooltips, messages and errors. Unit and browser tests check it.
+  - `t("Delete {name}?", { name })` fills in values. Never build a sentence from pieces, because the order of words differs. Use `plural()` for a number of things, `rich()` for a text with elements inside, `formatNumber()` for numbers and `locale()` for dates.
+  - `t()` works while something is drawn. For a text in a constant, write `msg("…")` there and `t(…)` where it is shown.
+  - The same English word can need two translations. Tell them apart with `t("Open||adjective")`, which shows "Open".
+  - After you add or change a text, run `npm run translations -- --fix` and fill in the empty lines of **every** catalog. Match the words that a catalog already uses. The name Clover Notebook, code, file names and Git's own words are not translated.
+  - C diagnostics from Clang, the update news, commit messages and everything written into the user's files stay in English.
+  - Check a new part of the interface with `?lang=ar`, which is laid out from right to left, and `?lang=de`, which has long words. In CSS write `left` and `right` as usual. In TypeScript, use the helpers in `src/ui/direction.ts` for pointer movements and arrow keys.
 - For a logo, use `src/ui/Brand.tsx`, and never redraw or recolor it. It keeps the brand colors in every theme: mint `#0ae2a2` on dark, jade `#00835d` on light. Dark and Light are built on the same colors. Icons for browsers and installed apps are in `public/icons/`. The kit reserves the mark with open pages under the C for very large displays.
 - The terminal can be in a browser window of its own (`src/ui/childWindow.ts`). Inside it, use the element's own window and document (`viewOf`, `node.ownerDocument`) for the clipboard, observers, timers, selection and pixel sizes, not the global ones.
 - **Clover must stay light with big projects.** Try a visible change with a thousand files and a 200-cell notebook. A list that can get long and whose rows are equally high uses `src/ui/VisibleRows.tsx`, which only creates the rows near the visible part. Work that every key press repeats must not read all files again.
