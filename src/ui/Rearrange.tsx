@@ -4,7 +4,7 @@ import {
   fadeRemoved,
   glide,
   motionAllowed,
-  resize,
+  resizeFrom,
   stopGliding,
 } from "./motion";
 
@@ -106,7 +106,7 @@ export class Rearrange extends Component<{
   }
 }
 
-// Eases its height when `page` changes, so the dialog around it grows or
+// The body of a dialog. When `page` changes, the dialog around it grows or
 // shrinks instead of jumping.
 export class SmoothHeight extends Component<{
   page?: number | string;
@@ -114,16 +114,16 @@ export class SmoothHeight extends Component<{
   children: ReactNode;
 }> {
   frame = createRef<HTMLDivElement>();
+  dialog = () => this.frame.current!.closest("dialog")!;
 
   getSnapshotBeforeUpdate(previous: { page?: number | string }) {
     return previous.page !== this.props.page && motionAllowed()
-      ? this.frame.current!.offsetHeight
+      ? this.dialog().offsetHeight
       : null;
   }
 
   componentDidUpdate(_: unknown, __: unknown, before: number | null) {
-    const frame = this.frame.current!;
-    if (before !== null) resize(frame, before, frame.offsetHeight);
+    if (before !== null) resizeFrom(this.dialog(), before);
   }
 
   render() {

@@ -412,12 +412,20 @@ export function stopGliding(node: HTMLElement) {
     if (animation.id === "glide") animation.cancel();
 }
 
-export function resize(node: HTMLElement, from: number, to: number) {
-  if (from !== to)
-    enter(node, {
-      height: [from + "px", to + "px"],
-      overflow: ["clip", "clip"],
-    });
+// Eases a dialog from an earlier height to the one it has now. The dialog itself
+// moves, not its content: content taller than the window allows would reach
+// that limit early and seem to jump.
+export function resizeFrom(dialog: HTMLElement, from: number) {
+  // Still resizing for an earlier change, which would hide the final height.
+  for (const animation of dialog.getAnimations())
+    if (animation.id === "resize") animation.cancel();
+  const to = dialog.offsetHeight;
+  if (from === to || !motionAllowed()) return;
+  const frames: PropertyIndexedKeyframes = { height: [from + "px", to + "px"] };
+  // No scrollbar on the way to a height that will not need one.
+  if (dialog.scrollHeight <= dialog.clientHeight)
+    frames.overflow = ["clip", "clip"];
+  dialog.animate(frames, { id: "resize", duration: motionTime(), easing });
 }
 
 const scrolling = new WeakMap<Element, AbortController>();
