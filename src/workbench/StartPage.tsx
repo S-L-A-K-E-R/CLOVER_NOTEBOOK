@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Bug,
+  Clover,
   CodeXml,
   FilePlus2,
   FolderGit2,
@@ -15,7 +16,7 @@ import { BrandTitle } from "../ui/Brand";
 import { FileIcon } from "../ui/common";
 import { recentFiles } from "../workspace";
 import { guides } from "./guides";
-import { repository } from "./links";
+import { repository, sponsoring } from "./links";
 import { formatNewsDate } from "./news/files";
 import { updates } from "./news/updates";
 import type { Commands } from "./types";
@@ -160,6 +161,17 @@ export function StartPage({
               About and credits
             </button>
           </nav>
+          <a
+            className="start-sponsor"
+            href={sponsoring}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Clover />
+            <span>
+              Your name could grow here. <b>Become the first sponsor</b>
+            </span>
+          </a>
         </div>
       </div>
     </div>

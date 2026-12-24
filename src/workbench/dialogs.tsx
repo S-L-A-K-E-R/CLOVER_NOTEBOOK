@@ -9,7 +9,7 @@ import { BrandTitle } from "../ui/Brand";
 import { Modal } from "../ui/common";
 import { filesOf, SymbolSites } from "../ui/RenameSymbol";
 import type { Location } from "../ui/Sidebar";
-import { repository, website } from "./links";
+import { repository, sponsoring, website } from "./links";
 import { shortcuts } from "./shortcuts";
 import type { Entry, NamePurpose } from "./types";
 
@@ -378,6 +378,13 @@ export function AboutDialog({ close }: Close) {
             rel="noreferrer"
           >
             Simon Céleste VANDAMME (S-L-A-K-E-R)
+          </a>
+        </dd>
+        <dt>Sponsors</dt>
+        <dd>
+          None yet.{" "}
+          <a href={sponsoring} target="_blank" rel="noreferrer">
+            Become the first sponsor
           </a>
         </dd>
         <dt>Built with</dt>

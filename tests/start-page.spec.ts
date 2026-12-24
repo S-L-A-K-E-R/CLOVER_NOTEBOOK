@@ -77,7 +77,14 @@ test("the start page creates files and opens guides, news and credits", async ({
   expect(await news.getByRole("article").count()).toBeGreaterThan(3);
   await page.keyboard.press("Escape");
 
+  const sponsor = "https://clover-notebook.net/#sponsor";
+  await expect(
+    start(page).getByRole("link", { name: /Become the first sponsor/ }),
+  ).toHaveAttribute("href", sponsor);
   await start(page).getByRole("button", { name: "About and credits" }).click();
+  await expect(
+    page.getByRole("dialog").getByRole("link", { name: /first sponsor/ }),
+  ).toHaveAttribute("href", sponsor);
   await expect(
     page.getByRole("dialog").getByRole("link", { name: "License" }),
   ).toBeVisible();
