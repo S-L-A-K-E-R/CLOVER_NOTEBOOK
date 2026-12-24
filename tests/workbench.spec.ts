@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { libraries } from "../src/libraries.ts";
+import { openExamples } from "./examples";
 const run = (p: Page) => p.locator(".run button").first().click();
 const done = (p: Page) => expect(p.locator(".run")).not.toHaveClass(/stop/);
 const main = (p: Page) =>
@@ -62,7 +63,7 @@ test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
     throw error;
   });
-  await page.goto("./");
+  await openExamples(page);
   await expect(page.locator(".plot canvas")).toBeVisible();
 });
 // The 540 ms highlight can finish before the next browser round trip.
@@ -838,6 +839,7 @@ test("an older tab cannot overwrite a newer local workspace", async ({
   page,
   context,
 }) => {
+  await expect(page.locator(".saved")).toHaveText("Saved locally");
   const second = await context.newPage();
   await second.goto("./");
   await expect(second.locator(".tab.current")).toContainText("signals.ccnb");

@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
+import { openExamples } from "./examples";
 
 test("the autosave reminder is infrequent, polite and leaves focus in the editor", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   const editor = page.locator(".cm-content").first();
   await editor.click();
   const tip = page.locator(".save-tip");
@@ -31,7 +32,7 @@ test("failed local storage never prompts the user to rely on autosave", async ({
   await page.addInitScript(() =>
     Object.defineProperty(window, "indexedDB", { value: undefined }),
   );
-  await page.goto("./");
+  await openExamples(page);
   await expect(page.locator(".saved.error")).toBeVisible();
   for (let i = 0; i < 6; i++) await page.keyboard.press("Control+s");
   await expect(page.locator(".save-tip")).toHaveCount(0);

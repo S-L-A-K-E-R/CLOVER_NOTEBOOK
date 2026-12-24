@@ -11,7 +11,7 @@ CLOVER is a local-first C workspace for the browser. Edit a C program or a `.ccn
 
 ## Try it
 
-- **Start page** — Close every tab to see your recent files, short guides to Clover, the latest updates and links to the source and credits. **See more** opens an update as a short article with pictures.
+- **Start page** — Clover opens here on a first visit, with a few example files in the Explorer. Close every tab to return to your recent files, short guides to Clover, the latest updates and links to the source and credits. **See more** opens an update as a short article with pictures.
 - **Notebook tutorial** — Choose **Notebook tutorial** under **Get started** on the start page, or in the **Help** menu. It is a notebook of short examples to run and change: how a cell compares to code in `main`, shared variables, functions, input, and a complete small report. It opens as a file of your own, `getting-started.ccnb`, and choosing it again returns to that file.
 - **Large screens** — Text, icons and panels grow with windows wider than 1600 px, up to 150%, and notebooks use more of the width. The font size in Settings and the browser zoom still work on top of this.
 - **Compact view** — Choose **View → Compact view** for smaller icons and tighter spacing. **View → Hide icons** switches to short text labels. Drag the navigation divider right to see full names. Turn off **Compact view** to return to the standard layout. Both commands are also available through **Ctrl+K**.

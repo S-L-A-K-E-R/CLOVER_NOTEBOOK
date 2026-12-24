@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
+import { openExamples } from "./examples";
 
 test("terminal follows the previous action across tabs and edits, including Build only", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page.locator('input[type="file"]').setInputFiles(
     ["sample.txt", "solve.c"].map((name) => ({
       name,

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openExamples } from "./examples";
 
 type Reading = number | null;
 
@@ -55,7 +56,7 @@ const editorEdge = () =>
   Math.round(document.querySelector("main")!.getBoundingClientRect().left);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("./");
+  await openExamples(page);
   await expect(page.locator(".plot canvas")).toBeVisible();
   await settled(page);
 });

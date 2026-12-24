@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { FakeGitHub } from "./fakeGitHub";
 import { keysOnly } from "./keysOnly";
+import { openExamples } from "./examples";
 
 const main = "int main(void) { return 0; }\n";
 const editor = (page: Page) => page.locator(".cm-content").first();
@@ -46,7 +47,7 @@ async function start(page: Page, ...repositories: FakeGitHub[]) {
   page.on("pageerror", (error) => {
     throw error;
   });
-  await page.goto("./");
+  await openExamples(page);
 }
 async function engine() {
   const github = new FakeGitHub();

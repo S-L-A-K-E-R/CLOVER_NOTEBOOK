@@ -20,6 +20,8 @@ import { systemScheme } from "./systemScheme";
 import { defaultTheme, restoreTheme } from "./theme";
 import { restoreZoom } from "./zoom";
 
+// What a new browser starts with: example files in the Explorer and nothing
+// open, so the start page is the first thing people see.
 export function starter(): Workspace {
   const notebook = newDoc("signals.ccnb", sample);
   const main = newDoc("main.c");
@@ -37,8 +39,8 @@ static inline double clamp(double x, double min, double max) {
   );
   return {
     files: [notebook, main, header],
-    tabs: [notebook.id, main.id],
-    active: notebook.id,
+    tabs: [],
+    active: "",
     name: "My workspace",
   };
 }
