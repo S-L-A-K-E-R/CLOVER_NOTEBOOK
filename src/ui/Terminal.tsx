@@ -206,6 +206,18 @@ type Props = {
   onProblem: (p: Problem) => void;
   notify: Notify;
 };
+const panelNames: Record<Panel, string> = {
+  Terminal: msg("Terminal"),
+  Problems: msg("Problems"),
+  Plot: msg("Plot"),
+  Pictures: msg("Pictures"),
+  Sounds: msg("Sounds"),
+  Graphics: msg("Graphics"),
+  Files: msg("Files"),
+  Visualizer: msg("Visualizer"),
+  Coverage: msg("Coverage"),
+  Profiler: msg("Profiler"),
+};
 function Console({ r, s }: { r: Runner; s: Settings }) {
   const [line, edit] = useState("");
   const ref = useRef<HTMLInputElement>(null),
@@ -514,7 +526,7 @@ export function Terminal({
               onClick={() => r.show(panel)}
             >
               {panel === "Terminal" && <TerminalIcon />}
-              {t(panel)}
+              {t(panelNames[panel])}
               {panel === "Problems" && (
                 <span className="count">{r.problems.length}</span>
               )}

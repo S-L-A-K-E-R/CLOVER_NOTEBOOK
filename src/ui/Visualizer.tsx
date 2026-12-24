@@ -9,11 +9,19 @@ import {
   StepBack,
   StepForward,
 } from "lucide-react";
+import { allCells, type Site } from "../runtime/instrument";
 import type { Playback, Snapshot } from "../runtime/recording";
 import { viewOf } from "./childWindow";
 import { IconButton, TextOnly } from "./common";
 import "./visualizer.css";
-import { plural, t } from "../i18n/translate";
+import { msg, plural, t } from "../i18n/translate";
+
+const kinds: Record<Site["kind"], string> = {
+  Call: msg("Call"),
+  After: msg("After"),
+  Loop: msg("Loop"),
+  Return: msg("Return||step"),
+};
 
 export function Visualizer({
   view,
@@ -128,8 +136,10 @@ export function Visualizer({
               " · " + t("Cell {number}", { number: step.cell + 1 })}
             {step.line && " · L" + step.line}
           </span>
-          <b>{t(step.kind)}</b>
-          <code>{step.snippet}</code>
+          <b>{t(kinds[step.kind])}</b>
+          <code>
+            {step.snippet === allCells ? t(step.snippet) : step.snippet}
+          </code>
           {step.result !== undefined && (
             <code className="viz-result">→ {step.result}</code>
           )}

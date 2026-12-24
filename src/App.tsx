@@ -870,7 +870,7 @@ function Workbench({
           symbol: onSymbol(c?.source ?? f.source, offset),
           notify,
         });
-        openMenu("code", items, x, y, view);
+        openMenu("code", items, x, y, { view });
       },
       coverage:
         r.panel === "Coverage" && r.coverage?.file.id === f.id

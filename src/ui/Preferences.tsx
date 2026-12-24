@@ -141,7 +141,7 @@ export function Preferences({ s, change, close, start }: Props) {
             {options(
               "font",
               [11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24],
-              (n) => n + " px",
+              (n) => t("{size} px", { size: n }),
             )}
           </Row>
           <Row

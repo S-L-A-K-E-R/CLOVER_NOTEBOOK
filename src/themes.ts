@@ -3,6 +3,8 @@
 // A palette copied from another project also needs its license in
 // src/vendor/palettes/, which scripts/prepare.mjs adds to the notices.
 
+import { msg } from "./i18n/translate.ts";
+
 // Every key becomes a CSS variable of the same name, such as var(--accent).
 // Dark and Light use the brand colors: ink, mint, jade, paper and slate.
 const dark = {
@@ -588,11 +590,12 @@ export const changeColors = {
   },
 } satisfies Record<Scheme, Record<string, string>>;
 
+// The names of schemes made by others stay as they are.
 export type Theme = { name: string; scheme: Scheme; colors: Palette };
 // Settings shows the light ones and the dark ones apart, each in this order. The
 // ids are saved, so do not rename them.
 export const themes = {
-  light: { name: "Light", scheme: "light", colors: light },
+  light: { name: msg("Light"), scheme: "light", colors: light },
   meadow: { name: "Meadow", scheme: "light", colors: meadow },
   "one-light": { name: "One Light", scheme: "light", colors: oneLight },
   "solarized-light": {
@@ -606,8 +609,8 @@ export const themes = {
     colors: latte,
   },
   "rose-pine-dawn": { name: "Rosé Pine Dawn", scheme: "light", colors: dawn },
-  dark: { name: "Dark", scheme: "dark", colors: dark },
-  gray: { name: "Gray", scheme: "dark", colors: gray },
+  dark: { name: msg("Dark"), scheme: "dark", colors: dark },
+  gray: { name: msg("Gray"), scheme: "dark", colors: gray },
   monokai: { name: "Monokai Soft", scheme: "dark", colors: monokai },
   nord: { name: "Nord", scheme: "dark", colors: nord },
   dracula: { name: "Dracula", scheme: "dark", colors: dracula },

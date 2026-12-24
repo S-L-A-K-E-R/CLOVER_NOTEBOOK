@@ -96,7 +96,7 @@
 }
 .start-columns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: var(--start-columns, 1fr 1fr);
   gap: 32px;
   margin-top: 38px;
 }

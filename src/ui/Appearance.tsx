@@ -82,7 +82,7 @@ export function Appearance({
       onClick={() => change(chooseTheme(settings, id))}
     >
       <Preview colors={resolveTheme({ theme: id, themeColors }).colors} />
-      {themes[id].name}
+      {t(themes[id].name)}
     </button>
   );
   return (

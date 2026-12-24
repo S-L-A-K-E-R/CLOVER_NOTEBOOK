@@ -318,10 +318,12 @@ dialog {
 }
 .app-menu {
   position: fixed;
-  width: 246px;
+  width: max-content;
+  min-width: 246px;
+  max-width: min(420px, calc(100vw - 12px));
 }
 .file-menu {
-  width: 224px;
+  min-width: 224px;
 }
 .file-menu button {
   position: relative;

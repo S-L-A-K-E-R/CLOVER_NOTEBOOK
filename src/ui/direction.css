@@ -80,8 +80,8 @@ pre {
     unicode-bidi: plaintext;
     text-align: right;
   }
-  /* These are centered with a transform, which has no logical version. */
-  & :is(.quick, .progress) {
+  /* Centered with a transform, which has no logical version. */
+  & .progress {
     transform: translateX(50%);
   }
   &
@@ -93,6 +93,24 @@ pre {
       .lucide-log-out
     ):not(.json-tree *) {
     scale: -1 1;
+  }
+}
+
+/* Texts are often longer than in English, so the search box takes the middle of
+   what the menus leave, and the guides get more room than the recent files. */
+:root:not(:lang(en)) {
+  --start-columns: 2fr 3fr;
+
+  & .quick {
+    position: static;
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-inline-start: auto;
+    transform: none;
+  }
+  & .quick + .fill {
+    flex: none;
+    margin-inline-start: auto;
   }
 }
 

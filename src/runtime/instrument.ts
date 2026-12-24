@@ -1,6 +1,6 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
 import type { SyntaxNode } from "@lezer/common";
-import { t } from "../i18n/translate.ts";
+import { msg, t } from "../i18n/translate.ts";
 
 export type Site = {
   kind: "Call" | "After" | "Loop" | "Return";
@@ -9,6 +9,8 @@ export type Site = {
   cell: number;
   snippet: string;
 };
+// Stands for the whole notebook. Every other snippet is the user's code.
+export const allCells = msg("Run all cells");
 type Variable = { name: string; array: boolean; ready: boolean; id: number };
 type Scope = Map<string, Variable>;
 
@@ -256,7 +258,7 @@ export function instrument(source: string, file: string, notebook: boolean) {
       decl,
       "Call",
       fn,
-      notebook && fn === "main" ? "Run all cells" : text(decl),
+      notebook && fn === "main" ? allCells : text(decl),
     );
     const leave = site(body.getChild("}")!, "Return", fn);
     insert(
