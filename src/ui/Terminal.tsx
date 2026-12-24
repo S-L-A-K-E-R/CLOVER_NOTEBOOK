@@ -32,6 +32,7 @@ import type { Settings, Dock, Doc } from "../model";
 import type { Notify } from "../notice";
 import type { Problem } from "../notebook";
 import { basename } from "../paths";
+import { codeFonts } from "../codeFonts";
 import { textFont } from "../runtime/graphics";
 import { Pictures, Sounds } from "./Media";
 import { Plots } from "./Plot";
@@ -223,6 +224,7 @@ function Console({ r, s }: { r: Runner; s: Settings }) {
           longest={longest}
           hidden={waiting || (!!r.log.length && !!r.missingAction)}
           font={s.font}
+          characterWidth={codeFonts[s.codeFont].width}
         />
       )}
       <div

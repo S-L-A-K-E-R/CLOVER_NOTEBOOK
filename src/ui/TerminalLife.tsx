@@ -12,7 +12,7 @@ import "./terminalLife.css";
 
 // Slow scenes do not need more, and it leaves the computer alone.
 const frameTime = 1000 / 15;
-const characterWidth = 6.5;
+const cellWidth = 6.5;
 const proportion = 1.9;
 // Seconds a scene takes to appear and to dissolve.
 const changing = 3;
@@ -24,10 +24,12 @@ type Props = {
   hidden: boolean;
   /** The size of the text, to follow a change in Settings. */
   font: number;
+  /** Of a character, for a font size of 1. */
+  characterWidth: number;
 };
 
 /** Small plants and lights in the empty terminal, drawn with characters. */
-export function TerminalLife({ longest, hidden, font }: Props) {
+export function TerminalLife({ longest, hidden, font, characterWidth }: Props) {
   const { side: bg, fg, accent } = useContext(ThemePalette);
   const area = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -39,7 +41,7 @@ export function TerminalLife({ longest, hidden, font }: Props) {
     time: 0,
     start: undefined as number | undefined,
   });
-  const text = useRef({ longest, hidden });
+  const text = useRef({ longest, hidden, characterWidth });
   const place = useRef(() => {});
 
   useLayoutEffect(() => {
@@ -114,11 +116,10 @@ export function TerminalLife({ longest, hidden, font }: Props) {
 
     place.current = () => {
       if (!grid) return;
-      const { longest, hidden } = text.current;
+      const { longest, hidden, characterWidth } = text.current;
       const { fontSize, paddingLeft } = view.getComputedStyle(node);
-      // JetBrains Mono is 0.6 times as wide as high. Below the output are
-      // buttons and the input line, which need this much.
-      const letters = longest * parseFloat(fontSize) * 0.6;
+      // Below the output are buttons and the input line, which need this much.
+      const letters = longest * parseFloat(fontSize) * characterWidth;
       const right =
         parseFloat(paddingLeft) + Math.max(letters, 500 * interfaceScale(node));
       const width = canvas.current!.getBoundingClientRect().width;
@@ -136,7 +137,7 @@ export function TerminalLife({ longest, hidden, font }: Props) {
     };
     function resize() {
       const scale = Math.min(view.devicePixelRatio || 1, 2);
-      const wide = characterWidth * interfaceScale(node);
+      const wide = cellWidth * interfaceScale(node);
       // Whole pixels keep the characters sharp.
       const size = {
         width: Math.max(1, Math.round(wide * scale)) / scale,
@@ -183,9 +184,9 @@ export function TerminalLife({ longest, hidden, font }: Props) {
   }, [bg, fg, accent]);
 
   useLayoutEffect(() => {
-    text.current = { longest, hidden };
+    text.current = { longest, hidden, characterWidth };
     place.current();
-  }, [longest, hidden, font]);
+  }, [longest, hidden, font, characterWidth]);
 
   return (
     <div className="terminal-life" ref={area} aria-hidden="true">
