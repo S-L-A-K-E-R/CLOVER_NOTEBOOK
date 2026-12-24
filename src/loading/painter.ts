@@ -74,10 +74,13 @@ export function createPainter(
       letters.beginPath();
       letters.rect(i * width, line * height, width, height);
       letters.clip();
+      const character = String.fromCharCode(32 + i);
+      // In some fonts and sizes an underscore hangs below its cell.
+      const below = letters.measureText(character).actualBoundingBoxDescent;
       letters.fillText(
-        String.fromCharCode(32 + i),
+        character,
         (i + 0.5) * width,
-        (line + 0.5) * height,
+        line * height + Math.min(height / 2, height - Math.ceil(below)),
       );
       letters.restore();
     }

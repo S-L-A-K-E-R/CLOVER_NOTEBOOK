@@ -1,10 +1,16 @@
 import type { Grid } from "../loading/grid.ts";
 import type { Random } from "../loading/math.ts";
+import { bunny } from "./designs/bunny.ts";
+import { cat } from "./designs/cat.ts";
 import { caterpillar } from "./designs/caterpillar.ts";
+import { ducks } from "./designs/ducks.ts";
 import { garden } from "./designs/garden.ts";
 import { pond } from "./designs/pond.ts";
+import { robot } from "./designs/robot.ts";
 import { rolling } from "./designs/rolling.ts";
+import { snail } from "./designs/snail.ts";
 import { typing } from "./designs/typing.ts";
+import { ufo } from "./designs/ufo.ts";
 import { vine } from "./designs/vine.ts";
 import { word } from "./designs/word.ts";
 
@@ -28,6 +34,12 @@ export const designs = {
   pond,
   typing,
   word,
+  ducks,
+  bunny,
+  snail,
+  cat,
+  ufo,
+  robot,
 };
 export type DesignId = keyof typeof designs;
 export const designIds = Object.keys(designs) as DesignId[];
