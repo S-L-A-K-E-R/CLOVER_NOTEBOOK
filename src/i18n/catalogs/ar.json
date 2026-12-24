@@ -287,7 +287,6 @@
     "many": "{count} مساحة عمل",
     "other": "{count} مساحة عمل"
   },
-  "{file} has a mistake in line {line}. Correct it, then rename {name}.": "يوجد خطأ في {file} في السطر {line}. صححه ثم أعد تسمية {name}.",
   "{files} and {more} more": "{files} و{more} غيرها",
   "{files} defines it in C. Write extern \"C\" before its declaration, so that C++ finds it.": "يعرّفه {files} بلغة C. اكتب extern \"C\" قبل تصريحه لكي تجده C++.",
   "{files} defines it in C++. Write extern \"C\" before the function, so that C can call it.": "يعرّفه {files} بلغة C++. اكتب extern \"C\" قبل الدالة لكي تستطيع C استدعاءها.",
@@ -741,6 +740,7 @@
   "Copy terminal": "نسخ الطرفية",
   "Copy to workspace": "نسخ إلى مساحة العمل",
   "Coroutine that yields values": "روتين مشترك ينتج قيمًا",
+  "Correct the mistake in {place} first: {message}": "صحح أولًا الخطأ في {place}: {message}",
   "Could not download {filename}": "تعذّر تنزيل {filename}",
   "Could not download the library for {header}. Check your connection and run again. After the first time, it also works offline.": "تعذّر تنزيل مكتبة {header}. تحقق من اتصالك وشغّل مجددًا. بعد المرة الأولى تعمل دون اتصال أيضًا.",
   "Could not fetch {pathname} ({status}). Check the site address and reopen CLOVER online.": "تعذّر جلب {pathname} ({status}). تحقق من عنوان الموقع وأعد فتح CLOVER وأنت متصل.",

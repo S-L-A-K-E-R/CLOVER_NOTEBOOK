@@ -29,6 +29,8 @@ export type Use = {
   // What it means. Nothing if that is open, as in a template.
   ids: string[];
   form: "name" | "member" | "label" | "using";
+  // The name of what is used, where Clang says it
+  called?: string;
   // In a copy of a template for certain types
   instance: boolean;
   // Only for labels, which have no number: the function around it
@@ -201,10 +203,25 @@ export function readTree(output: string): Tree {
     const instance = !!around;
     if (kind === "DeclRefExpr" || kind === "ConceptSpecializationExpr") {
       const id = outsideQuotes(rest).match(numbers)?.[0];
-      uses.push({ from, to, ids: id ? [id] : [], form: "name", instance });
+      const called = / 0x[0-9a-f]+ '([^']*)'/.exec(rest)?.[1];
+      uses.push({
+        from,
+        to,
+        ids: id ? [id] : [],
+        form: "name",
+        called,
+        instance,
+      });
     } else if (kind === "MemberExpr") {
       const id = /(?:->|\.)\S* (0x[0-9a-f]+)/.exec(outsideQuotes(rest));
-      uses.push({ from, to, ids: id ? [id[1]] : [], form: "member", instance });
+      uses.push({
+        from,
+        to,
+        ids: id ? [id[1]] : [],
+        form: "member",
+        called: memberName(rest),
+        instance,
+      });
     } else if (kind === "UnresolvedLookupExpr")
       uses.push({
         from,
@@ -217,7 +234,14 @@ export function readTree(output: string): Tree {
       kind === "UnresolvedMemberExpr" ||
       kind === "CXXDependentScopeMemberExpr"
     )
-      uses.push({ from, to, ids: [], form: "member", instance });
+      uses.push({
+        from,
+        to,
+        ids: [],
+        form: "member",
+        called: memberName(rest),
+        instance,
+      });
     else if (kind === "DependentScopeDeclRefExpr")
       uses.push({ from, to, ids: [], form: "name", instance });
     else if (kind === "LabelStmt" || kind === "GotoStmt")
@@ -236,6 +260,10 @@ export function readTree(output: string): Tree {
 function depthOf(text: string) {
   return /^(?:[| ] )*/.exec(text)![0].length / 2;
 }
+
+// Not every kind of use says it.
+const memberName = (rest: string) =>
+  /(?:->|\.)~?(\w+)/.exec(outsideQuotes(rest))?.[1];
 
 const isFunction = (kind: string) =>
   /^(Function|CXXMethod|CXXConstructor|CXXDestructor|CXXConversion)Decl$/.test(

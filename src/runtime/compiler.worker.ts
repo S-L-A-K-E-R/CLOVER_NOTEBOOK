@@ -145,7 +145,14 @@ class CloverRuntime extends BrowserClangRuntime {
       const { set } = this.question;
       if (set)
         this.memfs.addFile(headersSource(set), this.prepared.get(set)!.source);
-      await super.run(module, out, ...questionArguments(args, this.question));
+      const question = questionArguments(args, this.question);
+      try {
+        await super.run(module, out, ...question);
+      } catch (error) {
+        // It also answers about a program with mistakes.
+        if (this.question.output || !/ exited with code 1\b/.test(err(error)))
+          throw error;
+      }
       throw questionDone;
     }
     return super.run(module, out, ...args);

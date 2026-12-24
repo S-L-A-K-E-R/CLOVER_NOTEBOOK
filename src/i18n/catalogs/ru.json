@@ -217,7 +217,6 @@
     "many": "{count} рабочих пространств",
     "other": "{count} рабочих пространства"
   },
-  "{file} has a mistake in line {line}. Correct it, then rename {name}.": "В {file} ошибка в строке {line}. Исправьте её, затем переименуйте {name}.",
   "{files} and {more} more": "{files} и ещё {more}",
   "{files} defines it in C. Write extern \"C\" before its declaration, so that C++ finds it.": "{files} определяет его на C. Напишите extern \"C\" перед объявлением, чтобы C++ его нашёл.",
   "{files} defines it in C++. Write extern \"C\" before the function, so that C can call it.": "{files} определяет его на C++. Напишите extern \"C\" перед функцией, чтобы её можно было вызвать из C.",
@@ -663,6 +662,7 @@
   "Copy terminal": "Скопировать терминал",
   "Copy to workspace": "Скопировать в рабочее пространство",
   "Coroutine that yields values": "Сопрограмма, выдающая значения",
+  "Correct the mistake in {place} first: {message}": "Сначала исправьте ошибку в {place}: {message}",
   "Could not download {filename}": "Не удалось скачать {filename}",
   "Could not download the library for {header}. Check your connection and run again. After the first time, it also works offline.": "Не удалось скачать библиотеку для {header}. Проверьте соединение и запустите ещё раз. После первого раза она работает и без сети.",
   "Could not fetch {pathname} ({status}). Check the site address and reopen CLOVER online.": "Не удалось получить {pathname} ({status}). Проверьте адрес сайта и откройте CLOVER снова при подключении к сети.",

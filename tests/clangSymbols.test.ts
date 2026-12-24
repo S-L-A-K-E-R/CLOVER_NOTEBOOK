@@ -114,6 +114,29 @@ test("overloads, scopes and lambdas keep their names apart", async () => {
   );
 });
 
+test("names beside what Clang adds by itself", async () => {
+  assert.equal(
+    await one(
+      "#include <string>\n#include <vector>\nint main() { std::vector<std::string> |b(2); return b[0].size() + b.size(); }",
+    ),
+    "#include <string>\n#include <vector>\nint main() { std::vector<std::string> @(2); return @[0].size() + @.size(); }",
+  );
+  // The calls that a coroutine makes have the position of its name.
+  const task =
+    "#include <coroutine>\nstruct Task { struct promise_type { Task get_return_object() { return {}; } std::suspend_never initial_suspend() { return {}; } std::suspend_never final_suspend() noexcept { return {}; } void return_void() {} void unhandled_exception() {} }; };\nTask |wait() { co_await std::suspend_never{}; }\nint main() { wait(); }";
+  assert.equal(
+    await one(task),
+    task.replace("|wait", "@").replace("wait()", "@()"),
+  );
+  await assert.rejects(
+    rename(
+      { "m.cpp": task.replace("|", "").replace("return_void", "|return_void") },
+      "done",
+    ),
+    /duplicate declaration or change/,
+  );
+});
+
 test("templates change with their members, copies and special versions", async () => {
   assert.equal(
     await one(
@@ -178,6 +201,18 @@ test("a notebook changes across its cells, also beside other letters", async () 
   );
 });
 
+test("a mistake elsewhere in a notebook is named with its cell", async () => {
+  const doc: Doc = {
+    ...newDoc("n.cpp", ""),
+    name: "n.cppcnb",
+    cells: [cell("code", "int size = 1;"), cell("code", "size++;\nsize--")],
+  };
+  await assert.rejects(
+    prepareClangRename(doc, doc.cells![0].id, 5, [doc], understand),
+    /n\.cppcnb, cell 2, line 2 first: expected ';'/,
+  );
+});
+
 test("unsafe renames are refused with a reason", async () => {
   const cases: [string, string, RegExp][] = [
     ["int a; int main() { int |b = a; return a; }", "a", /which symbol/],
@@ -189,7 +224,7 @@ test("unsafe renames are refused with a reason", async () => {
     [
       "int |f() { return 1; } int main() { return f() }",
       "g",
-      /mistake in line 1/,
+      /m\.cpp, line 1 first: expected ';'/,
     ],
     [
       "struct A { int |x; }; struct B { int x; }; template <class T> int f(T t) { return t.x; } int main() { return f(A{}) + f(B{}); }",

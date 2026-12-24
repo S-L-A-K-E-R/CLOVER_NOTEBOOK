@@ -147,7 +147,6 @@
     "one": "{count} area di lavoro",
     "other": "{count} aree di lavoro"
   },
-  "{file} has a mistake in line {line}. Correct it, then rename {name}.": "{file} contiene un errore alla riga {line}. Correggilo, poi rinomina {name}.",
   "{files} and {more} more": "{files} e altri {more}",
   "{files} defines it in C. Write extern \"C\" before its declaration, so that C++ finds it.": "{files} lo definisce in C. Scrivi extern \"C\" prima della sua dichiarazione, così C++ lo trova.",
   "{files} defines it in C++. Write extern \"C\" before the function, so that C can call it.": "{files} lo definisce in C++. Scrivi extern \"C\" prima della funzione, così C può chiamarla.",
@@ -585,6 +584,7 @@
   "Copy terminal": "Copia il terminale",
   "Copy to workspace": "Copia nell’area di lavoro",
   "Coroutine that yields values": "Coroutine che produce valori",
+  "Correct the mistake in {place} first: {message}": "Correggi prima l’errore in {place}: {message}",
   "Could not download {filename}": "Impossibile scaricare {filename}",
   "Could not download the library for {header}. Check your connection and run again. After the first time, it also works offline.": "Impossibile scaricare la libreria per {header}. Controlla la connessione ed esegui di nuovo. Dopo la prima volta funziona anche offline.",
   "Could not fetch {pathname} ({status}). Check the site address and reopen CLOVER online.": "Impossibile recuperare {pathname} ({status}). Controlla l’indirizzo del sito e riapri CLOVER online.",

@@ -361,6 +361,8 @@ class Meanings {
       ...tree.uses.filter((use) => use.instance),
     ];
     for (const use of uses) {
+      // Clang also lists what it calls by itself, such as await_ready().
+      if (use.called !== undefined && use.called !== name) continue;
       const from = reading.at(use.from);
       if (!from) continue;
       let start = from.offset;
@@ -370,7 +372,7 @@ class Meanings {
         if (!to || to.id !== from.id) continue;
         start = to.offset;
         // In "list.get<int>()" the end is the ">".
-        if (wordFrom(from.source, start) !== name)
+        if (from.source[start] === ">")
           start =
             words(from.source.slice(from.offset, to.offset)).findLast(
               (w) => w.name === name,
@@ -807,17 +809,17 @@ export async function prepareClangRename(
   const { problem, ...target } = meanings.describe(placeKey(id, word.from));
   for (const [i, tree] of meanings.trees.entries()) {
     const [first] = tree.mistakes;
-    if (first)
-      throw Error(
-        t(
-          "{file} has a mistake in line {line}. Correct it, then rename {name}.",
-          {
-            file: meanings.programs[i].root.name,
-            line: first.spot.line,
-            name,
-          },
-        ),
-      );
+    if (!first) continue;
+    const program = meanings.programs[i];
+    const at = new Reading(program).at(first.spot);
+    throw Error(
+      t("Correct the mistake in {place} first: {message}", {
+        place: at
+          ? placeName(files, { id: at.id, from: at.offset, to: at.offset })
+          : program.root.name,
+        message: first.message,
+      }),
+    );
   }
   if (problem) throw Error(problem);
 

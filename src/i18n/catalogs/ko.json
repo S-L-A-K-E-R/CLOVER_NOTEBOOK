@@ -112,7 +112,6 @@
   "{count} workspaces": {
     "other": "작업 공간 {count}개"
   },
-  "{file} has a mistake in line {line}. Correct it, then rename {name}.": "{file}의 {line}번째 줄에 오류가 있습니다. 고친 다음 {name}의 이름을 바꾸세요.",
   "{files} and {more} more": "{files} 외 {more}개",
   "{files} defines it in C. Write extern \"C\" before its declaration, so that C++ finds it.": "{files}에서 C로 정의합니다. C++가 찾을 수 있도록 선언 앞에 extern \"C\"를 쓰세요.",
   "{files} defines it in C++. Write extern \"C\" before the function, so that C can call it.": "{files}에서 C++로 정의합니다. C에서 호출할 수 있도록 함수 앞에 extern \"C\"를 쓰세요.",
@@ -546,6 +545,7 @@
   "Copy terminal": "터미널 복사",
   "Copy to workspace": "작업 공간에 복사",
   "Coroutine that yields values": "값을 차례로 내보내는 코루틴",
+  "Correct the mistake in {place} first: {message}": "먼저 {place}의 오류를 고치세요: {message}",
   "Could not download {filename}": "{filename}을(를) 다운로드하지 못했습니다",
   "Could not download the library for {header}. Check your connection and run again. After the first time, it also works offline.": "{header}의 라이브러리를 다운로드하지 못했습니다. 연결을 확인하고 다시 실행하세요. 한 번 받은 뒤에는 오프라인에서도 작동합니다.",
   "Could not fetch {pathname} ({status}). Check the site address and reopen CLOVER online.": "{pathname}을(를) 가져오지 못했습니다({status}). 사이트 주소를 확인하고 온라인에서 CLOVER를 다시 여세요.",

@@ -112,7 +112,6 @@
   "{count} workspaces": {
     "other": "{count} 個のワークスペース"
   },
-  "{file} has a mistake in line {line}. Correct it, then rename {name}.": "{file} の {line} 行目に誤りがあります。修正してから {name} の名前を変更してください。",
   "{files} and {more} more": "{files} ほか {more} 個",
   "{files} defines it in C. Write extern \"C\" before its declaration, so that C++ finds it.": "{files} が C で定義しています。C++ から見つけられるように、宣言の前に extern \"C\" を書いてください。",
   "{files} defines it in C++. Write extern \"C\" before the function, so that C can call it.": "{files} が C++ で定義しています。C から呼び出せるように、関数の前に extern \"C\" を書いてください。",
@@ -546,6 +545,7 @@
   "Copy terminal": "ターミナルをコピー",
   "Copy to workspace": "ワークスペースにコピー",
   "Coroutine that yields values": "値を順に返すコルーチン",
+  "Correct the mistake in {place} first: {message}": "先に {place} の誤りを修正してください: {message}",
   "Could not download {filename}": "{filename} をダウンロードできませんでした",
   "Could not download the library for {header}. Check your connection and run again. After the first time, it also works offline.": "{header} のライブラリをダウンロードできませんでした。接続を確認して、もう一度実行してください。一度使えば、その後はオフラインでも動作します。",
   "Could not fetch {pathname} ({status}). Check the site address and reopen CLOVER online.": "{pathname} を取得できませんでした（{status}）。サイトのアドレスを確認し、オンラインで CLOVER を開き直してください。",

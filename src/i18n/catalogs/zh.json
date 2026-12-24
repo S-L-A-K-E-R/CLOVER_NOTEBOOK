@@ -112,7 +112,6 @@
   "{count} workspaces": {
     "other": "{count} 个工作区"
   },
-  "{file} has a mistake in line {line}. Correct it, then rename {name}.": "{file} 第 {line} 行有错误。请先改正，再重命名 {name}。",
   "{files} and {more} more": "{files} 及另外 {more} 个",
   "{files} defines it in C. Write extern \"C\" before its declaration, so that C++ finds it.": "{files} 用 C 定义了它。请在声明前写上 extern \"C\"，以便 C++ 找到它。",
   "{files} defines it in C++. Write extern \"C\" before the function, so that C can call it.": "{files} 用 C++ 定义了它。请在函数前写上 extern \"C\"，以便 C 调用它。",
@@ -546,6 +545,7 @@
   "Copy terminal": "复制终端内容",
   "Copy to workspace": "复制到工作区",
   "Coroutine that yields values": "产生值的协程",
+  "Correct the mistake in {place} first: {message}": "请先改正 {place} 中的错误：{message}",
   "Could not download {filename}": "无法下载 {filename}",
   "Could not download the library for {header}. Check your connection and run again. After the first time, it also works offline.": "无法下载 {header} 所需的库。请检查网络连接后再次运行。首次下载后，离线也可使用。",
   "Could not fetch {pathname} ({status}). Check the site address and reopen CLOVER online.": "无法获取 {pathname}（{status}）。请检查网站地址，并在联网后重新打开 CLOVER。",
