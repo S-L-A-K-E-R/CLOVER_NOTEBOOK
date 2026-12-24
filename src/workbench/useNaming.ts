@@ -4,6 +4,7 @@ import { notebookName, type Language } from "../language";
 import { basename, dirname, join } from "../paths";
 import {
   addFolder,
+  cppName,
   emptyWorkspace,
   fileNameProblem,
   folderProblem,
@@ -131,6 +132,12 @@ export function useNaming({
     onDone(created);
   }
 
+  function renameToCpp(target: Doc) {
+    setWorkspace((old) => renameFile(old, target.id, cppName(old, target)));
+    onPathsChange(target);
+    reveal(cppName(w, target));
+  }
+
   function moveEntry(entry: Entry, folder: string) {
     if ("folder" in entry) {
       const path = join(folder, basename(entry.folder));
@@ -154,6 +161,7 @@ export function useNaming({
     create,
     submitName,
     moveEntry,
+    renameToCpp,
     renameFolder: (folder: string) =>
       showDialog({
         type: "name",

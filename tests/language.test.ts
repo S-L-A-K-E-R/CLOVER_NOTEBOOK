@@ -5,6 +5,7 @@ import {
   isSource,
   languageOf,
   workspaceLanguage,
+  looksLikeCpp,
 } from "../src/language.ts";
 import { newDoc, restoreCppStandard, startOf } from "../src/model.ts";
 
@@ -61,4 +62,29 @@ test("settings from before C++ get the default standard", () => {
   assert.equal(restoreCppStandard(undefined), "c++23");
   assert.equal(restoreCppStandard("c++31"), "c++23");
   assert.equal(restoreCppStandard("c++11"), "c++11");
+});
+
+test("a .c file looks like C++ only when it can't be C", () => {
+  for (const source of [
+    "#include <iostream>",
+    "using namespace std;",
+    "namespace shapes {\n}",
+    "template <typename T> T twice(T x);",
+    "class Circle : public Shape {\n};",
+    "int n = std::max(1, 2);",
+  ])
+    assert.ok(looksLikeCpp(source), source);
+  for (const source of [
+    "int class = 3, template = 1, new, delete;",
+    "if (template < 3) class = 1;",
+    "struct class { int namespace; };",
+    'char *s = "std::cout << 1";',
+    'int quote = \'"\'; char *s = "a::b";',
+    "// using namespace std;",
+    "[[gnu::packed, gnu::unused]] int x;",
+    "public: goto public;",
+    "#ifdef __cplusplus\nnamespace a {\n#endif",
+    "#include <stdio.h>\n#include <sys/types.h>",
+  ])
+    assert.ok(!looksLikeCpp(source), source);
 });

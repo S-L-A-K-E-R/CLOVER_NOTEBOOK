@@ -216,6 +216,37 @@ int main() {
   await expect(console_(page)).toContainText("Output stopped at 512 KiB");
 });
 
+test("a C file with C++ in it can become a C++ file, and stays C if you like", async ({
+  page,
+}) => {
+  await open(page, {
+    "app.cpp": "int taken;\n",
+    "app.c": "int main(void) { return 0; }\n",
+  });
+  const rename = page.getByRole("button", { name: "Rename to app-2.cpp" });
+  await expect(page.locator(".cm-content")).toContainText("return 0");
+  await expect(rename).toHaveCount(0);
+  await edit(
+    page,
+    '#include <iostream>\nint main() { std::cout << "moved"; }\n',
+  );
+  await rename.click();
+  await expect(page.locator(".tab.current")).toContainText("app-2.cpp");
+  await expect(rename).toHaveCount(0);
+  await page.keyboard.press("F8");
+  await expect(console_(page)).toContainText("moved");
+
+  await add(page, { "old.c": "class Shape {\n};\n" });
+  await expect(
+    page.getByText("This looks like C++, but the name makes it C."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Keep it in C" }).click();
+  await edit(page, "class Shape {\n};\nclass Square : Shape {\n};\n");
+  // Longer than the pause after which the file is read again.
+  await page.waitForTimeout(700);
+  await expect(page.getByRole("button", { name: /Rename to/ })).toHaveCount(0);
+});
+
 test("completion in C++ knows members, namespaces and headers", async ({
   page,
 }) => {

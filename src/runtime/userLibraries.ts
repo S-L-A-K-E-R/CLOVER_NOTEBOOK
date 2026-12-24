@@ -7,6 +7,10 @@ import { foldersOf } from "../userLibraries/library.ts";
 import type { LibraryBuild } from "../userLibraries/use.ts";
 import type { Source } from "./protocol.ts";
 
+// Tells plot.h and the other headers of clover-libraries, and programs that
+// want to know, that this program shows its output here.
+export const inCloverNotebook = "-DCLOVER_NOTEBOOK";
+
 const home = "clover_libraries";
 
 // Compiled files stay in the browser, because a large library can take many
@@ -121,6 +125,7 @@ export async function compileUserLibraries(
     const root = folderOf(library);
     const args = [
       "-fgnuc-version=4.2.1",
+      inCloverNotebook,
       // What Clang and GCC use when a project does not choose.
       "-std=gnu17",
       "-O2",
