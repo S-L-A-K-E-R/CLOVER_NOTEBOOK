@@ -1161,10 +1161,11 @@ test("Explorer menus target the checked group or a single unchecked file", async
     "Duplicate",
     "Copy path",
     "Download",
+    "Print or export…",
     "Save snapshot",
     "Delete",
   ]);
-  await expect(menu.locator("svg")).toHaveCount(11);
+  await expect(menu.locator("svg")).toHaveCount(12);
   await expect(menu.first()).toHaveCSS("height", "31px");
   await expect
     .poll(() =>

@@ -490,15 +490,16 @@ export function folderActions(
 const printAction = (c: Commands, files: Doc[]): Action => {
   const [file] = files;
   const markdown = files.length === 1 && isMarkdown(file);
+  const { length } = files.filter(isPrintable);
   return {
     label: markdown
       ? "Print or save as PDF…"
-      : files.length > 1
-        ? `Print or export ${files.length} files…`
+      : length > 1
+        ? `Print or export ${length} files…`
         : "Print or export…",
     icon: <Printer />,
     do: () => c.print(files),
-    disabled: markdown ? !file.source.trim() : !files.some(isPrintable),
+    disabled: markdown ? !file.source.trim() : !length,
   };
 };
 const webPageAction = (c: Commands, file: Doc): Action => ({
