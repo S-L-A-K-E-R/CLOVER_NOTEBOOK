@@ -6,7 +6,7 @@ import type { Build, Compiled, Event, Execute } from "../runtime/protocol.ts";
 import { checkFiles } from "./plan.ts";
 import { checkLibrary, type Machine, type Result } from "./run.ts";
 
-const sources = import.meta.glob<string>(["./c/*", "./cpp/*"], {
+const sources = import.meta.glob<string>(["./c/*", "./cpp/**/*"], {
   query: "?raw",
   import: "default",
 });
@@ -31,7 +31,7 @@ function browserMachine(
   signal.addEventListener("abort", () => compiler.terminate());
 
   return {
-    compile: (code, files, language) =>
+    compile: (code, files, language, cppStandard) =>
       new Promise((resolve, reject) => {
         signal.addEventListener("abort", () => reject(signal.reason));
         compiler.onerror = (e) =>
@@ -46,7 +46,7 @@ function browserMachine(
           fileName: language === "c++" ? "check.cpp" : "check.c",
           code,
           files,
-          settings,
+          settings: cppStandard ? { ...settings, cppStandard } : settings,
         } satisfies Build);
       }),
 

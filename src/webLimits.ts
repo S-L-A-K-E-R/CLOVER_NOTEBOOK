@@ -1,4 +1,5 @@
 import { msg } from "./i18n/translate.ts";
+import { absentCppHeaders, cHeader } from "./cppHeaders.ts";
 import type { Language } from "./language.ts";
 
 // What a browser cannot offer to programs. The Libraries panel warns about
@@ -13,6 +14,12 @@ export type WebLimit = {
 };
 
 const comingSoon = msg("Coming soon with C23.");
+const notInLibrary = msg(
+  "Not available yet. The C++ library that Clover uses does not have it.",
+);
+const noThreads = msg(
+  "Not available on the web. Programs run on a single thread and cannot start another one.",
+);
 
 export const webLimits: Record<string, WebLimit[]> = {
   "setjmp.h": [
@@ -146,12 +153,79 @@ export const webLimits: Record<string, WebLimit[]> = {
       ),
     },
   ],
+  thread: [
+    { names: ["thread"], reason: noThreads },
+    { names: ["jthread"], reason: noThreads },
+  ],
+  future: [{ names: ["async, launch: async"], reason: noThreads }],
+  chrono: [
+    {
+      names: ["time zones"],
+      reason: msg(
+        "Not available on the web. There is no database of time zones.",
+      ),
+    },
+    { names: ["chrono: parse"], reason: notInLibrary },
+    { names: ["utc_clock", "tai_clock", "gps_clock"], reason: notInLibrary },
+  ],
+  ranges: [
+    {
+      names: [
+        "views::as_const",
+        "views::cartesian_product",
+        "views::chunk",
+        "views::slide",
+      ],
+      reason: notInLibrary,
+    },
+  ],
+  filesystem: [
+    {
+      names: ["last_write_time", "file_time_type"],
+      reason: msg(
+        "Not available on the web. Files do not remember when they changed.",
+      ),
+    },
+    {
+      names: [
+        "create_symlink",
+        "create_directory_symlink",
+        "read_symlink",
+        "copy_symlink",
+      ],
+      reason: msg("Not available on the web. There are no symbolic links."),
+    },
+    {
+      names: ["hard_link_count"],
+      reason: msg("Not available on the web. Links are not counted."),
+    },
+    {
+      names: ["permissions", "perms", "perm_options"],
+      reason: msg("Not available on the web. Files have no permissions."),
+    },
+    {
+      names: ["space", "space_info"],
+      reason: msg(
+        "Not available on the web. Files are in memory, not on a disk.",
+      ),
+    },
+    {
+      names: ["temp_directory_path"],
+      reason: msg(
+        "Not available on the web. There is no folder for temporary files. Use a folder of your own.",
+      ),
+    },
+  ],
+  functional: [{ names: ["move_only_function"], reason: notInLibrary }],
+  ...Object.fromEntries(
+    absentCppHeaders.map((header) => [header, [{ reason: notInLibrary }]]),
+  ),
   "stdbit.h": [{ reason: comingSoon }],
   "stdckdint.h": [{ reason: comingSoon, onlyInC: true }],
 };
 
 const limitsIn = (header: string, language: Language) =>
-  (webLimits[header] ?? []).filter(
+  (webLimits[cHeader(header) ?? header] ?? []).filter(
     (limit) => language === "c" || !limit.onlyInC,
   );
 

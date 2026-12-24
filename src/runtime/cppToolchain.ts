@@ -101,6 +101,7 @@ export function cppToolArguments(args: string[]) {
         .flatMap((arg) => (arg === "-lc" ? [cppSupport, ...libraries] : [arg])),
       // Catches what main lets through, see scripts/cpp-support.cpp.
       "--wrap=__main_void",
+      "--wrap=_ZNSt3__210filesystem11__canonicalERKNS0_4pathEPNS_10error_codeE",
     ];
   return args;
 }
