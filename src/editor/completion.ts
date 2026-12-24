@@ -1,3 +1,4 @@
+import { languageOf } from "../language.ts";
 import type { Doc } from "../model.ts";
 import { planNotebook, type Step } from "../notebook.ts";
 
@@ -32,7 +33,7 @@ export function completionSource(
       index,
       [...earlier, ...steps],
       file.executionMode,
-      { language: file.language },
+      { language: languageOf(file) },
     ).source;
     offset = code.indexOf(marker);
     if (offset < 0) throw Error("No cursor in generated source");

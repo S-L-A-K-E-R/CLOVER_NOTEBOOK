@@ -50,7 +50,7 @@ import {
   type Language,
 } from "../language";
 import { basename } from "../paths";
-import { isRunnable, programPath } from "../workspace";
+import { isRunnable, programPath, inLanguage } from "../workspace";
 import type { NoticeKind, Notify } from "../notice";
 import {
   cellIndex,
@@ -97,7 +97,7 @@ export type Entry = {
 export type WantedRun = [file: Doc, selected?: number, action?: Action];
 type Phase = "Idle" | "Loading" | "Compiling" | "Running" | "Waiting for input";
 type Update = Dispatch<SetStateAction<Workspace>>;
-type Session = { steps: Step[]; traces: Trace[] };
+type Session = { steps: Step[]; traces: Trace[]; language: Language };
 const phases: Record<Exclude<Phase, "Loading">, string> = {
   Idle: msg("Idle"),
   Compiling: msg("Compiling"),
@@ -160,9 +160,13 @@ export function useRunner(
   // Sessions outlive editor tab switches, but never enter autosave or exports.
   const [sessions, setSessions] = useState(new Map<string, Session>());
   useEffect(() => {
-    const ids = new Set(workspace.files.map((file) => file.id));
-    if ([...sessions.keys()].some((id) => !ids.has(id)))
-      setSessions(new Map([...sessions].filter(([id]) => ids.has(id))));
+    // A notebook that got the other language with its name starts over.
+    const kept = [...sessions].filter(([id, { language }]) =>
+      workspace.files.some(
+        (file) => file.id === id && languageOf(file) === language,
+      ),
+    );
+    if (kept.length < sessions.size) setSessions(new Map(kept));
   }, [workspace.files, sessions]);
   const revision = useRef(0);
   const pendingLimit = useRef(s.limit);
@@ -383,14 +387,8 @@ export function useRunner(
       files: w.files.map((f) =>
         f.id === file.id && f.cells
           ? {
-              ...f,
+              ...(language ? inLanguage(w, f, language) : f),
               executionMode: mode ?? f.executionMode,
-              // As in the file, which only names C++.
-              language: language
-                ? language === "c++"
-                  ? language
-                  : undefined
-                : f.language,
               cells: f.cells.map(staleCell),
             }
           : f,
@@ -447,7 +445,7 @@ export function useRunner(
           selected,
           session?.steps,
           file.executionMode,
-          { language: file.language, livesOn },
+          { language: languageOf(file), livesOn },
         );
       if (action === "profile")
         profiled = profileSource(
@@ -747,6 +745,7 @@ export function useRunner(
               notify(t("Exited with code {code}", { code: e.code }), "error");
             } else if (!analyze && plan && e.traces) {
               const next = {
+                language: languageOf(file),
                 steps: plan.steps,
                 traces: [...previous, ...e.traces],
               };
@@ -799,7 +798,7 @@ export function useRunner(
             // Run-through is a one-off prefix plan. In Free mode record its
             // input and clock observations so the next cell can replay it.
             ordered: analyze || !livesOn,
-            livesOn: livesOn && file.language === "c++",
+            livesOn: livesOn && languageOf(file) === "c++",
           },
           files: siblings.map((f) => ({ path: f.name, data: fileBytes(f) })),
           folders: allFolders(workspace),

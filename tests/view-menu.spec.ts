@@ -23,7 +23,6 @@ test("the View menu holds only display options and the palette keeps the rest", 
     "TODO Explorer",
     "Libraries",
     "History",
-    "Extensions",
     "Toggle theme",
     "Toggle word wrap",
   ])
@@ -38,7 +37,6 @@ test("the View menu holds only display options and the palette keeps the rest", 
     "TODO Explorer",
     "Libraries",
     "History",
-    "Extensions",
   ]) {
     await page.keyboard.press("Control+k");
     await search.fill(name);

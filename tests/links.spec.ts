@@ -219,6 +219,7 @@ test("code that only resembles an example has to be trusted", async ({
   ).toBeVisible();
   // Our example stays apart from all of them.
   await page.goto(snippet("plot_bar.c", code));
+  await expect(page.locator(".tab.current")).toContainText("plot_bar.c");
   await expect(page.locator(".tab")).toHaveCount(1);
   await expect(bar(page)).toBeHidden();
   await run(page);
@@ -239,6 +240,16 @@ test("a notebook from a link asks before a cell runs", async ({ page }) => {
   await expect(question(page)).toBeVisible();
   await question(page).getByRole("button", { name: "Trust and run" }).click();
   await expect(page.locator(".output").first()).toContainText("cell");
+
+  // The name says which language a notebook is in.
+  await page.goto(
+    snippet("b.cppcnb", notebook.replace("printf(", "std::cout << (")),
+  );
+  await question(page).getByRole("button", { name: "Trust this code" }).click();
+  await editor(page).click();
+  await page.keyboard.press("Shift+Enter");
+  await expect(page.locator(".output").first()).toContainText("cell");
+  await expect(page.locator(".tab.current")).toContainText("b.cppcnb");
 });
 
 test("links that lead nowhere explain why", async ({ page }) => {

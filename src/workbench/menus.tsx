@@ -350,7 +350,6 @@ export function paletteActions(c: Commands, s: Settings): Action[] {
     { label: t("TODO Explorer"), do: () => c.showSide("TODO Explorer") },
     { label: t("Libraries"), do: () => c.showSide("Libraries") },
     { label: t("History"), do: () => c.showSide("History") },
-    { label: t("Extensions"), do: () => c.showSide("Extensions") },
     {
       label: t("Toggle theme"),
       do: () => c.changeSettings(chooseTheme(s, s.otherTheme)),
