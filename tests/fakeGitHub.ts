@@ -28,7 +28,10 @@ export class FakeGitHub {
   beforeUpdate?: () => Promise<void>;
   // Answer with this older commit, like a GitHub server that lags behind.
   stale?: string;
+  // Of the default branch, main.
   head?: string;
+  // The latest commit of every other branch.
+  branches = new Map<string, string>();
   commits = new Map<string, { tree: string; parents: string[] }>();
   trees = new Map<string, Map<string, string>>();
   blobs = new Map<string, Uint8Array>();
@@ -53,20 +56,33 @@ export class FakeGitHub {
     this.commits.set(sha, { tree, parents });
     return sha;
   }
-  #files = () => this.trees.get(this.commits.get(this.head!)!.tree)!;
+  #headOf = (branch: string) =>
+    branch === "main" ? this.head : this.branches.get(branch);
+  #move(branch: string, commit: string) {
+    if (branch === "main") this.head = commit;
+    else this.branches.set(branch, commit);
+  }
+  #files = (commit = this.head!) =>
+    this.trees.get(this.commits.get(commit)!.tree)!;
 
   // Change files as if the user did it on github.com. null deletes.
-  async edit(changes: Record<string, string | Uint8Array | null>) {
-    const files = new Map(this.head ? this.#files() : []);
+  // A new branch starts at main.
+  async edit(
+    changes: Record<string, string | Uint8Array | null>,
+    branch = "main",
+  ) {
+    const head = this.#headOf(branch) ?? this.head;
+    const files = new Map(head ? this.#files(head) : []);
     for (const [path, content] of Object.entries(changes))
       if (content === null) files.delete(path);
       else files.set(path, await this.#blob(content));
-    this.head = this.#commit(this.#tree(files), this.head ? [this.head] : []);
+    this.#move(branch, this.#commit(this.#tree(files), head ? [head] : []));
   }
-  list() {
+  list(branch = "main") {
+    const head = this.#headOf(branch);
     const decoder = new TextDecoder();
     return Object.fromEntries(
-      [...(this.head ? this.#files() : [])]
+      [...(head ? this.#files(head) : [])]
         .sort(([a], [b]) => (a < b ? -1 : 1))
         .map(([path, sha]) => [path, decoder.decode(this.blobs.get(sha)!)]),
     );
@@ -79,11 +95,15 @@ export class FakeGitHub {
     const files = "https://raw.githubusercontent.com/";
     if (url.startsWith(files)) {
       this.requests.push("GET " + decodeURIComponent(url));
-      const root = `${this.path}/${this.head}/`;
       const path = decodeURIComponent(url.slice(files.length));
+      const commit = [...this.commits.keys()].find((commit) =>
+        path.startsWith(`${this.path}/${commit}/`),
+      );
       const sha =
-        !this.isPrivate && path.startsWith(root)
-          ? this.#files().get(path.slice(root.length))
+        !this.isPrivate && commit
+          ? this.#files(commit).get(
+              path.slice(`${this.path}/${commit}/`.length),
+            )
           : undefined;
       return sha
         ? new Response(Uint8Array.from(this.blobs.get(sha)!))
@@ -179,10 +199,27 @@ export class FakeGitHub {
       return Response.json({ commit: { sha: this.head } }, { status: 201 });
     }
     if (route.startsWith("branches"))
-      return Response.json(this.head ? [{ name: "main" }] : []);
+      return Response.json(
+        this.head
+          ? ["main", ...this.branches.keys()].map((name) => ({ name }))
+          : [],
+      );
     if (!this.head) return fail(409, "Git Repository is empty.");
-    if (route === "git/ref/heads/main")
-      return Response.json({ object: { sha: this.stale ?? this.head } });
+    const branch = route.match(/^git\/refs?\/heads\/(.+)/)?.[1] ?? "";
+    if (method === "GET" && branch) {
+      const head = this.#headOf(branch);
+      return head
+        ? Response.json({ object: { sha: this.stale ?? head } })
+        : fail(404, "Not Found");
+    }
+    if (method === "POST" && route === "git/refs") {
+      const name = body.ref.replace("refs/heads/", "");
+      if (this.#headOf(name)) return fail(422, "Reference already exists");
+      if (!this.commits.has(body.sha))
+        return fail(422, "Object does not exist");
+      this.branches.set(name, body.sha);
+      return Response.json({ ref: body.ref }, { status: 201 });
+    }
     const [, kind, sha] =
       route.match(/^git\/(commits|trees|blobs)\/(\w+)/) ?? [];
     if (method === "GET" && kind === "commits")
@@ -235,13 +272,15 @@ export class FakeGitHub {
         { status: 201 },
       );
     }
-    if (method === "PATCH" && route === "git/refs/heads/main") {
+    if (method === "PATCH" && branch) {
       const other = this.beforeUpdate;
       this.beforeUpdate = undefined;
       await other?.();
-      if (!this.commits.get(body.sha)!.parents.includes(this.head))
+      const head = this.#headOf(branch);
+      if (!head) return fail(422, "Reference does not exist");
+      if (!this.commits.get(body.sha)!.parents.includes(head))
         return fail(422, "Update is not a fast forward");
-      this.head = body.sha;
+      this.#move(branch, body.sha);
       return Response.json({ object: { sha: body.sha } });
     }
     return fail(404, "Not Found");

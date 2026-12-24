@@ -103,6 +103,7 @@ export async function pullChanges(
     const next: OpenedRepository = {
       ...opened,
       path: repository.connection.path,
+      branch: repository.connection.branch,
       isPrivate: repository.connection.isPrivate ?? opened.isPrivate,
       commit: head.commit,
       files: Object.fromEntries(files),

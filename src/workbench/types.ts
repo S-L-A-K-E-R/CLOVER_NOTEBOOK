@@ -54,6 +54,7 @@ export type Dialog =
         | "clear"
         | "execution"
         | "keys"
+        | "new-branch"
         | "new-repository"
         | "palette"
         | "pin-terminal"
@@ -82,6 +83,7 @@ export type Dialog =
   | { type: "remove-repository"; workspace: Workspace }
   // Starts with these files, or with all of the workspace.
   | { type: "print"; files: Doc[] }
+  | { type: "switch-branch"; branch: string }
   | { type: "references"; files: Doc[]; target: Target }
   | { type: "rename-symbol"; plan: RenamePlan };
 

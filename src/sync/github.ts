@@ -324,7 +324,6 @@ export const repositoryName = (text: string) =>
   text.trim().replace(/[^\w.-]+/g, "-");
 
 const perPage = 100;
-const maxPages = 5;
 type Listed = Parameters<typeof readInfo>[0] & { pushed_at?: string | null };
 
 async function listPages<T>(
@@ -333,6 +332,7 @@ async function listPages<T>(
   read: (answer: any) => T[],
   fetcher: Fetch,
   signal?: AbortSignal,
+  maxPages = 5,
 ) {
   const result: T[] = [];
   for (let page = 1; page <= maxPages; page++) {
@@ -476,7 +476,14 @@ export class Repository {
     try {
       commit = (await this.#json("git/ref/" + this.#ref)).object.sha;
     } catch (error) {
-      if (!(await this.#isEmpty(error))) throw error;
+      if (!(await this.#isEmpty(error))) {
+        if (error instanceof GitHubError && error.failure === "missing")
+          throw new GitHubError(
+            "other",
+            `The branch ${this.connection.branch} is no longer on GitHub. Your files are still here. Switch to another branch, or create a new one from them.`,
+          );
+        throw error;
+      }
       if (this.#purpose === "open")
         throw new GitHubError(
           "other",
@@ -520,6 +527,32 @@ export class Repository {
       body: { message: "Set up Clover sync", content: btoa(text) },
     });
     return created.commit.sha;
+  }
+
+  async branches() {
+    return listPages<string>(
+      this.connection.token,
+      `/repos/${encodePath(this.connection.path)}/branches`,
+      (answer) => answer.map(({ name }: { name: string }) => name),
+      this.#fetch,
+      this.#signal,
+      20,
+    );
+  }
+  async createBranch(name: string, commit: string) {
+    try {
+      await this.#json("git/refs", {
+        method: "POST",
+        body: { ref: "refs/heads/" + name, sha: commit },
+      });
+    } catch (error) {
+      if (error instanceof GitHubError && /already exists/i.test(error.message))
+        throw new GitHubError(
+          "other",
+          `There is already a branch named ${name}. Choose another name.`,
+        );
+      throw error;
+    }
   }
 
   async #readPublic(path: string) {
