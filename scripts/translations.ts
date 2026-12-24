@@ -87,8 +87,15 @@ const catalogFile = (language: Language) =>
 export const readCatalog = (language: Language): Catalog =>
   JSON.parse(readFileSync(catalogFile(language), "utf8"));
 
+// French, Italian, Portuguese and Spanish have a form of their own for millions.
+// Clover never counts that far, and "other" stands in for it.
+const forMillions = new Set<Language>(["fr", "it", "pt", "es"]);
 export const pluralKinds = (language: Language) =>
-  new Intl.PluralRules(language).resolvedOptions().pluralCategories;
+  new Intl.PluralRules(language)
+    .resolvedOptions()
+    .pluralCategories.filter(
+      (kind) => kind !== "many" || !forMillions.has(language),
+    );
 
 // The {names} and <tags> of a text, which every translation must keep.
 const marks = (text: string) =>
