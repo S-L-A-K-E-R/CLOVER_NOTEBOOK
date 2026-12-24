@@ -12,6 +12,7 @@ import {
 } from "./model";
 import type { Connection } from "./sync/github";
 import type { SignIn } from "./sync/signIn";
+import { restoreLanguage } from "./i18n/languages";
 import { restoreCodeFont } from "./codeFonts";
 import { restoreGlassTransparency } from "./glassTransparency";
 import { restoreMinimapLook } from "./minimap";
@@ -98,6 +99,7 @@ export async function restore(): Promise<Saved> {
     ...result.settings,
     ...restoreTheme(result.settings, systemScheme()),
   };
+  settings.language = restoreLanguage(settings.language);
   settings.standard = restoreStandard(settings.standard);
   settings.parameterHelp = restoreParameterHelp(settings.parameterHelp);
   settings.zoom = restoreZoom(settings.zoom);

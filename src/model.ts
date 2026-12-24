@@ -1,3 +1,4 @@
+import type { LanguageSetting } from "./i18n/languages.ts";
 import { basename, dirname, join, parents, splitExtension } from "./paths.ts";
 import { readCharts, readSeries, type Chart } from "./charts.ts";
 import { mediaLimits, readPictures, type Picture } from "./media.ts";
@@ -123,6 +124,7 @@ export const restoreParameterHelp = (value: unknown): ParameterHelp =>
   value === "Automatic" || value === "Off" ? value : "Hold Ctrl";
 export type Dock = "Bottom" | "Right" | "Floating" | "Full screen";
 export type Settings = ThemeSettings & {
+  language: LanguageSetting;
   standard: Standard;
   optimization: "0" | "1" | "2" | "3" | "s";
   warnings: boolean;
@@ -152,6 +154,7 @@ export type Settings = ThemeSettings & {
   autoComplete: boolean;
 };
 export const defaults: Settings = {
+  language: "auto",
   standard: "c17",
   optimization: "0",
   warnings: true,
