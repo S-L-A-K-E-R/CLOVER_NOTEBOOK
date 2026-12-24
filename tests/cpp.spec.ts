@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { skipSetup } from "./examples";
 
 const console_ = (page: Page) => page.locator(".console");
 const suggestions = (page: Page) =>
@@ -370,6 +371,7 @@ test("a new C++ file starts with a program, an outline and a formatter of its ow
   await page.goto("./");
   await page.getByRole("button", { name: "New C++ file" }).click();
   await page.getByRole("button", { name: "Create", exact: true }).click();
+  await skipSetup(page);
   await expect(page.locator(".tab.current")).toContainText("untitled.cpp");
   await expect(page.locator(".cm-content")).toContainText(
     "#include <iostream>",
@@ -472,6 +474,7 @@ test("a new notebook asks for its language and offers what C++ has", async ({
   await dialog.getByRole("button", { name: "C++", exact: true }).click();
   await expect(dialog.getByLabel("File name")).toHaveValue("untitled.cppcnb");
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
+  await skipSetup(page);
   await expect(page.getByRole("contentinfo")).toContainText("C++ Notebook");
   await edit(page, 'std::string name = "Ada";\nstd::cout << name.siz');
   await page.keyboard.press("Control+Space");

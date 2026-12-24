@@ -66,7 +66,8 @@ export function AddLibraryDialog({
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const work = useRef<AbortController>(undefined);
-  const folders = libraryFolders(workspace);
+  // A library is available to every program, also in workspaces that are trusted.
+  const folders = workspace.untrusted ? [] : libraryFolders(workspace);
   const [folder, setFolder] = useState(folders[0]);
 
   const exampleButton = (language: Language) => (text: ReactNode) => (

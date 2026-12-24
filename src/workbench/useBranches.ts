@@ -38,7 +38,7 @@ export function useBranches({
   ) => Repository;
   show: (w: Workspace) => void;
   // Opens a branch as a workspace of its own and goes there.
-  openBeside: (branch: string) => Promise<void>;
+  openBeside: (branch: string) => Promise<unknown>;
   receive: (pull: Pull) => void;
   setWorkspace: Dispatch<SetStateAction<Workspace>>;
   blocked: boolean;
@@ -81,7 +81,10 @@ export function useBranches({
     try {
       if (!changes && (await listChanges(current(), opened)).length)
         return "ask";
-      if (changes === "leave") return void (await openBeside(branch));
+      if (changes === "leave") {
+        await openBeside(branch);
+        return;
+      }
       const target = { ...opened, branch };
       receive(
         await withKeys(forReading(keys), (token) =>

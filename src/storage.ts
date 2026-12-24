@@ -23,6 +23,7 @@ import { restorePrintOptions } from "./print/options";
 import { isFull, makeRoom } from "./storageSpace";
 import { systemScheme } from "./systemScheme";
 import { defaultTheme, restoreTheme } from "./theme";
+import { restoreStrictness } from "./strictness";
 import { restoreZoom } from "./zoom";
 import { t } from "./i18n/translate.ts";
 
@@ -107,6 +108,7 @@ export async function restore(): Promise<Saved> {
   settings.language = restoreLanguage(settings.language);
   settings.standard = restoreStandard(settings.standard);
   settings.cppStandard = restoreCppStandard(settings.cppStandard);
+  settings.strictness = restoreStrictness(result.settings);
   settings.parameterHelp = restoreParameterHelp(settings.parameterHelp);
   settings.zoom = restoreZoom(settings.zoom);
   settings.motionSpeed = restoreMotionSpeed(settings.motionSpeed);

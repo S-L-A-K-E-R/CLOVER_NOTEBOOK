@@ -527,6 +527,12 @@ dialog h2 {
   max-width: 47%;
   flex: none;
 }
+.pref-button {
+  flex: none;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  background: var(--field);
+}
 .commands {
   max-height: 48vh;
   overflow: auto;

@@ -57,7 +57,7 @@ test("inline warnings can be hidden without losing compiler diagnostics", async 
   await load(
     page,
     "warning.c",
-    "int main(void) { int unused = 42; return 0; }",
+    "int main(void) { int value = 42; value + 1; return 0; }",
   );
   await page.locator(".run button").first().click();
   await expect(page.locator(".cm-inline-message.warning")).toHaveAttribute(

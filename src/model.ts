@@ -10,6 +10,7 @@ import { defaultMinimapLook, type MinimapLook } from "./minimap.ts";
 import { defaultMotionSpeed, type MotionSpeed } from "./motionSpeed.ts";
 import { defaultPrintOptions, type PrintOptions } from "./print/options.ts";
 import { defaultTheme, type ThemeSettings } from "./theme.ts";
+import { defaultStrictness, type Strictness } from "./strictness.ts";
 import { defaultZoom } from "./zoom.ts";
 import { msg, t } from "./i18n/translate.ts";
 
@@ -55,6 +56,10 @@ export type Workspace = {
   // Present if the workspace is one branch of a repository on GitHub. Such a
   // workspace is saved with commits and is left out of sync.
   repository?: OpenedRepository;
+  // Present while it holds code from a link that the user has not trusted yet.
+  // Nothing in it runs until then, and it is not synced. The value says which
+  // repository the code is from, if any: "owner/name".
+  untrusted?: { repository?: string };
 };
 // The branch as it was when it was opened or last committed to. The workspace's
 // changes are its differences from this.
@@ -165,7 +170,9 @@ export type Settings = ThemeSettings & {
   standard: Standard;
   cppStandard: CppStandard;
   optimization: "0" | "1" | "2" | "3" | "s";
-  warnings: boolean;
+  strictness: Strictness;
+  /** The setup window was shown, or closed, once. */
+  setUp: boolean;
   project: boolean;
   args: string;
   limit: number;
@@ -199,7 +206,8 @@ export const defaults: Settings = {
   standard: "c17",
   cppStandard: "c++23",
   optimization: "0",
-  warnings: true,
+  strictness: defaultStrictness,
+  setUp: false,
   project: false,
   args: "",
   limit: 30,

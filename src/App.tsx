@@ -37,9 +37,10 @@ import { motionScale } from "./motionSpeed";
 import { languageOf, workspaceLanguage, type Language } from "./language";
 import { cellIndex, type Problem } from "./notebook";
 import { err } from "./runtime/protocol";
-import { useRunner } from "./runtime/useRunner";
+import { useRunner, type WantedRun } from "./runtime/useRunner";
 import type { Project, Saved } from "./storage";
 import type { Source } from "./runtime/protocol";
+import { trust } from "./links/place";
 import type { UserLibrary } from "./userLibraries/library";
 import type { Account } from "./sync/github";
 import { chooseTheme } from "./theme";
@@ -103,6 +104,8 @@ import { NewRepositoryDialog } from "./workbench/NewRepositoryDialog";
 import { RemoveRepositoryDialog } from "./workbench/RemoveRepositoryDialog";
 import { Palette } from "./workbench/Palette";
 import { isPrintable } from "./print/sections";
+import { OpenLinkDialog } from "./workbench/OpenLinkDialog";
+import { TrustBar, TrustDialog } from "./workbench/Trust";
 import { NewsDialog } from "./workbench/news/NewsDialog";
 import { GuideDialog } from "./workbench/StartDialogs";
 import { StartPage } from "./workbench/StartPage";
@@ -127,8 +130,15 @@ import { useFileCommands } from "./workbench/useFileCommands";
 import { useHistory } from "./workbench/useHistory";
 import { useImports } from "./workbench/useImports";
 import { useMarkdownExport } from "./workbench/useMarkdownExport";
+import {
+  linkCopier,
+  useLinks,
+  useOpenedLink,
+  type LinkState,
+} from "./workbench/useLinks";
 import { useNaming } from "./workbench/useNaming";
 import { useNarrow } from "./workbench/useNarrow";
+import { SetupDialog } from "./workbench/setup/SetupDialog";
 import { StorageDialog } from "./workbench/StorageDialog";
 import {
   useStorageSpace,
@@ -199,6 +209,13 @@ const LibraryCheck = lazy(() => import("./ui/LibraryCheck"));
 // It colors code in many languages.
 const PrintDialog = lazy(() => import("./workbench/PrintDialog"));
 
+// How a workspace appears that replaces the one on screen.
+type Arrival = {
+  side?: Side;
+  // It is not in storage, and need not be until the user changes it.
+  temporary?: boolean;
+};
+
 const emptyProblems: Problem[] = [];
 const noProjects: Project[] = [];
 
@@ -214,7 +231,7 @@ export default function App({
   const [current, activate] = useState<{
     data: Saved;
     epoch: number;
-    side?: Side;
+    arrival?: Arrival;
   }>({ data: initial, epoch: 0 });
   // First, so that a sign-in that is finishing comes before anything that uses it.
   const signIn = useSignIn();
@@ -229,6 +246,7 @@ export default function App({
   const space = useStorageSpace();
   // Here, so that it stays open when another workspace opens.
   const terminalWindow = useTerminalWindow();
+  const openedLink = useOpenedLink();
   return (
     <Workbench
       key={current.epoch}
@@ -243,9 +261,10 @@ export default function App({
       space={space}
       terminalWindow={terminalWindow}
       switched={current.epoch > 0}
-      startSide={current.side}
-      activate={(data, side) =>
-        activate({ data, side, epoch: current.epoch + 1 })
+      arrival={current.arrival}
+      openedLink={openedLink}
+      activate={(data, arrival) =>
+        activate({ data, arrival, epoch: current.epoch + 1 })
       }
     />
   );
@@ -265,7 +284,8 @@ function Workbench({
   space,
   terminalWindow,
   switched,
-  startSide = "Explorer",
+  arrival: { side: startSide = "Explorer", temporary = false } = {},
+  openedLink,
   activate,
 }: {
   initial: Saved;
@@ -279,9 +299,9 @@ function Workbench({
   space: StorageSpace;
   terminalWindow: TerminalWindow;
   switched: boolean;
-  // The side panel that is open at first.
-  startSide?: Side;
-  activate: (next: Saved, side?: Side) => void;
+  arrival?: Arrival;
+  openedLink: LinkState;
+  activate: (next: Saved, arrival?: Arrival) => void;
 }) {
   // Stays undefined until it changes, so that opening Clover saves nothing.
   const [savedOthers, setOthers] = useState(initial.others);
@@ -319,7 +339,10 @@ function Workbench({
   useLayoutEffect(() => {
     root.current!.dataset.ready = "";
   }, []);
-  const [dialog, showDialog] = useState<Dialog | null>(null);
+  const [dialog, showDialog] = useState<Dialog | null>(() =>
+    // Say it at once, before the user starts to rely on the code.
+    switched && initial.workspace.untrusted ? { type: "trust" } : null,
+  );
   const { menu, openMenu, menuAt, menuBeside, closeMenu } = useMenu(
     s.zoom,
     s.density !== "default",
@@ -339,7 +362,21 @@ function Workbench({
   const addCell = useRef<(kind: Kind) => void>(() => {});
   const tree = useFileTree(w);
   const selection = useFileSelection(w, tree.rows);
-  const r = useRunner(w, setWorkspace, s, notify, userLibraries.list);
+  const r = useRunner(
+    w,
+    setWorkspace,
+    s,
+    notify,
+    userLibraries.list,
+    (wanted) => showDialog({ type: "trust", run: wanted }),
+  );
+  // Continues with what the user wanted to run, once they trust the code.
+  const wantedRun = useRef<WantedRun>(undefined);
+  useEffect(() => {
+    const wanted = wantedRun.current;
+    wantedRun.current = undefined;
+    if (wanted && !w.untrusted) r.run(...wanted);
+  }, [w.untrusted]);
   const libraryChecks = useLibraryChecks(r, notify);
   const terminalView = terminalWindow.view;
   // Makes room for the editor, unless the terminal has its own window.
@@ -353,7 +390,8 @@ function Workbench({
       versions: history.steps,
       others: savedOthers,
     },
-    initial: switched ? undefined : initial,
+    initial: switched && !temporary ? undefined : initial,
+    temporary,
     writable,
     space,
     notify,
@@ -439,19 +477,26 @@ function Workbench({
     notify,
   });
   const markdownExport = useMarkdownExport(w.files, notify);
-  function switchTo(project: Project, side?: Side) {
+  function switchTo(
+    project: Project,
+    {
+      side,
+      workspace = project.workspace,
+    }: { side?: Side; workspace?: Workspace } = {},
+  ) {
     if (r.busy)
       return notify(t("Finish or stop the current run first."), "hint");
     activate(
       {
         ...project,
+        workspace,
         settings: s,
         others: [
           { workspace: w, versions: history.flush() },
           ...others.filter((p) => p !== project),
         ],
       },
-      side,
+      { side },
     );
   }
   const repository = useRepository({
@@ -467,6 +512,37 @@ function Workbench({
     },
     switchTo,
     onReceive: r.clearProblems,
+    notify,
+  });
+  const links = useLinks({
+    opened: openedLink,
+    ready: repositoryKeys.ready && signIn.ready,
+    repository,
+    busy: r.busy,
+    projects: () => [{ workspace: w, versions: history.flush() }, ...others],
+    showSnippet(project, replaces) {
+      const current = { workspace: w, versions: history.flush() };
+      // Other people's code that was only looked at would pile up.
+      const untouched =
+        temporary &&
+        w.untrusted &&
+        w === initial.workspace &&
+        !current.versions.length;
+      activate(
+        {
+          ...project,
+          settings: s,
+          others:
+            untouched || replaces?.workspace === w
+              ? others.filter((p) => p !== replaces)
+              : [current, ...others.filter((p) => p !== replaces)],
+        },
+        // Saving it at once would stop other tabs from saving their work.
+        { temporary: save.healthy && !save.dirty },
+      );
+    },
+    showOpening: (link) =>
+      showDialog(link ? { type: "open-link", link } : null),
     notify,
   });
   const fileChanges = useFileChanges({
@@ -491,7 +567,7 @@ function Workbench({
       const [next, ...rest] = others.length
         ? others
         : [{ workspace: emptyWorkspace(t("My workspace")), versions: [] }];
-      activate({ ...next, settings: s, others: rest }, "GitHub");
+      activate({ ...next, settings: s, others: rest }, { side: "GitHub" });
     } else if (others.some((project) => project.workspace === workspace)) {
       sync.restart();
       setOthers((old) =>
@@ -591,9 +667,11 @@ function Workbench({
     },
     showDialog,
     openWorkspace: (workspace) => switchTo({ workspace, versions: [] }),
-    onDone: () => {
+    onDone: (created) => {
       close();
       hideOverlay();
+      if (created && !s.setUp && isRunnable(created))
+        showDialog({ type: "setup", language: languageOf(created) });
     },
   });
   const run = () => file && r.run(file);
@@ -785,6 +863,7 @@ function Workbench({
         : undefined,
     toggleFocus,
     changeSettings,
+    copyLink: (workspace = w, target) => linkCopier(workspace, target, notify),
     zoom: (step) => {
       const zoom = changeZoom(s.zoom, step);
       changeSettings({ zoom });
@@ -1225,7 +1304,9 @@ function Workbench({
                           ? setSide("Explorer")
                           : repository.show(workspace),
                       openCopy: () =>
-                        void repository.open(workspace.repository!.path, true),
+                        void repository.open(workspace.repository!.path, {
+                          copy: true,
+                        }),
                     }),
                   )
                 }
@@ -1266,6 +1347,9 @@ function Workbench({
             }
             commands={commands}
           />
+          {w.untrusted && (
+            <TrustBar ask={() => showDialog({ type: "trust" })} />
+          )}
           <div
             className={"content " + (s.dock === "Right" ? "split" : "")}
             onContextMenu={(e) => {
@@ -1496,6 +1580,15 @@ function Workbench({
           change={changeSettings}
           close={close}
           start={dialog.tab}
+          openSetup={() => showDialog({ type: "setup", language })}
+        />
+      )}
+      {dialog?.type === "setup" && (
+        <SetupDialog
+          settings={s}
+          language={dialog.language}
+          change={changeSettings}
+          close={close}
         />
       )}
       {dialog?.type === "execution" && file?.cells && (
@@ -1554,6 +1647,27 @@ function Workbench({
               once: true,
             })
           }
+          close={close}
+        />
+      )}
+      {dialog?.type === "open-link" && (
+        <OpenLinkDialog
+          link={dialog.link}
+          repository={repository}
+          signIn={signIn}
+          retry={() => void links.openRepository(dialog.link)}
+          close={close}
+        />
+      )}
+      {dialog?.type === "trust" && w.untrusted && (
+        <TrustDialog
+          untrusted={w.untrusted}
+          running={!!dialog.run}
+          confirm={() => {
+            wantedRun.current = dialog.run;
+            setWorkspace(trust);
+            close();
+          }}
           close={close}
         />
       )}

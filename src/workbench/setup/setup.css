@@ -1,0 +1,173 @@
+dialog:has(> div > .modal-body > .setup) {
+  width: min(780px, 94vw);
+}
+.setup {
+  & section {
+    margin-bottom: 18px;
+  }
+  & section > header {
+    min-height: 28px;
+    margin-bottom: 8px;
+    padding: 0;
+    border: 0;
+  }
+  & h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  & .setup-cards label {
+    margin: 0;
+  }
+  & small {
+    display: block;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+  & .actions {
+    margin-top: 16px;
+  }
+  & .actions p {
+    flex: 1;
+    margin: 0;
+    font-size: 11.5px;
+  }
+}
+.setup-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+
+  & label {
+    position: relative;
+    display: block;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    cursor: pointer;
+    transition:
+      background var(--motion-quick),
+      border-color var(--motion-quick);
+  }
+  & label:hover {
+    background: var(--shade);
+  }
+  & label:has(:checked) {
+    border-color: var(--accent);
+    background: var(--pick);
+  }
+  & label:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* The whole card is the button. */
+  & input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  & b {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  & b span {
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 400;
+  }
+}
+.lucky-clover {
+  width: 20px;
+  height: 20px;
+
+  & path {
+    fill: color-mix(in srgb, var(--muted) 45%, transparent);
+    transition: fill var(--motion);
+  }
+  & .grown {
+    fill: var(--accent);
+  }
+}
+.setup-gnu {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  margin-top: 11px;
+  cursor: pointer;
+}
+.setup-sample {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+
+  & figcaption {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--line);
+    color: var(--warn);
+    font-size: 12px;
+  }
+  & figcaption svg {
+    width: 14px;
+    height: 14px;
+  }
+  /* Code reads from left to right in every language. */
+  & > div {
+    direction: ltr;
+    padding: 8px 0;
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  & > div > div {
+    display: flex;
+    gap: 2ch;
+    min-height: 1.6em;
+    padding: 0 12px;
+    white-space: pre;
+  }
+  & code {
+    flex: none;
+    font: inherit;
+    font-family: var(--mono);
+  }
+  & .found {
+    background: color-mix(in srgb, var(--warn) 9%, transparent);
+  }
+  & .found span[title] {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--warn);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+  }
+}
+@container page (max-width: 640px) {
+  .setup-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+  .setup .actions {
+    flex-wrap: wrap;
+  }
+  .setup .actions p {
+    flex-basis: 100%;
+  }
+  .setup-sample .found {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .setup-sample .found span[title] {
+    white-space: normal;
+  }
+}

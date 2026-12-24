@@ -22,7 +22,7 @@ Clover is a free, open source (MIT) IDE for C and C++ that runs entirely in the 
 | **Not a learning tool**                     | Do not add lessons, exercises or tutorials, or write interface text for students. Learning will be a separate product.                                                      |
 | C and C++, to the same standard             | A feature for one is expected in the other. `cppLanguage` in the code is the parser of both. Ask `src/language.ts` which one a file is, never its extension.                |
 | C23 is on hold                              | It exists only in a developer preview build. Do not expose it in the normal build.                                                                                          |
-| Everything is bundled                       | No Clover account and no CDN. The only other sites are GitHub, once the user opens or syncs with it, and the helper that signs them in. Source code goes to GitHub at most. |
+| Everything is bundled                       | No Clover account and no CDN. The only other sites are GitHub, once the user opens or syncs with it, the helper that signs them in, and our own website, to check an example from a link. Source code goes to GitHub at most. |
 | A desktop app in Rust comes later           | Do not start it. Keep logic separate from React and browser APIs where that is natural, so it can be reused.                                                                |
 
 ## Set up and check your work
@@ -56,6 +56,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/contents.ts`                    | Turns real file bytes into workspace files and back, unchanged                            |
 | `src/textFormat.ts`                  | Line endings, byte order mark and encoding of text files                                  |
 | `src/json.ts`                        | Reads JSON with exact values and error positions, and lists the rows of its tree          |
+| `src/strictness.ts`                  | How many warnings Clang gives: the levels and their options                               |
 | `src/language.ts`                    | Which language a file is, by its name and, for `.h`, its contents                         |
 | `src/cppHeaders.ts`                  | The headers of the C++ standard library that Clover has, by standard                      |
 | `src/notebook.ts`                    | Turns notebook cells into one C program, parses Clang diagnostics                         |
@@ -93,6 +94,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/sync/`                          | Syncing with a private repository: GitHub calls, storage format, merging                  |
 | `helper/sign-in.js`                  | The one part on a server: exchanges a GitHub sign-in code for a token                     |
 | `src/repositories/`                  | Opening a GitHub repository, committing to it, getting changes and merging them           |
+| `src/links/`                         | Links that open code: reading and making them, what is official, where the code goes      |
 | `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |
 | `src/print/`                         | Printing code: options, dividing files into pages, drawing them, making the finished file |
 | `src/headers/`                       | Our small versions of raylib and SDL, which draw on a canvas                              |
@@ -107,7 +109,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **How C++ works:** the compiler package has a C++ library without exceptions, so `scripts/cpp-sysroot.mjs` packs a newer one, from the npm package `wasi-sysroot-wasm32-wasip1`, into `public/toolchain/lib/cpp.zip.bin`. The compiler worker downloads it with the first C++ program. `cppToolchain.ts` then points Clang and the linker to it for **every** file of that program, also the C ones, because the two C libraries can't be mixed. C programs never see it. `scripts/cpp-support.cpp` says which exception ended a program. In the editor, `functions.ts` finds functions inside classes and namespaces, `cppSyntax.ts` rewrites the few forms that the parser doesn't know, only for parsing, and `cppWords.ts` offers names of the library with their header, from a list that `scripts/cpp-names.mjs` makes. For the analysis tools, `cppProbes.ts` has what differs from C. In Node, C++ programs need `--experimental-wasm-exnref`.
 
-**How the libraries work in C and C++:** `catalogOf(language)` gives the Libraries panel its list, with the examples of `src/libraries.ts` for C and of `src/cppExamples.ts` for C++. The checks in `src/checks/c/` run in both languages, so write them to be valid in both. What only C++ has goes in `src/checks/cpp/`. In a C++ program, the compiler worker marks the bundled headers as system headers, so that people don't see warnings they can't act on.
+**How the libraries work in C and C++:** `catalogOf(language)` gives the Libraries panel its list, with the examples of `src/libraries.ts` for C and of `src/cppExamples.ts` for C++. The checks in `src/checks/c/` run in both languages, so write them to be valid in both. What only C++ has goes in `src/checks/cpp/`. The compiler worker marks the bundled headers as system headers, so that people don't see warnings they can't act on.
 
 **How the C++ standard library is checked:** `src/cppHeaders.ts` lists its headers for the panel, `src/checks/cpp/std/` has one file of checks for each, and a unit test finds names that no check uses. A check that needs another standard starts with `// standard: c++26`. Headers from C, such as `<cstdio>`, use the checks of C.
 
@@ -137,6 +139,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **How function parameters are found:** `signatures.ts` combines three sources: the libraries that Clover includes (`parameters.generated.json`), lists for libraries that it cannot compile, and the headers of the project, which win. The lists come from `signatures/` in web-ide-libraries, whose README says how to add one. `librarySignatures.ts` downloads a list once a file includes its header, so they add nothing to the start.
 
+**How links that open code work:** everything is after the `#`, so it never reaches a server. `link.ts` reads and makes the links, `useLinks.ts` opens them, and `place.ts` keeps single files in workspaces of their own. Code that isn't ours sets `Workspace.untrusted`, and `run` in `useRunner.ts`, which every way to run something passes, asks first. `official.ts` decides what is ours. Never let a link, a name or anything else that a stranger can write take part in that decision, and treat any doubt as not ours. A copy or another branch of untrusted code is untrusted too.
+
 **How changes since a commit are shown:** a click in the Commit panel reaches `useFileChanges.ts`, which gets the committed version by its hash (`readCommitted` in `useRepository.ts`). `editor/changes.ts` marks the differences in the normal editor with `@codemirror/merge`, and `compareText.ts` finds them line by line first, because the library's own comparison gives up on long files. A notebook is compared as one Markdown text (`repositories/compare.ts`) that can't be edited.
 
 **How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
@@ -152,6 +156,8 @@ User-facing behavior is described in [README.md](README.md) and the notebook for
 The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add an update as described below, and correct any guide it makes wrong.
 
 The **Notebook tutorial** there opens a notebook made from `src/tutorial/getting-started.md`. It explains how notebooks work, not the C language. Blocks that start with ` ```c cell ` or ` ```c declarations ` become cells that run, and other blocks stay in the notes. `tests/tutorial.spec.ts` runs all of it, so update its expected results with it. Its translations in `src/tutorial/translations/` have only the text, with an `@` for each block of code. Change them too.
+
+The **setup window** in `src/workbench/setup/` opens after the first new program or notebook. The warnings in its example are Clang’s own words, and `tests/strictness.test.ts` compiles it at every level, so change `sample.ts` with it. In a browser test that creates a program, call `skipSetup(page)` from `tests/examples.ts`.
 
 Everything that teaches Clover is blue in every theme, not the accent color. Give a new tutorial, guide or set of instructions the class `tutorial` (`src/workbench/tutorial.css`), and the accents inside it turn blue.
 
