@@ -1240,6 +1240,7 @@
   "Pipe": "Barra vertical",
   "Pixels must be 0 or 1 (at byte {at}).": "Os pixels devem ser 0 ou 1 (no byte {at}).",
   "Place the caret on a name in your C code first.": "Primeiro coloque o cursor em um nome do seu código C.",
+  "Plant animation": "Animação das plantas",
   "Plants in the empty terminal": "Plantas no terminal vazio",
   "Play execution": "Reproduzir a execução",
   "Play notes with the instruments of a SoundFont (SF2). Version 0.9.": "Toque notas com os instrumentos de uma SoundFont (SF2). Versão 0.9.",

@@ -1322,6 +1322,7 @@
   "Pipe": "Вертикальная черта",
   "Pixels must be 0 or 1 (at byte {at}).": "Пиксели должны быть 0 или 1 (байт {at}).",
   "Place the caret on a name in your C code first.": "Сначала поставьте курсор на имя в коде на C.",
+  "Plant animation": "Анимация растений",
   "Plants in the empty terminal": "Растения в пустом терминале",
   "Play execution": "Воспроизвести выполнение",
   "Play notes with the instruments of a SoundFont (SF2). Version 0.9.": "Играйте ноты инструментами из SoundFont (SF2). Версия 0.9.",

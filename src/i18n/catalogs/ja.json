@@ -1199,6 +1199,7 @@
   "Pipe": "縦棒",
   "Pixels must be 0 or 1 (at byte {at}).": "ピクセルは 0 か 1 である必要があります（{at} バイト目）。",
   "Place the caret on a name in your C code first.": "先に C コードの名前にカーソルを置いてください。",
+  "Plant animation": "植物のアニメーション",
   "Plants in the empty terminal": "空のターミナルに植物を表示",
   "Play execution": "実行を再生",
   "Play notes with the instruments of a SoundFont (SF2). Version 0.9.": "SoundFont（SF2）の楽器で音符を鳴らします。バージョン 0.9。",
