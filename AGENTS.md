@@ -95,7 +95,6 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/repositories/`                  | Opening a GitHub repository, committing to it, getting changes and merging them           |
 | `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |
 | `src/print/`                         | Printing code: options, dividing files into pages, drawing them, making the finished file |
-| `src/extensions/`                    | Sandbox for user extensions                                                               |
 | `src/headers/`                       | C headers written for Clover                                                              |
 | `src/vendor/`                        | Modified WASI libc for the C23 preview, and the licenses of color palettes                |
 | `libraries/`                         | Third-party C libraries, downloaded by `scripts/libraries.mjs`. Never edit or commit it.  |
@@ -140,7 +139,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 Keep `src/App.tsx` for shared state and connections. Do not add new features inside it: put them in their own module and connect them there. For a new menu item, shortcut or toolbar button, add the action to `Commands` in `src/workbench/types.ts`, then offer it from `menus.tsx` or `useShortcuts.ts`.
 
-User-facing behavior is described in [README.md](README.md), the notebook format in [docs/ccnb.md](docs/ccnb.md) and extensions in [docs/extensions.md](docs/extensions.md).
+User-facing behavior is described in [README.md](README.md) and the notebook format in [docs/ccnb.md](docs/ccnb.md).
 
 **How the loading screen works:** `scripts/loading-screen.ts` builds `src/loading/start.ts` on its own and writes it into `index.html`, so it runs before the app is downloaded. Keep it small and never import app code there. After one second it draws a random scene from `src/loading/scenes/`, and it leaves when `#root` gets its first content. Open `?loading` to see it on purpose, or `?loading=meadow` for one scene. To add a scene, write a module there and list it in `scenes.ts`. The pictures of a download (`src/downloads/designs/`, shown by `src/ui/DownloadBar.tsx`) are drawn with the same grid and painter, and are added the same way in `designs.ts`. So are the plants of the empty terminal (`src/terminalLife/scenes/`, shown by `src/ui/TerminalLife.tsx`): keep their main part near the right edge, the only side left once there is output.
 
@@ -169,7 +168,7 @@ Breaking one of these can pass a quick check and still harm users.
 - **History compares workspace states.** `useHistory.ts` records every change of a file by itself. When the reason matters, such as an import, change the workspace through `history.because(…)`.
 - **Dialogs and background work must not write back an old copy.** A file can change while a dialog is open or a program runs. Look it up again by `id` and change only the fields you mean to change.
 - **Opening and saving must not change a file.** Read real files with `docFromBytes` and write them with `fileBytes`, both in `contents.ts`. A file's `source` always uses `\n` and has no byte order mark. A file that is not text has `bytes` and an empty `source`, so never save its `source`.
-- **Treat imported files, notebooks and extensions as untrusted.** Validate them, sanitize rendered HTML and keep extensions in their sandbox.
+- **Treat imported files and notebooks as untrusted.** Validate them and sanitize rendered HTML.
 
 ### Sync
 
