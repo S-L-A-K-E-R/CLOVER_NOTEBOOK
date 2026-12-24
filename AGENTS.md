@@ -249,7 +249,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 
 A release is a fixed version on GitHub that people can return to. Celeste wants one from time to time, once enough has been added.
 
-1. Set the version with `npm version <version> --no-git-tag-version` in a pull request. **About Clover** shows it. Celeste decides when Clover becomes 1.0.
+1. Set the version with `npm version <version> --no-git-tag-version` in a pull request. **About Clover Notebook** shows it. Celeste decides when Clover becomes 1.0.
 2. After the merge, wait until `main` is published. Build that commit and zip the contents of `dist/`.
 3. Create the release from that commit with a tag such as `v0.2.0`, and attach the ZIP as `clover-0.2.0-website.zip`. Say what is new for users, what is experimental and what is not confirmed yet. Link pictures by the tag, not by `main`, so that they stay the same.
 

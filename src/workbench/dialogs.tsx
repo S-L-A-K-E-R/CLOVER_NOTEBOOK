@@ -9,7 +9,7 @@ import { BrandTitle } from "../ui/Brand";
 import { Modal } from "../ui/common";
 import { filesOf, SymbolSites } from "../ui/RenameSymbol";
 import type { Location } from "../ui/Sidebar";
-import { repository } from "./links";
+import { repository, website } from "./links";
 import { shortcuts } from "./shortcuts";
 import type { Entry, NamePurpose } from "./types";
 
@@ -342,7 +342,7 @@ export function ShortcutsDialog({ close }: Close) {
 
 export function AboutDialog({ close }: Close) {
   return (
-    <Modal title="About Clover" close={close}>
+    <Modal title="About Clover Notebook" close={close}>
       <div className="about-brand">
         <BrandTitle />
         <p>Version {version} · Clang 22.1.8 · wasm32-wasi</p>
@@ -364,6 +364,12 @@ export function AboutDialog({ close }: Close) {
         adapter supports a subset of 2D calls.
       </p>
       <dl className="about-list">
+        <dt>Website</dt>
+        <dd>
+          <a href={website} target="_blank" rel="noreferrer">
+            clover-notebook.net
+          </a>
+        </dd>
         <dt>Created by</dt>
         <dd>
           <a
