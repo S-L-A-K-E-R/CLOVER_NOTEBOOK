@@ -43,6 +43,7 @@ import {
 import type { Notify } from "../notice";
 import { prefixEnd } from "../notebook";
 import { Editor, type EditorProps } from "./Editor";
+import { isReversed } from "./direction";
 import { IconButton, Modal, TextOnly } from "./common";
 import { Pictures, Sounds } from "./Media";
 import { liquidGlass, popGlass } from "./liquidGlass/liquidGlass";
@@ -105,6 +106,7 @@ function Prose({ source, edit }: { source: string; edit: () => void }) {
       onKeyDown={(e) => {
         if (e.key === "Enter") edit();
       }}
+      dir="auto"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
@@ -216,11 +218,13 @@ function ModePicker({
           detail: t(mode.detail),
         })}
         onClick={(event) => {
-          const { bottom, right } = event.currentTarget.getBoundingClientRect();
+          const { bottom, left, right } =
+            event.currentTarget.getBoundingClientRect();
+          const end = isReversed() ? left : innerWidth - right;
           const style = list.current!.style;
           style.top = `${bottom + 5}px`;
           style.maxHeight = `calc(100dvh - ${bottom + 12}px)`;
-          style.right = `clamp(6px, ${innerWidth - right}px, 100vw - ${rem(310)})`;
+          style.insetInlineEnd = `clamp(6px, ${end}px, 100vw - ${rem(310)})`;
         }}
         disabled={runner.busy}
       >

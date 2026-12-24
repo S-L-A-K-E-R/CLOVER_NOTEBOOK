@@ -17,7 +17,7 @@ import {
 } from "../model";
 import type { Runner } from "../runtime/useRunner";
 import { BrandSignature } from "../ui/Brand";
-import { IconButton, TextOnly } from "../ui/common";
+import { IconButton, keyHint, TextOnly } from "../ui/common";
 import { isRunnable } from "../workspace";
 import type { MenuAt } from "./Menu";
 import { menuNames, type Commands, type MenuName, type Menus } from "./types";
@@ -64,7 +64,7 @@ export function TopBar({
       >
         <Search />
         <span>{t("Search files and commands")}</span>
-        <kbd>Ctrl K</kbd>
+        {keyHint("Ctrl K")}
       </button>
       <span className="fill" />
       <IconButton

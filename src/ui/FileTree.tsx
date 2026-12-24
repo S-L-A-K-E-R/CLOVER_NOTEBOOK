@@ -12,6 +12,7 @@ import type { Doc, Workspace } from "../model";
 import type { TreeRow } from "../explorer";
 import { basename, dirname, isInside } from "../paths";
 import { FileIcon, IconButton } from "./common";
+import { arrowDirection } from "./direction";
 import { Fold } from "./Fold";
 import { Rearrange } from "./Rearrange";
 import type { useFileSelection, useFileTree } from "./useFileTree";
@@ -184,11 +185,10 @@ export function FileTree({
                         aria-expanded={row.open}
                         onClick={() => tree.setFolder(path, !row.open)}
                         onKeyDown={(e) => {
+                          const arrow = arrowDirection(e.key);
                           if (e.key === "F2") c.renameFolder(path);
-                          else if (e.key === "ArrowRight")
-                            tree.setFolder(path, true);
-                          else if (e.key === "ArrowLeft")
-                            tree.setFolder(path, false);
+                          else if (arrow)
+                            tree.setFolder(path, arrow === "forward");
                           else return;
                           e.preventDefault();
                         }}

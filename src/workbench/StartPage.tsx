@@ -110,8 +110,8 @@ export function StartPage({
                       }
                     >
                       <guide.icon />
-                      <span>{guide.title}</span>
-                      <small>{guide.summary}</small>
+                      <span>{t(guide.title)}</span>
+                      <small>{t(guide.summary)}</small>
                     </button>
                   </li>
                 ))}
@@ -135,8 +135,8 @@ export function StartPage({
                   <time dateTime={update.date}>
                     {formatNewsDate(update.date)}
                   </time>
-                  <h4>{update.title}</h4>
-                  <p>{update.text}</p>
+                  <h4 dir="auto">{update.title}</h4>
+                  <p dir="auto">{update.text}</p>
                   <button
                     aria-label={t("See more about {title}", {
                       title: update.title,

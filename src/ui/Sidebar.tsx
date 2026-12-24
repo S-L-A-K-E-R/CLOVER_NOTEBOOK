@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { OutlineHeading } from "../editor/outline";
 import type { Doc, Workspace } from "../model";
+import { forward } from "./direction";
 import { Libraries } from "./Libraries";
 import type { UserLibraryCommands } from "./UserLibraries";
 import { IconButton } from "./common";
@@ -317,7 +318,7 @@ export function Sidebar(p: Props) {
           // Follow the pointer exactly instead of easing after it.
           node.dataset.resizing = "";
           const resize = (ev: PointerEvent) =>
-            setPanelWidth(node, width + ev.clientX - start);
+            setPanelWidth(node, width + forward(ev.clientX - start));
           window.addEventListener("pointermove", resize);
           window.addEventListener(
             "pointerup",

@@ -1,6 +1,7 @@
 import { Profiler } from "./Profiler";
 import { LinkerHelp } from "./LinkerHelp";
 import { Coverage } from "./Coverage";
+import { isReversed } from "./direction";
 import { Visualizer } from "./Visualizer";
 import {
   useEffect,
@@ -393,7 +394,9 @@ function resizeStart(
     scale = interfaceScale();
   const move = (evt: PointerEvent) => {
     const value = side
-      ? bounds.right - evt.clientX
+      ? isReversed(node)
+        ? evt.clientX - bounds.left
+        : bounds.right - evt.clientX
       : bounds.bottom - evt.clientY;
     // Save the design size, so it still fits on another screen.
     const size = Math.floor(

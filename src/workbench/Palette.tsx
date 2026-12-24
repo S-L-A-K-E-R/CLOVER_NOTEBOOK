@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Command as CommandIcon } from "lucide-react";
-import { Modal } from "../ui/common";
+import { keyHint, Modal } from "../ui/common";
 import type { Action } from "./types";
 import { t } from "../i18n/translate";
 
@@ -67,7 +67,7 @@ export function Palette({
             {a.checked !== undefined && (
               <small aria-hidden="true">{a.checked ? t("On") : t("Off")}</small>
             )}
-            {a.key && <kbd>{a.key}</kbd>}
+            {a.key && keyHint(a.key)}
           </button>
         ))}
         {!matches.length && <p>{t("No results")}</p>}

@@ -44,7 +44,7 @@ import type { Account } from "./sync/github";
 import { chooseTheme } from "./theme";
 import { themes } from "./themes";
 import { codeActions } from "./ui/codeMenu";
-import { interfaceScale, rem } from "./ui/scale";
+import { rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
 import { Editor, type EditorProps } from "./ui/Editor";
 import { Extensions } from "./ui/Extensions";
@@ -310,7 +310,7 @@ function Workbench({
     root.current!.dataset.ready = "";
   }, []);
   const [dialog, showDialog] = useState<Dialog | null>(null);
-  const { menu, openMenu, menuAt, closeMenu } = useMenu(
+  const { menu, openMenu, menuAt, menuBeside, closeMenu } = useMenu(
     s.zoom,
     s.density !== "default",
   );
@@ -794,7 +794,6 @@ function Workbench({
   }
   function accountMenu(e: React.MouseEvent, from: "bar" | "panel") {
     if (!account) return;
-    const box = e.currentTarget.getBoundingClientRect();
     const actions = accountActions(
       commands,
       account,
@@ -807,8 +806,9 @@ function Workbench({
           }
         : undefined,
     );
-    if (from === "bar") openMenu("account", actions, box.right + 6, box.top);
-    else openMenu("account", actions, box.left, box.bottom + 6);
+    if (from === "bar")
+      menuBeside("account", actions, e.currentTarget.getBoundingClientRect());
+    else menuAt("account", actions, e);
   }
   const explorerActions = (files: Doc[]) =>
     fileActions(commands, files, explorerState);
@@ -1236,10 +1236,10 @@ function Workbench({
               if (!map) return;
               e.preventDefault();
               // Beside the map, so that every change can be seen on it.
-              openMenu(
+              menuBeside(
                 "minimap",
                 minimapActions(commands, s),
-                map.getBoundingClientRect().left - 254 * interfaceScale(),
+                map.getBoundingClientRect(),
                 e.clientY,
               );
             }}

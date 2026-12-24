@@ -6,7 +6,7 @@ import type { Catalog } from "./translate.ts";
 const start = "\u2066",
   end = "\u2069";
 const code =
-  /(?<![\w<{/])(?:[.#\-]+[A-Za-z][\w.\-]*|[A-Za-z][\w.\-]*(?:\+\+|\(\))|(?:Ctrl|Alt|Shift)(?: ?\+ ?(?:Ctrl|Alt|Shift))* ?\+ ?(?:[A-Z]\w*|[^\w\s])|<[\w/]+\.h>)/g;
+  /(?<![\w<{/])(?:[.#\-]+[A-Za-z][\w.\-]*|[A-Za-z][\w.\-]*(?:\+\+|\(\))|(?:Ctrl|Alt|Shift)(?: ?\+ ?(?:Ctrl|Alt|Shift))* ?\+ ?(?:[A-Z]\w*|[^\w\s])|<[\w/]+\.h>|(?:\d[\d.,]*|\{\w+\}) (?:px|KB|MB|KiB|MiB|ms)\b|[!<>=]=)/g;
 
 const isolated = (text: string) =>
   text.replace(code, (word) => start + word + end);

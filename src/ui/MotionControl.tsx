@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { motionSpeeds, type MotionSpeed } from "../motionSpeed";
+import { isReversed } from "./direction";
 import { easing, motionTime, reducedMotion } from "./motion";
 import "./motionControl.css";
 import { msg, t } from "../i18n/translate";
@@ -43,7 +44,10 @@ function flip(track: HTMLElement) {
     duration,
   );
   // The knob moves by its own width.
-  knob.animate(frames("translate", "0", "100%"), duration);
+  knob.animate(
+    frames("translate", "0", isReversed(track) ? "-100%" : "100%"),
+    duration,
+  );
   knob.animate(
     frames("backgroundColor", "var(--soft)", "var(--on-solid)"),
     duration,

@@ -10,6 +10,7 @@ import {
 import type { Doc, Workspace } from "../model";
 import { basename, dirname } from "../paths";
 import { FileIcon, IconButton, TextOnly } from "../ui/common";
+import { arrowDirection } from "../ui/direction";
 import { Rearrange } from "../ui/Rearrange";
 import { moveTabs, nextTabPlace } from "../workspace";
 import type { MenuAt } from "./Menu";
@@ -83,17 +84,18 @@ export function TabBar({
                 c.open({ doc: f });
               }}
               onKeyDown={(e) => {
-                const direction =
-                  e.key === "ArrowLeft"
-                    ? "left"
-                    : e.key === "ArrowRight"
-                      ? "right"
-                      : undefined;
-                if (!direction || !e.shiftKey || !(e.ctrlKey || e.metaKey))
-                  return;
+                const arrow = arrowDirection(e.key);
+                if (!arrow || !e.shiftKey || !(e.ctrlKey || e.metaKey)) return;
                 e.preventDefault();
                 const files = selection.group(f);
-                c.moveTabs(files, nextTabPlace(w, files, direction));
+                c.moveTabs(
+                  files,
+                  nextTabPlace(
+                    w,
+                    files,
+                    arrow === "forward" ? "right" : "left",
+                  ),
+                );
               }}
             >
               <FileIcon name={f.name} />

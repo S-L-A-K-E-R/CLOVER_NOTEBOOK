@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { shortcutKey, type ShortcutName } from "./shortcuts";
 import type { Commands } from "./types";
+import { keyHint } from "../ui/common";
 import { rich } from "../i18n/rich";
 import { msg, t } from "../i18n/translate";
 
@@ -21,13 +22,14 @@ export type Guide = {
   title: string;
   summary: string;
   icon: LucideIcon;
-  steps: ReactNode[];
+  // A function, because the language can change after this loads.
+  steps: () => ReactNode[];
   // A button that starts what the guide describes.
   action?: { label: string; do: (c: Commands) => void };
 };
 
 // Reads the key from the list of shortcuts, so a changed key changes here too.
-const Key = ({ of }: { of: ShortcutName }) => <kbd>{t(shortcutKey(of))}</kbd>;
+const Key = ({ of }: { of: ShortcutName }) => keyHint(t(shortcutKey(of)));
 
 export const guides: Guide[] = [
   {
@@ -35,7 +37,7 @@ export const guides: Guide[] = [
     title: msg("Run a C program"),
     summary: msg("Build, run and answer input"),
     icon: Play,
-    steps: [
+    steps: () => [
       <>
         {t(
           "Create a C file. It opens with a small program that is ready to run.",
@@ -66,7 +68,7 @@ export const guides: Guide[] = [
     title: msg("Work in a notebook"),
     summary: msg("Mix C code, notes and plots"),
     icon: BookOpen,
-    steps: [
+    steps: () => [
       <>
         {rich(
           "Create a notebook and write C statements directly in a cell. You don’t need a <code>main</code> function.",
@@ -99,7 +101,7 @@ export const guides: Guide[] = [
     title: msg("Build a larger project"),
     summary: msg("Folders, headers and several C files"),
     icon: FolderTree,
-    steps: [
+    steps: () => [
       <>
         {rich(
           "Create folders in the Explorer, or type a path such as <code>src/list.c</code> when you name a new file.",
@@ -128,7 +130,7 @@ export const guides: Guide[] = [
     title: msg("See how your code runs"),
     summary: msg("Visualizer, coverage and profiler"),
     icon: Workflow,
-    steps: [
+    steps: () => [
       <>{rich("Open a C file or notebook, then open the <b>Run</b> menu.")}</>,
       <>
         {rich(
@@ -152,7 +154,7 @@ export const guides: Guide[] = [
     title: msg("Use the included libraries"),
     summary: msg("Charts, pictures, sound, SQLite and more"),
     icon: Boxes,
-    steps: [
+    steps: () => [
       <>
         {rich(
           "Open <b>Libraries</b> in the bar on the left. You can search by header, keyword or function name.",
@@ -179,7 +181,7 @@ export const guides: Guide[] = [
     title: msg("Keep your work safe"),
     summary: msg("Autosave, snapshots and backups"),
     icon: ShieldCheck,
-    steps: [
+    steps: () => [
       <>
         {t(
           "Clover saves as you type, in this browser only. Your files are never sent anywhere, unless you turn on sync or commit to a repository.",

@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { IconButton, TextOnly } from "./common";
+import { arrowDirection, forward } from "./direction";
 import { easeWidth, motionAllowed, motionTime } from "./motion";
 import { interfaceScale, rem } from "./scale";
 import type { Scheme } from "../themes";
@@ -243,13 +244,13 @@ export function NavigationRail(p: Props) {
           onDoubleClick={() => commit(width ? 0 : expandedWidth)}
           onKeyDown={(e) => {
             if (e.altKey || e.ctrlKey || e.metaKey || drag) return;
-            switch (e.key) {
+            switch (arrowDirection(e.key) ?? e.key) {
               case "Home":
-              case "ArrowLeft":
+              case "backward":
                 commit(0);
                 break;
               case "End":
-              case "ArrowRight":
+              case "forward":
                 commit(expandedWidth);
                 break;
               case "Enter":
@@ -268,7 +269,7 @@ export function NavigationRail(p: Props) {
             const start = body.current!.offsetWidth / scale;
             setDrag({
               id: e.pointerId,
-              offset: start - e.clientX / scale,
+              offset: start - forward(e.clientX) / scale,
               width: start,
               base:
                 parseFloat(getComputedStyle(body.current!).minWidth) / scale,
@@ -282,14 +283,16 @@ export function NavigationRail(p: Props) {
                 0,
                 Math.min(
                   expandedWidth,
-                  Math.round(e.clientX / interfaceScale() + drag.offset),
+                  Math.round(
+                    forward(e.clientX) / interfaceScale() + drag.offset,
+                  ),
                 ),
               ),
             });
           }}
           onPointerUp={(e) => {
             if (drag?.id !== e.pointerId) return;
-            commit(e.clientX / interfaceScale() + drag.offset);
+            commit(forward(e.clientX) / interfaceScale() + drag.offset);
             setDrag(undefined);
           }}
           onLostPointerCapture={(e) => {

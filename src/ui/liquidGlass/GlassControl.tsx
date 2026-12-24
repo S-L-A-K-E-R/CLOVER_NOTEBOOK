@@ -4,6 +4,7 @@ import type { Settings } from "../../model";
 import { Fold } from "../Fold";
 import { liquidGlass } from "./liquidGlass";
 import "./glassControl.css";
+import { keyHint } from "../common";
 import { t } from "../../i18n/translate";
 
 // A small menu over a lot of code, because Settings covers the real page.
@@ -30,7 +31,7 @@ function Sample() {
         ].map(([name, key]) => (
           <span key={name}>
             {name}
-            <kbd>{key}</kbd>
+            {keyHint(key)}
           </span>
         ))}
       </div>

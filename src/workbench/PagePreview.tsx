@@ -101,7 +101,7 @@ export function PagePreview({ print, label }: { print: Print; label: string }) {
             root,
           )}
       </div>
-      <output>
+      <output dir="auto">
         {t("Page {page} of {pages}", {
           page: formatNumber(current + 1),
           pages: formatNumber(pages.length),

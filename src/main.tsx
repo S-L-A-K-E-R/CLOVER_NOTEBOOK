@@ -18,6 +18,7 @@ import "./chrome.css";
 import "./ui/glass.css";
 import "./ui/compact.css";
 import "./ui/motion.css";
+import "./ui/direction.css";
 
 // ?loading in the address shows only the loading screen.
 if (previewedScene(location.search) === undefined) {

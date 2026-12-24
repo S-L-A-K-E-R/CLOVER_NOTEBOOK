@@ -27,10 +27,15 @@
   background: var(--paper);
   color: var(--ink);
   font: 9pt/1.5 var(--print-font);
+  direction: ltr;
   text-align: left;
   /* Without this, browsers leave out the colors behind text. */
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
+}
+/* A name or date can be written from right to left. */
+.sheet :is(h1, h2, header span, .subtitle, .facts > *, .detail, .path) {
+  unicode-bidi: plaintext;
 }
 .sheet.colors-dark {
   --paper: #0e111a;

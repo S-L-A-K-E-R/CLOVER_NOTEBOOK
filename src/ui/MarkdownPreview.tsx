@@ -99,6 +99,7 @@ export default function MarkdownPreview({
           t("{path} is not in this workspace.", { path: link.path }),
         );
     }
+    article.dir = "auto";
     root.replaceChildren(style, article);
     const leaving = new AbortController();
     void drawMath(root, leaving.signal);

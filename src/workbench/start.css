@@ -279,7 +279,7 @@
 }
 .about-brand p {
   margin: 14px 0 0;
-  font: 12px/1.5 var(--brand-mono);
+  font: 12px/1.5 var(--label-font);
 }
 @container page (max-width: 680px) {
   /* The dialog has less padding here. */

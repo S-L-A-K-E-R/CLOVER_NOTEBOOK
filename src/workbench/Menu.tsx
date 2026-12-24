@@ -9,11 +9,13 @@ import {
 import type { EditorView } from "@codemirror/view";
 import { comingSoon } from "../model";
 import { popGlass } from "../ui/liquidGlass/liquidGlass";
+import { forward, isReversed } from "../ui/direction";
 import { interfaceScale } from "../ui/scale";
 import type { ZoomChange } from "../zoom";
 import { ZoomControl } from "./ZoomControl";
 import type { Action } from "./types";
 import "./zoom.css";
+import { keyHint } from "../ui/common";
 import { t } from "../i18n/translate";
 
 type OpenMenu = {
@@ -28,6 +30,9 @@ type OpenMenu = {
   view?: EditorView;
 };
 
+// As wide as .popover in chrome.css.
+const menuWidth = 246;
+
 export function useMenu(zoom: number, compact: boolean) {
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   function openMenu(
@@ -41,20 +46,32 @@ export function useMenu(zoom: number, compact: boolean) {
       // Own content is about as tall as three buttons.
       rows = items.reduce((sum, { content }) => sum + (content ? 3 : 1), 0),
       height = (48 + rows * 35) * scale;
-    const left = Math.max(6, Math.min(innerWidth - 258 * scale, x)),
+    // A menu grows from `x` in the reading direction.
+    const start = isReversed() ? x - menuWidth * scale : x;
+    const left = Math.max(6, Math.min(innerWidth - 258 * scale, start)),
       top = Math.max(6, Math.min(innerHeight - height, y));
     setMenu({ id, items, left, top, zoom, compact, view });
   }
+  // At the side of `box` that faces the middle of the window.
+  function menuBeside(id: string, items: Action[], box: DOMRect, y = box.top) {
+    const scale = interfaceScale(),
+      atRight = box.left > innerWidth / 2,
+      left = atRight
+        ? box.left - (menuWidth + 8) * scale
+        : box.right + 8 * scale;
+    openMenu(id, items, isReversed() ? left + menuWidth * scale : left, y);
+  }
   function menuAt(id: string, items: Action[], e: MouseEvent, right = false) {
     const b = e.currentTarget.getBoundingClientRect();
+    const [start, end] = isReversed() ? [b.right, b.left] : [b.left, b.right];
     openMenu(
       id,
       items,
-      right ? b.right - 246 * interfaceScale() : b.left,
+      right ? end - forward(menuWidth * interfaceScale()) : start,
       b.bottom + 6,
     );
   }
-  return { menu, openMenu, menuAt, closeMenu: () => setMenu(null) };
+  return { menu, openMenu, menuAt, menuBeside, closeMenu: () => setMenu(null) };
 }
 export type MenuAt = ReturnType<typeof useMenu>["menuAt"];
 
@@ -198,7 +215,7 @@ export function Menu({
                   {item.checked ? t("On") : t("Off")}
                 </span>
               )}
-              {item.key && <kbd>{item.key}</kbd>}
+              {item.key && keyHint(item.key)}
             </button>
           ),
         )}

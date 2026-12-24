@@ -121,12 +121,12 @@ export function Outline({
                 style={
                   depth === undefined
                     ? undefined
-                    : { paddingLeft: rem(10 + depth * 12) }
+                    : { paddingInlineStart: rem(10 + depth * 12) }
                 }
                 onClick={() => open({ doc: file, line, cell, heading })}
               >
                 <Icon />
-                {label}
+                <bdi>{label}</bdi>
               </button>
             )}
           </VisibleRows>

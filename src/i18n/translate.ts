@@ -141,6 +141,20 @@ export function translateMessage(message: string) {
   return message;
 }
 
+// As they are printed on a keyboard of that language.
+const keys: Record<string, string> = {
+  Ctrl: msg("Ctrl||key"),
+  Shift: msg("Shift||key"),
+  Enter: msg("Enter||key"),
+  Esc: msg("Esc||key"),
+  Space: msg("Space||key"),
+};
+/** Names the keys of a shortcut such as "Ctrl + Shift + F". */
+export const keyNames = (shortcut: string) =>
+  shortcut.replace(/[A-Z][a-z]+/g, (key) =>
+    key in keys ? lookUp(keys[key]) : key,
+  );
+
 // Up to three names, and how many more there are.
 export function listOf(names: string[]) {
   const shown = names.slice(0, 3).join(", ");

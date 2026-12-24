@@ -6,7 +6,7 @@ import { basename, dirname } from "../paths";
 import { historyLimit } from "../history";
 import type { Project } from "../storage";
 import { BrandTitle } from "../ui/Brand";
-import { Modal } from "../ui/common";
+import { keyHint, Modal } from "../ui/common";
 import { filesOf, SymbolSites } from "../ui/RenameSymbol";
 import type { Location } from "../ui/Sidebar";
 import { repository, website } from "./links";
@@ -383,7 +383,7 @@ export function ShortcutsDialog({ close }: Close) {
         {shortcuts.map(([name, key]) => (
           <div key={name}>
             {t(name)}
-            <kbd>{t(key)}</kbd>
+            {keyHint(t(key))}
           </div>
         ))}
       </div>
