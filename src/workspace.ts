@@ -206,6 +206,10 @@ export function renameDoc(doc: Doc, name: string): Doc {
     : { ...renamed, cells: doc.cells.map(staleCell) };
 }
 
+/** The free name that makes a .c file C++. */
+export const cppName = (w: Workspace, doc: Doc) =>
+  unique(doc.name.replace(/\.c$/, ".cpp"), w.files, w.folders);
+
 /** A notebook with the name that puts it in this language. */
 export function inLanguage(w: Workspace, doc: Doc, language: Language): Doc {
   const name = notebookName(doc.name, language);

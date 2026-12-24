@@ -1,0 +1,19 @@
+.language-offer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 5px 8px 5px 16px;
+  border-bottom: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: 12px;
+}
+.language-offer > span {
+  flex: 1;
+  min-width: 0;
+}
+.language-offer .primary {
+  padding: 5px 12px;
+  font-size: 12px;
+}

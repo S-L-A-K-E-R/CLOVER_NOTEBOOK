@@ -136,6 +136,7 @@ import {
 } from "./workbench/useStorageSpace";
 import { useNotice } from "./workbench/useNotice";
 import { ChangesBar } from "./workbench/ChangesBar";
+import { LanguageOffer } from "./workbench/LanguageOffer";
 import { DeletedFileDialog } from "./workbench/DeletedFileDialog";
 import { NotebookChanges } from "./workbench/NotebookChanges";
 import { useFileChanges } from "./workbench/useFileChanges";
@@ -174,6 +175,7 @@ import {
   filesInside,
   insertFile,
   isCEditor,
+  cppName,
   isCSource,
   isMarkdown,
   isRunnable,
@@ -1323,6 +1325,13 @@ function Workbench({
                           counts={fileChanges.counts}
                           view={() => editors.current.get(file.id)}
                           close={fileChanges.hide}
+                        />
+                      )}
+                      {file.name.endsWith(".c") && (
+                        <LanguageOffer
+                          file={file}
+                          newName={cppName(w, file)}
+                          rename={() => naming.renameToCpp(file)}
                         />
                       )}
                       <Editor key="editor" {...editor()} />

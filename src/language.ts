@@ -21,7 +21,20 @@ const onlyCpp =
   /^\s*(#\s*include\s*<(\w+|experimental\/\w+)>|namespace\b|template\s*<|using\s+\w|class\s+\w+[^;()=,]*(\{|;|$)|(public|private|protected)\s*:)|\b(std::|constexpr\s+\w|noexcept\b|static_cast\s*<)/m;
 const cppGuard = /^\s*#\s*if(def\b.*|.*\bdefined\b.*)\b__cplusplus\b/m;
 const withoutComments = (source: string) =>
-  source.replace(/\/\*[\s\S]*?\*\/|\/\/.*|"(?:\\.|[^"\\\n])*"/g, "");
+  source.replace(
+    /\/\*[\s\S]*?\*\/|\/\/.*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,
+    "",
+  );
+
+// Stricter than for a header, whose language is open: a .c file is C unless
+// something in it can only be C++. "class" and "template" are names in C, and
+// "::" is only part of an attribute, as in [[gnu::packed]].
+const surelyCpp =
+  /^\s*(#\s*include\s*<([a-z_]+|experimental\/\w+)>|using\s+namespace\s+\w|(inline\s+)?namespace(\s+[\w:]+)?\s*\{|template\s*<\s*(typename|class|int|bool|auto|size_t|>)|class\s+\w+\s*(final\s*)?(:\s*\w[^;{]*)?\{)|\b[A-Za-z_]\w*\s?::\s?~?[A-Za-z_]|\b(cout\s*<<|cin\s*>>)/m;
+/** Whether a .c file has C++ in it. */
+export const looksLikeCpp = (source: string) =>
+  !source.includes("__cplusplus") &&
+  surelyCpp.test(withoutComments(source).replace(/\[\[[^\]]*\]\]/g, ""));
 
 // Both languages use .h. Its contents tell, and otherwise the files around it.
 function headerLanguage(file: Doc, files: Doc[]): Language {
