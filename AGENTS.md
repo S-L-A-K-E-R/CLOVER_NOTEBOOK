@@ -147,6 +147,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
 
+**How they work in C++:** `clangSymbols.ts` asks Clang instead, for every program that has C++ or shares a header with it. `clangTree.ts` reads what Clang prints about a program. Where that leaves a name open, Clang reads the program again with other names in it, and its complaints tell what the name belongs to. A rename is only offered if the program means the same afterwards, which comparing both trees shows. To test a change, rename every name of real programs.
+
 **How the languages work:** the English text in the code is also the key of its translations, `src/i18n/catalogs/*.json`. `load.ts` downloads the catalog of the language in use, and a text without a translation shows in English. `scripts/two-way-css.ts` turns left and right around in our stylesheets for languages written from right to left, and `src/ui/direction.css` keeps code, charts and the brand as they are.
 
 Keep `src/App.tsx` for shared state and connections. Do not add new features inside it: put them in their own module and connect them there. For a new menu item, shortcut or toolbar button, add the action to `Commands` in `src/workbench/types.ts`, then offer it from `menus.tsx` or `useShortcuts.ts`.

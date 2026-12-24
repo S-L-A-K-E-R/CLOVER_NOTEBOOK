@@ -150,6 +150,8 @@ For common printf and scanf format warnings, Clover explains the type or argumen
 
 Right-click a name and choose **Rename symbol**. It works on variables, parameters, functions, structures, unions, enums and their values, typedefs, fields, labels, `#define` names and macro parameters. For example, renaming the `size` field of one structure leaves the `size` fields of others alone, along with variables called `size`, comments and strings. A structure and its typedef change together when they share a name.
 
+In C++ it also works on classes with their constructors, methods with the ones that override them, namespaces, templates and lambdas. Clang reads your programs for this and checks the result before anything changes, so a new name that would break the code or change its meaning is refused with the reason. A name that the language needs, such as `begin` for a loop over your own class, is refused too.
+
 The rename covers every file that shares the name: a header and the files that include it, or a function and the files that declare it. Separate programs in the same workspace are not affected. The preview lists each line, and Clover refuses a new name that would clash or change what other code means. It also refuses names that come from a library, names built with `##`, and fields it cannot trace to one structure. Text made with `#`, such as `#x` in a macro, prints the new name.
 
 ### C++
@@ -164,7 +166,7 @@ The name of a file decides its language: `.cpp`, `.cc`, `.cxx` and `.C` are C++,
 - **Exceptions** that nobody catches end the program with their type, their message and the line.
 - Completion, the outline, formatting, coverage, the profiler, variables and the visualizer all work. Functions are named with their class, such as `Circle::area`. Functions that the compiler can run by itself (`constexpr`) are not measured, and coroutines only have coverage. The names and namespaces that a standard does not have yet are not offered.
 
-Not available on the web: starting threads (`std::thread`, `std::async`), time zones, links, permissions and times of files in `<filesystem>`, `<generator>`, `<stacktrace>`, `<spanstream>` and `<stdfloat>`. Rename, Go to definition and Find references don't cover C++ yet. Running C++ needs a browser with WebAssembly exceptions: Chrome or Edge 137, Firefox 131, Safari 18.4 or later.
+Not available on the web: starting threads (`std::thread`, `std::async`), time zones, links, permissions and times of files in `<filesystem>`, `<generator>`, `<stacktrace>`, `<spanstream>` and `<stdfloat>`. Running C++ needs a browser with WebAssembly exceptions: Chrome or Edge 137, Firefox 131, Safari 18.4 or later.
 
 ### Compiler settings
 
