@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openExamples } from "./examples";
 
 async function enter(page: Page) {
   await page.getByRole("button", { name: "View", exact: true }).click();
@@ -12,7 +13,7 @@ async function enter(page: Page) {
 test("focus view gives the notebook full width and restores plots and panels", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await expect(page.locator(".plot canvas")).toBeVisible();
   await page.keyboard.press("Control+Backquote");
   await expect(page.locator(".terminal")).toBeVisible();
@@ -33,7 +34,7 @@ test("focus view gives the notebook full width and restores plots and panels", a
 test("focus view preserves C editor undo, exits by button and reveals runs", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page
     .locator(".tab")
     .filter({ hasText: "main.c" })

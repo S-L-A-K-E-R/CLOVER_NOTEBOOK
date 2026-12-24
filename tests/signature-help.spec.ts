@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openExamples } from "./examples";
 async function configure(page: Page, mode: string) {
   await page.keyboard.press("Control+,");
   await page
@@ -9,7 +10,7 @@ async function configure(page: Page, mode: string) {
 test("automatic signature help follows empty and nested calls, variadic arguments and dismissal", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await expect(page.locator(".plot canvas")).toBeVisible();
   await configure(page, "Automatic");
   const view = page.locator(".cm-content").first(),
@@ -45,7 +46,7 @@ test("automatic signature help follows empty and nested calls, variadic argument
 test("manual help sees declarations across cells and Off suppresses every trigger", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await expect(page.locator(".plot canvas")).toBeVisible();
   const cells = [
     {
@@ -95,7 +96,7 @@ test("a library that Clover cannot compile shows its parameters, loaded once a f
     const name = /on-demand\/(\w+)-[^/]*\.js$/.exec(request.url())?.[1];
     if (name) lists.push(name);
   });
-  await page.goto("./");
+  await openExamples(page);
   await expect(page.locator(".plot canvas")).toBeVisible();
   const open = async (name: string, source: string) => {
     await page.locator('input[type="file"]').setInputFiles({

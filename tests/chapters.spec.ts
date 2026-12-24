@@ -1,8 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { openExamples } from "./examples";
 test("nested chapters keep independent folds, run hidden cells and preserve long inputs", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   const source = "// line\n".repeat(300) + "int x = 40;";
   const cells = [
     "# Start",
@@ -50,7 +51,7 @@ test("nested chapters keep independent folds, run hidden cells and preserve long
 test("search reveals the matching editor inside a folded chapter", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page.getByLabel("Collapse chapter at cell 1").click();
   const code = page.locator(".cm-content").first();
   await expect(code).toBeHidden();

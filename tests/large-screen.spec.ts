@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openExamples } from "./examples";
 
 const width = async (page: Page, selector: string) =>
   (await page.locator(selector).first().boundingBox())!.width;
@@ -13,7 +14,7 @@ const openNotebook = (page: Page) =>
 test("a large window gets larger text and a wider notebook", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await openNotebook(page);
   // Up to 1600px wide, sizes are exactly the ones written in the stylesheets.
   expect(await fontSize(page, ".cm-content")).toBe(14);
@@ -34,7 +35,7 @@ test("resizing panels follows the pointer on a large window", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 2560, height: 1240 });
-  await page.goto("./");
+  await openExamples(page);
   async function drag(selector: string, dx: number, dy: number) {
     const box = (await page.locator(selector).boundingBox())!;
     const x = box.x + box.width / 2,
@@ -66,7 +67,7 @@ test("resizing panels follows the pointer on a large window", async ({
 
 test("menus stay inside a large window", async ({ page }) => {
   await page.setViewportSize({ width: 2560, height: 1240 });
-  await page.goto("./");
+  await openExamples(page);
   const editor = (await page.locator(".cm-content").first().boundingBox())!;
   await page
     .locator(".cm-content")
