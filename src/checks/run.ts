@@ -2,6 +2,8 @@
 // supplies the compiler and the machine that executes the program.
 import { headerLimit, limitOf } from "../webLimits.ts";
 import type { Language } from "../language.ts";
+import { cHeader } from "../cppHeaders.ts";
+import type { CppStandard } from "../model.ts";
 import type { Picture, Sound } from "../media.ts";
 import type { Answer, Event, Source } from "../runtime/protocol.ts";
 import {
@@ -24,6 +26,7 @@ export type Machine = {
     code: string,
     files: Source[],
     language: Language,
+    standard?: CppStandard,
   ) => Promise<{ bytes?: Uint8Array<ArrayBuffer>; text: string }>;
   // Resolves once the program ends. `answer` replies to input and frames.
   execute: (
@@ -203,7 +206,10 @@ export async function checkLibrary(
   machine: Machine,
   language: Language = "c",
 ): Promise<Result[]> {
-  const file: CheckFile = parseChecks(source);
+  // <cstdio> has the checks of <stdio.h>.
+  const file: CheckFile = parseChecks(
+    source.replace(`<${cHeader(header)}>`, `<${header}>`),
+  );
   const results = new Map<Check, Result>();
   const record = (check: Check, detail?: string) => {
     const { title, names } = check;
@@ -225,6 +231,7 @@ export async function checkLibrary(
         { path: "clover_check_main.c", content: support.main },
       ],
       language,
+      checks[0]?.expected.standard,
     );
   // One missing function stops the whole build. Split the checks until only
   // the ones that cannot be built are left.
@@ -251,10 +258,12 @@ export async function checkLibrary(
     const limited = file.checks.filter((c) =>
       limitOf(header, c.names, language),
     );
-    await build(
-      file.checks.filter((c) => !limited.includes(c)),
-      true,
-    );
+    const others = file.checks.filter((c) => !limited.includes(c));
+    for (const standard of new Set(others.map((c) => c.expected.standard)))
+      await build(
+        others.filter((c) => c.expected.standard === standard),
+        true,
+      );
     for (const check of limited) await build([check]);
   }
   return file.checks.map((check) => results.get(check)!);

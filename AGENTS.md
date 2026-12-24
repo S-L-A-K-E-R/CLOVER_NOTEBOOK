@@ -110,6 +110,10 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **How the libraries work in C and C++:** `catalogOf(language)` gives the Libraries panel its list, with the examples of `src/libraries.ts` for C and of `src/cppExamples.ts` for C++. The checks in `src/checks/c/` run in both languages, so write them to be valid in both. What only C++ has goes in `src/checks/cpp/`. In a C++ program, the compiler worker marks the bundled headers as system headers, so that people don't see warnings they can't act on.
 
+**How the C++ standard library is checked:** `src/cppHeaders.ts` lists its headers for the panel, `src/checks/cpp/std/` has one file of checks for each, and a unit test finds names that no check uses. A check that needs another standard starts with `// standard: c++26`. Headers from C, such as `<cstdio>`, use the checks of C.
+
+**How a program ends:** `runtime/ending.ts` ends it with a trap for `exit()` and for errors of the page, because C++ would catch a JavaScript error like an exception of its own. `runtime/wasiFixes.ts` corrects mistakes of the WASI package.
+
 **How C++ notebooks work:** `Doc.language` is set only for them, because a notebook’s name doesn’t tell its language. `planNotebook` makes a C++ program of the cells. In Free mode it ends the last step before the objects are destroyed (`livesOn`), and `SessionRun.hidden` drops what they print then.
 
 **How large libraries work:** `scripts/native-libraries.mjs` compiles them once, before a build, into `public/toolchain/lib/`. `nativeLibraries.ts` decides which ones a program includes, and the compiler worker downloads and links only those. The compiled files stay in `.cache/`, so only a library that changed is compiled again.

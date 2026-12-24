@@ -7,8 +7,9 @@
 // The title names the features it covers. Comments at the top of the body can
 // describe what happens outside the C program, such as `// prints: text`.
 import type { Chart } from "../charts.ts";
+import { cHeader } from "../cppHeaders.ts";
 import type { Language } from "../language.ts";
-import type { Series } from "../model.ts";
+import type { CppStandard, Series } from "../model.ts";
 import type { Controls } from "../runtime/protocol.ts";
 
 export type Shape = [
@@ -32,6 +33,8 @@ export type Expected = {
   errors?: string;
   // The exit code, or a deliberate crash, that ends the program
   exits?: number;
+  // The C++ standard that it needs, if that is not the default one
+  standard?: CppStandard;
   traps?: boolean;
   draws?: Shape[];
   plots?: Series[];
@@ -52,6 +55,7 @@ export type Check = {
 export type CheckFile = { lines: string[]; checks: Check[] };
 
 const keys = {
+  standard: "text",
   input: "text",
   prints: "text",
   errors: "text",
@@ -138,13 +142,16 @@ const int clover_check_count = ${selected.length};
 
 /**
  * The check files of a library, from this folder. Those of C also have to work
- * in C++, where cpp/ can have more. `known` has every path, with "./" before it.
+ * in C++, where cpp/ can have more. The standard library has cpp/std/. `known` has every path, with "./" before it.
  */
 export function checkFiles(
   header: string,
   language: Language,
   known: Record<string, unknown>,
 ) {
+  const fromC = cHeader(header);
+  if (!header.endsWith(".h") && !fromC) return [`cpp/std/${header}.cpp`];
+  if (fromC) header = fromC;
   const stem = header.slice(header.lastIndexOf("/") + 1).replace(/\.h$/, "");
   const files = [`c/${stem}.c`];
   if (language === "c++") files.push(`cpp/${stem}.cpp`);
