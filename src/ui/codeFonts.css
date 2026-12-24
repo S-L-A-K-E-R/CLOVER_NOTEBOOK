@@ -1,0 +1,74 @@
+@import "@fontsource/fira-code/latin-400.css";
+@import "@fontsource/fira-code/latin-700.css";
+@import "@fontsource/cascadia-code/latin-400.css";
+@import "@fontsource/cascadia-code/latin-700.css";
+@import "@fontsource/maple-mono/latin-400.css";
+@import "@fontsource/maple-mono/latin-700.css";
+@import "@fontsource/victor-mono/latin-400.css";
+@import "@fontsource/victor-mono/latin-700.css";
+@import "@fontsource/geist-mono/latin-400.css";
+@import "@fontsource/geist-mono/latin-700.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-700.css";
+@import "@fontsource/source-code-pro/latin-400.css";
+@import "@fontsource/source-code-pro/latin-700.css";
+@import "@fontsource/atkinson-hyperlegible-mono/latin-400.css";
+@import "@fontsource/atkinson-hyperlegible-mono/latin-700.css";
+
+.code-font {
+  border-bottom: 1px solid var(--line);
+
+  & > .pref {
+    border-bottom: 0;
+  }
+  & [aria-expanded] {
+    border: 1px solid var(--line);
+    background: var(--field);
+  }
+  & [aria-expanded] svg {
+    width: 14px;
+    height: 14px;
+    transition: rotate var(--motion);
+  }
+  & [aria-expanded="true"] svg {
+    rotate: 180deg;
+  }
+}
+.font-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+  padding-bottom: 15px;
+
+  & > button {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    text-align: left;
+  }
+  & > [aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--shade);
+  }
+  & span {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  & small {
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+  & code {
+    color: var(--code);
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre;
+  }
+}

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { openExamples } from "./examples";
 
 function openPanel(page: Page) {
   return page.getByRole("button", { name: "Extensions", exact: true }).click();
@@ -17,7 +18,7 @@ test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
     throw error;
   });
-  await page.goto("./");
+  await openExamples(page);
   await openPanel(page);
 });
 

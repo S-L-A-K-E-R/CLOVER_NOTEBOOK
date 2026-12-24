@@ -12,6 +12,7 @@ import {
 } from "./model";
 import type { Connection } from "./sync/github";
 import type { SignIn } from "./sync/signIn";
+import { restoreCodeFont } from "./codeFonts";
 import { restoreGlassTransparency } from "./glassTransparency";
 import { restoreMinimapLook } from "./minimap";
 import { restoreMotionSpeed } from "./motionSpeed";
@@ -20,6 +21,8 @@ import { systemScheme } from "./systemScheme";
 import { defaultTheme, restoreTheme } from "./theme";
 import { restoreZoom } from "./zoom";
 
+// What a new browser starts with: example files in the Explorer and nothing
+// open, so the start page is the first thing people see.
 export function starter(): Workspace {
   const notebook = newDoc("signals.ccnb", sample);
   const main = newDoc("main.c");
@@ -37,8 +40,8 @@ static inline double clamp(double x, double min, double max) {
   );
   return {
     files: [notebook, main, header],
-    tabs: [notebook.id, main.id],
-    active: notebook.id,
+    tabs: [],
+    active: "",
     name: "My workspace",
   };
 }
@@ -103,6 +106,7 @@ export async function restore(): Promise<Saved> {
   settings.glassTransparency = restoreGlassTransparency(
     settings.glassTransparency,
   );
+  settings.codeFont = restoreCodeFont(settings.codeFont);
   settings.minimapLook = restoreMinimapLook(settings.minimapLook);
   settings.print = restorePrintOptions(settings.print);
   return {

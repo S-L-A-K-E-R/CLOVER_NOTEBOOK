@@ -126,7 +126,7 @@
 .popover > small,
 .start-page h3,
 .about-list dt {
-  font: 400 11px/1.4 var(--mono);
+  font: 400 11px/1.4 var(--brand-mono);
   letter-spacing: 1px;
   text-transform: uppercase;
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openExamples } from "./examples";
 
 async function toggle(page: Page, name: string, wasOn: boolean) {
   await page.getByRole("button", { name: "View", exact: true }).click();
@@ -12,7 +13,7 @@ async function toggle(page: Page, name: string, wasOn: boolean) {
 test("compact view changes controls without losing the editor or rail preference", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page
     .locator(".tab")
     .filter({ hasText: "main.c" })
@@ -59,7 +60,7 @@ test("compact view changes controls without losing the editor or rail preference
 test("text controls survive reload and remain usable on a narrow screen", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await toggle(page, "Hide icons", false);
   await expect(page.locator(".saved")).toHaveAttribute("aria-busy", "false");
   await page.reload();

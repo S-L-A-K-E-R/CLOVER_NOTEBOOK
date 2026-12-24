@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openExamples } from "./examples";
 
 const start = (page: Page) => page.locator(".start-page");
 const section = (page: Page, name: string) =>
@@ -11,10 +12,31 @@ async function closeAllTabs(page: Page) {
   await expect(start(page)).toBeVisible();
 }
 
-test("recent files reopen from the start page and survive a reload", async ({
+test("a first visit opens no file and lists the examples in the Explorer", async ({
   page,
 }) => {
   await page.goto("./");
+  await expect(start(page)).toBeVisible();
+  await expect(page.locator(".tab")).toHaveCount(0);
+  await expect(page.locator(".file-name")).toHaveText([
+    /main\.c$/,
+    /signals\.ccnb$/,
+    /utils\.h$/,
+  ]);
+});
+
+test("files left open are open again on the next visit", async ({ page }) => {
+  await openExamples(page);
+  await expect(page.locator(".saved")).toHaveText("Saved locally");
+  await page.reload();
+  await expect(page.locator(".tab")).toHaveCount(2);
+  await expect(page.locator(".tab.current")).toContainText("signals.ccnb");
+});
+
+test("recent files reopen from the start page and survive a reload", async ({
+  page,
+}) => {
+  await openExamples(page);
   await page.locator(".tab button").filter({ hasText: "main.c" }).click();
   await closeAllTabs(page);
   const recent = section(page, "Recent files").getByRole("button");
@@ -32,7 +54,7 @@ test("the start page creates files and opens guides, news and credits", async ({
   page,
 }) => {
   await page.goto("./");
-  await closeAllTabs(page);
+  await expect(start(page)).toBeVisible();
   await expect(
     start(page).getByRole("img", { name: "CLOVER NOTEBOOK" }),
   ).toBeVisible();
@@ -73,7 +95,7 @@ test("See more opens the article of an update, and pictures load only then", asy
     if (request.url().endsWith(".webp")) pictures.push(request.url());
   });
   await page.goto("./");
-  await closeAllTabs(page);
+  await expect(start(page)).toBeVisible();
   const cards = section(page, "What’s new").getByRole("article");
   await expect(cards).toHaveCount(3);
   await expect(cards.locator(".news-banner")).toHaveCount(3);
@@ -109,7 +131,15 @@ test("the start page buttons share one shape and the new ones share a color", as
   page,
 }) => {
   await page.goto("./");
-  await closeAllTabs(page);
+  await expect(start(page)).toBeVisible();
+  // The buttons fade into the colors of the theme when Clover starts.
+  const colored = start(page).locator(".start-actions button").first();
+  await expect(colored).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await start(page).evaluate((node) =>
+    Promise.all(
+      node.getAnimations({ subtree: true }).map((motion) => motion.finished),
+    ),
+  );
   const looks = await start(page)
     .locator(".start-actions button")
     .evaluateAll((buttons) =>
@@ -141,7 +171,7 @@ test("the start page fits small windows and scrolls to both ends", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   await page.goto("./");
-  await closeAllTabs(page);
+  await expect(start(page)).toBeVisible();
   expect(
     await start(page).evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBe(0);
@@ -159,7 +189,7 @@ test("panels that open beside the start page do not resize its waves", async ({
   page,
 }) => {
   await page.goto("./");
-  await closeAllTabs(page);
+  await expect(start(page)).toBeVisible();
   const sizes = () =>
     start(page)
       .locator(".start-waves")
