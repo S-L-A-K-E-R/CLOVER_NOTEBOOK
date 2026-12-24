@@ -559,3 +559,95 @@ test("the progress message returns without its closing copy", async ({
   await page.keyboard.press("F8");
   await expect(page.locator(".progress")).toHaveText("Running");
 });
+
+test("Settings changes height evenly, also for a tab that has to scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.keyboard.press("Control+,");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const heightOf = () =>
+    dialog.evaluate((node: HTMLElement) => node.offsetHeight);
+
+  // Switches tabs, and reads how much of the way is done at fixed moments.
+  const progress = async (tab: string) => {
+    await settled(page);
+    const start = await heightOf();
+    const button = dialog.getByRole("button", { name: tab, exact: true });
+    const heights = await button.evaluate((node: HTMLElement) => {
+      node.click();
+      return new Promise<number[]>((done) =>
+        requestAnimationFrame(() => {
+          const moving = document
+            .getAnimations()
+            .filter((a) => a.effect?.getTiming().iterations !== Infinity);
+          for (const a of moving) a.pause();
+          const heights = [0.1, 0.2, 0.3, 0.5].map((part) => {
+            for (const a of moving)
+              a.currentTime = part * Number(a.effect!.getTiming().duration);
+            return node.closest("dialog")!.offsetHeight;
+          });
+          for (const a of moving) a.play();
+          done(heights);
+        }),
+      );
+    });
+    await settled(page);
+    const end = await heightOf();
+    expect(Math.abs(end - start)).toBeGreaterThan(30);
+    return heights.map((height) => (height - start) / (end - start));
+  };
+
+  const usual = await progress("Terminal");
+  expect(usual[0]).toBeLessThan(0.6);
+  for (const tab of ["Theme", "Terminal"]) {
+    const steps = await progress(tab);
+    steps.forEach((step, i) =>
+      expect(Math.abs(step - usual[i])).toBeLessThan(0.03),
+    );
+  }
+
+  // Theme is taller than the window, so this covers a dialog that scrolls.
+  await dialog.getByRole("button", { name: "Theme", exact: true }).click();
+  await settled(page);
+  expect(
+    await dialog.evaluate((node) => node.scrollHeight > node.clientHeight),
+  ).toBe(true);
+});
+
+test("switching Settings tabs quickly ends at the right height", async ({
+  page,
+}) => {
+  await page.keyboard.press("Control+,");
+  const dialog = page.getByRole("dialog");
+  const tab = (name: string) =>
+    dialog.getByRole("button", { name, exact: true });
+  await tab("Terminal").click();
+  await settled(page);
+  const height = await dialog.evaluate(
+    (node: HTMLElement) => node.offsetHeight,
+  );
+  // The second click comes while the dialog is still growing.
+  const target = await tab("Theme").evaluate(async (theme: HTMLElement) => {
+    const dialog = theme.closest("dialog")!;
+    const before = dialog.offsetHeight;
+    theme.click();
+    while (dialog.offsetHeight === before)
+      await new Promise(requestAnimationFrame);
+    const back = [...dialog.querySelectorAll("button")].find(
+      (button) => button.textContent === "Terminal",
+    )!;
+    back.click();
+    await new Promise(requestAnimationFrame);
+    const resizing = dialog
+      .getAnimations()
+      .filter((animation) => animation.id === "resize");
+    return resizing.map((animation) =>
+      parseFloat(
+        String((animation.effect as KeyframeEffect).getKeyframes()[1].height),
+      ),
+    );
+  });
+  expect(target).toEqual([height]);
+});
