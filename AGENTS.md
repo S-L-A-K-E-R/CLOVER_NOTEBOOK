@@ -22,7 +22,7 @@ Clover is a free, open source (MIT) IDE for C and C++ that runs entirely in the 
 | **Not a learning tool**                     | Do not add lessons, exercises or tutorials, or write interface text for students. Learning will be a separate product.                                                      |
 | C and C++, to the same standard             | A feature for one is expected in the other. `cppLanguage` in the code is the parser of both. Ask `src/language.ts` which one a file is, never its extension.                |
 | C23 is on hold                              | It exists only in a developer preview build. Do not expose it in the normal build.                                                                                          |
-| Everything is bundled                       | No Clover account and no CDN. The only other sites are GitHub, once the user opens or syncs with it, and the helper that signs them in. Source code goes to GitHub at most. |
+| Everything is bundled                       | No Clover account and no CDN. The only other sites are GitHub, once the user opens or syncs with it, the helper that signs them in, and our own website, to check an example from a link. Source code goes to GitHub at most. |
 | A desktop app in Rust comes later           | Do not start it. Keep logic separate from React and browser APIs where that is natural, so it can be reused.                                                                |
 
 ## Set up and check your work
@@ -94,6 +94,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/sync/`                          | Syncing with a private repository: GitHub calls, storage format, merging                  |
 | `helper/sign-in.js`                  | The one part on a server: exchanges a GitHub sign-in code for a token                     |
 | `src/repositories/`                  | Opening a GitHub repository, committing to it, getting changes and merging them           |
+| `src/links/`                         | Links that open code: reading and making them, what is official, where the code goes      |
 | `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |
 | `src/print/`                         | Printing code: options, dividing files into pages, drawing them, making the finished file |
 | `src/headers/`                       | Our small versions of raylib and SDL, which draw on a canvas                              |
@@ -137,6 +138,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 **How the PDF viewer stays light:** `src/pdf/document.ts` is the only module that loads PDF.js. Import it only with `import()`, once a PDF is opened. PDF.js reads and draws in two workers, and `views/pdf.tsx` keeps only the pages near the visible one.
 
 **How function parameters are found:** `signatures.ts` combines three sources: the libraries that Clover includes (`parameters.generated.json`), lists for libraries that it cannot compile, and the headers of the project, which win. The lists come from `signatures/` in web-ide-libraries, whose README says how to add one. `librarySignatures.ts` downloads a list once a file includes its header, so they add nothing to the start.
+
+**How links that open code work:** everything is after the `#`, so it never reaches a server. `link.ts` reads and makes the links, `useLinks.ts` opens them, and `place.ts` keeps single files in workspaces of their own. Code that isn't ours sets `Workspace.untrusted`, and `run` in `useRunner.ts`, which every way to run something passes, asks first. `official.ts` decides what is ours. Never let a link, a name or anything else that a stranger can write take part in that decision, and treat any doubt as not ours. A copy or another branch of untrusted code is untrusted too.
 
 **How changes since a commit are shown:** a click in the Commit panel reaches `useFileChanges.ts`, which gets the committed version by its hash (`readCommitted` in `useRepository.ts`). `editor/changes.ts` marks the differences in the normal editor with `@codemirror/merge`, and `compareText.ts` finds them line by line first, because the library's own comparison gives up on long files. A notebook is compared as one Markdown text (`repositories/compare.ts`) that can't be edited.
 

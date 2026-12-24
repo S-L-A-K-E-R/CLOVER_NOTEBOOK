@@ -3,10 +3,11 @@ import type { EditorView } from "@codemirror/view";
 import type { RenamePlan, Target } from "../editor/symbols";
 import type { ImportBatch } from "../imports";
 import type { Language } from "../language";
+import type { RepositoryLink } from "../links/link";
 import type { Doc, Settings, Workspace } from "../model";
 import type { Location, Side } from "../ui/Sidebar";
 import type { UserLibrary } from "../userLibraries/library";
-import type { Panel } from "../runtime/useRunner";
+import type { Panel, WantedRun } from "../runtime/useRunner";
 import type { ZoomChange } from "../zoom";
 import { msg } from "../i18n/translate.ts";
 
@@ -73,6 +74,10 @@ export type Dialog =
         | "workspaces";
     }
   | { type: "guide"; id: string }
+  // While a repository from a link downloads.
+  | { type: "open-link"; link: RepositoryLink }
+  // About code from a link. `run` is what the user wanted to run, if anything.
+  | { type: "trust"; run?: WantedRun }
   // Starts at the update with this id, or at the newest one.
   | { type: "news"; id?: string }
   | { type: "settings"; tab: number }
@@ -121,6 +126,9 @@ export type Commands = {
   downloadFolder: (folder: string) => void;
   requestDeleteFolder: (folder: string) => void;
   copyPath: (path: string) => void;
+  // Copies a link that opens this file, or the repository, in Clover. Missing
+  // where others could not open it.
+  copyLink: (workspace?: Workspace, file?: Doc) => (() => void) | undefined;
   // Opens or closes every folder in the Explorer.
   setAllFolders: (expand: boolean) => void;
   snapshot: (files: Doc[]) => void;

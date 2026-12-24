@@ -94,6 +94,7 @@ export type Entry = {
   kind: "cmd" | "info" | "error" | "out" | "ok" | "in";
   text: string;
 };
+export type WantedRun = [file: Doc, selected?: number, action?: Action];
 type Phase = "Idle" | "Loading" | "Compiling" | "Running" | "Waiting for input";
 type Update = Dispatch<SetStateAction<Workspace>>;
 type Session = { steps: Step[]; traces: Trace[]; language: Language };
@@ -111,6 +112,8 @@ export function useRunner(
   notify: Notify,
   // Those that the user added.
   libraries: UserLibrary[],
+  // Asked before untrusted code would run, with what the user wanted to run.
+  askTrust: (wanted: WantedRun) => void,
 ) {
   // Object spread preserves this runner's marker across stale edits.
   // Structured clones, exports and a fresh runner all start a new session.
@@ -408,6 +411,9 @@ export function useRunner(
     const notebook = file.cells;
     if (!isRunnable(file))
       return notify(t("Open a C or C++ file, or a notebook, to run."), "hint");
+    // Every way to run something passes here. Building alone runs nothing.
+    if (workspace.untrusted && action !== "check" && action !== "wasm")
+      return askTrust([file, selected, action]);
     const ordered = file.executionMode === "top-to-bottom";
     // "Run through this cell" is ordered, but Free mode continues from there.
     const livesOn =

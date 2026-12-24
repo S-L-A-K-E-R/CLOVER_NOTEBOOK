@@ -35,9 +35,12 @@ export function SignInPage({
 export function SignInButton({
   signIn,
   place,
+  link,
 }: {
   signIn: SignInState;
   place: SignInPlace;
+  // Opened after coming back: the part of a link after its "#".
+  link?: string;
 }) {
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState("");
@@ -54,7 +57,7 @@ export function SignInButton({
         disabled={leaving}
         onClick={() => {
           setLeaving(true);
-          signIn.start(place).catch((problem) => {
+          signIn.start(place, link).catch((problem) => {
             setError(err(problem));
             setLeaving(false);
           });

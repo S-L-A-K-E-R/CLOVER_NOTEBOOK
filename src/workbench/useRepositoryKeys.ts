@@ -6,11 +6,14 @@ import { loadRepositoryKeys, saveRepositoryKeys } from "../storage";
 // connection, so that switching workspace keeps them.
 export function useRepositoryKeys(syncKey?: string, signedIn = false) {
   const [own, setOwn] = useState<string[]>([]);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    loadRepositoryKeys().then(
-      (saved) => setOwn(saved ?? []),
-      () => {},
-    );
+    loadRepositoryKeys()
+      .then(
+        (saved) => setOwn(saved ?? []),
+        () => {},
+      )
+      .finally(() => setReady(true));
   }, []);
   // Resolves to false if the browser could not remember the change.
   async function change(next: string[]) {
@@ -22,6 +25,8 @@ export function useRepositoryKeys(syncKey?: string, signedIn = false) {
     return remembered;
   }
   return {
+    // Whether the saved keys have been read.
+    ready,
     // The key for sync also works for any repository it was given.
     all: [
       ...new Set([

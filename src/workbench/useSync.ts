@@ -105,7 +105,10 @@ export function useSync({
       const { workspace, others } = live.current;
       const all = [workspace, ...others.map((project) => project.workspace)];
       // A repository the user opened is saved there, with commits.
-      const synced = all.flatMap((w, i) => (w.repository ? [] : [i]));
+      // A stranger's code only goes to the user's account once they trust it.
+      const synced = all.flatMap((w, i) =>
+        w.repository || w.untrusted ? [] : [i],
+      );
       try {
         const next = await sync(
           repository,

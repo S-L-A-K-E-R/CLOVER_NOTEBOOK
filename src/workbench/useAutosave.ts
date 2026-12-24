@@ -21,6 +21,7 @@ const tipCooldown = 15 * 60_000;
 export function useAutosave({
   data,
   initial,
+  temporary = false,
   writable,
   space,
   notify,
@@ -30,6 +31,8 @@ export function useAutosave({
   data: Saved;
   // What storage already holds, or undefined to write as soon as possible.
   initial?: Saved;
+  // `initial` is not in storage, and need not be until it changes.
+  temporary?: boolean;
   writable: boolean;
   space: StorageSpace;
   notify: Notify;
@@ -48,19 +51,24 @@ export function useAutosave({
     stored.versions !== versions ||
     stored.others !== others;
 
+  const unkept = temporary && !dirty && stored === initial;
+
   const [attempt, setAttempt] = useState(0);
   const retry = () => setAttempt((n) => n + 1);
   const blocked = message === full;
   useEffect(() => {
     if (!blocked || !dirty) return;
     const timer = window.setInterval(retry, retryDelay);
+    return () => clearInterval(timer);
+  }, [blocked, dirty]);
+  // Also when another tab has saved, which any link that opens Clover can cause.
+  const losing = dirty && (blocked || message === unsaved);
+  useEffect(() => {
+    if (!losing) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("beforeunload", warn);
-    };
-  }, [blocked, dirty]);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [losing]);
   const { low, firstWarning } = space;
   useEffect(() => {
     if (low && !blocked && firstWarning("low"))
@@ -174,12 +182,13 @@ export function useAutosave({
     badgeRef,
     healthy,
     dirty,
-    isSaved: message === savedLocally && !dirty,
+    isSaved: message === savedLocally && !dirty && !unkept,
     low,
     blocked,
     retry,
-    status:
-      healthy && dirty
+    status: unkept
+      ? t("Saved once you edit it")
+      : healthy && dirty
         ? t("Saving…")
         : healthy && low
           ? t("Saved · storage is almost full")

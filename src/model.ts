@@ -56,6 +56,10 @@ export type Workspace = {
   // Present if the workspace is one branch of a repository on GitHub. Such a
   // workspace is saved with commits and is left out of sync.
   repository?: OpenedRepository;
+  // Present while it holds code from a link that the user has not trusted yet.
+  // Nothing in it runs until then, and it is not synced. The value says which
+  // repository the code is from, if any: "owner/name".
+  untrusted?: { repository?: string };
 };
 // The branch as it was when it was opened or last committed to. The workspace's
 // changes are its differences from this.

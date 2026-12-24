@@ -1,0 +1,28 @@
+.trust-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 4px 8px 4px 16px;
+  border-bottom: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+  color: var(--fg);
+  font-size: 12px;
+}
+.trust-bar svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--warn);
+}
+.trust-bar span {
+  flex: 1;
+  min-width: 0;
+}
+.trust-bar button {
+  flex: none;
+}
+.code-origin {
+  overflow-wrap: anywhere;
+}
