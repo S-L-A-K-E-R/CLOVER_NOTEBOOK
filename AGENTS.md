@@ -62,6 +62,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/pdf/`                           | Reading and drawing PDFs with PDF.js, and which pages are on screen                       |
 | `src/themes.ts`                      | The built-in themes as data. Add a preset here.                                           |
 | `src/theme.ts`                       | Switching themes, custom colors and contrast checks                                       |
+| `src/codeFonts.ts`                   | The fonts for code. Their styles are in `src/ui/codeFonts.css`.                           |
 | `src/storage.ts`                     | Saves to IndexedDB, snapshots, conflicts between tabs                                     |
 | `src/history.ts`                     | The lines of History: what changed, how many are kept, going back to one                  |
 | `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |

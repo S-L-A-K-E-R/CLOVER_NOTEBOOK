@@ -32,9 +32,8 @@ const widest = 112,
   smallestView = 620,
   // What the code keeps at least, however large the map is
   codeRoom = smallestView - narrowest;
-// JetBrains Mono, and the line height in style.css
-const characterRatio = 0.6,
-  lineRatio = 1.65;
+// The line height in style.css
+const lineRatio = 1.65;
 
 export type Brush = {
   // The visible part, in pixels of the real content
@@ -163,7 +162,8 @@ export class Minimap {
       ratio,
       line,
       character: characterPixels * enlarged,
-      characterWidth: font * characterRatio,
+      characterWidth:
+        font * parseFloat(root.getPropertyValue("--character-width")),
       scale: line / ratio / (font * lineRatio),
     };
   }

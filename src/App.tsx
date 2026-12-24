@@ -58,6 +58,7 @@ import {
   rise,
   useMotionSpeed,
 } from "./ui/motion";
+import { useCodeFont } from "./ui/CodeFontControl";
 import { useMinimapLook } from "./ui/MinimapControls";
 import { NavigationRail } from "./ui/NavigationRail";
 import { ExecutionModeDialog, Notebook } from "./ui/Notebook";
@@ -842,6 +843,7 @@ function Workbench({
   const palette = useTheme(s);
   useMotionSpeed(s.motionSpeed);
   useMinimapLook(s.minimapLook);
+  useCodeFont(s.codeFont);
   // The next loading screen appears before the settings can be read.
   useEffect(
     () => rememberLook({ ...palette, motion: motionScale(s.motionSpeed) }),
