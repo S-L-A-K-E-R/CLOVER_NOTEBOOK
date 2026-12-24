@@ -1,5 +1,6 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
 import { cppExamples } from "./cppExamples.ts";
+import { cHeader, cppFromC, cppHeaders } from "./cppHeaders.ts";
 import type { Language } from "./language.ts";
 import { libraries } from "./libraries.ts";
 import type { Doc } from "./model.ts";
@@ -7,6 +8,7 @@ import { headerLimit, partialLimits, type WebLimit } from "./webLimits.ts";
 import { msg } from "./i18n/translate.ts";
 
 export const groups = [
+  msg("Standard C++"),
   msg("Standard C"),
   msg("Data & formats"),
   msg("Data science"),
@@ -268,8 +270,16 @@ const extras: [string, Group, string, string?][] = [
     "TEST_ASSERT_EQUAL RUN_TEST unit test assert framework",
   ],
 ];
-// In C++, these are <complex> with types and functions of its own.
-const differentInCpp = ["complex.h", "tgmath.h"];
+// What C++ has under another name: <complex>, <thread>, and words of the language.
+const notForCpp = [
+  "complex.h",
+  "tgmath.h",
+  "threads.h",
+  "iso646.h",
+  "stdalign.h",
+  "stdbool.h",
+  "stdnoreturn.h",
+];
 
 export const catalog: Entry[] = [
   ...extras.map(([header, group, keywords, note]) => {
@@ -301,14 +311,35 @@ export const catalog: Entry[] = [
   }),
 ];
 
-const cppCatalog = catalog
-  .filter(({ header }) => !differentInCpp.includes(header))
-  .map((entry) => ({
-    ...entry,
-    blocked: headerLimit(entry.header, "c++"),
-    limits: partialLimits(entry.header, "c++"),
-    sample: cppExamples[entry.header],
-  }));
+const cppNames = new Map(
+  cppFromC.map(([stem, edition]) => [
+    stem + ".h",
+    { header: "c" + stem, edition },
+  ]),
+);
+const cppCatalog = [
+  ...catalog
+    .filter(({ header }) => !notForCpp.includes(header))
+    .map((entry): Entry => {
+      const known = cppNames.get(entry.header);
+      return known ? { ...entry, ...known, name: known.header } : entry;
+    }),
+  ...cppHeaders
+    .map(([header, edition, description, keywords]): Entry => ({
+      header,
+      name: header,
+      group: "Standard C++",
+      description,
+      keywords,
+      edition,
+    }))
+    .sort((a, b) => (a.header < b.header ? -1 : 1)),
+].map((entry): Entry => ({
+  ...entry,
+  blocked: headerLimit(entry.header, "c++"),
+  limits: partialLimits(entry.header, "c++"),
+  sample: cppExamples[cHeader(entry.header) ?? entry.header],
+}));
 
 /** What programs in a language can include. */
 export const catalogOf = (language: Language) =>
@@ -316,6 +347,7 @@ export const catalogOf = (language: Language) =>
 
 export function includeLine(header: string) {
   return header === "SDL3/SDL.h" ||
+    !header.endsWith(".h") ||
     catalog.some((e) => e.header === header && e.edition)
     ? `#include <${header}>`
     : `#include "${header}"`;

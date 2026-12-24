@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { catalog } from "../src/catalog.ts";
-import { checkProgram, parseChecks } from "../src/checks/plan.ts";
+import { catalog, catalogOf } from "../src/catalog.ts";
+import { checkFiles, checkProgram, parseChecks } from "../src/checks/plan.ts";
+import { cHeader } from "../src/cppHeaders.ts";
 import { count, reportText, summary } from "../src/checks/report.ts";
 import { checkLibrary, type Machine } from "../src/checks/run.ts";
 import type { Event } from "../src/runtime/protocol.ts";
@@ -29,13 +30,47 @@ test("every library has a check for each of its features", () => {
   }
 });
 
+test("every name of the C++ library is used by a check of its header", () => {
+  const names: Record<string, Record<string, string>> = JSON.parse(
+    readFileSync("src/editor/cppNames.generated.json", "utf8"),
+  );
+  for (const { header } of catalogOf("c++")) {
+    if (header.endsWith(".h") || cHeader(header)) continue;
+    const path = "src/checks/cpp/std/" + header + ".cpp";
+    assert.ok(existsSync(path), `Add ${path}`);
+    const source = readFileSync(path, "utf8");
+    const used = new Set(source.match(/\w+/g));
+    // Macros in type_traits.cpp add _v and _t.
+    const short = (name: string) =>
+      header === "type_traits" ? name.replace(/_[vt]$/, "") : name;
+    const missing = Object.values(names[header] ?? {})
+      .flatMap((list) => list.split(" "))
+      .map((name) => name.split("::").pop()!)
+      .filter((name) => !used.has(name) && !used.has(short(name)));
+    assert.deepEqual([...new Set(missing)], [], `${path} lacks names`);
+  }
+});
+
 test("check titles are unique and every web limit names real checks", () => {
-  for (const { header } of catalog) {
-    const titles = checksFor(header).map((c) => c.title);
+  const all = (header: string) => {
+    const language = header in isoNames || header in libraryNames ? "c" : "c++";
+    const known = new Proxy(
+      {},
+      {
+        has: (_, path: string) => existsSync("src/checks/" + path),
+      },
+    );
+    return checkFiles(header, language, known).flatMap(
+      (path) => parseChecks(readFileSync("src/checks/" + path, "utf8")).checks,
+    );
+  };
+  for (const { header } of [...catalog, ...catalogOf("c++")]) {
+    const titles = all(header).map((c) => c.title);
+    assert.ok(titles.length, header);
     assert.equal(new Set(titles).size, titles.length, header);
   }
   for (const [header, limits] of Object.entries(webLimits)) {
-    const names = new Set(checksFor(header).flatMap((c) => c.names));
+    const names = new Set(all(header).flatMap((c) => c.names));
     for (const name of limits.flatMap((limit) => limit.names ?? []))
       assert.ok(names.has(name), `${header}: ${name}`);
   }

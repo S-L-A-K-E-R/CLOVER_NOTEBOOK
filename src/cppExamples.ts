@@ -1,4 +1,5 @@
-// The C++ example of every library, by header. They need C++17, and show what
+// The C++ example of every library, by header. They need C++17, or the standard
+// that their header came with, and show what
 // C++ adds: containers for the data and objects that free what C opened.
 // libraries.ts has the same for C.
 export const cppExamples: Record<string, { file: string; example: string }> = {
@@ -828,6 +829,374 @@ int main() {
 
 int main() {
     std::cout << "Distance: " << std::hypot(5, 12) << '\\n';
+}
+`,
+  },
+  vector: {
+    file: "scores.cpp",
+    example: `#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> scores = {72, 88, 95};
+    scores.push_back(61);
+
+    int sum = 0;
+    for (int score : scores) sum += score;
+    std::cout << scores.size() << " scores, average " << double(sum) / scores.size() << '\\n';
+}
+`,
+  },
+  string: {
+    file: "words.cpp",
+    example: `#include <iostream>
+#include <string>
+
+int main() {
+    std::string text = "clover notebook";
+    text[0] = 'C';
+    text.insert(text.find(' '), "'s");
+    text += ", " + std::to_string(text.size()) + " characters";
+    std::cout << text << '\\n';
+}
+`,
+  },
+  map: {
+    file: "inventory.cpp",
+    example: `#include <iostream>
+#include <map>
+#include <string>
+
+int main() {
+    std::map<std::string, int> stock = {{"screws", 120}, {"bolts", 40}};
+    stock["nuts"] = 75;
+    stock["bolts"] -= 12;
+
+    // The keys are always in order.
+    for (const auto &item : stock) std::cout << item.first << ": " << item.second << '\\n';
+}
+`,
+  },
+  unordered_map: {
+    file: "count_words.cpp",
+    example: `#include <iostream>
+#include <sstream>
+#include <string>
+#include <unordered_map>
+
+int main() {
+    std::istringstream text("the cat and the dog and the bird");
+    std::unordered_map<std::string, int> count;
+    for (std::string word; text >> word;) count[word]++;
+    std::cout << "the: " << count["the"] << ", and: " << count["and"] << '\\n';
+}
+`,
+  },
+  algorithm: {
+    file: "sorting.cpp",
+    example: `#include <algorithm>
+#include <iostream>
+#include <string>
+#include <vector>
+
+struct Track {
+    std::string title;
+    int seconds;
+};
+
+int main() {
+    std::vector<Track> tracks = {{"Rain", 214}, {"Embers", 187}, {"Tides", 305}};
+    std::sort(tracks.begin(), tracks.end(), [](const Track &a, const Track &b) { return a.seconds < b.seconds; });
+    for (const Track &track : tracks) std::cout << track.title << "  " << track.seconds << " s\\n";
+
+    auto longest = std::max_element(tracks.begin(), tracks.end(), [](const Track &a, const Track &b) { return a.seconds < b.seconds; });
+    std::cout << "Longest: " << longest->title << '\\n';
+}
+`,
+  },
+  iostream: {
+    file: "hello.cpp",
+    example: `#include <iostream>
+#include <string>
+
+int main() {
+    std::cout << "Your name: ";
+    std::string name;
+    std::getline(std::cin, name);
+    std::cout << "Hello, " << name << "!\\n";
+}
+`,
+  },
+  fstream: {
+    file: "notes_file.cpp",
+    example: `#include <fstream>
+#include <iostream>
+#include <string>
+
+int main() {
+    {
+        std::ofstream file("notes.txt");
+        file << "First note\\nSecond note\\n";
+    }
+    std::ifstream file("notes.txt");
+    int number = 0;
+    for (std::string line; std::getline(file, line);) std::cout << ++number << "  " << line << '\\n';
+}
+`,
+  },
+  memory: {
+    file: "ownership.cpp",
+    example: `#include <iostream>
+#include <memory>
+#include <vector>
+
+struct Shape {
+    virtual ~Shape() = default;
+    virtual double area() const = 0;
+};
+struct Square : Shape {
+    double side;
+    explicit Square(double side) : side(side) {}
+    double area() const override { return side * side; }
+};
+struct Circle : Shape {
+    double radius;
+    explicit Circle(double radius) : radius(radius) {}
+    double area() const override { return 3.14159265 * radius * radius; }
+};
+
+int main() {
+    std::vector<std::unique_ptr<Shape>> shapes;
+    shapes.push_back(std::make_unique<Square>(3));
+    shapes.push_back(std::make_unique<Circle>(1.5));
+    // Every shape is deleted together with the vector.
+    for (const auto &shape : shapes) std::cout << shape->area() << '\\n';
+}
+`,
+  },
+  random: {
+    file: "dice.cpp",
+    example: `#include <iostream>
+#include <random>
+
+int main() {
+    std::mt19937 generator(std::random_device{}());
+    std::uniform_int_distribution<int> dice(1, 6);
+
+    int count[7] = {};
+    for (int i = 0; i < 6000; i++) count[dice(generator)]++;
+    for (int face = 1; face <= 6; face++) std::cout << face << ": " << count[face] << '\\n';
+}
+`,
+  },
+  regex: {
+    file: "dates.cpp",
+    example: `#include <iostream>
+#include <regex>
+#include <string>
+
+int main() {
+    std::string text = "Released on 2026-03-14, updated on 2026-11-02.";
+    std::regex date(R"((\\d{4})-(\\d{2})-(\\d{2}))");
+    for (std::sregex_iterator match(text.begin(), text.end(), date), end; match != end; ++match)
+        std::cout << (*match)[3] << '/' << (*match)[2] << '/' << (*match)[1] << '\\n';
+}
+`,
+  },
+  chrono: {
+    file: "timing.cpp",
+    example: `#include <chrono>
+#include <cmath>
+#include <iostream>
+
+int main() {
+    auto start = std::chrono::steady_clock::now();
+    double sum = 0;
+    for (int i = 1; i <= 5000000; i++) sum += std::sqrt(i);
+    auto time = std::chrono::steady_clock::now() - start;
+
+    std::cout << "Sum " << sum << " in " << std::chrono::duration_cast<std::chrono::milliseconds>(time).count() << " ms\\n";
+}
+`,
+  },
+  filesystem: {
+    file: "folders.cpp",
+    example: `#include <filesystem>
+#include <fstream>
+#include <iostream>
+
+namespace fs = std::filesystem;
+
+int main() {
+    fs::create_directories("report/data");
+    std::ofstream("report/summary.txt") << "All good";
+    std::ofstream("report/data/values.csv") << "1,2,3";
+
+    for (const auto &entry : fs::recursive_directory_iterator("report")) {
+        std::cout << entry.path().string();
+        if (entry.is_regular_file()) std::cout << "  " << entry.file_size() << " bytes";
+        std::cout << '\\n';
+    }
+}
+`,
+  },
+  optional: {
+    file: "settings.cpp",
+    example: `#include <iostream>
+#include <map>
+#include <optional>
+#include <string>
+
+std::optional<int> read(const std::map<std::string, int> &settings, const std::string &name) {
+    auto found = settings.find(name);
+    if (found == settings.end()) return std::nullopt;
+    return found->second;
+}
+
+int main() {
+    std::map<std::string, int> settings = {{"width", 800}};
+    if (auto width = read(settings, "width")) std::cout << "Width: " << *width << '\\n';
+    std::cout << "Height: " << read(settings, "height").value_or(600) << '\\n';
+}
+`,
+  },
+  variant: {
+    file: "values.cpp",
+    example: `#include <iostream>
+#include <string>
+#include <variant>
+#include <vector>
+
+int main() {
+    std::vector<std::variant<int, double, std::string>> values = {42, 2.5, "text"};
+    for (const auto &value : values) {
+        std::visit([](const auto &inside) { std::cout << inside; }, value);
+        if (std::holds_alternative<std::string>(value)) std::cout << "  (a string)";
+        std::cout << '\\n';
+    }
+}
+`,
+  },
+  ranges: {
+    file: "pipeline.cpp",
+    example: `#include <iostream>
+#include <ranges>
+#include <vector>
+
+int main() {
+    std::vector<int> numbers = {5, 8, 13, 21, 34, 55};
+    auto squares = numbers
+        | std::views::filter([](int n) { return n % 2; })
+        | std::views::transform([](int n) { return n * n; });
+    // Nothing is computed before the loop asks for it.
+    for (int n : squares) std::cout << n << '\\n';
+}
+`,
+  },
+  format: {
+    file: "table.cpp",
+    example: `#include <format>
+#include <iostream>
+#include <string>
+#include <vector>
+
+struct Item {
+    std::string name;
+    double price;
+};
+
+int main() {
+    std::vector<Item> items = {{"Lamp", 24.9}, {"Desk", 189}, {"Chair", 74.5}};
+    for (const auto &[name, price] : items) std::cout << std::format("{:<10}{:>9.2f}\\n", name, price);
+}
+`,
+  },
+  print: {
+    file: "report.cpp",
+    example: `#include <print>
+#include <string>
+#include <vector>
+
+int main() {
+    std::vector<std::string> steps = {"compile", "link", "run"};
+    for (int number = 1; const auto &step : steps) std::println("{}. {}", number++, step);
+    std::println("All of them: {}", steps);
+}
+`,
+  },
+  expected: {
+    file: "parse_number.cpp",
+    example: `#include <charconv>
+#include <expected>
+#include <print>
+#include <string>
+
+std::expected<int, std::string> parse(const std::string &text) {
+    int value = 0;
+    auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (error != std::errc() || end != text.data() + text.size()) return std::unexpected("not a number: " + text);
+    return value;
+}
+
+int main() {
+    for (std::string text : {"42", "4x2"}) {
+        auto number = parse(text);
+        if (number) std::println("{}", *number + 1);
+        else std::println("{}", number.error());
+    }
+}
+`,
+  },
+  coroutine: {
+    file: "sequence.cpp",
+    example: `#include <coroutine>
+#include <exception>
+#include <iostream>
+
+// A function that gives one value at a time and continues where it stopped.
+struct Sequence {
+    struct promise_type {
+        int value = 0;
+        Sequence get_return_object() { return Sequence{std::coroutine_handle<promise_type>::from_promise(*this)}; }
+        std::suspend_always initial_suspend() { return {}; }
+        std::suspend_always final_suspend() noexcept { return {}; }
+        std::suspend_always yield_value(int next) { value = next; return {}; }
+        void return_void() {}
+        void unhandled_exception() { std::terminate(); }
+    };
+    std::coroutine_handle<promise_type> handle;
+    explicit Sequence(std::coroutine_handle<promise_type> handle) : handle(handle) {}
+    Sequence(const Sequence &) = delete;
+    ~Sequence() { handle.destroy(); }
+
+    bool next() { handle.resume(); return !handle.done(); }
+    int value() const { return handle.promise().value; }
+};
+
+Sequence fibonacci(int count) {
+    for (int a = 0, b = 1; count--; b += a, a = b - a) co_yield a;
+}
+
+int main() {
+    Sequence numbers = fibonacci(10);
+    while (numbers.next()) std::cout << numbers.value() << ' ';
+    std::cout << '\\n';
+}
+`,
+  },
+  mdspan: {
+    file: "grid.cpp",
+    example: `#include <mdspan>
+#include <print>
+#include <vector>
+
+int main() {
+    std::vector<int> values = {1, 2, 3, 4, 5, 6};
+    std::mdspan table(values.data(), 2, 3);
+    for (std::size_t row = 0; row < table.extent(0); row++) {
+        for (std::size_t column = 0; column < table.extent(1); column++) std::print("{:4}", table[row, column]);
+        std::println();
+    }
 }
 `,
   },

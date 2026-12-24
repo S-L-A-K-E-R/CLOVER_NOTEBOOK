@@ -23,6 +23,7 @@ import {
   includeLine,
   type Entry,
 } from "../catalog";
+import { cHeader } from "../cppHeaders";
 import { documentation } from "../documentation";
 import { languageOf, type Language } from "../language";
 import type { Doc } from "../model";
@@ -39,6 +40,7 @@ import "./libraries.css";
 import { t } from "../i18n/translate";
 
 const icons = {
+  "Standard C++": FileCode2,
   "Standard C": FileCode2,
   "Data & formats": Database,
   "Data science": ChartNoAxesCombined,
@@ -190,7 +192,9 @@ export function Libraries({
               </button>
               <Fold open={open}>
                 {entries.map((e) => {
-                  const added = headers.has(e.header),
+                  const added =
+                      headers.has(e.header) ||
+                      headers.has(cHeader(e.header) ?? ""),
                     selected = active === e.header;
                   return (
                     <div
