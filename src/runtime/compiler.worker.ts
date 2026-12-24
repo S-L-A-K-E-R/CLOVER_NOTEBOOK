@@ -19,6 +19,7 @@ import {
   type Settings,
 } from "../model.ts";
 import { isCppSource, isSource } from "../language.ts";
+import { warningFlags } from "../strictness.ts";
 import { basename } from "../paths.ts";
 import { diagnostics, MAX_STEPS } from "../notebook.ts";
 import {
@@ -394,16 +395,16 @@ async function librariesFor({
 }
 
 // Clover's own copy of a header steps aside for one that the user added.
-// In C++, Clang has more warnings, also for headers that nobody here can edit.
+// Nobody here can edit these headers, so they give no warnings.
 const quiet = "#pragma clang system_header\n#line 1\n";
-const bundledHeaders = ({ libraries = [] }: Build, cpp: boolean) => {
+// The same for a source file.
+const quietSource =
+  '#pragma clang diagnostic ignored "-Weverything"\n#line 1\n';
+const bundledHeaders = ({ libraries = [] }: Build) => {
   const own = new Set(libraries.flatMap((library) => library.headers));
   return Object.entries(headers)
     .filter(([path]) => !own.has(path))
-    .map(([path, content]) => ({
-      path,
-      content: cpp ? quiet + content : content,
-    }));
+    .map(([path, content]) => ({ path, content: quiet + content }));
 };
 
 // Single-thread Clang cannot accept concurrent jobs. Only keep the newest
@@ -437,7 +438,7 @@ self.onmessage = ({
           cVersion: job.settings.standard,
           cppVersion: job.settings.cppStandard,
           workspaceFiles: [
-            ...bundledHeaders(job, cpp),
+            ...bundledHeaders(job),
             ...included.flatMap((library) => library.headers),
             ...job.files,
           ],
@@ -508,7 +509,7 @@ async function build(job: Build, send = report) {
     const usesJSON = sources.some((t) =>
       /#\s*include\s*[<"]cJSON\.h[>"]/.test(t),
     );
-    const workspaceFiles = bundledHeaders(job, cpp);
+    const workspaceFiles = bundledHeaders(job);
     workspaceFiles.push(...included.flatMap((library) => library.headers));
     compiler.libraryObjects = [];
     for (const { name, bytes } of included.flatMap((l) => l.objects)) {
@@ -516,7 +517,10 @@ async function build(job: Build, send = report) {
       compiler.libraryObjects.push(name);
     }
     if (usesJSON && !own.has("cJSON.h") && !own.has("cJSON.c"))
-      workspaceFiles.push({ path: "clover_cjson.c", content: cjson });
+      workspaceFiles.push({
+        path: "clover_cjson.c",
+        content: quietSource + cjson,
+      });
     if (
       sources.some((t) => /^\s*#\s*include\s*[<"]stb_ds\.h[>"]/m.test(t)) &&
       ![
@@ -528,7 +532,8 @@ async function build(job: Build, send = report) {
     )
       workspaceFiles.push({
         path: "clover_stb.c",
-        content: '#define STB_DS_IMPLEMENTATION\n#include "stb_ds.h"\n',
+        content:
+          quietSource + '#define STB_DS_IMPLEMENTATION\n#include "stb_ds.h"\n',
       });
     const libraryArgs = mountUserLibraries(compiler, added);
     const options = [
@@ -539,7 +544,7 @@ async function build(job: Build, send = report) {
       ...libraryArgs,
       ...(job.notebook ? ["-fbracket-depth", String(MAX_STEPS + 256)] : []),
       "-DRAYMATH_STATIC_INLINE",
-      ...(s.warnings ? ["-Wall", "-Wextra"] : []),
+      ...warningFlags(s.strictness, job.notebook),
     ];
     compiler.prepare(
       s,

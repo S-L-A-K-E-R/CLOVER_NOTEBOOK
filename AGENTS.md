@@ -56,6 +56,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/contents.ts`                    | Turns real file bytes into workspace files and back, unchanged                            |
 | `src/textFormat.ts`                  | Line endings, byte order mark and encoding of text files                                  |
 | `src/json.ts`                        | Reads JSON with exact values and error positions, and lists the rows of its tree          |
+| `src/strictness.ts`                  | How many warnings Clang gives: the levels and their options                               |
 | `src/language.ts`                    | Which language a file is, by its name and, for `.h`, its contents                         |
 | `src/cppHeaders.ts`                  | The headers of the C++ standard library that Clover has, by standard                      |
 | `src/notebook.ts`                    | Turns notebook cells into one C program, parses Clang diagnostics                         |
@@ -107,7 +108,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **How C++ works:** the compiler package has a C++ library without exceptions, so `scripts/cpp-sysroot.mjs` packs a newer one, from the npm package `wasi-sysroot-wasm32-wasip1`, into `public/toolchain/lib/cpp.zip.bin`. The compiler worker downloads it with the first C++ program. `cppToolchain.ts` then points Clang and the linker to it for **every** file of that program, also the C ones, because the two C libraries can't be mixed. C programs never see it. `scripts/cpp-support.cpp` says which exception ended a program. In the editor, `functions.ts` finds functions inside classes and namespaces, `cppSyntax.ts` rewrites the few forms that the parser doesn't know, only for parsing, and `cppWords.ts` offers names of the library with their header, from a list that `scripts/cpp-names.mjs` makes. For the analysis tools, `cppProbes.ts` has what differs from C. In Node, C++ programs need `--experimental-wasm-exnref`.
 
-**How the libraries work in C and C++:** `catalogOf(language)` gives the Libraries panel its list, with the examples of `src/libraries.ts` for C and of `src/cppExamples.ts` for C++. The checks in `src/checks/c/` run in both languages, so write them to be valid in both. What only C++ has goes in `src/checks/cpp/`. In a C++ program, the compiler worker marks the bundled headers as system headers, so that people don't see warnings they can't act on.
+**How the libraries work in C and C++:** `catalogOf(language)` gives the Libraries panel its list, with the examples of `src/libraries.ts` for C and of `src/cppExamples.ts` for C++. The checks in `src/checks/c/` run in both languages, so write them to be valid in both. What only C++ has goes in `src/checks/cpp/`. The compiler worker marks the bundled headers as system headers, so that people don't see warnings they can't act on.
 
 **How the C++ standard library is checked:** `src/cppHeaders.ts` lists its headers for the panel, `src/checks/cpp/std/` has one file of checks for each, and a unit test finds names that no check uses. A check that needs another standard starts with `// standard: c++26`. Headers from C, such as `<cstdio>`, use the checks of C.
 
@@ -152,6 +153,8 @@ User-facing behavior is described in [README.md](README.md) and the notebook for
 The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add an update as described below, and correct any guide it makes wrong.
 
 The **Notebook tutorial** there opens a notebook made from `src/tutorial/getting-started.md`. It explains how notebooks work, not the C language. Blocks that start with ` ```c cell ` or ` ```c declarations ` become cells that run, and other blocks stay in the notes. `tests/tutorial.spec.ts` runs all of it, so update its expected results with it. Its translations in `src/tutorial/translations/` have only the text, with an `@` for each block of code. Change them too.
+
+The **setup window** in `src/workbench/setup/` opens after the first new program or notebook. The warnings in its example are Clang’s own words, and `tests/strictness.test.ts` compiles it at every level, so change `sample.ts` with it. In a browser test that creates a program, call `skipSetup(page)` from `tests/examples.ts`.
 
 Everything that teaches Clover is blue in every theme, not the accent color. Give a new tutorial, guide or set of instructions the class `tutorial` (`src/workbench/tutorial.css`), and the accents inside it turn blue.
 

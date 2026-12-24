@@ -10,6 +10,7 @@ import { defaultMinimapLook, type MinimapLook } from "./minimap.ts";
 import { defaultMotionSpeed, type MotionSpeed } from "./motionSpeed.ts";
 import { defaultPrintOptions, type PrintOptions } from "./print/options.ts";
 import { defaultTheme, type ThemeSettings } from "./theme.ts";
+import { defaultStrictness, type Strictness } from "./strictness.ts";
 import { defaultZoom } from "./zoom.ts";
 import { msg, t } from "./i18n/translate.ts";
 
@@ -165,7 +166,9 @@ export type Settings = ThemeSettings & {
   standard: Standard;
   cppStandard: CppStandard;
   optimization: "0" | "1" | "2" | "3" | "s";
-  warnings: boolean;
+  strictness: Strictness;
+  /** The setup window was shown, or closed, once. */
+  setUp: boolean;
   project: boolean;
   args: string;
   limit: number;
@@ -199,7 +202,8 @@ export const defaults: Settings = {
   standard: "c17",
   cppStandard: "c++23",
   optimization: "0",
-  warnings: true,
+  strictness: defaultStrictness,
+  setUp: false,
   project: false,
   args: "",
   limit: 30,

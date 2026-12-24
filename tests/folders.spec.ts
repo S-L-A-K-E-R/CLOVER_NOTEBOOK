@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { strToU8, unzipSync, zipSync } from "fflate";
+import { skipSetup } from "./examples";
 
 const item = (page: Page, name: string) =>
   page.getByRole("menuitem", { name, exact: true });
@@ -73,6 +74,7 @@ test("create folders and files from right-click menus, then run with relative pa
   await page.getByLabel("Location").selectOption("");
   await name.fill("src/app/main.c");
   await name.press("Enter");
+  await skipSetup(page);
   await expect(folder(page, "src/app")).toBeVisible();
   await replaceSource(
     page,

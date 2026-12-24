@@ -203,7 +203,7 @@ export function useRunner(
     const { port1, port2 } = new MessageChannel();
     const query: TrialBuild = {
       base: base(),
-      settings: { ...s, warnings: false },
+      settings: { ...s, strictness: "relaxed" },
       code: trialProgram(library),
       fileName: "main.c",
       files: [],

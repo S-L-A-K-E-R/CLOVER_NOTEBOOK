@@ -151,7 +151,18 @@ Not available on the web: starting threads (`std::thread`, `std::async`), time z
 
 ### Compiler settings
 
-**Compiler settings** offer C90, C99, C11, C17 and their GNU variants. The default is C17. Workspaces share the same compiler and interface settings. The C menu shows the ISO publication year beside each standard. In Compiler settings, select an optimization level to see how it affects build time, speed or file size. You can also set extra warnings, arguments and a run timeout. Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
+**Compiler settings** offer C90, C99, C11, C17 and their GNU variants. The default is C17. Workspaces share the same compiler and interface settings. The C menu shows the ISO publication year beside each standard. In Compiler settings, select an optimization level to see how it affects build time, speed or file size. You can also set arguments and a run timeout. **Strictness** decides how many warnings you see. The first C or C++ file or notebook that you create opens a small window that asks for the standard and the strictness, with an example. **Guided setup** opens it again.
+
+| Strictness | Clang options |
+| --- | --- |
+| Relaxed (default) | Clang’s own warnings, without two that GCC only gives on request. Close to a default build in VS Code. |
+| Balanced | `-Wall` |
+| Strict | `-Wall -Wextra` |
+| Expert | `-Wall -Wextra -Wpedantic -Wconversion -Wshadow` |
+
+Notebooks leave out warnings about unused and repeated names, because a later cell can use what an earlier one declares.
+
+Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
 
 C23 and GNU23 are marked **Coming soon** until the full library is ready. Workspaces previously set to C23 open in C17, and GNU23 workspaces open in GNU17. Files are unchanged. In C17, include `<stdbool.h>` for `bool`, `true` and `false`, and use `printf("%d", hey)` for a boolean’s numeric value.
 

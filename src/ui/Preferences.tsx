@@ -14,6 +14,12 @@ import {
   c23Preview,
   type Settings,
 } from "../model";
+import {
+  strictnessDetails,
+  strictnessLevels,
+  strictnessNames,
+  strictnessOptions,
+} from "../strictness";
 import { docks } from "./Terminal";
 import { msg, plural, t } from "../i18n/translate";
 import {
@@ -63,6 +69,7 @@ type Props = {
   change: (s: Partial<Settings>) => void;
   close: () => void;
   start: number;
+  openSetup: () => void;
 };
 function Row({
   name,
@@ -83,7 +90,7 @@ function Row({
     </label>
   );
 }
-export function Preferences({ s, change, close, start }: Props) {
+export function Preferences({ s, change, close, start, openSetup }: Props) {
   const [tab, go] = useState(start);
   function options<K extends keyof Settings>(
     key: K,
@@ -256,8 +263,24 @@ export function Preferences({ s, change, close, start }: Props) {
               (n) => "-O" + n,
             )}
           </Row>
-          <Row name={t("Extra warnings")} detail={"-Wall, -Wextra"}>
-            {check("warnings")}
+          <Row
+            name={t("Strictness")}
+            detail={[
+              t(strictnessDetails[s.strictness]),
+              strictnessOptions(s.strictness),
+            ].join(" ")}
+          >
+            {options("strictness", strictnessLevels, (level) =>
+              t(strictnessNames[level]),
+            )}
+          </Row>
+          <Row
+            name={t("Guided setup")}
+            detail={t("Choose the standards and the strictness with examples.")}
+          >
+            <button type="button" className="pref-button" onClick={openSetup}>
+              {t("Open")}
+            </button>
           </Row>
           <Row
             name={t("Link all source files")}

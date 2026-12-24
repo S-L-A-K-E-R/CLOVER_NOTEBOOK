@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { skipSetup } from "./examples";
 import { FakeGitHub } from "./fakeGitHub";
 import { keysOnly } from "./keysOnly";
 
@@ -126,6 +127,7 @@ test("new, renamed and deleted files show what a commit does with them", async (
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox").fill("new.c");
   await dialog.getByRole("textbox").press("Enter");
+  await skipSetup(page);
   await write(page, "int fresh;\nint two;");
 
   await rail(page, "Commit").click();
