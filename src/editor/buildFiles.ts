@@ -3,6 +3,7 @@
 // through the highlighting tags.
 import { StreamLanguage } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
+import { isCodeFile } from "../language.ts";
 import { basename } from "../paths.ts";
 import { cmake } from "./cmake.ts";
 import { makefile } from "./makefile.ts";
@@ -28,7 +29,7 @@ const kinds = [
 export function buildFile(path: string) {
   const name = basename(path);
   // Makefile.c is C and Makefile.md is Markdown.
-  if (/\.(?:[ch]|md|ccnb)$/i.test(name)) return;
+  if (/\.(?:[ch]|md|ccnb)$/i.test(name) || isCodeFile(name)) return;
   return kinds.find((kind) => kind.names.test(name));
 }
 

@@ -1,3 +1,4 @@
+import { plainName } from "../cppNames.ts";
 import { t } from "../i18n/translate.ts";
 
 // Explains in the words of C why a program crashed. WebAssembly's own messages,
@@ -8,20 +9,28 @@ import { t } from "../i18n/translate.ts";
 //   Chrome   at t.wasm.grow (wasm://wasm/t.wasm-0005811a:wasm-function[10]:0x29)
 //   Firefox  t.wasm.grow@http://…:wasm-function[10]:0x29
 //   Safari   <?>.wasm-function[grow]@[wasm code]
+// A name in C++ can have spaces and brackets: List::add(int, char const*)
 function callers(stack: string) {
   return stack.split("\n").flatMap((line) => {
     const name =
+      /wasm-function\[(?!\d+\])(.+)\]@/.exec(line)?.[1] ??
       /wasm-function\[(?!\d+\])([^\]]+)\]/.exec(line)?.[1] ??
       (/wasm/.test(line)
-        ? /^\s*(?:at )?([\w.$:-]+)(?: \(|@)/.exec(line)?.[1]
+        ? (/^\s*at (.+) \([^()]*\)$/.exec(line)?.[1] ??
+          /^(.+?)@[a-z-]+:/.exec(line)?.[1])
         : undefined);
     if (!name) return [];
-    const plain = name.replace(/^.*\.wasm\./, "");
+    const plain = name.replace(/^.*?\.wasm\./, "");
     return [plain === "__original_main" ? "main" : plain];
   });
 }
 
 export function explainCrash(error: unknown, notebook = false) {
+  // From code that runs before main, where nothing can catch it.
+  if ("Exception" in WebAssembly && error instanceof WebAssembly.Exception)
+    return t(
+      "An exception left the constructor of a global variable, before main started. Nothing can catch it there.",
+    );
   if (!(error instanceof Error)) return String(error);
   const { message } = error;
   const stack = callers(error.stack ?? "");
@@ -39,9 +48,11 @@ export function explainCrash(error: unknown, notebook = false) {
       : t("The program called {name}(), which is not defined.", { name });
   }
   // The cells of a notebook share a main function the user never sees.
-  const known =
-    stack[0] && !stack[0].startsWith("_") && !(notebook && stack[0] === "main");
-  const name = known ? stack[0] : undefined;
+  const own = stack
+    .map(plainName)
+    .find((name) => !/^(std::|__cxa_|operator (new|delete))/.test(name));
+  const known = own && !own.startsWith("_") && !(notebook && own === "main");
+  const name = known ? own : undefined;
   const repeating = stack.length >= 8 && new Set(stack.slice(0, 8)).size <= 2;
   if (tooDeep || (/out of bounds/.test(message) && repeating))
     return name
@@ -50,6 +61,11 @@ export function explainCrash(error: unknown, notebook = false) {
           { name },
         )
       : t("Out of stack space. A function probably keeps calling itself.");
+  if (
+    stack[0] === "abort" &&
+    stack.some((name) => /^std::(__)?terminate\(/.test(name))
+  )
+    return t("The program stopped, because nothing caught an exception.");
   if (stack[0] === "abort")
     return t("The program stopped itself with abort() or a failed assert().");
   if (/table|null function|signature|indirect call/i.test(message))

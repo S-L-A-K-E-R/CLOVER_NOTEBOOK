@@ -648,7 +648,7 @@ test("watch arithmetic is distinct from unsigned C and skipped captures stay vis
   const watch = panel.locator(".watch-row").filter({ hasText: "u - 1" });
   const variable = panel.locator(".watch-row").filter({ hasText: "value" });
   await expect(variable.locator(".current")).toHaveText("4294967295");
-  await expect(variable).toContainText("C variable");
+  await expect(variable).toContainText("Variable");
   await expect(watch).toContainText("Simplified arithmetic");
   await expect(watch.locator(".current")).toHaveText("-1");
   await expect(panel).toContainText("unsigned wraparound");

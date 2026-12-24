@@ -589,6 +589,22 @@ footer {
   color: var(--keyword);
   font-size: 14px;
 }
+/* The plus signs of C++ share the space of one letter. */
+:is(.c-logo, .h-logo):has(small) {
+  letter-spacing: -1px;
+  & svg {
+    height: 11px;
+  }
+  & small {
+    align-self: flex-start;
+    font:
+      bold 8px Inter,
+      sans-serif;
+  }
+}
+.h-logo:has(small) {
+  font-size: 12px;
+}
 .outline-title {
   justify-content: flex-start;
   height: 37px;

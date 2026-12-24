@@ -1,3 +1,4 @@
+import type { Language } from "../language.ts";
 import type { Captures } from "./watch.ts";
 import type { Timing } from "./profiler.ts";
 import type { Recording } from "./recording.ts";
@@ -22,7 +23,13 @@ export type Build = {
 // A build whose answer goes to `reply` instead, so that it can't be taken for a run.
 export type TrialBuild = Build & { trial: { reply: MessagePort } };
 export type CompletionQuery = Build & {
-  completion: { line: number; column: number; reply: MessagePort };
+  completion: {
+    line: number;
+    column: number;
+    // A header can be in either, whatever its name is.
+    language: Language;
+    reply: MessagePort;
+  };
 };
 export type Compiled =
   | { type: "loading"; percent: number }

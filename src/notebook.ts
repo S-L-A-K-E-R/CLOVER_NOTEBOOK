@@ -2,6 +2,14 @@ import { resolvePath } from "./paths.ts";
 import { staleCell, type Cell, type Doc, type ExecutionMode } from "./model.ts";
 import { t } from "./i18n/translate.ts";
 
+// What the compiler calls the cells of a notebook, such as "cell-3.c".
+export const cellFile = /^cell-(\d+)\.(?:c|cpp)$/;
+/** The position of the cell that a message is about. */
+export function cellIndex(file: string) {
+  const match = cellFile.exec(file);
+  return match ? Number(match[1]) - 1 : undefined;
+}
+
 // Capture the source as it ran. Never include a cell's mutable output or
 // consult its current contents to reconstruct the value of a variable.
 export type Step = Pick<Cell, "id" | "source" | "kind">;

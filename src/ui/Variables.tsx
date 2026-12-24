@@ -30,7 +30,7 @@ export function Variables({
   if (!file)
     return (
       <div className="side-body">
-        <p>{t("Open a C file or notebook to inspect variables.")}</p>
+        <p>{t("Open a C or C++ file, or a notebook, to inspect variables.")}</p>
       </div>
     );
   const { active, configure } = watches;
@@ -91,7 +91,7 @@ export function Variables({
         </div>
         <small>
           {stale && t("Previous") + " · "}
-          {computed ? t("Simplified arithmetic") : t("C variable")}
+          {computed ? t("Simplified arithmetic") : t("Variable")}
         </small>
         <output
           key={sequence}
@@ -158,13 +158,13 @@ export function Variables({
       {expressions.length > 0 && (
         <p>
           {t(
-            "Watch calculations use simplified arithmetic. They skip C type conversions and unsigned wraparound. Check captured C values below.",
+            "Watch calculations use simplified arithmetic. They skip type conversions and unsigned wraparound. Check the captured values below.",
           )}
         </p>
       )}
       {expressions.map((name) => row(name, true))}
       <h3>
-        {t("Captured C values")} · {current?.size ?? 0}
+        {t("Captured values")} · {current?.size ?? 0}
       </h3>
       {current && [...current.keys()].map((name) => row(name, false))}
       {current?.size === 0 && (

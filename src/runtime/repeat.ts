@@ -1,3 +1,4 @@
+import { isSource } from "../language.ts";
 import type { Doc } from "../model.ts";
 import { msg, t } from "../i18n/translate.ts";
 
@@ -25,7 +26,7 @@ export type LastAction = {
 // positions are resolved against the current workspace at click time.
 export function resolveAction(last: LastAction, files: Doc[]) {
   const file = files.find((f) => f.id === last.fileId);
-  if (!file || (!file.cells && !file.name.endsWith(".c"))) return;
+  if (!file || (!file.cells && !isSource(file.name))) return;
   const index =
     last.cellId === undefined
       ? undefined
@@ -66,7 +67,7 @@ export function alternativeTargets(last: LastAction, files: Doc[]) {
             index,
           });
       });
-    } else if (file.cells || file.name.endsWith(".c")) {
+    } else if (file.cells || isSource(file.name)) {
       targets.push({ id: file.id, label: file.name, file });
     }
   }

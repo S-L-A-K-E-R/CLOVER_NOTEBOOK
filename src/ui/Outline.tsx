@@ -12,6 +12,7 @@ import {
   outlineHeadings,
   type OutlineHeading,
 } from "../editor/outline";
+import { languageOf } from "../language";
 import type { Doc } from "../model";
 import { isCSource, isMarkdown } from "../workspace";
 import { Fold } from "./Fold";
@@ -47,8 +48,8 @@ function cellItems(cells: NonNullable<Doc["cells"]>): Item[] {
   }));
 }
 
-const functionItems = (source: string): Item[] =>
-  outlineFunctions(source).map(({ name, line }, i) => ({
+const functionItems = (source: string, cpp: boolean): Item[] =>
+  outlineFunctions(source, cpp).map(({ name, line }, i) => ({
     key: String(i),
     label: name + "()",
     Icon: Braces,
@@ -93,12 +94,13 @@ export function Outline({
     (earlier?.id === file?.id ? earlier : file) ?? {};
   const markdown = !!file && isMarkdown(file);
   const code = !!file && isCSource(file);
+  const cpp = code && languageOf(file) === "c++";
   const items = useMemo(() => {
     if (!shown || reading) return [];
     if (cells) return cellItems(cells);
     if (markdown) return headingItems(source);
-    return code ? functionItems(source) : [];
-  }, [shown, reading, cells, source, markdown, code]);
+    return code ? functionItems(source, cpp) : [];
+  }, [shown, reading, cells, source, markdown, code, cpp]);
   return (
     <>
       <button className="outline-title" onClick={() => show(!shown)}>

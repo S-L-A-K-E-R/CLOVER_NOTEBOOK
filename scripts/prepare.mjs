@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
+import { cppNotice, prepareCpp } from "./cpp-sysroot.mjs";
 import { libraryFile } from "./libraries.mjs";
 import { nativeLibraries, prepareLibraries } from "./native-libraries.mjs";
 
@@ -79,6 +80,7 @@ writeFileSync(
   dest + "libraries.json",
   JSON.stringify(await prepareLibraries(dest)),
 );
+writeFileSync(dest + "cpp.json", JSON.stringify(await prepareCpp(dest)));
 mkdirSync(root + "third-party", { recursive: true });
 const records = [];
 const packages = JSON.parse(readFileSync("package-lock.json")).packages;
@@ -126,6 +128,7 @@ for (const file of readdirSync("src/vendor/palettes"))
     file.replace(".txt", "") + " color palette",
     readFileSync("src/vendor/palettes/" + file, "utf8"),
   );
+records.push("C++ library", cppNotice());
 if (preview)
   records.push(
     "WASI libc vfprintf (wasi-sdk-33), modified for C23 binary output",

@@ -44,6 +44,7 @@ export const menuButtons: Record<string, MenuName> = {
 
 export type NamePurpose =
   | "New file"
+  | "New C++ file"
   | "New notebook"
   | "New folder"
   | "New workspace"

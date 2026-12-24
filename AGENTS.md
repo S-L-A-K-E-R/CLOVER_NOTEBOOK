@@ -14,13 +14,13 @@ Celeste owns the project and makes the product decisions. If Celeste's request c
 
 ## What Clover is
 
-Clover is a free, open source (MIT) IDE for C that runs entirely in the browser. It should feel like CLion or VS Code with everything already bundled: open the page, write C, run it. It also has notebooks (`.ccnb`).
+Clover is a free, open source (MIT) IDE for C and C++ that runs entirely in the browser. It should feel like CLion or VS Code with everything already bundled: open the page, write code, run it. It also has notebooks (`.ccnb`).
 
 | Decision                                    | What it means for your work                                                                                                                                                 |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | For people building real, larger C projects | Prefer features that hold up with many files and long sources.                                                                                                              |
 | **Not a learning tool**                     | Do not add lessons, exercises or tutorials, or write interface text for students. Learning will be a separate product.                                                      |
-| C only for now                              | Do not add C++ support until Celeste says C is finished. `cppLanguage` in the code is only the parser used to read C.                                                       |
+| C and C++, to the same standard             | A feature for one is expected in the other. `cppLanguage` in the code is the parser of both. Ask `src/language.ts` which one a file is, never its extension.                |
 | C23 is on hold                              | It exists only in a developer preview build. Do not expose it in the normal build.                                                                                          |
 | Everything is bundled                       | No Clover account and no CDN. The only other sites are GitHub, once the user opens or syncs with it, and the helper that signs them in. Source code goes to GitHub at most. |
 | A desktop app in Rust comes later           | Do not start it. Keep logic separate from React and browser APIs where that is natural, so it can be reused.                                                                |
@@ -46,7 +46,7 @@ npm run checks    # full checks against dist/, such as every library feature
 
 CI runs the unit tests, the build, the browser tests and the full checks on every pull request. All must pass. The browser tests run in four groups at the same time, so a test must not depend on another one.
 
-Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parameters.mjs` create `libraries/`, `public/toolchain/`, `public/third-party/` and `src/editor/parameters.generated.json`. `src/signals.ccnb` is committed, but regenerate it with `npm run example` instead of editing it.
+Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parameters.mjs` create `libraries/`, `public/toolchain/`, `public/third-party/` and the `*.generated.json` files in `src/editor/`. `src/signals.ccnb` is committed, but regenerate it with `npm run example` instead of editing it.
 
 ## Find your way around
 
@@ -56,6 +56,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/contents.ts`                    | Turns real file bytes into workspace files and back, unchanged                            |
 | `src/textFormat.ts`                  | Line endings, byte order mark and encoding of text files                                  |
 | `src/json.ts`                        | Reads JSON with exact values and error positions, and lists the rows of its tree          |
+| `src/language.ts`                    | Which language a file is, by its name and, for `.h`, its contents                         |
+| `src/cppHeaders.ts`                  | The headers of the C++ standard library that Clover has, by standard                      |
 | `src/notebook.ts`                    | Turns notebook cells into one C program, parses Clang diagnostics                         |
 | `src/charts.ts`, `src/media.ts`      | Charts, pictures and sounds made by programs: types, limits and reading saved ones        |
 | `src/csv.ts`                         | Reads CSV and TSV text, finds its separator, header and mistakes                          |
@@ -102,7 +104,9 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `tests/*.spec.ts`                    | Browser tests, run by Playwright                                                          |
 | `tests/checks/*.check.ts`            | Full checks of one whole area, run by Playwright with `npm run checks`                    |
 
-**What happens on Run:** `useRunner.ts` prepares the source (`planNotebook` for a notebook) and sends it to `compiler.worker.ts`, which runs Clang and returns WebAssembly. A new `run.worker.ts` then executes it through `execute.ts`, and events come back to `useRunner.ts` for the interface. The message types are all in `runtime/protocol.ts`. When only definitions are missing, `linker.ts` names the `.c` files that have them and `useRunner.ts` builds again with those.
+**What happens on Run:** `useRunner.ts` prepares the source (`planNotebook` for a notebook) and sends it to `compiler.worker.ts`, which runs Clang and returns WebAssembly. A new `run.worker.ts` then executes it through `execute.ts`, and events come back to `useRunner.ts` for the interface. The message types are all in `runtime/protocol.ts`. When only definitions are missing, `linker.ts` names the source files that have them and `useRunner.ts` builds again with those.
+
+**How C++ works:** the compiler package has a C++ library without exceptions, so `scripts/cpp-sysroot.mjs` packs a newer one, from the npm package `wasi-sysroot-wasm32-wasip1`, into `public/toolchain/lib/cpp.zip.bin`. The compiler worker downloads it with the first C++ program. `cppToolchain.ts` then points Clang and the linker to it for **every** file of that program, also the C ones, because the two C libraries can't be mixed. C programs never see it. `scripts/cpp-support.cpp` says which exception ended a program. In the editor, `functions.ts` finds functions inside classes and namespaces, `cppSyntax.ts` rewrites the few forms that the parser doesn't know, only for parsing, and `cppWords.ts` offers names of the library with their header, from a list that `scripts/cpp-names.mjs` makes. For the analysis tools, `cppProbes.ts` has what differs from C. In Node, C++ programs need `--experimental-wasm-exnref`.
 
 **How large libraries work:** `scripts/native-libraries.mjs` compiles them once, before a build, into `public/toolchain/lib/`. `nativeLibraries.ts` decides which ones a program includes, and the compiler worker downloads and links only those. The compiled files stay in `.cache/`, so only a library that changed is compiled again.
 

@@ -12,7 +12,13 @@ import raylib from "../headers/raylib.h?raw";
 import plot from "../headers/plot.h?raw";
 import picture from "../headers/picture.h?raw";
 import sound from "../headers/sound.h?raw";
-import { availableStandard, c23Preview, isC23 } from "../model.ts";
+import {
+  availableStandard,
+  c23Preview,
+  isC23,
+  type Settings,
+} from "../model.ts";
+import { isCppSource, isSource } from "../language.ts";
 import { basename } from "../paths.ts";
 import { diagnostics, MAX_STEPS } from "../notebook.ts";
 import {
@@ -21,6 +27,11 @@ import {
   type LibraryManifest,
   type NativeLibrary,
 } from "./nativeLibraries.ts";
+import {
+  cppToolArguments,
+  mountCpp,
+  type CppManifest,
+} from "./cppToolchain.ts";
 import type { LibraryBuild } from "../userLibraries/use.ts";
 import { supportParentPaths } from "./parentPaths.ts";
 import {
@@ -42,6 +53,62 @@ import { t } from "../i18n/translate.ts";
 const formatter = "bin/vfprintf.o.bin";
 class CloverRuntime extends BrowserClangRuntime {
   c23 = false;
+  // Whether a file of the program is C++, which then sets how all are built.
+  cpp = false;
+  private standards = { C: "", CPP: "" };
+  // C++ takes long to compile, so keep the result for each file of a program.
+  // It holds until something changes that every file could see.
+  private compiledUnits = new Map<
+    string,
+    { code: string; object: Uint8Array; log: string }
+  >();
+  private shared = "";
+  private compiledFor = "";
+
+  prepare({ standard, cppStandard }: Settings, cpp: boolean, shared?: string) {
+    this.cpp = cpp;
+    this.standards = { C: "-std=" + standard, CPP: "-std=" + cppStandard };
+    // Without it nothing is kept, as for the queries of the editor.
+    this.shared = shared ? JSON.stringify(this.standards) + shared : "";
+    this.cacheTranslationUnits = false;
+  }
+
+  // The package can't build C and C++ in one program with a standard each.
+  override async compile(options: {
+    input: string;
+    code: string;
+    obj: string;
+    language: string;
+    compileArgs: string[];
+  }) {
+    const { compileArgs, language, input, code } = options;
+    const own = compileArgs.some((arg) => arg.startsWith("-std="));
+    const complete = {
+      ...options,
+      compileArgs: own
+        ? compileArgs
+        : [this.standards[language === "C" ? "C" : "CPP"], ...compileArgs],
+    };
+    if (own || language === "C" || !this.shared) return super.compile(complete);
+    if (this.compiledFor !== this.shared) this.compiledUnits.clear();
+    this.compiledFor = this.shared;
+    const known = this.compiledUnits.get(input);
+    if (known?.code === code) {
+      this.memfs.addFile(options.obj, known.object);
+      logs += known.log;
+      return null;
+    }
+    const start = logs.length;
+    const result = await super.compile(complete);
+    // The date in a program is the one of its build.
+    if (!/__(DATE|TIME|TIMESTAMP)__/.test(code))
+      this.compiledUnits.set(input, {
+        code,
+        object: this.memfs.getFileContents(options.obj).slice(),
+        log: logs.slice(start),
+      });
+    return result;
+  }
   // Compiled libraries for the next link, by their path in the file system
   libraryObjects: string[] = [];
 
@@ -67,6 +134,19 @@ class CloverRuntime extends BrowserClangRuntime {
     return super.run(module, out, ...args);
   }
 
+  override runWithOptions(
+    ...[module, out, args, ...rest]: Parameters<
+      BrowserClangRuntime["runWithOptions"]
+    >
+  ) {
+    return super.runWithOptions(
+      module,
+      out,
+      this.cpp ? cppToolArguments(args) : args,
+      ...rest,
+    );
+  }
+
   override link(
     ...[objects, ...options]: Parameters<BrowserClangRuntime["link"]>
   ) {
@@ -77,6 +157,10 @@ class CloverRuntime extends BrowserClangRuntime {
   }
 }
 
+// Clang offers thousands of names after "std::".
+const logLimit = 150_000,
+  completionLimit = 1_000_000;
+let limit = logLimit;
 const completionDone = new Error("Syntax-only completion finished");
 const report = (m: Compiled) => self.postMessage(m);
 let compiler: CloverRuntime | undefined,
@@ -203,7 +287,7 @@ async function load(base: string) {
     manifest,
     log: true,
     stdout: (chunk) => {
-      if (logs.length < 150000) logs += chunk;
+      if (logs.length < limit) logs += chunk;
     },
     fetchImpl: async (input) => {
       const url = input instanceof Request ? input.url : input.toString();
@@ -226,6 +310,35 @@ async function load(base: string) {
   await runtime.getModule(runtime.assetUrls.lld);
   return runtime;
 }
+
+// Downloads the C++ library the first time that something is written in C++.
+let cppReady: Promise<void> | undefined;
+let cppCompiler: CloverRuntime | undefined;
+function loadCpp(base: string, runtime: CloverRuntime) {
+  if (cppCompiler !== runtime) cppReady = undefined;
+  cppCompiler = runtime;
+  cppReady ??= (async () => {
+    const info: CppManifest = await (
+      await fetchAsset(base + "cpp.json")
+    ).json();
+    let received = 0;
+    const archive = await loadAsset(base, info.file, info, (bytes) => {
+      received += bytes;
+      report({
+        type: "loading",
+        percent: Math.min(100, Math.floor((100 * received) / info.bytes)),
+      });
+    });
+    mountCpp(runtime.memfs, archive);
+  })();
+  // A failed download can work on the next Run.
+  cppReady.catch(() => (cppReady = undefined));
+  return cppReady;
+}
+
+const languageOption = (path: string) => (isCppSource(path) ? "CPP" : "C");
+const usesCpp = ({ fileName, files }: Build) =>
+  isCppSource(fileName) || files.some((file) => isCppSource(file.path));
 
 // What the user's libraries need from the ones that come with Clover.
 const outsideIncludes = (added: LibraryBuild[]) =>
@@ -296,16 +409,22 @@ self.onmessage = ({
     if ("completion" in job) {
       if (pending !== job) return;
       pending = undefined;
-      const { reply, line, column } = job.completion;
+      const { reply, line, column, language } = job.completion;
       logs = "";
       try {
         compiler ??= await load(job.base);
+        const cpp = language === "c++";
+        if (cpp) await loadCpp(job.base, compiler);
+        compiler.prepare(job.settings, cpp);
         const included = await librariesFor(job);
         const libraryArgs = mountUserLibraries(compiler, job.libraries);
         logs = "";
+        limit = completionLimit;
         await compiler.compileArtifact(job.code, {
-          language: "C",
+          language: cpp ? "CPP" : "C",
           fileName: job.fileName,
+          cVersion: job.settings.standard,
+          cppVersion: job.settings.cppStandard,
           workspaceFiles: [
             ...bundledHeaders(job),
             ...included.flatMap((library) => library.headers),
@@ -313,7 +432,6 @@ self.onmessage = ({
           ],
           compileArgs: [
             "-fgnuc-version=4.2.1",
-            "-std=" + job.settings.standard,
             "-I.",
             ...libraryArgs,
             "-DRAYMATH_STATIC_INLINE",
@@ -331,6 +449,7 @@ self.onmessage = ({
         reply.postMessage(logs);
         reply.close();
         logs = "";
+        limit = logLimit;
       }
     } else if ("trial" in job) {
       const { reply } = job.trial;
@@ -354,6 +473,8 @@ async function build(job: Build, send = report) {
       return;
     }
     compiler ??= await load(job.base);
+    const cpp = usesCpp(job);
+    if (cpp) await loadCpp(job.base, compiler);
     const included = await librariesFor(job);
     logs = "";
     send({ type: "compiling" });
@@ -398,12 +519,30 @@ async function build(job: Build, send = report) {
         content: '#define STB_DS_IMPLEMENTATION\n#include "stb_ds.h"\n',
       });
     const libraryArgs = mountUserLibraries(compiler, added);
+    const options = [
+      "-fgnuc-version=4.2.1",
+      "-O" + s.optimization,
+      "-I.",
+      ...libraryArgs,
+      ...(job.notebook ? ["-fbracket-depth", String(MAX_STEPS + 256)] : []),
+      "-DRAYMATH_STATIC_INLINE",
+      ...(s.warnings ? ["-Wall", "-Wextra"] : []),
+    ];
+    compiler.prepare(
+      s,
+      cpp,
+      JSON.stringify([
+        options,
+        [...workspaceFiles, ...files].filter(({ path }) => !isSource(path)),
+      ]),
+    );
     try {
       compiler.libraryObjects.push(
         ...(await compileUserLibraries(
           compiler,
           added,
           workspaceFiles.filter((f) => !f.path.endsWith(".c")),
+          cpp,
         )),
       );
     } catch (error) {
@@ -413,29 +552,24 @@ async function build(job: Build, send = report) {
     }
     workspaceFiles.push(...files);
     // Keep an interactive printf prompt visible even when it lacks a newline.
+    // For C++, scripts/cpp-support.cpp does it.
     const init = `#include <stdio.h>
 __attribute__((constructor)) static void __clover_stdio(void) {
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);
 }`;
-    workspaceFiles.push({ path: "__clover_stdio.c", content: init });
+    if (!cpp) workspaceFiles.push({ path: "__clover_stdio.c", content: init });
     let failure = "";
     const result = await compiler
       .compileArtifact(code, {
-        language: "C",
+        language: languageOption(fileName),
         fileName,
+        // The compiler package only reads these to notice a change.
+        cVersion: s.standard,
+        cppVersion: s.cppStandard,
         workspaceFiles,
         maxWasmMemoryBytes: 128 * 1024 * 1024,
-        compileArgs: [
-          "-fgnuc-version=4.2.1",
-          "-std=" + s.standard,
-          "-O" + s.optimization,
-          "-I.",
-          ...libraryArgs,
-          ...(job.notebook ? ["-fbracket-depth", String(MAX_STEPS + 256)] : []),
-          "-DRAYMATH_STATIC_INLINE",
-          ...(s.warnings ? ["-Wall", "-Wextra"] : []),
-        ],
+        compileArgs: options,
       })
       .catch((e) => {
         failure = err(e);

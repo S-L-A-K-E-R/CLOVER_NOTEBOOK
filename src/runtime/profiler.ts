@@ -2,18 +2,22 @@ import type { Doc } from "../model.ts";
 import { probeSource } from "./probes.ts";
 import { t } from "../i18n/translate.ts";
 
-const prelude = `
-__attribute__((import_module("clover"),import_name("profile_enter"))) void __cp_enter(int);
-__attribute__((import_module("clover"),import_name("profile_leave"))) void __cp_leave(int);
+const prelude = (extern: string) => `
+${extern}__attribute__((import_module("clover"),import_name("profile_enter"))) void __cp_enter(int);
+${extern}__attribute__((import_module("clover"),import_name("profile_leave"))) void __cp_leave(int);
 static void __cp_close(int *id){ __cp_leave(*id); }
 `;
 
 export function profileSource(source: string, file: string, notebook: boolean) {
-  const { functions, insert, locate, build } = probeSource(
-    source,
-    file,
-    notebook,
-  );
+  const {
+    cpp,
+    functions: all,
+    insert,
+    locate,
+    build,
+  } = probeSource(source, file, notebook);
+  // A coroutine is left and entered again, which would mix up the calls.
+  const functions = all.filter((f) => !f.suspends);
   const sites = functions.map(({ body, id, fn }, i) => {
     // Cleanup runs after the return expression, including recursive calls.
     insert(
@@ -25,7 +29,7 @@ export function profileSource(source: string, file: string, notebook: boolean) {
       ...(notebook && fn === "main" ? { cell: -1, line: 0 } : locate(id.from)),
     };
   });
-  return { code: build(prelude), sites };
+  return { code: build(prelude(cpp ? 'extern "C" ' : "")), sites };
 }
 
 export type Timing = { calls: number; self: number; total: number };

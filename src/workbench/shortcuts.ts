@@ -31,7 +31,7 @@ export const shortcuts = [
   [msg("Hex viewer · Find / go to offset"), "Ctrl + F / Ctrl + G"],
   [msg("Toggle comment"), "Ctrl + /"],
   [msg("Indent / move back"), "Tab / Shift + Tab"],
-  [msg("Format C"), "Alt + Shift + F"],
+  [msg("Format code"), "Alt + Shift + F"],
   [msg("Complete"), "Ctrl + Space"],
   [
     msg("Parameter hints · hover or place caret inside a call"),

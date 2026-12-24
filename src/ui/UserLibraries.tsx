@@ -212,7 +212,9 @@ function Details({
         <button
           className="border"
           disabled={added || !canInsert}
-          title={canInsert ? undefined : t("Open a C file, header or notebook")}
+          title={
+            canInsert ? undefined : t("Open a code file, header or notebook")
+          }
           onClick={() => insert(header)}
         >
           {added ? <Check /> : <Plus />}

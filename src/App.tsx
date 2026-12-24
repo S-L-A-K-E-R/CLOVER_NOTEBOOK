@@ -34,7 +34,8 @@ import {
 import { Notice } from "./workbench/Notice";
 import { rememberLook } from "./loading/look";
 import { motionScale } from "./motionSpeed";
-import type { Problem } from "./notebook";
+import { languageOf, workspaceLanguage } from "./language";
+import { cellIndex, type Problem } from "./notebook";
 import { err } from "./runtime/protocol";
 import { useRunner } from "./runtime/useRunner";
 import type { Project, Saved } from "./storage";
@@ -554,20 +555,25 @@ function Workbench({
       r.show("Terminal");
       return;
     }
-    const match = p.file.match(/^cell-(\d+)\.c$/);
+    const index = cellIndex(p.file);
     const doc = w.files.find((f) =>
-      match ? f.id === r.owner : f.name === p.file,
+      index === undefined ? f.name === p.file : f.id === r.owner,
     );
     if (!doc) return r.show("Terminal");
     if (s.dock === "Full screen" || narrow) hideTerminal();
     openFromTerminal({
       doc,
-      cell: match ? doc.cells?.[+match[1] - 1]?.id : undefined,
+      cell: index === undefined ? undefined : doc.cells?.[index]?.id,
       line: p.line,
       col: p.col,
     });
   }
+  // Bars, menus and new files follow the language of the open file.
+  const language = file
+    ? languageOf(file, w.files)
+    : workspaceLanguage(w.files);
   const naming = useNaming({
+    language,
     workspace: w,
     setWorkspace,
     others: others.map((p) => p.workspace),
@@ -601,11 +607,12 @@ function Workbench({
   async function format(id = currentId()) {
     const view = editors.current.get(id);
     if (!view || !file || !isCEditor(file, id))
-      return notify(t("Select C code first."), "hint");
+      return notify(t("Select code first."), "hint");
     try {
       const formatted = await clangFormat(view, {
         indent: s.indent,
         finalNewline: !file.cells,
+        cpp: language === "c++",
         apply: (change) => {
           editCause.current = { kind: "formatted" };
           view.dispatch(change);
@@ -620,7 +627,7 @@ function Workbench({
   }
   function include(header: string) {
     if (!file || !isCSource(file))
-      return notify(t("Select a C file or notebook first."), "hint");
+      return notify(t("Select a code file or notebook first."), "hint");
     if (included(file).has(header))
       return notify(t("Header already included."), "hint");
     update(prependLine(file, includeLine(header), selected));
@@ -900,7 +907,7 @@ function Workbench({
         libraries: userLibraries.list,
       },
       text: c?.source ?? f.source,
-      name: c ? `cell-${i + 1}.c` : f.name,
+      name: c ? `cell-${i + 1}${f.language === "c++" ? ".cpp" : ".c"}` : f.name,
       settings: s,
       md: f.name.endsWith(".md"),
       problems: !c || r.owner === f.id ? r.problems : emptyProblems,
@@ -1040,6 +1047,7 @@ function Workbench({
       )}
       <TopBar
         file={file}
+        language={language}
         settings={s}
         runner={r}
         menus={menus}
@@ -1333,6 +1341,7 @@ function Workbench({
       </div>
       <StatusBar
         file={file}
+        language={language}
         editing={!fileViews.View}
         settings={s}
         runner={r}

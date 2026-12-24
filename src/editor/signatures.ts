@@ -1,5 +1,6 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
 import type { SyntaxNode, Tree } from "@lezer/common";
+import { isHeader } from "../language.ts";
 import type { Doc } from "../model.ts";
 import { basename, resolveInclude } from "../paths.ts";
 
@@ -130,7 +131,7 @@ export function signatures(
   const own = new Map<string, Signature>();
   const visited = new Set<Source>();
   const headers = new Map(
-    files.filter((f) => f.name.endsWith(".h")).map((f) => [f.name, f]),
+    files.filter((f) => isHeader(f.name)).map((f) => [f.name, f]),
   );
   // Projects often keep headers in a folder that only their build file names.
   let byName: Map<string, Doc[]> | undefined;

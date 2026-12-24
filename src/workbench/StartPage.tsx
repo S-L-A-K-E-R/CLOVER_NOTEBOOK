@@ -49,12 +49,19 @@ export function StartPage({
             <BrandTitle />
           </h2>
           <p className="start-tagline">
-            {t("Write and run C, right in your browser.")}
+            {t("Write and run C and C++, right in your browser.")}
           </p>
           <div className="start-actions">
             <button className="primary" onClick={() => c.create()}>
               <FilePlus2 />
               {t("New C file")}
+            </button>
+            <button
+              className="primary"
+              onClick={() => c.create("New C++ file")}
+            >
+              <FilePlus2 />
+              {t("New C++ file")}
             </button>
             <button
               className="primary"

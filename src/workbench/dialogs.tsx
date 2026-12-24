@@ -114,7 +114,7 @@ export function NameDialog({
         {kind === "File" && (
           <p className="muted">
             {t(
-              "Any file type works, such as main.c, list.h, lab.ccnb or Makefile.",
+              "Any file type works, such as main.c, app.cpp, list.h, lab.ccnb or Makefile.",
             )}
           </p>
         )}
@@ -134,6 +134,7 @@ export function NameDialog({
 
 const purposes: Record<NamePurpose, string> = {
   "New file": msg("New file"),
+  "New C++ file": msg("New C++ file"),
   "New notebook": msg("New notebook"),
   "New folder": msg("New folder"),
   "New workspace": msg("New workspace"),

@@ -108,6 +108,8 @@ export async function compileUserLibraries(
   compiler: BrowserClangRuntime,
   libraries: LibraryBuild[],
   bundled: Source[],
+  // Part of a C++ program, which is built with another C library.
+  cpp = false,
 ) {
   const objects: string[] = [];
   if (!libraries.length) return objects;
@@ -137,7 +139,7 @@ export async function compileUserLibraries(
       ...definesOf(library),
     ];
     // Another library that it uses can change, and then the folders differ.
-    const settings = args.join("\n");
+    const settings = (cpp ? "c++\n" : "") + args.join("\n");
     for (const { path, content } of library.units) {
       const input = join(root, path);
       const object = `${root}/${path.replace(/\W/g, "_")}.o`;

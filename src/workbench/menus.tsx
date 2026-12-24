@@ -199,7 +199,7 @@ export function applicationMenus(
         key: "Ctrl /",
       },
       {
-        label: t("Format C"),
+        label: t("Format code"),
         do: c.format,
         key: "Alt Shift F",
         disabled: !file,

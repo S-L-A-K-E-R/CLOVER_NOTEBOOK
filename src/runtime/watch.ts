@@ -1,4 +1,10 @@
 import type { SyntaxNode } from "@lezer/common";
+import {
+  cppValues,
+  declaredNames,
+  isStatement,
+  mayBeObject,
+} from "./cppProbes.ts";
 import { probeSource } from "./probes.ts";
 import { declaratorId } from "../editor/signatures.ts";
 import { t } from "../i18n/translate.ts";
@@ -6,7 +12,12 @@ import { t } from "../i18n/translate.ts";
 export type Scalar = number | bigint;
 export type Values = Map<string, Scalar | Scalar[]>;
 export type Captures = Map<number, Scalar[]>;
-type Variable = { name: string; array: boolean; ready: boolean };
+type Variable = {
+  name: string;
+  array: boolean;
+  ready: boolean;
+  object?: boolean;
+};
 const maxVariables = 64;
 export const arrayLimit = 32;
 
@@ -20,8 +31,14 @@ __attribute__((import_module("clover"),import_name("watch_real"))) void __cw_rea
 #define __cw_array(i,x) do {unsigned __cw_j;for(__cw_j=0; __cw_j<sizeof(x)/sizeof((x)[0]) && __cw_j<${arrayLimit + 1}; ++__cw_j)__cw_value(i,(x)[__cw_j]);}while(0)
 `;
 
+const cppPrelude = `
+extern "C" __attribute__((import_module("clover"),import_name("watch_int"))) void __cw_int(int,long long);
+extern "C" __attribute__((import_module("clover"),import_name("watch_uint"))) void __cw_uint(int,unsigned long long);
+extern "C" __attribute__((import_module("clover"),import_name("watch_real"))) void __cw_real(int,double);
+${cppValues("__cw_", { integer: "__cw_int", positive: "__cw_uint", real: "__cw_real" }, arrayLimit + 1, 1)}`;
+
 export function watchSource(source: string, file: string, notebook: boolean) {
-  const { functions, insert, text, build, tree } = probeSource(
+  const { cpp, functions, insert, text, build, tree } = probeSource(
     source,
     file,
     notebook,
@@ -44,6 +61,16 @@ export function watchSource(source: string, file: string, notebook: boolean) {
   const variables: Variable[] = [];
   type Scope = Map<string, Variable>;
   function declare(n: SyntaxNode, scope: Scope) {
+    if (cpp) {
+      for (const { name: node, shown, ready } of declaredNames(n, source)) {
+        const name = text(node);
+        scope.delete(name);
+        if (!shown || name.startsWith("__")) continue;
+        const object = !ready && mayBeObject(n, source);
+        scope.set(name, { name, array: false, ready, object });
+      }
+      return;
+    }
     const type =
       n.getChild("PrimitiveType") ?? n.getChild("SizedTypeSpecifier");
     const numeric =
@@ -71,12 +98,14 @@ export function watchSource(source: string, file: string, notebook: boolean) {
   function capture(scope: Scope, at: number, end?: number) {
     let code = "";
     for (const v of [...scope.values()]
-      .filter((v) => v.ready)
+      .filter((v) => v.ready || v.object)
       .slice(-maxVariables)) {
       const id = variables.push(v) - 1;
+      // Only the compiler knows if "auto" is a list. Then it reports as this one.
+      if (cpp) variables.push({ ...v, array: true });
       code +=
         "__cw_" +
-        (v.array ? "array" : "value") +
+        (v.array ? "array" : v.ready ? "value" : "object") +
         "(" +
         id +
         "," +
@@ -143,17 +172,32 @@ export function watchSource(source: string, file: string, notebook: boolean) {
         "DoStatement",
         "SwitchStatement",
         "CaseStatement",
+        "TryStatement",
+        "CatchClause",
+        "ForRangeLoop",
       ].includes(n.name)
     ) {
       const nested = new Map(scope);
+      if (n.name === "ForRangeLoop") declare(n, nested);
+      const conditions =
+        n.getChild("ConditionClause")?.getChildren("Declaration") ?? [];
+      for (const condition of conditions) declare(condition, nested);
+      const caught = n
+        .getChild("ParameterList")
+        ?.getChild("ParameterDeclaration");
+      if (caught) declare(caught, nested);
       for (let child = n.firstChild; child; child = child.nextSibling) {
         if (child.name === "Declaration") declare(child, nested);
-        if (child.name.endsWith("Statement")) walk(child, new Map(nested));
+        if (isStatement(child.name) || child.name === "CatchClause")
+          walk(child, new Map(nested));
       }
     }
   }
   walk(main.body, globals);
-  return { code: variables.length ? build(prelude) : source, variables };
+  return {
+    code: variables.length ? build(cpp ? cppPrelude : prelude) : source,
+    variables,
+  };
 }
 
 export function watchCollector(count: number) {

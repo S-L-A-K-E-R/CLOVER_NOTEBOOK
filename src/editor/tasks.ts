@@ -1,3 +1,4 @@
+import { isCodeFile } from "../language.ts";
 import type { Doc } from "../model.ts";
 
 export const tags = ["TODO", "FIXME", "BUG"] as const;
@@ -65,7 +66,7 @@ function comments(unit: { source: string }) {
 
 export function tasks(files: Doc[]) {
   return files.flatMap((doc) => {
-    if (!doc.cells && !/\.[ch]$/.test(doc.name)) return [];
+    if (!doc.cells && !isCodeFile(doc.name)) return [];
     return (doc.cells ?? [doc]).flatMap((unit, i) => {
       if ("kind" in unit && unit.kind === "markdown") return [];
       return comments(unit).map((t) => ({

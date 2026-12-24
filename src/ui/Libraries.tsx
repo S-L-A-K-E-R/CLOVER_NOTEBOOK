@@ -19,6 +19,7 @@ import {
 import { catalog, groups, included, includeLine, type Entry } from "../catalog";
 import { documentation } from "../documentation";
 import type { Doc } from "../model";
+import { isCSource } from "../workspace";
 import { TextOnly } from "./common";
 import { Fold } from "./Fold";
 import {
@@ -101,7 +102,7 @@ export function Libraries({
       .toLowerCase();
     return words.every((w) => haystack.includes(w));
   });
-  const canInsert = !!(file?.cells || file?.name.match(/\.[ch]$/));
+  const canInsert = !!file && isCSource(file);
   return (
     <div className="catalog">
       <label className="catalog-search">
@@ -227,7 +228,7 @@ export function Libraries({
                               disabled={added || !canInsert}
                               title={
                                 !canInsert
-                                  ? t("Open a C file, header or notebook")
+                                  ? t("Open a code file, header or notebook")
                                   : undefined
                               }
                               onClick={() => insert(e.header)}

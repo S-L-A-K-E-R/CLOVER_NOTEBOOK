@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { isCsv } from "../csv";
 import { isImage } from "../images";
+import { isCppSource, isHeader } from "../language";
 import { BrandMark, LetterMark } from "./Brand";
 import { SmoothHeight } from "./Rearrange";
 import { dialogIn, dialogOut } from "./motion";
@@ -56,6 +57,19 @@ export function FileIcon({ name }: { name: string }) {
     return (
       <span className="file-mark c-logo">
         <LetterMark />
+      </span>
+    );
+  if (isCppSource(name))
+    return (
+      <span className="file-mark c-logo" aria-hidden="true">
+        <LetterMark />
+        <small>++</small>
+      </span>
+    );
+  if (isHeader(name) && !name.endsWith(".h"))
+    return (
+      <span className="file-letter h-logo" aria-hidden="true">
+        H<small>++</small>
       </span>
     );
   if (name.endsWith(".h")) return <span className="file-letter h-logo">H</span>;

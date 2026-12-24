@@ -80,3 +80,48 @@ test("Clover's own errors keep their message", () => {
   );
   assert.equal(explainCrash("text"), "text");
 });
+
+test("crashes of C++ name the function without its types", () => {
+  const names: [string, string][] = [
+    ["List::add(int, char const*)", "List::add()"],
+    [
+      "int geo::big<std::__2::vector<int, std::__2::allocator<int>>>(int)",
+      "geo::big()",
+    ],
+    ["(anonymous namespace)::help()", "(anonymous namespace)::help()"],
+  ];
+  for (const [name, shown] of names)
+    for (const line of [
+      chrome(name),
+      `t.wasm.${name}@http://localhost/run.worker.js:wasm-function[10]:0x293`,
+      `<?>.wasm-function[${name}]@[wasm code]`,
+    ])
+      assert.ok(
+        explainCrash(crash("memory access out of bounds", line)).includes(
+          "in " + shown,
+        ),
+        line,
+      );
+  // The library's own functions say little about the mistake.
+  assert.match(
+    explainCrash(
+      crash(
+        "memory access out of bounds",
+        chrome("std::__2::vector<int, std::__2::allocator<int>>::size() const"),
+        chrome("count(int)"),
+      ),
+    ),
+    /in count\(\)/,
+  );
+  assert.match(
+    explainCrash(
+      crash(
+        "unreachable",
+        chrome("abort"),
+        chrome("explain()"),
+        chrome("std::__terminate(void (*)())"),
+      ),
+    ),
+    /nothing caught an exception/,
+  );
+});

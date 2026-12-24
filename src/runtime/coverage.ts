@@ -1,5 +1,6 @@
 import type { SyntaxNode } from "@lezer/common";
 import type { Doc } from "../model.ts";
+import { isStatement, lambdasIn } from "./cppProbes.ts";
 import { probeSource } from "./probes.ts";
 import { t } from "../i18n/translate.ts";
 
@@ -35,8 +36,29 @@ function forCondition(n: SyntaxNode, source: string) {
   }
 }
 
+const branching = [
+  "IfStatement",
+  "WhileStatement",
+  "DoStatement",
+  "ForStatement",
+  "SwitchStatement",
+];
+// The only statement of a branch or loop needs braces to become two.
+const wrapped = (n: SyntaxNode) =>
+  [...branching, "ForRangeLoop"].includes(n.parent?.name ?? "") ? "{" : "";
+
+// In C++, a condition can declare a variable: "if (int n = read(); n > 0)".
+function conditionOf(clause: SyntaxNode | null) {
+  const first = clause?.getChild("(")?.nextSibling;
+  if (!first || !/Declaration|Statement/.test(first.name)) return clause;
+  const last = clause!.getChild(")")?.prevSibling;
+  return last && last.from !== first.from && !/Declaration/.test(last.name)
+    ? last
+    : null;
+}
+
 export function coverSource(source: string, file: string, notebook: boolean) {
-  const { functions, insert, build, locate, text } = probeSource(
+  const { cpp, functions, insert, build, locate, text } = probeSource(
     source,
     file,
     notebook,
@@ -44,6 +66,9 @@ export function coverSource(source: string, file: string, notebook: boolean) {
   const sites: Site[] = [];
   function site(pos: number, branch = false) {
     return sites.push({ ...locate(pos), branch }) - 1;
+  }
+  function insideLambdas(n: SyntaxNode) {
+    if (cpp) for (const body of lambdasIn(n, source)) visit(body, false);
   }
   function visit(n: SyntaxNode, generated: boolean) {
     const type = n.name;
@@ -61,28 +86,48 @@ export function coverSource(source: string, file: string, notebook: boolean) {
       type === "LabeledStatement"
     ) {
       for (let child = n.firstChild; child; child = child.nextSibling)
-        if (child.name.endsWith("Statement") || child.name === "Declaration")
+        if (isStatement(child.name) || child.name === "Declaration")
           visit(child, generated);
       return;
     }
-    if (
-      [
-        "IfStatement",
-        "WhileStatement",
-        "DoStatement",
-        "ForStatement",
-        "SwitchStatement",
-      ].includes(type)
-    ) {
+    if (type === "TryStatement") {
+      const body = n.getChild("CompoundStatement");
+      if (body) visit(body, generated);
+      for (const handler of n.getChildren("CatchClause")) {
+        const caught = handler.getChild("CompoundStatement");
+        if (!caught) continue;
+        insert(
+          caught.from + 1,
+          "__clover_cover(" + site(handler.from) + ",1);",
+        );
+        visit(caught, generated);
+      }
+      return;
+    }
+    if (type === "ForRangeLoop") {
+      insert(n.from, wrapped(n) + "__clover_cover(" + site(n.from) + ",1);");
+      const body = n.lastChild;
+      for (let child = n.firstChild; child; child = child.nextSibling)
+        if (child.from !== body?.from) insideLambdas(child);
+      if (body && isStatement(body.name)) visit(body, generated);
+      if (wrapped(n)) insert(n.to, "}");
+      return;
+    }
+    if (branching.includes(type)) {
       const close = n.getChild(")")?.to ?? 0;
       const condition =
         type === "ForStatement"
           ? forCondition(n, source)
           : type === "DoStatement"
             ? n.getChild("ParenthesizedExpression")
-            : n.getChild("ConditionClause");
-      if (condition && type !== "SwitchStatement") {
-        const trim = Number(type !== "ForStatement");
+            : conditionOf(n.getChild("ConditionClause"));
+      if (
+        condition &&
+        type !== "SwitchStatement" &&
+        // The compiler decides this one.
+        !n.getChild("constexpr")
+      ) {
+        const trim = Number(/Clause|Parenthesized/.test(condition.name));
         // Preserve short-circuit evaluation and evaluate side effects once.
         insert(
           condition.from + trim,
@@ -91,8 +136,9 @@ export function coverSource(source: string, file: string, notebook: boolean) {
         insert(condition.to - trim, "))");
       }
       for (let child = n.firstChild; child; child = child.nextSibling)
-        if (child.name.endsWith("Statement") && child.from >= close)
+        if (isStatement(child.name) && child.from >= close)
           visit(child, generated);
+        else insideLambdas(child);
       return;
     }
     if (
@@ -103,21 +149,15 @@ export function coverSource(source: string, file: string, notebook: boolean) {
         "BreakStatement",
         "ContinueStatement",
         "GotoStatement",
+        "ThrowStatement",
+        "CoReturnStatement",
+        "CoYieldStatement",
       ].includes(type)
     )
       return;
-    const wrap = [
-      "IfStatement",
-      "WhileStatement",
-      "DoStatement",
-      "ForStatement",
-      "SwitchStatement",
-    ].includes(n.parent?.name ?? "");
-    insert(
-      n.from,
-      (wrap ? "{" : "") + "__clover_cover(" + site(n.from) + ",1);",
-    );
-    if (wrap) insert(n.to, "}");
+    insert(n.from, wrapped(n) + "__clover_cover(" + site(n.from) + ",1);");
+    if (!/^\s*(static\s+)?constexpr\b/.test(text(n))) insideLambdas(n);
+    if (wrapped(n)) insert(n.to, "}");
   }
   for (const { body, id, fn } of functions) {
     const generated = notebook && fn === "main";
@@ -126,7 +166,7 @@ export function coverSource(source: string, file: string, notebook: boolean) {
     visit(body, generated);
   }
   if (!sites.length) throw Error(t("No executable lines to cover."));
-  return { code: build(prelude), sites };
+  return { code: build((cpp ? 'extern "C" ' : "") + prelude), sites };
 }
 
 export function coverageCounters(count: number) {

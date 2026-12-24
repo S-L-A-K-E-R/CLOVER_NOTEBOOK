@@ -1,6 +1,16 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
+import { parseCpp } from "../editor/cppSyntax.ts";
 import type { SyntaxNode } from "@lezer/common";
+import { functionDeclarator } from "../editor/functions.ts";
 import { msg, t } from "../i18n/translate.ts";
+import {
+  cppFunctions,
+  cppProgram,
+  cppValues,
+  declaredNames,
+  isStatement,
+  mayBeObject,
+} from "./cppProbes.ts";
 
 export type Site = {
   kind: "Call" | "After" | "Loop" | "Return";
@@ -11,7 +21,16 @@ export type Site = {
 };
 // Stands for the whole notebook. Every other snippet is the user's code.
 export const allCells = msg("Run all cells");
-type Variable = { name: string; array: boolean; ready: boolean; id: number };
+// How a call ends when nothing in it caught an exception.
+export const byException = msg("Left by an exception");
+type Variable = {
+  name: string;
+  array: boolean;
+  ready: boolean;
+  // Can be read before it is assigned, as a std::vector.
+  object?: boolean;
+  id: number;
+};
 type Scope = Map<string, Variable>;
 
 // Clang calls cleanup *after* evaluating a return expression, including any
@@ -28,9 +47,31 @@ static void __cv_leave(int *site) { if (*site >= 0) __cv_step(*site); }
 #define __cv_array(i,x) do { unsigned __cv_j; for (__cv_j=0; __cv_j<sizeof(x)/sizeof((x)[0]) && __cv_j<12; ++__cv_j) __cv_watch(i,(x)[__cv_j]); } while(0)
 `;
 
+// The same in C++, where an exception can also end a call. Its probe then says so.
+const cppPrelude = `
+extern "C" {
+__attribute__((import_module("clover"), import_name("step"))) void __cv_step(int);
+__attribute__((import_module("clover"), import_name("integer"))) void __cv_integer(int, long long);
+__attribute__((import_module("clover"), import_name("positive"))) void __cv_positive(int, unsigned long long);
+__attribute__((import_module("clover"), import_name("real"))) void __cv_real(int, double);
+unsigned int __cxa_uncaught_exceptions() throw();
+}
+struct __cv_frame {
+  int site, thrown;
+  unsigned before;
+  ~__cv_frame() {
+    if (__cxa_uncaught_exceptions() > before) __cv_step(thrown);
+    else if (site >= 0) __cv_step(site);
+  }
+};
+${cppValues("__cv_", { integer: "__cv_integer", positive: "__cv_positive", real: "__cv_real" }, 12)}
+#define __cv_result(T,i,...) __extension__ ({ T __cv_y=(__VA_ARGS__); __cv_end.site=-1; __cv_step(i); __cv_value(-1,__cv_y); __cv_y; })
+`;
+
 export function instrument(source: string, file: string, notebook: boolean) {
   if (source.length > 128 * 1024)
-    throw Error(t("Visualize supports up to 128 KiB of C source."));
+    throw Error(t("Visualize supports up to 128 KiB of source code."));
+  const cpp = cppProgram(file);
   const sites: Site[] = [],
     variables: Variable[] = [];
   const edits = new Map<number, string>();
@@ -53,7 +94,7 @@ export function instrument(source: string, file: string, notebook: boolean) {
     offsets.push(offset);
     locations.push({ cell, line: line++ });
     offset += row.length + 1;
-    const mark = notebook && row.match(/^#line (\d+) "cell-(\d+)\.c"$/);
+    const mark = notebook && row.match(/^#line (\d+) "cell-(\d+)\.(?:c|cpp)"$/);
     if (mark) {
       line = +mark[1];
       cell = +mark[2] - 1;
@@ -88,11 +129,35 @@ export function instrument(source: string, file: string, notebook: boolean) {
   }
   function snapshot(id: number, scope: Scope) {
     let code = `__cv_step(${id});`;
+    if (cpp) {
+      const seen = [...scope.values()].filter((v) => v.ready || v.object);
+      for (const v of seen.slice(-24))
+        code += `__cv_${v.ready ? "value" : "object"}(${v.id},${v.name});`;
+      return code;
+    }
     for (const v of [...scope.values()].filter((v) => v.ready).slice(-16))
       code += `__cv_${v.array ? "array" : "watch"}(${v.id},${v.name});`;
     return code;
   }
   function declare(node: SyntaxNode, scope: Scope, parameter = false) {
+    if (cpp) {
+      for (const { name: id, ...found } of declaredNames(node, source)) {
+        const name = text(id);
+        scope.delete(name);
+        if (!found.shown) continue;
+        const variable = {
+          name,
+          // An array as a parameter is a pointer, which shows nothing.
+          array: found.array,
+          ready: found.ready,
+          object: !found.ready && mayBeObject(node, source),
+          id: variables.length,
+        };
+        scope.set(name, variable);
+        variables.push(variable);
+      }
+      return;
+    }
     const numeric =
       !!(
         node.getChild("PrimitiveType") || node.getChild("SizedTypeSpecifier")
@@ -135,6 +200,8 @@ export function instrument(source: string, file: string, notebook: boolean) {
     const v = scope.get(name);
     if (v && !v.ready) scope.set(name, { ...v, ready: true });
   }
+  // The probe of the current function for an exception that leaves it.
+  let thrown = -1;
   function walk(
     node: SyntaxNode,
     scope: Scope,
@@ -148,9 +215,34 @@ export function instrument(source: string, file: string, notebook: boolean) {
         walk(child, inner, fn, resultType);
       return;
     }
+    if (kind === "TryStatement") {
+      for (const child of node.getChildren("CompoundStatement"))
+        walk(child, scope, fn, resultType);
+      for (const handler of node.getChildren("CatchClause")) {
+        const body = handler.getChild("CompoundStatement");
+        if (!body) continue;
+        const locals = new Map(scope);
+        const caught = handler
+          .getChild("ParameterList")
+          ?.getChild("ParameterDeclaration");
+        if (caught) declare(caught, locals, true);
+        const snippet = source.slice(handler.from, body.from);
+        insert(
+          body.from + 1,
+          `__cv_end.thrown=${thrown};` +
+            snapshot(site(handler, "After", fn, snippet), locals),
+        );
+        walk(body, locals, fn, resultType);
+      }
+      return;
+    }
+    if (kind === "ThrowStatement") {
+      insert(node.from, `__cv_end.thrown=${site(node, "Return", fn)};`);
+      return;
+    }
     if (
-      kind === "IfStatement" ||
-      ["ForStatement", "WhileStatement", "DoStatement"].includes(kind)
+      ["IfStatement", "ForStatement", "ForRangeLoop"].includes(kind) ||
+      ["WhileStatement", "DoStatement"].includes(kind)
     ) {
       const loop = kind !== "IfStatement";
       const locals = new Map(scope);
@@ -162,10 +254,14 @@ export function instrument(source: string, file: string, notebook: boolean) {
         )
           assigned(first, locals);
       }
+      const conditions =
+        node.getChild("ConditionClause")?.getChildren("Declaration") ?? [];
+      for (const condition of conditions) declare(condition, locals);
+      if (kind === "ForRangeLoop") declare(node, locals);
       for (let child = node.firstChild; child; child = child.nextSibling) {
         if (child.name === "Declaration") declare(child, locals);
         if (
-          !child.name.endsWith("Statement") ||
+          !isStatement(child.name) ||
           child.from < (node.getChild(")")?.to ?? 0)
         )
           continue;
@@ -196,13 +292,17 @@ export function instrument(source: string, file: string, notebook: boolean) {
       const id = site(node, "Return", fn);
       // Materialize a scalar once, after any recursive calls, using the
       // declared return type so implicit conversions are visible too.
-      if (resultType && text(node).endsWith(";")) {
+      if (
+        resultType &&
+        text(node).endsWith(";") &&
+        !node.getChild("InitializerList")
+      ) {
         insert(
           node.from + "return".length,
           ` __cv_result(${resultType},${id},(`,
         );
         insert(node.to - 1, "))");
-      } else insert(node.from, `__cv_end=${id};`);
+      } else insert(node.from, `__cv_end${cpp ? ".site" : ""}=${id};`);
       return;
     }
     if (kind !== "Declaration" && kind !== "ExpressionStatement") return;
@@ -219,14 +319,15 @@ export function instrument(source: string, file: string, notebook: boolean) {
     insert(node.to, snapshot(site(node, "After", fn), scope));
   }
 
-  const tree = cppLanguage.parser.parse(source);
+  const tree = cpp ? parseCpp(source) : cppLanguage.parser.parse(source);
   tree.iterate({
     enter(node) {
       // Skipping an initializer could make a later probe read an
       // indeterminate value. Leave these programs to ordinary Run.
       if (
         node.name === "GotoStatement" ||
-        (node.name === "PreprocDirective" &&
+        (!cpp &&
+          node.name === "PreprocDirective" &&
           /^#\s*(?:if|else|elif|endif)/.test(text(node.node)))
       )
         throw Error(
@@ -234,25 +335,42 @@ export function instrument(source: string, file: string, notebook: boolean) {
             "Visualize does not support goto or conditional compilation. Use Run instead.",
           ),
         );
-      if (node.type.isError)
+      if (node.type.isError && !cpp)
         throw Error(
           t(
-            "Visualize could not parse this C code. Use Run for compiler diagnostics.",
+            "Visualize could not parse this code. Use Run for compiler diagnostics.",
           ),
         );
     },
   });
-  for (const def of tree.topNode.getChildren("FunctionDefinition")) {
-    const decl = def.getChild("FunctionDeclarator"),
-      body = def.getChild("CompoundStatement");
-    const name = decl?.getChild("Identifier");
-    if (!decl || !body || !name || !body.getChild("}")) continue;
-    const fn = text(name);
+  const functions = cpp
+    ? cppFunctions(tree, source)
+        // A coroutine is left and entered again, which would mix up the calls.
+        .filter((f) => !f.suspends)
+        .map((f) => ({
+          def: f.definition,
+          decl: functionDeclarator(f.definition),
+          body: f.body,
+          fn: f.fn,
+        }))
+    : tree.topNode.getChildren("FunctionDefinition").map((def) => {
+        const decl = def.getChild("FunctionDeclarator");
+        const name = decl?.getChild("Identifier");
+        const body = def.getChild("CompoundStatement");
+        return { def, decl, body, fn: name && text(name) };
+      });
+  for (const { def, decl, body, fn } of functions) {
+    if (!decl || !fn || !body?.getChild("}")) continue;
     const locals: Scope = new Map();
     if (!(notebook && fn === "main"))
-      for (const param of decl
-        .getChild("ParameterList")
-        ?.getChildren("ParameterDeclaration") ?? [])
+      for (const param of [
+        ...(decl
+          .getChild("ParameterList")
+          ?.getChildren("ParameterDeclaration") ?? []),
+        ...(decl
+          .getChild("ParameterList")
+          ?.getChildren("OptionalParameterDeclaration") ?? []),
+      ])
         declare(param, locals, true);
     const enter = site(
       decl,
@@ -261,9 +379,12 @@ export function instrument(source: string, file: string, notebook: boolean) {
       notebook && fn === "main" ? allCells : text(decl),
     );
     const leave = site(body.getChild("}")!, "Return", fn);
+    if (cpp) thrown = site(body.getChild("}")!, "Return", fn, byException);
     insert(
       body.from + 1,
-      `int __cv_end __attribute__((cleanup(__cv_leave)))=${leave};` +
+      (cpp
+        ? `__cv_frame __cv_end={${leave},${thrown},__cxa_uncaught_exceptions()};`
+        : `int __cv_end __attribute__((cleanup(__cv_leave)))=${leave};`) +
         snapshot(enter, locals),
     );
     const type =
@@ -286,7 +407,7 @@ export function instrument(source: string, file: string, notebook: boolean) {
         "No supported function definitions to visualize. Try Run for compiler diagnostics.",
       ),
     );
-  let code = prelude + `#line 1 "${file}"\n`,
+  let code = (cpp ? cppPrelude : prelude) + `#line 1 "${file}"\n`,
     prev = 0;
   for (const [pos, edit] of [...edits].sort(([a], [b]) => a - b)) {
     code += source.slice(prev, pos) + edit;

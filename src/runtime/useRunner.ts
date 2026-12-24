@@ -42,10 +42,17 @@ import {
 import type { Chart } from "../charts";
 import type { Picture, Sound } from "../media";
 import { fileBytes } from "../contents";
+import { isHeader, isSource, languageOf } from "../language";
 import { basename } from "../paths";
 import { isRunnable, programPath } from "../workspace";
 import type { NoticeKind, Notify } from "../notice";
-import { planNotebook, prefixEnd, type Problem, type Step } from "../notebook";
+import {
+  cellIndex,
+  planNotebook,
+  prefixEnd,
+  type Problem,
+  type Step,
+} from "../notebook";
 import { download } from "../ui/common";
 import type { UserLibrary } from "../userLibraries/library";
 import { librariesFor, trialProgram } from "../userLibraries/use";
@@ -176,10 +183,7 @@ export function useRunner(
     libraries: librariesFor(
       libraries,
       [...build.files, { path: build.fileName, content: build.code }],
-      [
-        build.fileName,
-        ...build.files.map((f) => f.path).filter((path) => path.endsWith(".c")),
-      ],
+      [build.fileName, ...build.files.map((f) => f.path).filter(isSource)],
     ),
   });
   // Compiles a library without running anything. Returns the errors, or nothing if
@@ -238,12 +242,17 @@ export function useRunner(
         code,
         fileName: programPath(file),
         files: workspace.files
-          .filter((f) => f.id !== file.id && f.name.endsWith(".h"))
+          .filter((f) => f.id !== file.id && isHeader(f.name))
           .map((f) => ({ path: f.name, content: f.source })),
       });
       const query: CompletionQuery = {
         ...program,
-        completion: { line, column, reply: port2 },
+        completion: {
+          line,
+          column,
+          language: languageOf(file, workspace.files),
+          reply: port2,
+        },
       };
       return await new Promise<string>((resolve) => {
         const timer = window.setTimeout(() => finish(""), 15000);
@@ -383,7 +392,7 @@ export function useRunner(
     const builtRevision = revision.current;
     const notebook = file.cells;
     if (!isRunnable(file))
-      return notify(t("Open a .c file or a notebook to run."), "hint");
+      return notify(t("Open a C or C++ file, or a notebook, to run."), "hint");
     const ordered = file.executionMode === "top-to-bottom";
     const chosen = selection?.target === file.id ? selection : undefined;
     if (
@@ -512,9 +521,10 @@ export function useRunner(
         "info",
       );
     const buildFiles = () =>
-      [...siblings.filter((f) => f.name.endsWith(".h")), ...linked].map(
-        (f) => ({ path: f.name, content: f.source }),
-      );
+      [...siblings.filter((f) => isHeader(f.name)), ...linked].map((f) => ({
+        path: f.name,
+        content: f.source,
+      }));
     let build = withLibraries({
       base: base(),
       settings: s,
@@ -783,6 +793,8 @@ export function useRunner(
       if (c !== compiler.current || !running.current) return;
       if (e.type === "loading") {
         setPercent(e.percent);
+        // The first C++ program downloads its library after Clang is there.
+        setPhase("Loading");
         return;
       }
       if (e.type === "compiling") {
@@ -856,7 +868,7 @@ export function useRunner(
       if (!e.bytes) {
         const issue = explained.problems.find((p) => p.severity === "error");
         if (notebook && issue) {
-          const origin = Number(issue.file.match(/^cell-(\d+)\.c$/)?.[1]) - 1;
+          const origin = cellIndex(issue.file) ?? -1;
           const i = ordered && notebook[origin] ? origin : (selected ?? origin);
           if (notebook[i])
             update(
