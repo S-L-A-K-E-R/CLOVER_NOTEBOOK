@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { libraries } from "../src/libraries.ts";
-import { openExamples } from "./examples";
+import { openExamples, skipSetup } from "./examples";
 const run = (p: Page) => p.locator(".run button").first().click();
 const done = (p: Page) => expect(p.locator(".run")).not.toHaveClass(/stop/);
 const main = (p: Page) =>
@@ -315,6 +315,7 @@ test("new notebook, declarations, shift-enter, local history and mobile", async 
   await page.getByRole("menuitem", { name: "New notebook" }).click();
   await page.getByLabel("File name").fill("calc.ccnb");
   await page.getByText("Create", { exact: true }).click();
+  await skipSetup(page);
   await page.locator(".nb-bar").getByText("Declarations").click();
   await source(page, "int twice(int x){return x*2;}", 1);
   await page.locator(".cell").nth(1).hover();

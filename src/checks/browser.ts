@@ -18,7 +18,7 @@ const load = (path: string) => {
 
 // A check normally takes milliseconds. Silence for this long means it hangs.
 const programTimeout = 10_000;
-const settings: Settings = { ...defaults, warnings: false };
+const settings: Settings = { ...defaults, strictness: "relaxed" };
 
 function browserMachine(
   signal: AbortSignal,

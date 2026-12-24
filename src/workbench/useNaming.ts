@@ -52,7 +52,8 @@ export function useNaming({
   showDialog: (dialog: Dialog) => void;
   // Shows a new workspace and keeps the current one among the others.
   openWorkspace: (workspace: Workspace) => void;
-  onDone: () => void;
+  /** With the new file, if there is one. */
+  onDone: (created?: Doc) => void;
 }) {
   // New items start next to the open file unless the request names a folder.
   function create(
@@ -87,6 +88,7 @@ export function useNaming({
     notebookLanguage: Language,
   ) {
     const name = value.trim();
+    let created: Doc | undefined;
     if (purpose === "Rename workspace") {
       const problem = workspaceNameProblem(name, others);
       if (problem) return problem;
@@ -122,10 +124,11 @@ export function useNaming({
         if (doc.cells && notebookLanguage === "c++")
           doc.language = notebookLanguage;
         setWorkspace((old) => insertFile(old, doc));
+        created = doc;
       }
       reveal(path);
     }
-    onDone();
+    onDone(created);
   }
 
   function moveEntry(entry: Entry, folder: string) {

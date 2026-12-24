@@ -56,6 +56,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/contents.ts`                    | Turns real file bytes into workspace files and back, unchanged                            |
 | `src/textFormat.ts`                  | Line endings, byte order mark and encoding of text files                                  |
 | `src/json.ts`                        | Reads JSON with exact values and error positions, and lists the rows of its tree          |
+| `src/strictness.ts`                  | How many warnings Clang gives: the levels and their options                               |
 | `src/language.ts`                    | Which language a file is, by its name and, for `.h`, its contents                         |
 | `src/cppHeaders.ts`                  | The headers of the C++ standard library that Clover has, by standard                      |
 | `src/notebook.ts`                    | Turns notebook cells into one C program, parses Clang diagnostics                         |
@@ -151,6 +152,8 @@ User-facing behavior is described in [README.md](README.md), the notebook format
 The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add an update as described below, and correct any guide it makes wrong.
 
 The **Notebook tutorial** there opens a notebook made from `src/tutorial/getting-started.md`. It explains how notebooks work, not the C language. Blocks that start with ` ```c cell ` or ` ```c declarations ` become cells that run, and other blocks stay in the notes. `tests/tutorial.spec.ts` runs all of it, so update its expected results with it. Its translations in `src/tutorial/translations/` have only the text, with an `@` for each block of code. Change them too.
+
+The **setup window** in `src/workbench/setup/` opens after the first new program or notebook. The warnings in its example are Clang’s own words, and `tests/strictness.test.ts` compiles it at every level, so change `sample.ts` with it. In a browser test that creates a program, call `skipSetup(page)` from `tests/examples.ts`.
 
 **Announce an update** with one new file in `src/workbench/news/entries/`, named like `2026-12-23-0143-glass.tsx` after the date, time and feature. Copy a recent one. There is no shared list to edit, so updates in different pull requests do not conflict. Keep it clear, concise and visual:
 

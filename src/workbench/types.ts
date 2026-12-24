@@ -76,6 +76,8 @@ export type Dialog =
   // Starts at the update with this id, or at the newest one.
   | { type: "news"; id?: string }
   | { type: "settings"; tab: number }
+  // The choice of C or C++ and its strictness, for the first file someone makes.
+  | { type: "setup"; language: Language }
   | {
       type: "name";
       purpose: NamePurpose;

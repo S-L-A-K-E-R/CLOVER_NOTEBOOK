@@ -130,6 +130,7 @@ import { useImports } from "./workbench/useImports";
 import { useMarkdownExport } from "./workbench/useMarkdownExport";
 import { useNaming } from "./workbench/useNaming";
 import { useNarrow } from "./workbench/useNarrow";
+import { SetupDialog } from "./workbench/setup/SetupDialog";
 import { StorageDialog } from "./workbench/StorageDialog";
 import {
   useStorageSpace,
@@ -591,9 +592,11 @@ function Workbench({
     },
     showDialog,
     openWorkspace: (workspace) => switchTo({ workspace, versions: [] }),
-    onDone: () => {
+    onDone: (created) => {
       close();
       hideOverlay();
+      if (created && !s.setUp && isRunnable(created))
+        showDialog({ type: "setup", language: languageOf(created) });
     },
   });
   const run = () => file && r.run(file);
@@ -1498,6 +1501,15 @@ function Workbench({
           change={changeSettings}
           close={close}
           start={dialog.tab}
+          openSetup={() => showDialog({ type: "setup", language })}
+        />
+      )}
+      {dialog?.type === "setup" && (
+        <SetupDialog
+          settings={s}
+          language={dialog.language}
+          change={changeSettings}
+          close={close}
         />
       )}
       {dialog?.type === "execution" && file?.cells && (

@@ -14,3 +14,7 @@ export async function openExamples(page: Page, address = "./") {
     await expect(page.locator(".tab.current")).toContainText(name);
   }
 }
+
+/** Closes the window that the first new program or notebook opens. */
+export const skipSetup = (page: Page) =>
+  page.getByRole("button", { name: "Skip", exact: true }).click();
