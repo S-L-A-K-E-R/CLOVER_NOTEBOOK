@@ -1,4 +1,5 @@
 import type { Execute, Observation, Trace } from "./protocol.ts";
+import { t } from "../i18n/translate.ts";
 
 const mismatch =
   "Earlier input or timing changed. Restart the notebook session or use Run All.";
@@ -38,7 +39,7 @@ export class SessionRun {
 
   enter(index: number) {
     if (index !== this.step + 1 || index > this.count)
-      throw Error("Invalid notebook cell transition.");
+      throw Error(t("Invalid notebook cell transition."));
     if (
       this.step >= 0 &&
       this.silent &&
@@ -68,7 +69,7 @@ export class SessionRun {
     if (event.type === "input") this.bytes += (event.input?.length ?? 0) * 2;
     if (++this.samples > 100000 || this.bytes > 8 * 1024 * 1024)
       throw Error(
-        "Notebook input history full. Restart the session or use Run All.",
+        t("Notebook input history full. Restart the session or use Run All."),
       );
   }
 }

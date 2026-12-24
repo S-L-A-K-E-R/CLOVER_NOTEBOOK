@@ -2,6 +2,7 @@ import { Modal } from "../ui/common";
 import { guides } from "./guides";
 import type { Commands } from "./types";
 import "./start.css";
+import { t } from "../i18n/translate";
 
 export function GuideDialog({
   id,
@@ -26,7 +27,7 @@ export function GuideDialog({
       </ol>
       <div className="actions">
         <button onClick={() => c.showDialog({ type: "guide", id: next.id })}>
-          Next: {next.title}
+          {t("Next: {title}", { title: next.title })}
         </button>
         {action && (
           <button

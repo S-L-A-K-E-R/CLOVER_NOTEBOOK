@@ -45,6 +45,8 @@ import { IconButton } from "../common";
 import type { FileViewProps, FileViewType } from "../fileViews";
 import { interfaceScale } from "../scale";
 import "./pdf.css";
+import { rich } from "../../i18n/rich";
+import { msg, t } from "../../i18n/translate";
 
 // "auto" fills the width too, but not beyond a size that is easy to read.
 type Zoom = number | "auto" | "width";
@@ -203,15 +205,15 @@ const Page = memo(function Page({
     <div
       className="pdf-page"
       role="group"
-      aria-label={`Page ${index + 1}`}
+      aria-label={t("Page {value}", { value: index + 1 })}
       aria-busy={state === "drawing"}
       style={{ top, width, height, marginLeft: -width / 2 }}
     >
       {state !== "drawn" && (
         <p className="pdf-page-note">
           {state === "failed"
-            ? "Clover could not draw this page."
-            : `Page ${index + 1}`}
+            ? t("Clover could not draw this page.")
+            : t("Page {value}", { value: index + 1 })}
         </p>
       )}
       <div ref={paper} className="pdf-paper" />
@@ -250,7 +252,7 @@ const Page = memo(function Page({
             key={i}
             className="pdf-link"
             style={style}
-            aria-label="Go to the linked page"
+            aria-label={t("Go to the linked page")}
             onClick={() => follow(target)}
           />
         );
@@ -565,8 +567,8 @@ function Viewer({
     <div className="pdf-tools">
       <form className="pdf-page-number" onSubmit={submitPage}>
         <input
-          aria-label="Page"
-          title="Go to page"
+          aria-label={t("Page")}
+          title={t("Go to page")}
           inputMode="numeric"
           style={{ width: `calc(${`${pdf.pageCount}`.length}ch + 2.5rem)` }}
           value={pageText ?? shown.current + 1}
@@ -574,11 +576,11 @@ function Viewer({
           onChange={(e) => setPageText(e.target.value)}
           onBlur={() => setPageText(undefined)}
         />
-        <span>of {pdf.pageCount}</span>
+        <span>{t("of {pageCount}", { pageCount: pdf.pageCount })}</span>
       </form>
       <div className="pdf-zoom">
         <IconButton
-          label="Zoom out"
+          label={t("Zoom out")}
           disabled={!down}
           onClick={() => down && zoomTo(down)}
         >
@@ -586,22 +588,24 @@ function Viewer({
         </IconButton>
         <button
           className="pdf-scale"
-          aria-label={`${Math.round(scale * 100)}%, show actual size`}
-          title="Show actual size"
+          aria-label={t("{value}%, show actual size", {
+            value: Math.round(scale * 100),
+          })}
+          title={t("Show actual size")}
           onClick={() => zoomTo(1)}
         >
           {Math.round(scale * 100)}%
         </button>
         <IconButton
-          label="Zoom in"
+          label={t("Zoom in")}
           disabled={!up}
           onClick={() => up && zoomTo(up)}
         >
           <ZoomIn />
         </IconButton>
         <IconButton
-          label="Fit to width"
-          textLabel="Fit"
+          label={t("Fit to width")}
+          textLabel={t("Fit")}
           aria-pressed={zoom === "width"}
           onClick={() => zoomTo("width")}
         >
@@ -617,9 +621,9 @@ function Viewer({
       >
         <input
           ref={findField}
-          aria-label="Find in PDF"
-          title="Find (Ctrl+F)"
-          placeholder="Find text"
+          aria-label={t("Find in PDF")}
+          title={t("Find (Ctrl+F)")}
+          placeholder={t("Find text")}
           spellCheck={false}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -635,21 +639,25 @@ function Viewer({
         />
         <IconButton
           type="button"
-          label="Previous match"
-          textLabel="Prev"
+          label={t("Previous match")}
+          textLabel={t("Prev")}
           disabled={!total}
           onClick={() => step(-1)}
         >
           <ArrowUp />
         </IconButton>
-        <IconButton label="Next match" textLabel="Next" disabled={!total}>
+        <IconButton
+          label={t("Next match")}
+          textLabel={t("Next")}
+          disabled={!total}
+        >
           <ArrowDown />
         </IconButton>
         <span className="pdf-result" role="status">
           {result}
         </span>
       </form>
-      <IconButton label="Download" onClick={download}>
+      <IconButton label={t("Download")} onClick={download}>
         <Download />
       </IconButton>
     </div>
@@ -692,7 +700,7 @@ function PdfView(props: FileViewProps) {
     async function open() {
       const reader = await import("../../pdf/document").catch(() => undefined);
       if (stopped) return;
-      if (!reader) return setProblem("offline");
+      if (!reader) return setProblem(t("offline"));
       const opened = reader.openPdf(fileBytes(file), (answer, wrong) => {
         if (!stopped) setPassword({ answer, wrong });
       });
@@ -721,17 +729,21 @@ function PdfView(props: FileViewProps) {
     return (
       <section className="file-view" aria-label={file.name}>
         <FileX2 />
-        <h2>Clover can’t show this PDF</h2>
+        <h2>{t("Clover can’t show this PDF")}</h2>
         <p role="alert">
           {problem === "offline"
-            ? "The PDF viewer could not be downloaded. Check your connection, then close the file and open it again."
+            ? t(
+                "The PDF viewer could not be downloaded. Check your connection, then close the file and open it again.",
+              )
             : problem === "damaged"
-              ? "The file is damaged or incomplete."
-              : "Something went wrong while reading it. You can still download it and open it in another program."}
+              ? t("The file is damaged or incomplete.")
+              : t(
+                  "Something went wrong while reading it. You can still download it and open it in another program.",
+                )}
         </p>
         <button className="primary" onClick={download}>
           <Download />
-          Download
+          {t("Download")}
         </button>
       </section>
     );
@@ -739,7 +751,7 @@ function PdfView(props: FileViewProps) {
     return (
       <section className="file-view" aria-label={file.name}>
         <FileLock2 />
-        <h2>{basename(file.name)} is protected</h2>
+        <h2>{rich("{name} is protected", { name: basename(file.name) })}</h2>
         <form
           className="pdf-password"
           onSubmit={(e) => {
@@ -749,26 +761,26 @@ function PdfView(props: FileViewProps) {
           }}
         >
           <input
-            name="password"
+            name={t("password")}
             type="password"
-            aria-label="Password"
-            placeholder="Password"
+            aria-label={t("Password")}
+            placeholder={t("Password")}
             autoComplete="off"
             autoFocus
           />
-          <button className="primary">Open</button>
+          <button className="primary">{t("Open")}</button>
         </form>
         <p role="status">
           {password.wrong
-            ? "That password is not right. Try again."
-            : "Clover does not store the password."}
+            ? t("That password is not right. Try again.")
+            : t("Clover does not store the password.")}
         </p>
       </section>
     );
   return (
     <section className="file-view" aria-label={file.name} aria-busy="true">
       <LoaderCircle className="spin" />
-      <p role="status">Opening the PDF…</p>
+      <p role="status">{t("Opening the PDF…")}</p>
     </section>
   );
 }
@@ -780,7 +792,7 @@ const isPdf = (file: Doc) =>
   (!!file.bytes || file.source.startsWith("%PDF-"));
 
 export default {
-  label: "PDF",
+  label: msg("PDF"),
   opens: isPdf,
   View: PdfView,
 } satisfies FileViewType;

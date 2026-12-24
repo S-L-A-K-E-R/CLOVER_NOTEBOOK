@@ -17,6 +17,7 @@ import {
 import { sync, type SyncReport } from "../sync/sync";
 import type { ConnectionState } from "./useConnection";
 import type { Notify } from "../notice";
+import { t } from "../i18n/translate";
 
 // Send soon after the user pauses, and look for other devices' work regularly.
 const pause = 8_000;
@@ -169,7 +170,11 @@ export function useSync({
           state: failure === "offline" ? "offline" : "failed",
           message,
         });
-        if (stopped) live.current.notify("Sync stopped · " + message, "error");
+        if (stopped)
+          live.current.notify(
+            t("Sync stopped · {message}", { message }),
+            "error",
+          );
       } finally {
         running = false;
         if (again && !abort.signal.aborted) {
@@ -229,7 +234,7 @@ export function useSync({
       );
       if (!remembered)
         notify(
-          "This browser can't remember this. Connect again next time.",
+          t("This browser can't remember this. Connect again next time."),
           "error",
         );
     },
@@ -244,7 +249,7 @@ export function useSync({
       setReport(undefined);
       if (!(await change()))
         notify(
-          "The key could not be removed. Clear this site's data.",
+          t("The key could not be removed. Clear this site's data."),
           "error",
         );
     },

@@ -14,6 +14,7 @@ import type { Status } from "../checks/run";
 import { err } from "../runtime/protocol";
 import { download, Modal, TextOnly } from "./common";
 import "./libraryCheck.css";
+import { t } from "../i18n/translate";
 
 const marks = {
   works: [CircleCheck, "mint", "Works"],
@@ -52,7 +53,7 @@ function Library({ header, results }: Report) {
         <Mark
           status={status}
           label={
-            status === "unavailable" && counts.works ? "Partial" : undefined
+            status === "unavailable" && counts.works ? t("Partial") : undefined
           }
         />
         <b>{header}</b>
@@ -111,22 +112,27 @@ export default function LibraryCheck({
 
   const total = summary(count(reports.flatMap((r) => r.results)));
   return (
-    <Modal title={header ? `Check ${header}` : "Check libraries"} close={close}>
+    <Modal
+      title={header ? t("Check {header}", { header }) : t("Check libraries")}
+      close={close}
+    >
       <div className="library-check">
         <p>
-          Each feature runs in a small C program in this browser. Your files and
-          sessions are not touched.
+          {t(
+            "Each feature runs in a small C program in this browser. Your files and sessions are not touched.",
+          )}
         </p>
         {activity && (
           <progress
-            aria-label="Libraries checked"
+            aria-label={t("Libraries checked")}
             max={headers.length}
             value={reports.length}
           />
         )}
         <p role="status">
           {activity && <LoaderCircle className="spin" />}
-          {activity ?? (error ? "The check stopped." : "Check complete.")}{" "}
+          {activity ??
+            (error ? t("The check stopped.") : t("Check complete."))}{" "}
           {total}
         </p>
         {error && <p className="error">{error}</p>}
@@ -142,11 +148,11 @@ export default function LibraryCheck({
               onClick={() => download("library-check.txt", reportText(reports))}
             >
               <Save />
-              Save report
+              {t("Save report")}
             </button>
             <button className="primary" onClick={() => setAttempt(attempt + 1)}>
               <RefreshCw />
-              Check again
+              {t("Check again")}
             </button>
           </div>
         )}

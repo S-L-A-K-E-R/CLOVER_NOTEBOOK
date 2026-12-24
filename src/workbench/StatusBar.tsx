@@ -23,6 +23,7 @@ import { isRunnable } from "../workspace";
 import type { Commands } from "./types";
 import type { RepositoryState } from "./useRepository";
 import type { SyncStatus } from "./useSync";
+import { t } from "../i18n/translate";
 
 const syncLabels: Record<SyncStatus["state"], string> = {
   off: "GitHub",
@@ -77,12 +78,12 @@ export function StatusBar({
         onClick={() => c.togglePanel()}
       >
         <SquareTerminal />
-        Terminal
+        {t("Terminal")}
       </button>
-      <button title="Problems" onClick={() => c.togglePanel("Problems")}>
-        {textOnly ? <span>Errors</span> : <CircleX />}
+      <button title={t("Problems")} onClick={() => c.togglePanel("Problems")}>
+        {textOnly ? <span>{t("Errors")}</span> : <CircleX />}
         {r.problems.filter((d) => d.severity === "error").length}
-        {textOnly ? <span>Warnings</span> : <TriangleAlert />}
+        {textOnly ? <span>{t("Warnings")}</span> : <TriangleAlert />}
         {r.problems.filter((d) => d.severity === "warning").length}
       </button>
       <button
@@ -90,13 +91,13 @@ export function StatusBar({
         onClick={() => (r.busy ? c.togglePanel("Terminal") : c.showSettings(1))}
       >
         {r.busy ? <LoaderCircle className="spin" /> : <i className="dot" />}
-        {r.busy ? r.status : "Clang 22"}
-        <span className="platform">{!r.busy && "· WebAssembly"}</span>
+        {r.busy ? r.status : t("Clang 22")}
+        <span className="platform">{!r.busy && t("· WebAssembly")}</span>
       </button>
       {repository.opened ? (
         <button
           className="sync-status"
-          title="Changes to commit"
+          title={t("Changes to commit")}
           onClick={() => c.toggleSide("Commit")}
         >
           <GitBranch />
@@ -108,7 +109,7 @@ export function StatusBar({
           className={
             sync.state === "failed" ? "sync-status error" : "sync-status"
           }
-          title="Sync with GitHub"
+          title={t("Sync with GitHub")}
           onClick={() => c.showDialog({ type: "sync" })}
         >
           {syncIcon(sync)}
@@ -119,22 +120,26 @@ export function StatusBar({
       {editing && (
         <>
           <button className="location" onClick={c.editAction(gotoLine)}>
-            Ln {position[0]}, Col {position[1]}
+            {t("Ln {value}, Col {value2}", {
+              value: position[0],
+              value2: position[1],
+            })}
           </button>
           <button className="spaces" onClick={() => c.showSettings()}>
-            {file && buildFile(file.name)?.tabs ? "Tab size" : "Spaces"}:{" "}
+            {file && buildFile(file.name)?.tabs ? t("Tab size") : t("Spaces")}:{" "}
             {s.indent}
           </button>
           <span className="utf">
-            {file?.format?.eol && "CRLF · "}
-            {file ? encodingName(file) : "UTF-8"}
+            {file?.format?.eol && t("CRLF · ")}
+            {file ? encodingName(file) : t("UTF-8")}
           </span>
         </>
       )}
       <button onClick={() => c.showSettings(1)}>
         {file?.cells ? (
           <>
-            <BookOpen />C Notebook
+            <BookOpen />
+            {t("C Notebook")}
           </>
         ) : isRunnable(file) ? (
           <>
@@ -145,8 +150,8 @@ export function StatusBar({
         )}
       </button>
       <IconButton
-        label="Terminal settings"
-        textLabel="Settings"
+        label={t("Terminal settings")}
+        textLabel={t("Settings")}
         onClick={() => c.showSettings(2)}
       >
         <PanelBottom />

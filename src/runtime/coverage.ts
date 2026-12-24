@@ -1,6 +1,7 @@
 import type { SyntaxNode } from "@lezer/common";
 import type { Doc } from "../model.ts";
 import { probeSource } from "./probes.ts";
+import { t } from "../i18n/translate.ts";
 
 type Site = { cell: number; line: number; branch: boolean };
 export type CoverageLine = {
@@ -124,7 +125,7 @@ export function coverSource(source: string, file: string, notebook: boolean) {
       insert(body.from + 1, "__clover_cover(" + site(id.from) + ",1);");
     visit(body, generated);
   }
-  if (!sites.length) throw Error("No executable lines to cover.");
+  if (!sites.length) throw Error(t("No executable lines to cover."));
   return { code: build(prelude), sites };
 }
 

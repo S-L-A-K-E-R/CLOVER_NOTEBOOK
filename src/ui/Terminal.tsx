@@ -40,6 +40,8 @@ import { viewOf } from "./childWindow";
 import { IconButton, download } from "./common";
 import { pop, terminalMotion } from "./motion";
 import { interfaceScale, rem } from "./scale";
+import { rich } from "../i18n/rich";
+import { t } from "../i18n/translate";
 
 export const docks: Dock[] = ["Bottom", "Right", "Floating", "Full screen"];
 export const dockIcons = [PanelBottom, PanelRight, PanelsTopLeft, Maximize2];
@@ -124,7 +126,7 @@ function Graphics({ r }: { r: Runner }) {
     <div className="game">
       <canvas
         tabIndex={0}
-        aria-label={frame.title || "Graphics"}
+        aria-label={frame.title || t("Graphics")}
         ref={canvas}
         width={frame.width}
         height={frame.height}
@@ -162,7 +164,7 @@ function Graphics({ r }: { r: Runner }) {
         }}
       />
       <IconButton
-        label="Save frame"
+        label={t("Save frame")}
         onClick={() =>
           canvas.current?.toBlob((b) => {
             if (b) download("frame.png", b);
@@ -223,7 +225,7 @@ function Console({ r }: { r: Runner }) {
     >
       {!r.log.length && (
         <div className="ready-line">
-          <span className="mint">❯</span> {r.busy ? r.status : "Ready"}
+          <span className="mint">❯</span> {r.busy ? r.status : t("Ready")}
         </div>
       )}
       {r.log.map((e, i) => (
@@ -255,7 +257,7 @@ function Console({ r }: { r: Runner }) {
         >
           <span className="mint">❯</span>
           <input
-            aria-label="Program input"
+            aria-label={t("Program input")}
             ref={ref}
             autoComplete="off"
             autoCorrect="off"
@@ -280,7 +282,7 @@ function Console({ r }: { r: Runner }) {
               range.current = [start, end];
               review(paste);
             }}
-            placeholder="Enter input"
+            placeholder={t("Enter input")}
             onKeyDown={(e) => {
               if (e.key === "d" && e.ctrlKey) {
                 e.preventDefault();
@@ -295,9 +297,9 @@ function Console({ r }: { r: Runner }) {
               r.input(null);
               edit("");
             }}
-            title="Send end of file (Ctrl+D)"
+            title={t("Send end of file (Ctrl+D)")}
           >
-            EOF
+            {t("EOF")}
           </button>
         </form>
       )}
@@ -308,17 +310,19 @@ function Console({ r }: { r: Runner }) {
           </button>
           {r.linkReport?.automatic && (
             <button className="rerun" onClick={() => r.show("Problems")}>
-              Choose C files
+              {t("Choose C files")}
             </button>
           )}
-          <small>Uses the latest edits and settings</small>
+          <small>{t("Uses the latest edits and settings")}</small>
         </div>
       )}
       {!r.busy && r.log.length > 0 && r.missingAction && (
         <div>
           <p role="status">
-            Previous target unavailable. Choose a new target for{" "}
-            {r.missingAction}.
+            {t(
+              "Previous target unavailable. Choose a new target for {missingAction}.",
+              { missingAction: r.missingAction },
+            )}
           </p>
           {r.alternatives.length ? (
             <form
@@ -329,13 +333,13 @@ function Console({ r }: { r: Runner }) {
               }}
             >
               <select
-                name="target"
-                aria-label="New target"
+                name={t("target")}
+                aria-label={t("New target")}
                 required
                 defaultValue=""
               >
                 <option value="" disabled>
-                  Choose a target…
+                  {t("Choose a target…")}
                 </option>
                 {r.alternatives.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -346,7 +350,7 @@ function Console({ r }: { r: Runner }) {
               <button type="submit">{r.missingAction}</button>
             </form>
           ) : (
-            <p>Open a runnable file or cell first.</p>
+            <p>{t("Open a runnable file or cell first.")}</p>
           )}
         </div>
       )}
@@ -494,8 +498,8 @@ export function Terminal({
           {current === "Terminal" && (
             <>
               <IconButton
-                label="Copy terminal"
-                textLabel="Copy"
+                label={t("Copy terminal")}
+                textLabel={t("Copy")}
                 onClick={async () => {
                   try {
                     // The clipboard only accepts the window in use.
@@ -504,17 +508,17 @@ export function Terminal({
                         .map((e) => e.text + (e.kind === "out" ? "" : "\n"))
                         .join(""),
                     );
-                    notify("Terminal copied");
+                    notify(t("Terminal copied"));
                   } catch {
-                    notify("Clipboard unavailable", "error");
+                    notify(t("Clipboard unavailable"), "error");
                   }
                 }}
               >
                 <Copy />
               </IconButton>
               <IconButton
-                label="Clear terminal"
-                textLabel="Clear"
+                label={t("Clear terminal")}
+                textLabel={t("Clear")}
                 onClick={r.clear}
               >
                 <Trash2 />
@@ -524,14 +528,16 @@ export function Terminal({
           {reattach ? (
             <>
               <IconButton
-                label="Keep on top"
-                textLabel="Pin"
+                label={t("Keep on top")}
+                textLabel={t("Pin")}
                 title={
                   pin
                     ? onTop
-                      ? "Stop keeping this window on top"
-                      : "Keep this window on top"
-                    : "This browser cannot keep a window on top. Firefox, Chrome and Edge can."
+                      ? t("Stop keeping this window on top")
+                      : t("Keep this window on top")
+                    : t(
+                        "This browser cannot keep a window on top. Firefox, Chrome and Edge can.",
+                      )
                 }
                 disabled={!pin}
                 aria-pressed={onTop}
@@ -541,8 +547,8 @@ export function Terminal({
                 <Pin fill={onTop ? "currentColor" : "none"} />
               </IconButton>
               <IconButton
-                label="Return to main window"
-                textLabel="Return"
+                label={t("Return to main window")}
+                textLabel={t("Return")}
                 onClick={reattach}
               >
                 <Undo2 />
@@ -552,12 +558,12 @@ export function Terminal({
             <>
               <button
                 className="dock-button"
-                aria-label="Terminal position"
-                title="Terminal position"
+                aria-label={t("Terminal position")}
+                title={t("Terminal position")}
                 onClick={() => toggle(!menu)}
               >
                 {s.density === "text" ? (
-                  "Dock"
+                  t("Dock")
                 ) : (
                   <>
                     <PanelBottom />
@@ -566,8 +572,8 @@ export function Terminal({
                 )}
               </button>
               <IconButton
-                label={max ? "Restore terminal" : "Maximize terminal"}
-                textLabel={max ? "Restore" : "Max"}
+                label={max ? t("Restore terminal") : t("Maximize terminal")}
+                textLabel={max ? t("Restore") : t("Max")}
                 onClick={() => {
                   if (!max) prev.current = s.dock;
                   dock(max ? prev.current : "Full screen");
@@ -576,8 +582,8 @@ export function Terminal({
                 {max ? <Minimize2 /> : <Maximize2 />}
               </IconButton>
               <IconButton
-                label="Close panel"
-                textLabel="Close"
+                label={t("Close panel")}
+                textLabel={t("Close")}
                 onClick={() => r.setPanel(null)}
               >
                 <X />
@@ -614,7 +620,7 @@ export function Terminal({
                   }}
                 >
                   <AppWindow />
-                  New window
+                  {t("New window")}
                 </button>
               )}
               {pin && (
@@ -625,7 +631,7 @@ export function Terminal({
                   }}
                 >
                   <Pin />
-                  Window on top
+                  {t("Window on top")}
                 </button>
               )}
             </div>
@@ -650,24 +656,30 @@ export function Terminal({
         <div className="problems">
           {r.selection && (
             <div className="link-selection">
-              Selected sources ·{" "}
-              {[r.selection.target, ...r.selection.extra]
-                .map(
-                  (id) =>
-                    r.sources.find((f) => f.id === id)?.name ?? "(removed)",
-                )
-                .join(", ")}
-              <button
-                className="link"
-                disabled={r.busy}
-                onClick={() => r.chooseSources()}
-              >
-                Reset file selection
-              </button>
+              {rich(
+                "Selected sources · {value}<button>Reset file selection</button>",
+                {
+                  value: [r.selection.target, ...r.selection.extra]
+                    .map(
+                      (id) =>
+                        r.sources.find((f) => f.id === id)?.name ?? "(removed)",
+                    )
+                    .join(", "),
+                  button: (text) => (
+                    <button
+                      className="link"
+                      disabled={r.busy}
+                      onClick={() => r.chooseSources()}
+                    >
+                      {text}
+                    </button>
+                  ),
+                },
+              )}
             </div>
           )}
           {r.problems.length === 0
-            ? "No problems reported."
+            ? t("No problems reported.")
             : r.problems.map((p, i) => (
                 <button key={i} onClick={() => onProblem(p)}>
                   <span className={p.severity}>{p.severity}</span>

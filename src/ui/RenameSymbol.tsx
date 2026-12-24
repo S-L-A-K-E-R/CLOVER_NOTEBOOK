@@ -3,6 +3,8 @@ import type { Location } from "./Sidebar";
 import type { RenamePlan, Target } from "../editor/symbols";
 import type { Doc } from "../model";
 import { Modal } from "./common";
+import { rich } from "../i18n/rich";
+import { t } from "../i18n/translate";
 
 export function RenameSymbol({
   plan,
@@ -18,7 +20,7 @@ export function RenameSymbol({
   const [error, fail] = useState("");
   const count = target.occurrences.length;
   return (
-    <Modal title="Rename symbol" close={close}>
+    <Modal title={t("Rename symbol")} close={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -30,7 +32,7 @@ export function RenameSymbol({
         }}
       >
         <label>
-          New name for <code>{target.name}</code>
+          {rich("New name for <code>{name}</code>", { name: target.name })}
           <input
             data-focus
             value={next}
@@ -48,7 +50,9 @@ export function RenameSymbol({
         <SymbolSites files={files} target={target} next={next} />
         {sites(files, target).some((site) => site.doc.cells) && (
           <p className="muted">
-            Uses document order. Run All to refresh the session after renaming.
+            {t(
+              "Uses document order. Run All to refresh the session after renaming.",
+            )}
           </p>
         )}
         {error && (
@@ -58,10 +62,10 @@ export function RenameSymbol({
         )}
         <div className="actions">
           <button type="button" onClick={close}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button className="primary" disabled={!next || next === target.name}>
-            Rename
+            {t("Rename")}
           </button>
         </div>
       </form>
@@ -115,8 +119,10 @@ export function SymbolSites({
               <>
                 <span>
                   {several ? doc.name + " · " : ""}
-                  {cell === undefined ? "" : "Cell " + (cell + 1) + " · "}L
-                  {line.length}
+                  {cell === undefined
+                    ? ""
+                    : t("Cell {value} · ", { value: cell + 1 })}
+                  L{line.length}
                 </span>{" "}
                 <code>
                   {before}

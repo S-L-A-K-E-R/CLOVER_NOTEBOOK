@@ -6,6 +6,7 @@ import type { Location } from "./Sidebar";
 import { FileIcon } from "./common";
 import { Fold } from "./Fold";
 import "./todo.css";
+import { t } from "../i18n/translate";
 
 const examples: Record<(typeof tags)[number], string> = {
   TODO: "check input",
@@ -16,7 +17,7 @@ const examples: Record<(typeof tags)[number], string> = {
 function Examples() {
   return (
     <div className="task-examples">
-      <p>Write a comment like</p>
+      <p>{t("Write a comment like")}</p>
       <ul>
         {tags.map((t) => (
           <li key={t}>
@@ -54,7 +55,8 @@ function Hint() {
   return (
     <div className="task-hint">
       <button className="outline-title" aria-expanded={open} onClick={toggle}>
-        {open ? <ChevronDown /> : <ChevronRight />}How to add a task
+        {open ? <ChevronDown /> : <ChevronRight />}
+        {t("How to add a task")}
       </button>
       <Fold open={open} className="task-hint-body">
         <Examples />
@@ -86,12 +88,12 @@ export function TodoExplorer({
     groups.set(item.doc, list);
   }
   return (
-    <section className="tasks" aria-label="Workspace tasks">
+    <section className="tasks" aria-label={t("Workspace tasks")}>
       <div className="side-body task-list">
         <input
           type="search"
-          aria-label="Filter tasks"
-          placeholder="Filter by text or file"
+          aria-label={t("Filter tasks")}
+          placeholder={t("Filter by text or file")}
           value={query}
           onChange={(e) => search(e.target.value)}
         />
@@ -114,8 +116,8 @@ export function TodoExplorer({
           </div>
         ) : (
           <p role="status">
-            {matches.length} {matches.length === 1 ? "task" : "tasks"}
-            {matches.length > 500 ? " · Showing first 500" : ""}
+            {matches.length} {matches.length === 1 ? t("task") : t("tasks")}
+            {matches.length > 500 ? t(" · Showing first 500") : ""}
           </p>
         )}
         {[...groups].map(([doc, items]) => (
@@ -132,7 +134,7 @@ export function TodoExplorer({
               >
                 <span>
                   <b data-tag={tag}>{tag}</b>{" "}
-                  {cell ? "Cell " + number + " · " : ""}L{line}
+                  {cell ? t("Cell {number} · ", { number }) : ""}L{line}
                 </span>
                 {detail && <span>{detail}</span>}
               </button>

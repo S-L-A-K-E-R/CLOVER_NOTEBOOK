@@ -6,6 +6,7 @@ import type { Runner } from "../runtime/useRunner";
 import type { Values } from "../runtime/watch";
 import { displayValue, expression } from "../editor/expression";
 import "./variables.css";
+import { t } from "../i18n/translate";
 
 function evaluate(name: string, values: Values | undefined) {
   if (!values) return {};
@@ -29,7 +30,7 @@ export function Variables({
   if (!file)
     return (
       <div className="side-body">
-        <p>Open a C file or notebook to inspect variables.</p>
+        <p>{t("Open a C file or notebook to inspect variables.")}</p>
       </div>
     );
   const { active, configure } = watches;
@@ -41,9 +42,9 @@ export function Variables({
     try {
       expression(name);
       if (expressions.includes(name))
-        throw Error("Already watching this expression.");
+        throw Error(t("Already watching this expression."));
       if (expressions.length >= 32)
-        throw Error("Remove a watch before adding more.");
+        throw Error(t("Remove a watch before adding more."));
       configure({ enabled: true, expressions: [...expressions, name] });
       edit("");
       warn("");
@@ -66,8 +67,8 @@ export function Variables({
           <code>{name}</code>
           {pinned ? (
             <IconButton
-              label={"Remove watch " + name}
-              textLabel="Remove"
+              label={t("Remove watch {name}", { name })}
+              textLabel={t("Remove")}
               onClick={() =>
                 configure({
                   enabled,
@@ -79,8 +80,8 @@ export function Variables({
             </IconButton>
           ) : (
             <IconButton
-              label={"Watch " + name}
-              textLabel="Watch"
+              label={t("Watch {name}", { name })}
+              textLabel={t("Watch")}
               disabled={expressions.includes(name) || busy}
               onClick={() => pin(name)}
             >
@@ -89,15 +90,15 @@ export function Variables({
           )}
         </div>
         <small>
-          {stale && "Previous · "}
-          {computed ? "Simplified arithmetic" : "C variable"}
+          {stale && t("Previous · ")}
+          {computed ? t("Simplified arithmetic") : t("C variable")}
         </small>
         <output
           key={sequence}
           className={changed ? "watch-changed" : now.error ? "unavailable" : ""}
         >
           {changed && (
-            <span className="before" title="Previous capture">
+            <span className="before" title={t("Previous capture")}>
               {before.value} →{" "}
             </span>
           )}
@@ -107,7 +108,7 @@ export function Variables({
     );
   }
   return (
-    <section className="side-body watches" aria-label="Variable watches">
+    <section className="side-body watches" aria-label={t("Variable watches")}>
       <strong title={file.name}>{file.name}</strong>
       <label>
         <input
@@ -115,19 +116,19 @@ export function Variables({
           checked={enabled}
           disabled={busy}
           onChange={() => configure({ enabled: !enabled, expressions })}
-        />{" "}
-        Capture on Run
+        />
+        {t("Capture on Run")}
       </label>
       <p role="status" className={stale ? "capture-stale" : ""}>
-        {stale && <b>Previous capture · {sequence}. </b>}
+        {stale && <b>{t("Previous capture · {sequence}.", { sequence })}</b>}
         {!enabled
-          ? "Enable capture or add a watch, then run your code."
+          ? t("Enable capture or add a watch, then run your code.")
           : (notice ??
             (current
-              ? "Last successful capture · " + sequence
-              : "Run a program or cell to inspect its variables."))}
+              ? t("Last successful capture · {sequence}", { sequence })
+              : t("Run a program or cell to inspect its variables.")))}
       </p>
-      <h3>Watches</h3>
+      <h3>{t("Watches")}</h3>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -135,8 +136,8 @@ export function Variables({
         }}
       >
         <input
-          aria-label="Watch expression"
-          placeholder="sum / n, a[i]…"
+          aria-label={t("Watch expression")}
+          placeholder={t("sum / n, a[i]…")}
           maxLength={120}
           value={draft}
           onChange={(e) => {
@@ -146,8 +147,8 @@ export function Variables({
         />
         <IconButton
           type="submit"
-          label="Add watch"
-          textLabel="Add"
+          label={t("Add watch")}
+          textLabel={t("Add")}
           disabled={busy || !draft.trim()}
         >
           <Plus />
@@ -156,19 +157,23 @@ export function Variables({
       {error && <p role="alert">{error}</p>}
       {expressions.length > 0 && (
         <p>
-          Watch calculations use simplified arithmetic. They skip C type
-          conversions and unsigned wraparound. Check captured C values below.
+          {t(
+            "Watch calculations use simplified arithmetic. They skip C type conversions and unsigned wraparound. Check captured C values below.",
+          )}
         </p>
       )}
       {expressions.map((name) => row(name, true))}
-      <h3>Captured C values · {current?.size ?? 0}</h3>
+      <h3>
+        {t("Captured C values ·")} {current?.size ?? 0}
+      </h3>
       {current && [...current.keys()].map((name) => row(name, false))}
       {current?.size === 0 && (
-        <p>No supported initialized variables in scope.</p>
+        <p>{t("No supported initialized variables in scope.")}</p>
       )}
       <p>
-        Numeric values and the first 32 elements of initialized arrays. Watch
-        expressions are read-only and stay in this tab.
+        {t(
+          "Numeric values and the first 32 elements of initialized arrays. Watch expressions are read-only and stay in this tab.",
+        )}
       </p>
       {current && (
         <button
@@ -176,7 +181,7 @@ export function Variables({
           onClick={() => watches.clear(file.id)}
           disabled={busy}
         >
-          Clear values
+          {t("Clear values")}
         </button>
       )}
     </section>

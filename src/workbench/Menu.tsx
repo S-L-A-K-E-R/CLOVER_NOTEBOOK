@@ -14,6 +14,7 @@ import type { ZoomChange } from "../zoom";
 import { ZoomControl } from "./ZoomControl";
 import type { Action } from "./types";
 import "./zoom.css";
+import { t } from "../i18n/translate";
 
 type OpenMenu = {
   id: string;
@@ -115,7 +116,7 @@ export function Menu({
         ref={ref}
         data-compact={menu.compact || undefined}
         role="menu"
-        aria-label={menu.view ? "Code actions" : undefined}
+        aria-label={menu.view ? t("Code actions") : undefined}
         onKeyDown={(e) => {
           if (!menu.view) return;
           if (e.key === "Tab") {
@@ -179,17 +180,20 @@ export function Menu({
               {item.icon}
               {item.label}
               {item.comingSoon && (
-                <span className="standard-status">Coming soon</span>
+                <span className="standard-status">{t("Coming soon")}</span>
               )}
               <span className="fill" />
               {item.year && (
-                <span className="standard-year" title="ISO publication year">
+                <span
+                  className="standard-year"
+                  title={t("ISO publication year")}
+                >
                   {item.year}
                 </span>
               )}
               {item.checked !== undefined && (
                 <span className="view-state" aria-hidden="true">
-                  {item.checked ? "On" : "Off"}
+                  {item.checked ? t("On") : t("Off")}
                 </span>
               )}
               {item.key && <kbd>{item.key}</kbd>}

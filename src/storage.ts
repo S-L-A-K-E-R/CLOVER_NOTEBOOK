@@ -20,6 +20,7 @@ import { restoreMotionSpeed } from "./motionSpeed";
 import { systemScheme } from "./systemScheme";
 import { defaultTheme, restoreTheme } from "./theme";
 import { restoreZoom } from "./zoom";
+import { t } from "./i18n/translate";
 
 // What a new browser starts with: example files in the Explorer and nothing
 // open, so the start page is the first thing people see.
@@ -150,7 +151,7 @@ async function saveRecord(name: string, value: unknown) {
 }
 export function persist(data: Saved) {
   const open = db;
-  if (!open) return Promise.reject(Error("Storage is unavailable."));
+  if (!open) return Promise.reject(Error(t("Storage is unavailable.")));
   return new Promise<void>((resolve, reject) => {
     const tx = open.transaction("workbench", "readwrite");
     // Comparing inside the same read/write transaction prevents an older

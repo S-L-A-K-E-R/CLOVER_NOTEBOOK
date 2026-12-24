@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { persist, StorageConflict, type Saved } from "../storage";
 import { motionAllowed, motionTime } from "../ui/motion";
 import type { Notify } from "../notice";
+import { t } from "../i18n/translate";
 
 const savedLocally = "Saved locally";
 const writeDelay = 180;
@@ -70,11 +71,13 @@ export function useAutosave({
         },
         (e) => {
           if (active) {
-            setMessage("Unsaved · export a copy");
+            setMessage(t("Unsaved · export a copy"));
             notify(
               e instanceof StorageConflict
-                ? "Newer work in another tab. Export these edits before reloading."
-                : "Storage unavailable. Download a copy.",
+                ? t(
+                    "Newer work in another tab. Export these edits before reloading.",
+                  )
+                : t("Storage unavailable. Download a copy."),
               "error",
             );
           }

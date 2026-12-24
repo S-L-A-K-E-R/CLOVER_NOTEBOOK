@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Coverage as Report } from "../runtime/coverage";
 import "./coverage.css";
+import { t } from "../i18n/translate";
 
 export function Coverage({
   report,
@@ -25,16 +26,19 @@ export function Coverage({
     0,
   );
   return (
-    <section className="coverage-report" aria-label="Code coverage">
+    <section className="coverage-report" aria-label={t("Code coverage")}>
       <div className="coverage-summary">
         <strong>{percent}%</strong>
         <progress
           value={reached}
           max={lines.length}
-          aria-label="Lines reached"
+          aria-label={t("Lines reached")}
         />
         <span>
-          {reached}/{lines.length} lines reached
+          {t("{reached}/{count} lines reached", {
+            reached,
+            count: lines.length,
+          })}
         </span>
         {branches.length > 0 && (
           <span>
@@ -46,8 +50,8 @@ export function Coverage({
             type="checkbox"
             checked={gaps}
             onChange={(e) => filter(e.target.checked)}
-          />{" "}
-          Missed or partial
+          />
+          {t("Missed or partial")}
         </label>
       </div>
       <div className="coverage-rows">
@@ -61,22 +65,23 @@ export function Coverage({
             >
               <b>{status}</b>
               <span>
-                {cell < 0 ? file.name : "Cell " + (cell + 1)} · L{line}
+                {cell < 0 ? file.name : t("Cell {value}", { value: cell + 1 })}{" "}
+                · L{line}
               </span>
               <strong>×{hits}</strong>
               {outcomes.map(({ yes, no }, i) => (
-                <span key={i}>
-                  True {yes} · False {no}
-                </span>
+                <span key={i}>{t("True {yes} · False {no}", { yes, no })}</span>
               ))}
               <code>{sources[Math.max(0, cell)]?.[line - 1]?.trim()}</code>
             </button>
           ))}
         {selected.length > limit && (
-          <button onClick={() => more(limit + 300)}>Show more lines</button>
+          <button onClick={() => more(limit + 300)}>
+            {t("Show more lines")}
+          </button>
         )}
         {gaps && lines.every((l) => l.status === "covered") && (
-          <p>Every measured line and outcome was reached.</p>
+          <p>{t("Every measured line and outcome was reached.")}</p>
         )}
       </div>
     </section>

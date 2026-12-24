@@ -7,6 +7,7 @@ import {
   type Values,
 } from "../charts.ts";
 import type { Series } from "../model.ts";
+import { t } from "../i18n/translate.ts";
 
 type Kind = ChartData["kind"];
 type Titles = Pick<Chart, "title" | "x" | "y">;
@@ -24,19 +25,19 @@ export function chartRecorder() {
 
   function count() {
     if (++points > chartLimits.points)
-      throw Error("Plot limit reached (20,000 points per run).");
+      throw Error(t("Plot limit reached (20,000 points per run)."));
   }
   function named<T extends { name: string }>(list: T[], name: string, make: T) {
     const found = list.find((s) => s.name === name);
     if (found) return found;
     if (list.length >= chartLimits.series)
-      throw Error("A plot can contain up to 16 series.");
+      throw Error(t("A plot can contain up to 16 series."));
     list.push(make);
     return make;
   }
   function add(data: ChartData) {
     if (charts.length >= chartLimits.charts)
-      throw Error("A cell or program can show up to 16 charts.");
+      throw Error(t("A cell or program can show up to 16 charts."));
     current = { ...started, ...data };
     started = undefined;
     charts.push(current);
@@ -80,7 +81,7 @@ export function chartRecorder() {
       let index = labels.indexOf(label);
       if (index < 0) {
         if (labels.length >= chartLimits.labels)
-          throw Error("A bar chart can contain up to 200 labels.");
+          throw Error(t("A bar chart can contain up to 200 labels."));
         index = labels.push(label) - 1;
         for (const s of series) s.values.push(null);
       }
@@ -98,13 +99,13 @@ export function chartRecorder() {
     },
     bins(count: number) {
       if (count < 0 || count > chartLimits.bins)
-        throw Error("Choose 1 to 200 histogram bins, or 0 for automatic.");
+        throw Error(t("Choose 1 to 200 histogram bins, or 0 for automatic."));
       requestedBins = count || undefined;
       if (current?.kind === "histogram") current.bins = requestedBins;
     },
     heatmap(name: string, values: number[], columns: number) {
       if ((cells += values.length) > chartLimits.cells)
-        throw Error("Heatmap limit reached (65,536 values per run).");
+        throw Error(t("Heatmap limit reached (65,536 values per run)."));
       add({
         kind: "heatmap",
         name,

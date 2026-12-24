@@ -16,6 +16,8 @@ import {
 } from "../sync/github";
 import { Modal } from "../ui/common";
 import { AdvancedOptions } from "./AdvancedOptions";
+import { rich } from "../i18n/rich";
+import { t } from "../i18n/translate";
 
 // Enough to choose from if GitHub's own lists can't be loaded.
 const commonGitignores = ["C", "C++", "CMake"];
@@ -138,7 +140,7 @@ export function NewRepositoryDialog({
   }
 
   return (
-    <Modal title="New repository" close={close}>
+    <Modal title={t("New repository")} close={close}>
       <form
         className="new-repository"
         onSubmit={(e) => {
@@ -147,7 +149,7 @@ export function NewRepositoryDialog({
         }}
       >
         <label>
-          Name
+          {t("Name")}
           <input
             data-focus
             autoCapitalize="none"
@@ -158,7 +160,9 @@ export function NewRepositoryDialog({
             onFocus={(e) => e.target.select()}
             onChange={(e) => setTyped(e.target.value)}
           />
-          {name !== typed.trim() && name && <small>Created as {name}</small>}
+          {name !== typed.trim() && name && (
+            <small>{t("Created as {name}", { name })}</small>
+          )}
         </label>
         <label className="check">
           <input
@@ -177,11 +181,11 @@ export function NewRepositoryDialog({
         </label>
         <AdvancedOptions>
           <label>
-            Description
+            {t("Description")}
             <input
               value={description}
               maxLength={350}
-              placeholder="Optional"
+              placeholder={t("Optional")}
               onChange={(e) => setDescription(e.target.value)}
             />
           </label>
@@ -199,17 +203,24 @@ export function NewRepositoryDialog({
               </select>
             </label>
             <label>
-              Hash
-              <select
-                value={hash}
-                title="How Git identifies commits. It can't change later."
-                onChange={(e) =>
-                  setHash(e.target.value as NewRepository["hash"])
-                }
-              >
-                <option value="sha1">SHA-1 (works everywhere)</option>
-                <option value="sha256">SHA-256 (newer, in preview)</option>
-              </select>
+              {rich(
+                "Hash<select><option>SHA-1 (works everywhere)</option><option2>SHA-256 (newer, in preview)</option2></select>",
+                {
+                  option: (text) => <option value="sha1">{text}</option>,
+                  option2: (text) => <option value="sha256">{text}</option>,
+                  select: (text) => (
+                    <select
+                      value={hash}
+                      title="How Git identifies commits. It can't change later."
+                      onChange={(e) =>
+                        setHash(e.target.value as NewRepository["hash"])
+                      }
+                    >
+                      {text}
+                    </select>
+                  ),
+                },
+              )}
             </label>
             <label>
               .gitignore
@@ -238,19 +249,23 @@ export function NewRepositoryDialog({
               </select>
             </label>
             <label>
-              License
-              <select
-                value={license}
-                title="What others may do with your code"
-                onChange={(e) => setLicense(e.target.value)}
-              >
-                <option value="">None</option>
-                {licenses.map(({ key, name }) => (
+              {rich("License<select><option>None</option>{value}</select>", {
+                option: (text) => <option value="">{text}</option>,
+                value: licenses.map(({ key, name }) => (
                   <option key={key} value={key}>
                     {name}
                   </option>
-                ))}
-              </select>
+                )),
+                select: (text) => (
+                  <select
+                    value={license}
+                    title="What others may do with your code"
+                    onChange={(e) => setLicense(e.target.value)}
+                  >
+                    {text}
+                  </select>
+                ),
+              })}
             </label>
           </div>
           <label className="check">
@@ -260,8 +275,9 @@ export function NewRepositoryDialog({
               onChange={(e) => setReadme(e.target.checked)}
             />
             <span>
-              Add a README
-              <small>A page that describes your project.</small>
+              {rich(
+                "Add a README<small>A page that describes your project.</small>",
+              )}
             </span>
           </label>
         </AdvancedOptions>
@@ -272,42 +288,58 @@ export function NewRepositoryDialog({
               <>
                 {signedIn && (
                   <>
-                    <a href={acceptPermission} target="_blank" rel="noreferrer">
-                      Accept the new permission
-                    </a>{" "}
-                    and try again, or create{" "}
+                    {rich(
+                      "<link>Accept the new permission</link> and try again, or create",
+                      {
+                        link: (text) => (
+                          <a
+                            href={acceptPermission}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {text}
+                          </a>
+                        ),
+                      },
+                    )}
                   </>
                 )}
-                {!signedIn && "Create "}
-                it on GitHub with the link below.
+                {!signedIn && t("Create ")}
+                {t("it on GitHub with the link below.")}
               </>
             )}
           </p>
         )}
         <p className="on-github">
-          Need a template or more settings?{" "}
-          <a
-            href={onGitHub}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => {
-              close();
-              onGoToGitHub();
-            }}
-          >
-            Create it on GitHub
-            <ExternalLink />
-          </a>
+          {rich(
+            "Need a template or more settings? <link>Create it on GitHub{icon}</link>",
+            {
+              icon: <ExternalLink />,
+              link: (text) => (
+                <a
+                  href={onGitHub}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => {
+                    close();
+                    onGoToGitHub();
+                  }}
+                >
+                  {text}
+                </a>
+              ),
+            },
+          )}
         </p>
         <div className="actions">
           <button type="button" onClick={close}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             className="primary"
             disabled={creating || !name || /^\.+$/.test(name)}
           >
-            {creating ? "Creating…" : "Create and open"}
+            {creating ? t("Creating…") : t("Create and open")}
           </button>
         </div>
       </form>

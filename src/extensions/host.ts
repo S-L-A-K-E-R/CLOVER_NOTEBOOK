@@ -1,5 +1,6 @@
 import sandbox from "./sandbox.html?raw";
 import type { Kind } from "../model";
+import { t } from "../i18n/translate";
 
 export type Extension = { name: string; source: string };
 export type Context = {
@@ -25,10 +26,10 @@ export function runExtension(
   let timeout: number;
   let abort: () => void;
   const result = new Promise<Result>((resolve, reject) => {
-    abort = () => reject(Error("Extension stopped."));
+    abort = () => reject(Error(t("Extension stopped.")));
     signal.addEventListener("abort", abort, { once: true });
     timeout = window.setTimeout(
-      () => reject(Error("Extension timed out after 3 seconds.")),
+      () => reject(Error(t("Extension timed out after 3 seconds."))),
       3000,
     );
     frame.onload = () => {
@@ -48,7 +49,7 @@ export function runExtension(
           (typeof insert !== "string" || !insert || insert.length > 65536)) ||
         (!message && !insert)
       )
-        return reject(Error("Return a short message or text to insert."));
+        return reject(Error(t("Return a short message or text to insert.")));
       resolve({ message, insert });
     };
     document.body.append(frame);

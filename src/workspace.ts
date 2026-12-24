@@ -10,6 +10,7 @@ import {
 } from "./model.ts";
 import { editedCells } from "./notebook.ts";
 import { basename, dirname, isInside, join, parents } from "./paths.ts";
+import { t } from "./i18n/translate.ts";
 
 // Pure workspace updates. Keep React and the DOM out of this module so that
 // every rule here stays testable with plain `node --test`.
@@ -223,7 +224,7 @@ export function copyFolder(
   for (let i = 2; existing.some((path) => sameName(path, target)); i++)
     target = wanted + "-" + i;
   if (!validFolder(target))
-    throw Error("The copied folder's name is too long.");
+    throw Error(t("The copied folder's name is too long."));
   const files = source.files
     .filter((f) => isInside(f.name, folder))
     .map((f) => copyDoc(f, movedPath(f.name, folder, target)));

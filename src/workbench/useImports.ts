@@ -13,6 +13,7 @@ import { freeWorkspaceName, insertFile } from "../workspace";
 import type { Dialog } from "./types";
 import type { History } from "./useHistory";
 import type { Notify } from "../notice";
+import { t } from "../i18n/translate";
 
 function openedMessage(files: Doc[]) {
   const damaged = files.find(isDamagedNotebook);
@@ -82,7 +83,7 @@ export function useImports({
       notify(openedMessage(batch.files));
       hideOverlay();
     } catch (e) {
-      notify("Import failed · " + err(e), "error");
+      notify(t("Import failed · {problem}", { problem: err(e) }), "error");
     } finally {
       importing.current = false;
     }

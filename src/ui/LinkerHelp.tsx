@@ -3,6 +3,8 @@ import type { Doc } from "../model";
 import type { Runner } from "../runtime/useRunner";
 import type { LinkReport } from "../editor/linker";
 import "./linker.css";
+import { rich } from "../i18n/rich";
+import { t } from "../i18n/translate";
 
 export function LinkerHelp({
   runner: r,
@@ -27,35 +29,44 @@ export function LinkerHelp({
   );
   const target = r.sources.find((f) => f.id === entry);
   return (
-    <section className="linker" aria-label="Linker help">
-      <p>Sources in this build · {built.map((f) => f.name).join(", ")}</p>
+    <section className="linker" aria-label={t("Linker help")}>
+      <p>
+        {rich("Sources in this build · {value}", {
+          value: built.map((f) => f.name).join(", "),
+        })}
+      </p>
       {report.automatic ? (
         <p>
-          Clover added the files that define what this program uses. To decide
-          yourself, choose them here.
+          {t(
+            "Clover added the files that define what this program uses. To decide yourself, choose them here.",
+          )}
         </p>
       ) : (
         <details>
-          <summary>Original linker output</summary>
+          <summary>{t("Original linker output")}</summary>
           <pre>{report.raw}</pre>
         </details>
       )}
       <fieldset disabled={r.busy}>
-        <legend>Choose files to build</legend>
+        <legend>{t("Choose files to build")}</legend>
         <label>
-          Entry point
-          <select
-            aria-label="Entry point"
-            value={entry}
-            onChange={(e) => choose(e.target.value)}
-          >
-            {r.sources.map((f) => (
+          {rich("Entry point<select>{value}</select>", {
+            value: r.sources.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
                 {entries.includes(f.id) ? " · main" : ""}
               </option>
-            ))}
-          </select>
+            )),
+            select: (text) => (
+              <select
+                aria-label="Entry point"
+                value={entry}
+                onChange={(e) => choose(e.target.value)}
+              >
+                {text}
+              </select>
+            ),
+          })}
         </label>
         {r.sources
           .filter((f) => f.id !== entry)
@@ -72,12 +83,13 @@ export function LinkerHelp({
                 }}
               />
               {f.name}
-              {entries.includes(f.id) ? " · also defines main" : ""}
+              {entries.includes(f.id) ? t(" · also defines main") : ""}
             </label>
           ))}
         <p>
-          Applies to this entry point until reset or reload. Other files stay in
-          the workspace.
+          {t(
+            "Applies to this entry point until reset or reload. Other files stay in the workspace.",
+          )}
         </p>
         <button
           className="primary"
@@ -93,7 +105,7 @@ export function LinkerHelp({
             open(target);
           }}
         >
-          Use selection
+          {t("Use selection")}
         </button>
       </fieldset>
     </section>

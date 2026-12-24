@@ -10,6 +10,8 @@ import { basename } from "../paths";
 import { IconButton } from "./common";
 import type { Location } from "./Sidebar";
 import "./fileViews.css";
+import { rich } from "../i18n/rich";
+import { t } from "../i18n/translate";
 
 export type FileViewProps = {
   file: Doc;
@@ -101,7 +103,7 @@ export function FileContents({
       {labels.length > 0 && (
         <div className="file-bar">
           {labels.length > 1 && (
-            <div role="group" aria-label="View as" className="view-switch">
+            <div role="group" aria-label={t("View as")} className="view-switch">
               {labels.map((name) => (
                 <button
                   key={name}
@@ -116,8 +118,8 @@ export function FileContents({
           <div className="view-tools" ref={setTools} />
           {exportMenu && (
             <IconButton
-              label="Print or export"
-              textLabel="Export"
+              label={t("Print or export")}
+              textLabel={t("Export")}
               aria-haspopup="menu"
               onClick={exportMenu}
             >
@@ -144,13 +146,14 @@ function BinaryFile({ file, download }: FileViewProps) {
       <File />
       <h2>{basename(file.name)}</h2>
       <p>
-        This file isn’t text, so there is nothing to edit here (
-        {fileSize(file.bytes?.length ?? 0)}). Clover keeps it unchanged, and
-        your programs can read it.
+        {rich(
+          "This file isn’t text, so there is nothing to edit here ({value}). Clover keeps it unchanged, and your programs can read it.",
+          { value: fileSize(file.bytes?.length ?? 0) },
+        )}
       </p>
       <button className="primary" onClick={download}>
         <Download />
-        Download
+        {t("Download")}
       </button>
     </section>
   );

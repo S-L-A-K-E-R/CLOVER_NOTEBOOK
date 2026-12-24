@@ -4,6 +4,8 @@ import type { Settings } from "../../model";
 import { Fold } from "../Fold";
 import { liquidGlass } from "./liquidGlass";
 import "./glassControl.css";
+import { rich } from "../../i18n/rich";
+import { t } from "../../i18n/translate";
 
 // A small menu over a lot of code, because Settings covers the real page.
 function Sample() {
@@ -50,10 +52,9 @@ export function GlassControl({
     <div className="glass-control">
       <label className="pref">
         <span>
-          Liquid glass menus
-          <small>
-            Menus like thick glass that bends the page behind their edges.
-          </small>
+          {rich(
+            "Liquid glass menus<small>Menus like thick glass that bends the page behind their edges.</small>",
+          )}
         </span>
         <input
           type="checkbox"
@@ -63,7 +64,7 @@ export function GlassControl({
       </label>
       <Fold open={on}>
         <div className="glass-transparency">
-          <label htmlFor={id}>Glass transparency</label>
+          <label htmlFor={id}>{t("Glass transparency")}</label>
           <input
             id={id}
             type="range"

@@ -18,6 +18,7 @@ import type { Autosave } from "./useAutosave";
 import { useTabDrag } from "./useTabDrag";
 import { useTabSelection } from "./useTabSelection";
 import "./tabs.css";
+import { t } from "../i18n/translate";
 
 export function TabBar({
   workspace: w,
@@ -98,12 +99,12 @@ export function TabBar({
               <FileIcon name={f.name} />
               {basename(f.name)}
               {ambiguous(f) && (
-                <small>{dirname(f.name) || "Workspace root"}</small>
+                <small>{dirname(f.name) || t("Workspace root")}</small>
               )}
             </button>
             <IconButton
-              label={"Close " + f.name}
-              textLabel="Close"
+              label={t("Close {name}", { name: f.name })}
+              textLabel={t("Close")}
               onClick={() => c.closeTabs([f])}
             >
               <X />
@@ -112,8 +113,8 @@ export function TabBar({
         ))}
       </Rearrange>
       <IconButton
-        label="New…"
-        textLabel="New"
+        label={t("New…")}
+        textLabel={t("New")}
         className="add-tab"
         onClick={(e) => menuAt("add", menus.File.slice(0, 4), e)}
       >
@@ -126,27 +127,29 @@ export function TabBar({
         aria-busy={save.dirty && save.healthy}
         title={
           save.status === "Saved locally"
-            ? "Changes are saved automatically in this browser"
+            ? t("Changes are saved automatically in this browser")
             : save.status
         }
       >
         {save.healthy ? <CloudCheck /> : <TriangleAlert />}
         <span>
-          {textOnly && save.status === "Saved locally" ? "Saved" : save.status}
+          {textOnly && save.status === "Saved locally"
+            ? t("Saved")
+            : save.status}
         </span>
       </span>
       <IconButton
-        label="Download file"
-        textLabel="Download"
-        title="Download file (Ctrl+Shift+S)"
+        label={t("Download file")}
+        textLabel={t("Download")}
+        title={t("Download file (Ctrl+Shift+S)")}
         disabled={!file}
         onClick={() => c.exportFile()}
       >
         <Download />
       </IconButton>
       <IconButton
-        label="File actions"
-        textLabel="Actions"
+        label={t("File actions")}
+        textLabel={t("Actions")}
         onClick={(e) =>
           file
             ? fileMenu(e, [file])

@@ -17,6 +17,7 @@ import { Rearrange } from "./Rearrange";
 import type { useFileSelection, useFileTree } from "./useFileTree";
 import { VisibleRows } from "./VisibleRows";
 import "./tree.css";
+import { t } from "../i18n/translate";
 
 type Dragged = { files: Doc[] } | { folder: string };
 export type ExplorerCommands = {
@@ -118,22 +119,26 @@ export function FileTree({
           <span>{w.name}</span>
         </button>
         {paste && (
-          <IconButton label="Paste files" textLabel="Paste" onClick={paste}>
+          <IconButton
+            label={t("Paste files")}
+            textLabel={t("Paste")}
+            onClick={paste}
+          >
             <ClipboardPaste />
           </IconButton>
         )}
         {switchWorkspace && (
           <IconButton
-            label="Switch workspace"
-            textLabel="Switch"
+            label={t("Switch workspace")}
+            textLabel={t("Switch")}
             onClick={switchWorkspace}
           >
             <Folders />
           </IconButton>
         )}
         <IconButton
-          label="Rename workspace"
-          textLabel="Rename"
+          label={t("Rename workspace")}
+          textLabel={t("Rename")}
           onClick={renameWorkspace}
         >
           <MoreHorizontal />
@@ -195,8 +200,8 @@ export function FileTree({
                         <span>{name}</span>
                       </button>
                       <IconButton
-                        label={"Options for " + path}
-                        textLabel="More"
+                        label={t("Options for {path}", { path })}
+                        textLabel={t("More")}
                         onClick={(e) => c.folderMenu(e, path)}
                       >
                         <MoreHorizontal />
@@ -219,11 +224,11 @@ export function FileTree({
                   >
                     <label
                       className="file-check"
-                      title="Select file · Shift+click for a range"
+                      title={t("Select file · Shift+click for a range")}
                     >
                       <input
                         type="checkbox"
-                        aria-label={"Select " + f.name}
+                        aria-label={t("Select {name}", { name: f.name })}
                         checked={checked.has(f.id)}
                         onChange={(e) =>
                           toggle(f.id, (e.nativeEvent as PointerEvent).shiftKey)
@@ -248,8 +253,8 @@ export function FileTree({
                       <span>{basename(f.name)}</span>
                     </button>
                     <IconButton
-                      label={"Options for " + f.name}
-                      textLabel="More"
+                      label={t("Options for {name}", { name: f.name })}
+                      textLabel={t("More")}
                       onClick={(e) => fileMenu(e, group(f))}
                     >
                       <MoreHorizontal />

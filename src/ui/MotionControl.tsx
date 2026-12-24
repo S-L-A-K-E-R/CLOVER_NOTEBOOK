@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { motionSpeeds, type MotionSpeed } from "../motionSpeed";
 import { easing, motionTime, reducedMotion } from "./motion";
 import "./motionControl.css";
+import { t } from "../i18n/translate";
 
 function watchReducedMotion(changed: () => void) {
   reducedMotion.addEventListener("change", changed);
@@ -64,11 +65,11 @@ export function MotionControl({
   return (
     <div className="pref motion-control">
       <span>
-        <label htmlFor={id}>Animation speed</label>
+        <label htmlFor={id}>{t("Animation speed")}</label>
         <small id={id + "-detail"}>
           {reduced
-            ? "Your system asks for reduced motion, so nothing moves."
-            : "For everything that opens, closes or moves."}
+            ? t("Your system asks for reduced motion, so nothing moves.")
+            : t("For everything that opens, closes or moves.")}
         </small>
       </span>
       <div>

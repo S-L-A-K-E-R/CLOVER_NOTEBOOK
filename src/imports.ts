@@ -11,6 +11,7 @@ import {
   type Workspace,
 } from "./model.ts";
 import { fileAt, startFile } from "./workspace.ts";
+import { t } from "./i18n/translate.ts";
 
 export type ImportBatch = {
   files: Doc[];
@@ -37,7 +38,9 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
     archive = false;
   function reserve(bytes: number) {
     if (++count > maxFiles || (total += bytes) > 32 * MAX_FILE)
-      throw Error(`Import limit: ${maxFiles} files, 128 MiB total.`);
+      throw Error(
+        t("Import limit: {maxFiles} files, 128 MiB total.", { maxFiles }),
+      );
   }
   function supported(path: string, bytes: number) {
     const tool = path.match(toolData)?.[0];
@@ -55,7 +58,7 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
       // Archives can list folders on their own, which keeps empty ones.
       const folder = path.slice(0, -1);
       if (validFolder(folder) && folders.add(folder).size > 500)
-        throw Error("Import limit: 500 folders.");
+        throw Error(t("Import limit: 500 folders."));
     } else
       skipped.push({
         path,
@@ -68,7 +71,8 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
   for (const file of input) {
     if (/\.zip$/i.test(file.name)) {
       archive = true;
-      if (file.size > MAX_FILE * 8) throw Error("File too large: " + file.name);
+      if (file.size > MAX_FILE * 8)
+        throw Error(t("File too large: {name}", { name: file.name }));
       const { unzipSync } = await import("fflate");
       const sizes = new Map<string, number>();
       const entries = unzipSync(new Uint8Array(await file.arrayBuffer()), {
@@ -76,10 +80,12 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
           if (!supported(name, originalSize)) return false;
           if (sizes.has(name))
             throw Error(
-              "Duplicate ZIP path: " + name + ". Import the files separately.",
+              t("Duplicate ZIP path: {name}. Import the files separately.", {
+                name,
+              }),
             );
           if (compression === 0 && size !== originalSize)
-            throw Error("Invalid ZIP size for " + name);
+            throw Error(t("Invalid ZIP size for {name}", { name }));
           sizes.set(name, originalSize);
           reserve(originalSize);
           return true;
@@ -87,7 +93,7 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
       });
       for (const [name, bytes] of Object.entries(entries)) {
         if (bytes.length !== sizes.get(name))
-          throw Error("Incomplete ZIP entry: " + name);
+          throw Error(t("Incomplete ZIP entry: {name}", { name }));
         files.push(docFromBytes(name, bytes));
       }
     } else if (supported(file.name, file.size)) {

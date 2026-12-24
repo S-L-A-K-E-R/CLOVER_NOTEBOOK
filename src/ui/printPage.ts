@@ -1,3 +1,4 @@
+import { t } from "../i18n/translate";
 // Prints an HTML document through the browser's print window, where the user can
 // also save it as a PDF.
 
@@ -20,7 +21,7 @@ export async function printPage(html: string, title: string) {
     "position:fixed;top:0;left:-300mm;width:210mm;height:297mm;border:0;visibility:hidden";
   await new Promise<void>((resolve, reject) => {
     page.onload = () => resolve();
-    page.onerror = () => reject(Error("The page could not be prepared."));
+    page.onerror = () => reject(Error(t("The page could not be prepared.")));
     page.src = address;
     document.body.append(page);
   }).finally(() => URL.revokeObjectURL(address));

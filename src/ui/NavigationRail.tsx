@@ -20,6 +20,7 @@ import { easeWidth, motionAllowed, motionTime } from "./motion";
 import { interfaceScale, rem } from "./scale";
 import type { Scheme } from "../themes";
 import type { Side } from "./Sidebar";
+import { t } from "../i18n/translate";
 
 const panels: [Side, LucideIcon][] = [
   ["Explorer", Files],
@@ -177,7 +178,7 @@ export function NavigationRail(p: Props) {
   }
 
   return (
-    <nav ref={rail} className="rail" aria-label="Workspace navigation">
+    <nav ref={rail} className="rail" aria-label={t("Workspace navigation")}>
       <div
         ref={body}
         className="rail-body"
@@ -223,7 +224,7 @@ export function NavigationRail(p: Props) {
           className="rail-size"
           role="separator"
           tabIndex={0}
-          aria-label="Resize navigation bar"
+          aria-label={t("Resize navigation bar")}
           aria-controls="rail-items"
           aria-orientation="vertical"
           aria-valuemin={0}
@@ -236,7 +237,7 @@ export function NavigationRail(p: Props) {
                 ? "Short labels"
                 : "Icons only"
           }
-          title="Drag to resize navigation · Double-click to toggle labels"
+          title={t("Drag to resize navigation · Double-click to toggle labels")}
           onDoubleClick={() => commit(width ? 0 : expandedWidth)}
           onKeyDown={(e) => {
             if (e.altKey || e.ctrlKey || e.metaKey || drag) return;

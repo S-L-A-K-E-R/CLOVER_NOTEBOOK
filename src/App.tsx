@@ -160,6 +160,7 @@ import {
   withCells,
 } from "./workspace";
 import { changeZoom } from "./zoom";
+import { t } from "./i18n/translate";
 
 // Few people open it, and it brings a check for every library.
 const LibraryCheck = lazy(() => import("./ui/LibraryCheck"));
@@ -377,7 +378,8 @@ function Workbench({
   });
   const markdownExport = useMarkdownExport(w.files, notify);
   function switchTo(project: Project) {
-    if (r.busy) return notify("Finish or stop the current run first.", "hint");
+    if (r.busy)
+      return notify(t("Finish or stop the current run first."), "hint");
     activate({
       ...project,
       settings: s,
@@ -406,7 +408,7 @@ function Workbench({
   function removeRepository(workspace: Workspace) {
     if (workspace === w) {
       if (r.busy)
-        return notify("Finish or stop the current run first.", "hint");
+        return notify(t("Finish or stop the current run first."), "hint");
       const [next, ...rest] = others.length
         ? others
         : [{ workspace: emptyWorkspace("My workspace"), versions: [] }];
@@ -416,8 +418,8 @@ function Workbench({
       setOthers((old) =>
         old?.filter((project) => project.workspace !== workspace),
       );
-      notify(`Removed ${workspace.name} from Clover`);
-    } else notify("This workspace just changed. Try again.", "hint");
+      notify(t("Removed {name} from Clover", { name: workspace.name }));
+    } else notify(t("This workspace just changed. Try again."), "hint");
   }
   const { importFiles, applyImport } = useImports({
     workspace: w,
@@ -518,7 +520,7 @@ function Workbench({
   async function format(id = currentId()) {
     const view = editors.current.get(id);
     if (!view || !file || !isCEditor(file, id))
-      return notify("Select C code first.", "hint");
+      return notify(t("Select C code first."), "hint");
     try {
       const formatted = await clangFormat(view, {
         indent: s.indent,
@@ -529,19 +531,19 @@ function Workbench({
           editCause.current = undefined;
         },
       });
-      if (formatted) notify("Formatted with clang-format");
-      else notify("Code changed. Format again.", "hint");
+      if (formatted) notify(t("Formatted with clang-format"));
+      else notify(t("Code changed. Format again."), "hint");
     } catch (e) {
-      notify("Format failed · " + err(e), "error");
+      notify(t("Format failed · {problem}", { problem: err(e) }), "error");
     }
   }
   function include(header: string) {
     if (!file || !isCSource(file))
-      return notify("Select a C file or notebook first.", "hint");
+      return notify(t("Select a C file or notebook first."), "hint");
     if (included(file).has(header))
-      return notify("Header already included.", "hint");
+      return notify(t("Header already included."), "hint");
     update(prependLine(file, includeLine(header), selected));
-    notify("Added " + header);
+    notify(t("Added {header}", { header }));
     hideOverlay();
   }
 
@@ -549,14 +551,22 @@ function Workbench({
     const result = await terminalWindow.open(onTop);
     if (result === "blocked")
       return notify(
-        "Your browser blocked the window. Allow pop-ups for this site, then try again.",
+        t(
+          "Your browser blocked the window. Allow pop-ups for this site, then try again.",
+        ),
         "error",
       );
     if (result === "failed")
-      return notify("Your browser could not keep the window on top.", "error");
+      return notify(
+        t("Your browser could not keep the window on top."),
+        "error",
+      );
     if (result === "needs-click") {
       showDialog({ type: "pin-terminal" });
-      notify("Confirm in the main window to keep the terminal on top.", "hint");
+      notify(
+        t("Confirm in the main window to keep the terminal on top."),
+        "hint",
+      );
       return window.focus();
     }
     // So that the terminal is back in its place when the window closes.
@@ -586,7 +596,7 @@ function Workbench({
       setWorkspace((old) => moveTabs(old, files, before)),
     editAction: (run) => () => {
       const view = currentEditor();
-      if (!view) return notify("Select an editor first.", "hint");
+      if (!view) return notify(t("Select an editor first."), "hint");
       view.focus();
       run(view);
     },
@@ -637,7 +647,7 @@ function Workbench({
     zoom: (step) => {
       const zoom = changeZoom(s.zoom, step);
       changeSettings({ zoom });
-      notify(`Zoom ${zoom}%`);
+      notify(t("Zoom {zoom}%", { zoom }));
     },
   };
   const menus = applicationMenus(commands, {
@@ -881,8 +891,8 @@ function Workbench({
       {focused && (
         <IconButton
           className="exit-focus"
-          label="Exit focus view (Esc)"
-          textLabel="Exit focus"
+          label={t("Exit focus view (Esc)")}
+          textLabel={t("Exit focus")}
           onClick={toggleFocus}
         >
           <Minimize />
@@ -1177,7 +1187,10 @@ function Workbench({
           jumpTo={(location) => {
             close();
             if (!dialog.files.every((f) => w.files.includes(f)))
-              return notify("A file changed. Find references again.", "hint");
+              return notify(
+                t("A file changed. Find references again."),
+                "hint",
+              );
             open(location);
           }}
         />
@@ -1193,10 +1206,15 @@ function Workbench({
               current.length !== dialog.plan.files.length ||
               !current.every((f) => dialog.plan.files.includes(f))
             )
-              throw Error("A file changed. Close this preview and try again.");
+              throw Error(
+                t("A file changed. Close this preview and try again."),
+              );
             if (changed.length > historyLimit)
               throw Error(
-                `This changes ${changed.length} files, and History can only keep ${historyLimit} of them.`,
+                t(
+                  "This changes {count} files, and History can only keep {historyLimit} of them.",
+                  { count: changed.length, historyLimit },
+                ),
               );
             const cause: Cause = {
               kind: "symbol",
@@ -1360,7 +1378,7 @@ function Workbench({
       {dragging && (
         <div className="drop" ref={fade}>
           <BrandMark />
-          Drop files to open
+          {t("Drop files to open")}
         </div>
       )}
       {r.busy && (
@@ -1375,8 +1393,10 @@ function Workbench({
       )}
       {save.showTip && (
         <div className="toast save-tip" role="status" ref={rise}>
-          <CloudCheck /> Clover saves automatically in this browser. You can
-          keep typing.
+          <CloudCheck />{" "}
+          {t(
+            "Clover saves automatically in this browser. You can keep typing.",
+          )}
         </div>
       )}
       {toast}

@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { shortcutKey, type ShortcutName } from "./shortcuts";
 import type { Commands } from "./types";
+import { rich } from "../i18n/rich";
+import { msg, t } from "../i18n/translate";
 
 // Short guides to Clover itself, listed on the start page. They explain the
 // tool, not the C language.
@@ -30,151 +32,176 @@ const Key = ({ of }: { of: ShortcutName }) => <kbd>{shortcutKey(of)}</kbd>;
 export const guides: Guide[] = [
   {
     id: "run",
-    title: "Run a C program",
-    summary: "Build, run and answer input",
+    title: msg("Run a C program"),
+    summary: msg("Build, run and answer input"),
     icon: Play,
     steps: [
-      <>Create a C file. It opens with a small program that is ready to run.</>,
       <>
-        Press <Key of="Run file or all cells" /> or the <b>Run</b> button. The
-        first build downloads the compiler, about 29 MB. Later builds are much
-        faster.
+        {t(
+          "Create a C file. It opens with a small program that is ready to run.",
+        )}
       </>,
       <>
-        When the program asks for input, type it in the terminal and press{" "}
-        <kbd>Enter</kbd>. <Key of="Stop" /> stops a program.
+        {rich(
+          "Press {icon} or the <b>Run</b> button. The first build downloads the compiler, about 29 MB. Later builds are much faster.",
+          { icon: <Key of="Run file or all cells" /> },
+        )}
       </>,
       <>
-        Errors appear at the end of the line they are about, and <b>Problems</b>{" "}
-        lists them all.
+        {rich(
+          "When the program asks for input, type it in the terminal and press <kbd>Enter</kbd>. {icon} stops a program.",
+          { icon: <Key of="Stop" /> },
+        )}
+      </>,
+      <>
+        {rich(
+          "Errors appear at the end of the line they are about, and <b>Problems</b> lists them all.",
+        )}
       </>,
     ],
-    action: { label: "New C file", do: (c) => c.create() },
+    action: { label: msg("New C file"), do: (c) => c.create() },
   },
   {
     id: "notebook",
-    title: "Work in a notebook",
-    summary: "Mix C code, notes and plots",
+    title: msg("Work in a notebook"),
+    summary: msg("Mix C code, notes and plots"),
     icon: BookOpen,
     steps: [
       <>
-        Create a notebook and write C statements directly in a cell. You don’t
-        need a <code>main</code> function.
+        {rich(
+          "Create a notebook and write C statements directly in a cell. You don’t need a <code>main</code> function.",
+        )}
       </>,
       <>
-        <Key of="Run current cell" /> runs the cell.{" "}
-        <Key of="Run and advance" /> runs it and moves to the next one.
+        <Key of="Run current cell" />
+        {rich("runs the cell. {icon} runs it and moves to the next one.", {
+          icon: <Key of="Run and advance" />,
+        })}
       </>,
       <>
-        Put functions and global types in a <b>Declarations</b> cell, and notes
-        in a <b>Markdown</b> cell.
+        {rich(
+          "Put functions and global types in a <b>Declarations</b> cell, and notes in a <b>Markdown</b> cell.",
+        )}
       </>,
       <>
-        In <b>Free</b> mode, run cells in any order. In <b>Top to bottom</b>{" "}
-        mode, every run starts fresh from the first cell. Choose the mode in the
-        notebook toolbar.
+        {rich(
+          "In <b>Free</b> mode, run cells in any order. In <b>Top to bottom</b> mode, every run starts fresh from the first cell. Choose the mode in the notebook toolbar.",
+        )}
       </>,
     ],
-    action: { label: "New notebook", do: (c) => c.create("New notebook") },
+    action: { label: msg("New notebook"), do: (c) => c.create("New notebook") },
   },
   {
     id: "project",
-    title: "Build a larger project",
-    summary: "Folders, headers and several C files",
+    title: msg("Build a larger project"),
+    summary: msg("Folders, headers and several C files"),
     icon: FolderTree,
     steps: [
       <>
-        Create folders in the Explorer, or type a path such as{" "}
-        <code>src/list.c</code> when you name a new file.
+        {rich(
+          "Create folders in the Explorer, or type a path such as <code>src/list.c</code> when you name a new file.",
+        )}
       </>,
       <>
-        Include your headers by path, such as{" "}
-        <code>#include "../include/list.h"</code>.
+        {rich(
+          'Include your headers by path, such as <code>#include "../include/list.h"</code>.',
+        )}
       </>,
       <>
-        Run the file that contains <code>main</code>. Clover finds the other C
-        files it needs and names them in the terminal. <b>Choose C files</b>{" "}
-        there lets you decide yourself.
+        {rich(
+          "Run the file that contains <code>main</code>. Clover finds the other C files it needs and names them in the terminal. <b>Choose C files</b> there lets you decide yourself.",
+        )}
       </>,
       <>
-        Programs can read files from the workspace, for example with{" "}
-        <code>fopen("data/input.txt", "r")</code>.
+        {rich(
+          'Programs can read files from the workspace, for example with <code>fopen("data/input.txt", "r")</code>.',
+        )}
       </>,
     ],
-    action: { label: "Compiler settings", do: (c) => c.showSettings(1) },
+    action: { label: msg("Compiler settings"), do: (c) => c.showSettings(1) },
   },
   {
     id: "visualize",
-    title: "See how your code runs",
-    summary: "Visualizer, coverage and profiler",
+    title: msg("See how your code runs"),
+    summary: msg("Visualizer, coverage and profiler"),
     icon: Workflow,
     steps: [
+      <>{rich("Open a C file or notebook, then open the <b>Run</b> menu.")}</>,
       <>
-        Open a C file or notebook, then open the <b>Run</b> menu.
+        {rich(
+          "<b>Visualize execution</b> records the program. Step forward and back to watch variables, arrays and function calls change.",
+        )}
       </>,
       <>
-        <b>Visualize execution</b> records the program. Step forward and back to
-        watch variables, arrays and function calls change.
+        {rich(
+          "<b>Run with coverage</b> colors the lines that ran and the ones that never did.",
+        )}
       </>,
       <>
-        <b>Run with coverage</b> colors the lines that ran and the ones that
-        never did.
-      </>,
-      <>
-        <b>Profile execution</b> shows how often each function was called and
-        how long it took.
+        {rich(
+          "<b>Profile execution</b> shows how often each function was called and how long it took.",
+        )}
       </>,
     ],
   },
   {
     id: "libraries",
-    title: "Use the included libraries",
-    summary: "Charts, pictures, sound, SQLite and more",
+    title: msg("Use the included libraries"),
+    summary: msg("Charts, pictures, sound, SQLite and more"),
     icon: Boxes,
     steps: [
       <>
-        Open <b>Libraries</b> in the bar on the left. You can search by header,
-        keyword or function name.
+        {rich(
+          "Open <b>Libraries</b> in the bar on the left. You can search by header, keyword or function name.",
+        )}
       </>,
       <>
-        Insert a header into the open file or notebook. There is nothing to
-        install.
+        {t(
+          "Insert a header into the open file or notebook. There is nothing to install.",
+        )}
       </>,
-      <>
-        Or open one of the example programs and press <b>Run</b>.
-      </>,
+      <>{rich("Or open one of the example programs and press <b>Run</b>.")}</>,
     ],
-    action: { label: "Open Libraries", do: (c) => c.showSide("Libraries") },
+    action: {
+      label: msg("Open Libraries"),
+      do: (c) => c.showSide("Libraries"),
+    },
   },
   {
     id: "save",
-    title: "Keep your work safe",
-    summary: "Autosave, snapshots and backups",
+    title: msg("Keep your work safe"),
+    summary: msg("Autosave, snapshots and backups"),
     icon: ShieldCheck,
     steps: [
       <>
-        Clover saves as you type, in this browser only. Your files are never
-        sent anywhere, unless you turn on sync or commit to a repository.
+        {t(
+          "Clover saves as you type, in this browser only. Your files are never sent anywhere, unless you turn on sync or commit to a repository.",
+        )}
       </>,
       <>
-        To keep them in a private repository on your own GitHub account and open
-        them on other devices, choose <b>File</b>, then <b>Sync with GitHub</b>.
+        {rich(
+          "To keep them in a private repository on your own GitHub account and open them on other devices, choose <b>File</b>, then <b>Sync with GitHub</b>.",
+        )}
       </>,
       <>
-        Before a big change, choose <b>File</b>, then <b>Save snapshot</b>.{" "}
-        <b>History</b> lists what you did to your files, and a click on a line
-        goes back to it.
+        {rich(
+          "Before a big change, choose <b>File</b>, then <b>Save snapshot</b>. <b>History</b> lists what you did to your files, and a click on a line goes back to it.",
+        )}
       </>,
       <>
-        Clearing the site’s data in your browser also deletes your files, so
-        download a backup from time to time with <b>Export workspace ZIP</b> in
-        the <b>File</b> menu.
+        {rich(
+          "Clearing the site’s data in your browser also deletes your files, so download a backup from time to time with <b>Export workspace ZIP</b> in the <b>File</b> menu.",
+        )}
       </>,
       <>
-        To open that backup, on this computer or another one, choose{" "}
-        <b>Open files</b> and pick the ZIP.
+        {rich(
+          "To open that backup, on this computer or another one, choose <b>Open files</b> and pick the ZIP.",
+        )}
       </>,
     ],
-    action: { label: "Export workspace ZIP", do: (c) => c.exportWorkspace() },
+    action: {
+      label: msg("Export workspace ZIP"),
+      do: (c) => c.exportWorkspace(),
+    },
   },
 ];

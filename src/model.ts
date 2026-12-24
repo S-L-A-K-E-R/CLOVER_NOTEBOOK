@@ -9,6 +9,7 @@ import { defaultMinimapLook, type MinimapLook } from "./minimap.ts";
 import { defaultMotionSpeed, type MotionSpeed } from "./motionSpeed.ts";
 import { defaultTheme, type ThemeSettings } from "./theme.ts";
 import { defaultZoom } from "./zoom.ts";
+import { t } from "./i18n/translate.ts";
 
 export type Kind = "code" | "markdown" | "declarations";
 export type Series = { name: string; points: [number, number][] };
@@ -248,7 +249,9 @@ export function allFolders(w: { files: Doc[]; folders?: string[] }) {
 export function checkPath(path: string) {
   if (!validPath(path))
     throw Error(
-      'Choose a shorter filename without < > : " \\ | ? * or a dot or space at the end.',
+      t(
+        'Choose a shorter filename without < > : " \\ | ? * or a dot or space at the end.',
+      ),
     );
 }
 export function newDoc(name: string, source?: string): Doc {
@@ -347,7 +350,7 @@ export function serialize(file: Doc, includeOutput = true) {
   );
 }
 function readOutput(o: Output): Output {
-  if (!o || typeof o.text !== "string") throw Error("Invalid cell output.");
+  if (!o || typeof o.text !== "string") throw Error(t("Invalid cell output."));
   return {
     text: o.text,
     series: readSeries(o.series),
@@ -365,7 +368,7 @@ export function decodeNotebook(source: string): {
   try {
     data = JSON.parse(source);
   } catch {
-    throw Error("This .ccnb file is not valid JSON.");
+    throw Error(t("This .ccnb file is not valid JSON."));
   }
   if (
     !data ||
@@ -374,17 +377,17 @@ export function decodeNotebook(source: string): {
     !Array.isArray(data.cells) ||
     data.cells.length > 200
   )
-    throw Error("Expected a CLOVER notebook (version 1, up to 200 cells).");
+    throw Error(t("Expected a CLOVER notebook (version 1, up to 200 cells)."));
   const { executionMode = "free" } = data;
   if (executionMode !== "free" && executionMode !== "top-to-bottom")
-    throw Error("Unknown notebook execution mode.");
+    throw Error(t("Unknown notebook execution mode."));
   const cells = data.cells.map((c: Cell, i: number) => {
     if (
       !c ||
       !["code", "markdown", "declarations"].includes(c.kind) ||
       typeof c.source !== "string"
     )
-      throw Error(`Invalid cell ${i + 1}.`);
+      throw Error(t("Invalid cell {value}.", { value: i + 1 }));
     return {
       ...cell(c.kind, c.source),
       output: c.output === undefined ? undefined : readOutput(c.output),
@@ -426,7 +429,7 @@ export function argv(command: string) {
     }
   }
   if (quote || escape)
-    throw Error("Close the quote or escape in program arguments.");
+    throw Error(t("Close the quote or escape in program arguments."));
   if (active) words.push(word);
   return words;
 }

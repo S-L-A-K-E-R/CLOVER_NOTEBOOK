@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CircleUserRound } from "lucide-react";
 import type { Account } from "../sync/github";
 import "./repository.css";
+import { t } from "../i18n/translate";
 
 // Twice the largest size it is shown at, for sharp screens.
 const pictureSize = 96;
@@ -28,7 +29,7 @@ export const ConnectedAs = ({ account }: { account: Account }) => (
   <div className="connected-as">
     <AccountPicture account={account} />
     <span>
-      <small>Connected as</small>
+      <small>{t("Connected as")}</small>
       <b title={account.name}>{account.login}</b>
     </span>
   </div>

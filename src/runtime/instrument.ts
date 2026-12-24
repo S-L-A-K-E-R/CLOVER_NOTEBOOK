@@ -1,5 +1,6 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
 import type { SyntaxNode } from "@lezer/common";
+import { t } from "../i18n/translate";
 
 export type Site = {
   kind: "Call" | "After" | "Loop" | "Return";
@@ -27,7 +28,7 @@ static void __cv_leave(int *site) { if (*site >= 0) __cv_step(*site); }
 
 export function instrument(source: string, file: string, notebook: boolean) {
   if (source.length > 128 * 1024)
-    throw Error("Visualize supports up to 128 KiB of C source.");
+    throw Error(t("Visualize supports up to 128 KiB of C source."));
   const sites: Site[] = [],
     variables: Variable[] = [];
   const edits = new Map<number, string>();
@@ -35,7 +36,9 @@ export function instrument(source: string, file: string, notebook: boolean) {
   function insert(at: number, code: string) {
     size += code.length;
     if (size > 512 * 1024)
-      throw Error("Too many statements to visualize. Try a smaller program.");
+      throw Error(
+        t("Too many statements to visualize. Try a smaller program."),
+      );
     edits.set(at, (edits.get(at) ?? "") + code);
   }
   const text = (node: SyntaxNode) => source.slice(node.from, node.to);
@@ -225,11 +228,15 @@ export function instrument(source: string, file: string, notebook: boolean) {
           /^#\s*(?:if|else|elif|endif)/.test(text(node.node)))
       )
         throw Error(
-          "Visualize does not support goto or conditional compilation. Use Run instead.",
+          t(
+            "Visualize does not support goto or conditional compilation. Use Run instead.",
+          ),
         );
       if (node.type.isError)
         throw Error(
-          "Visualize could not parse this C code. Use Run for compiler diagnostics.",
+          t(
+            "Visualize could not parse this C code. Use Run for compiler diagnostics.",
+          ),
         );
     },
   });
@@ -273,7 +280,9 @@ export function instrument(source: string, file: string, notebook: boolean) {
   }
   if (!sites.length)
     throw Error(
-      "No supported function definitions to visualize. Try Run for compiler diagnostics.",
+      t(
+        "No supported function definitions to visualize. Try Run for compiler diagnostics.",
+      ),
     );
   let code = prelude + `#line 1 "${file}"\n`,
     prev = 0;

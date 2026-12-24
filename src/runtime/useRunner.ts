@@ -58,6 +58,7 @@ import {
   type Frame,
   type Trace,
 } from "./protocol";
+import { t } from "../i18n/translate";
 
 export type Panel =
   | "Terminal"
@@ -310,8 +311,8 @@ export function useRunner(
     if (owner === file.id) setProblems([]);
     notify(
       mode
-        ? "Execution mode changed. Started a fresh session."
-        : "Notebook session restarted",
+        ? t("Execution mode changed. Started a fresh session.")
+        : t("Notebook session restarted"),
     );
   }
   function run(file: Doc, selected?: number, action: Action = "run") {
@@ -319,7 +320,7 @@ export function useRunner(
     const builtRevision = revision.current;
     const notebook = file.cells;
     if (!isRunnable(file))
-      return notify("Open a .c file or a notebook to run.", "hint");
+      return notify(t("Open a .c file or a notebook to run."), "hint");
     const ordered = file.executionMode === "top-to-bottom";
     const chosen = selection?.target === file.id ? selection : undefined;
     if (
@@ -328,7 +329,9 @@ export function useRunner(
     ) {
       show("Problems");
       return notify(
-        "A selected source was removed. Reset the file selection in Problems.",
+        t(
+          "A selected source was removed. Reset the file selection in Problems.",
+        ),
         "error",
       );
     }
@@ -511,7 +514,7 @@ export function useRunner(
         new URL("./run.worker.ts", import.meta.url),
         { type: "module" },
       ));
-      worker.onerror = (e) => fail(e.message || "Program worker failed.");
+      worker.onerror = (e) => fail(e.message || t("Program worker failed."));
       worker.onmessage = ({ data: e }: MessageEvent<Event>) => {
         if (worker !== executor.current) return;
         const out = outputs.get(index);
@@ -545,7 +548,7 @@ export function useRunner(
                 setStepIndex(0);
                 setVisualization(view);
                 show("Visualizer");
-              } else notify("No supported functions were called.", "hint");
+              } else notify(t("No supported functions were called."), "hint");
             }
             break;
           case "cell":
@@ -634,7 +637,7 @@ export function useRunner(
             );
             if (e.code !== 0) {
               if (s.reveal !== "Manual") show("Terminal");
-              notify(`Exited with code ${e.code}`, "error");
+              notify(t("Exited with code {code}", { code: e.code }), "error");
             } else if (!analyze && plan && e.traces) {
               const next = {
                 steps: plan.steps,
@@ -644,13 +647,19 @@ export function useRunner(
             } else if (!analyze && plan) {
               notify(
                 ordered
-                  ? "Notebook exited before the last cell finished."
-                  : "Notebook exited early. The previous session is unchanged.",
+                  ? t("Notebook exited before the last cell finished.")
+                  : t(
+                      "Notebook exited early. The previous session is unchanged.",
+                    ),
                 "error",
               );
             }
             if (e.files.length)
-              notify(`${e.files.length} file(s) available in the Files panel`);
+              notify(
+                t("{count} file(s) available in the Files panel", {
+                  count: e.files.length,
+                }),
+              );
             finish();
             break;
           case "failed":
@@ -697,7 +706,7 @@ export function useRunner(
       c.terminate();
       compiler.current = null;
       setReady(false);
-      fail(e.message || "Could not load Clang.");
+      fail(e.message || t("Could not load Clang."));
     };
     c.onmessage = ({ data: e }: MessageEvent<Compiled>) => {
       if (c !== compiler.current || !running.current) return;
@@ -779,7 +788,7 @@ export function useRunner(
         }
         if (s.reveal !== "Manual")
           show(current && e.problems.length ? "Problems" : "Terminal");
-        notify(issue?.message || "Build failed. See terminal.", "error");
+        notify(issue?.message || t("Build failed. See terminal."), "error");
         finish();
       } else if (action !== "run" && !analyze) {
         if (action === "wasm")
@@ -837,8 +846,8 @@ export function useRunner(
       setProblems([]);
       notify(
         next
-          ? "Build files selected. Use Run or Build only to try again."
-          : "Using compiler settings for source files.",
+          ? t("Build files selected. Use Run or Build only to try again.")
+          : t("Using compiler settings for source files."),
       );
     },
     controls,

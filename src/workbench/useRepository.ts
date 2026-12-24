@@ -31,6 +31,7 @@ import {
 import { freeWorkspaceName } from "../workspace";
 import type { RepositoryKeys } from "./useRepositoryKeys";
 import type { Notify } from "../notice";
+import { t } from "../i18n/translate";
 
 const noText: CommitText = { title: "", description: "" };
 
@@ -150,7 +151,9 @@ export function useRepository({
       };
       if (running) {
         addOther(opened);
-        notify(`${opened.workspace.name} is ready under GitHub`);
+        notify(
+          t("{name} is ready under GitHub", { name: opened.workspace.name }),
+        );
       } else switchTo(opened);
     } catch (problem) {
       if (!signal.aborted) setOpenError(err(problem));
@@ -203,7 +206,7 @@ export function useRepository({
       setWorkspace((old) => recordCommit(old, next));
       setText(noText);
       setReport(undefined);
-      notify(`Committed to ${next.branch} on GitHub`);
+      notify(t("Committed to {branch} on GitHub", { branch: next.branch }));
     } catch (problem) {
       setError(err(problem));
       const failure = problem instanceof GitHubError && problem.failure;
@@ -232,14 +235,18 @@ export function useRepository({
         ),
       );
       setReport(pull?.report);
-      if (!pull) return notify("You already have the newest version", "hint");
+      if (!pull)
+        return notify(t("You already have the newest version"), "hint");
       setWorkspace((old) => (old.files === pull.files ? pull.apply(old) : old));
       onReceive();
       const { length } = pull.report.received;
       notify(
         length === 1
-          ? `Got ${pull.report.received[0]} from GitHub`
-          : `Got ${length || "the newest"} ${length ? "files" : "version"} from GitHub`,
+          ? t("Got {value} from GitHub", { value: pull.report.received[0] })
+          : t("Got {value} {value2} from GitHub", {
+              value: length || "the newest",
+              value2: length ? "files" : "version",
+            }),
       );
     } catch (problem) {
       setError(err(problem));

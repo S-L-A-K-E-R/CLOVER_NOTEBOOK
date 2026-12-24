@@ -1,4 +1,5 @@
 import type { DiagramRequest, Drawing } from "./diagram.worker.ts";
+import { t } from "../i18n/translate.ts";
 
 // Shows Mermaid diagrams as images: an image can't run scripts, follow links or
 // load anything from another site, whatever its file asks for.
@@ -21,12 +22,12 @@ function draw(worker: Worker, request: DiagramRequest) {
   return new Promise<Drawing>((resolve) => {
     const fail = (error: string) => resolve({ error, mistake: false });
     timer = setTimeout(
-      () => fail("It took too long, so Clover stopped."),
+      () => fail(t("It took too long, so Clover stopped.")),
       patience,
     );
     worker.onmessage = ({ data }: MessageEvent<Drawing>) => resolve(data);
     worker.onerror = () =>
-      fail("Check your connection, then close the file and open it again.");
+      fail(t("Check your connection, then close the file and open it again."));
     worker.postMessage(request);
   }).finally(() => clearTimeout(timer));
 }

@@ -7,6 +7,8 @@ import { SignInButton, SignInPage } from "./SignIn";
 import "./sync.css";
 import type { SignInState } from "./useSignIn";
 import type { Sync, SyncStatus } from "./useSync";
+import { rich } from "../i18n/rich";
+import { t } from "../i18n/translate";
 
 const newRepository =
   "https://github.com/new?" +
@@ -38,7 +40,7 @@ export function SyncDialog({ close, ...p }: Props & { close: () => void }) {
         : "sign-in";
   return (
     <Modal
-      title="Sync with GitHub"
+      title={t("Sync with GitHub")}
       close={close}
       page={["sign-in", "repository", "key", "connected"].indexOf(page)}
     >
@@ -52,8 +54,9 @@ export function SyncDialog({ close, ...p }: Props & { close: () => void }) {
       )}
       {page === "sign-in" && (
         <SignInPage signIn={signIn} place="sync" useKey={() => setUseKey(true)}>
-          Keep your code in a private repository on your own GitHub account, and
-          open it on any device. All your workspaces are included.
+          {t(
+            "Keep your code in a private repository on your own GitHub account, and open it on any device. All your workspaces are included.",
+          )}
         </SignInPage>
       )}
     </Modal>
@@ -89,27 +92,36 @@ function ConnectSignedIn({ sync, signIn }: Props) {
   return (
     <>
       <p>
-        You’re signed in. If you already sync another device, just choose{" "}
-        <b>Connect</b>. Otherwise, do this once:
+        {rich(
+          "You’re signed in. If you already sync another device, just choose <b>Connect</b>. Otherwise, do this once:",
+        )}
       </p>
       <ol className="sync-steps">
         <li>
-          <a href={newRepository} target="_blank" rel="noreferrer">
-            Create the repository
-          </a>{" "}
-          and keep it private.
+          {rich("<link>Create the repository</link> and keep it private.", {
+            link: (text) => (
+              <a href={newRepository} target="_blank" rel="noreferrer">
+                {text}
+              </a>
+            ),
+          })}
         </li>
         <li>
-          <button
-            className="link"
-            onClick={() => signIn.chooseRepositories("sync")}
-          >
-            Let Clover use it
-          </button>
-          . Choose <b>All repositories</b>, or only the ones you want. GitHub
-          brings you back here.
+          {rich(
+            "<button>Let Clover use it</button>. Choose <b>All repositories</b>, or only the ones you want. GitHub brings you back here.",
+            {
+              button: (text) => (
+                <button
+                  className="link"
+                  onClick={() => signIn.chooseRepositories("sync")}
+                >
+                  {text}
+                </button>
+              ),
+            },
+          )}
         </li>
-        <li>Connect.</li>
+        <li>{t("Connect.")}</li>
       </ol>
       <form
         onSubmit={(e) => {
@@ -118,7 +130,7 @@ function ConnectSignedIn({ sync, signIn }: Props) {
         }}
       >
         <label>
-          Repository
+          {t("Repository")}
           <input
             autoCapitalize="none"
             spellCheck={false}
@@ -134,10 +146,10 @@ function ConnectSignedIn({ sync, signIn }: Props) {
         )}
         <div className="actions">
           <button type="button" onClick={() => void signIn.signOut()}>
-            Sign out
+            {t("Sign out")}
           </button>
           <button className="primary" data-focus disabled={busy}>
-            {busy ? "Connecting…" : "Connect"}
+            {busy ? t("Connecting…") : t("Connect")}
           </button>
         </div>
       </form>
@@ -152,27 +164,36 @@ function ConnectWithKey({ sync, back }: { sync: Sync; back?: () => void }) {
   return (
     <>
       <p>
-        Keep your code in a private repository on your own GitHub account, and
-        open it on any device. All your workspaces are included.
+        {t(
+          "Keep your code in a private repository on your own GitHub account, and open it on any device. All your workspaces are included.",
+        )}
       </p>
       <ol className="sync-steps">
         <li>
-          <a href={newRepository} target="_blank" rel="noreferrer">
-            Create the repository
-          </a>{" "}
-          and keep it private. Skip this if you already did it on another
-          device.
+          {rich(
+            "<link>Create the repository</link> and keep it private. Skip this if you already did it on another device.",
+            {
+              link: (text) => (
+                <a href={newRepository} target="_blank" rel="noreferrer">
+                  {text}
+                </a>
+              ),
+            },
+          )}
         </li>
         <li>
-          <a href={newKey} target="_blank" rel="noreferrer">
-            Create a key
-          </a>
-          . Under <b>Repository access</b>, choose{" "}
-          <b>Only select repositories</b> and pick that repository. GitHub shows
-          the key once. Save it in your password manager to use it on your other
-          devices.
+          {rich(
+            "<link>Create a key</link>. Under <b>Repository access</b>, choose <b>Only select repositories</b> and pick that repository. GitHub shows the key once. Save it in your password manager to use it on your other devices.",
+            {
+              link: (text) => (
+                <a href={newKey} target="_blank" rel="noreferrer">
+                  {text}
+                </a>
+              ),
+            },
+          )}
         </li>
-        <li>Paste the key here.</li>
+        <li>{t("Paste the key here.")}</li>
       </ol>
       <form
         onSubmit={(e) => {
@@ -181,10 +202,10 @@ function ConnectWithKey({ sync, back }: { sync: Sync; back?: () => void }) {
         }}
       >
         <label>
-          Repository
+          {t("Repository")}
           {/* Named like a sign-in form, so password managers can fill it. */}
           <input
-            name="username"
+            name={t("username")}
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
@@ -195,8 +216,9 @@ function ConnectWithKey({ sync, back }: { sync: Sync; back?: () => void }) {
         </label>
         <KeyField value={key} change={setKey} />
         <p className="muted">
-          The key is stored in this browser and sent only to GitHub. On a shared
-          computer, disconnect when you finish.
+          {t(
+            "The key is stored in this browser and sent only to GitHub. On a shared computer, disconnect when you finish.",
+          )}
         </p>
         {error && (
           <p className="error" role="alert">
@@ -206,11 +228,11 @@ function ConnectWithKey({ sync, back }: { sync: Sync; back?: () => void }) {
         <div className="actions">
           {back && (
             <button type="button" onClick={back}>
-              Back
+              {t("Back")}
             </button>
           )}
           <button className="primary" disabled={busy}>
-            {busy ? "Connecting…" : "Connect"}
+            {busy ? t("Connecting…") : t("Connect")}
           </button>
         </div>
       </form>
@@ -223,15 +245,18 @@ function Connected({ sync, signIn }: Props) {
   return (
     <>
       <p>
-        Syncing with{" "}
-        <a
-          href={"https://github.com/" + connection!.path}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {connection!.path}
-        </a>
-        .
+        {rich("Syncing with <link>{path}</link>.", {
+          path: connection!.path,
+          link: (text) => (
+            <a
+              href={"https://github.com/" + connection!.path}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {text}
+            </a>
+          ),
+        })}
       </p>
       <p
         role="status"
@@ -242,13 +267,17 @@ function Connected({ sync, signIn }: Props) {
       {!!report?.conflicts.length && (
         <>
           <p>
-            These files changed on two devices. Both versions were kept. Copy
-            what you need from GitHub’s version, then delete it.
+            {t(
+              "These files changed on two devices. Both versions were kept. Copy what you need from GitHub’s version, then delete it.",
+            )}
           </p>
           <ul className="sync-files">
             {report.conflicts.map(({ path, copy }) => (
               <li key={copy}>
-                {path} · GitHub’s version is <b>{copy}</b>
+                {rich("{path} · GitHub’s version is <b>{copy}</b>", {
+                  path,
+                  copy,
+                })}
               </li>
             ))}
           </ul>
@@ -256,7 +285,7 @@ function Connected({ sync, signIn }: Props) {
       )}
       {!!report?.skipped.length && (
         <>
-          <p>Clover can’t sync these, so they stay where they are.</p>
+          <p>{t("Clover can’t sync these, so they stay where they are.")}</p>
           <ul className="sync-files">
             {report.skipped.map((path) => (
               <li key={path}>{path}</li>
@@ -265,11 +294,14 @@ function Connected({ sync, signIn }: Props) {
         </>
       )}
       <p className="muted">
-        Changes are sent a few seconds after you stop typing. Notebook outputs,
-        History and settings stay on this device.
+        {t(
+          "Changes are sent a few seconds after you stop typing. Notebook outputs, History and settings stay on this device.",
+        )}
       </p>
       <div className="actions">
-        <button onClick={() => void sync.disconnect()}>Disconnect</button>
+        <button onClick={() => void sync.disconnect()}>
+          {t("Disconnect")}
+        </button>
         {sync.usesSignIn && !signIn.signedIn && signIn.available ? (
           <SignInButton signIn={signIn} place="sync" />
         ) : (
@@ -282,7 +314,7 @@ function Connected({ sync, signIn }: Props) {
             }
             onClick={sync.syncNow}
           >
-            Sync now
+            {t("Sync now")}
           </button>
         )}
       </div>

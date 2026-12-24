@@ -13,6 +13,7 @@ import type { Location } from "./Sidebar";
 import pageCss from "./markdownPage.css?inline";
 import "./markdownPreview.css";
 import { ThemePalette } from "./useTheme";
+import { t } from "../i18n/translate";
 
 // Loaded with the first formula, and then ready for the next page at once.
 let formulas: typeof import("../markdown/formulas") | undefined;
@@ -163,7 +164,7 @@ export default function MarkdownPreview({
       ref={scroller}
       className="markdown-preview"
       role="region"
-      aria-label={`Preview of ${file.name}`}
+      aria-label={t("Preview of {name}", { name: file.name })}
       tabIndex={0}
       style={{ colorScheme: dark ? "dark" : "light" }}
       data-scheme={dark ? "dark" : "light"}

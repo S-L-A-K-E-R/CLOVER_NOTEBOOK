@@ -17,6 +17,7 @@ import { err } from "../../runtime/protocol";
 import { IconButton } from "../common";
 import { fileSize, type FileViewProps, type FileViewType } from "../fileViews";
 import "./image.css";
+import { msg, t } from "../../i18n/translate";
 
 type Size = { width: number; height: number };
 type PictureProps = {
@@ -119,7 +120,7 @@ function Viewer({
               {fileSize(bytes)}
             </span>
             <IconButton
-              label="Zoom out"
+              label={t("Zoom out")}
               disabled={!size || !down}
               onClick={() => down && zoomTo(down)}
             >
@@ -127,30 +128,30 @@ function Viewer({
             </IconButton>
             <button
               className="image-scale"
-              aria-label={`${percent}, show actual size`}
-              title="Show actual size"
+              aria-label={t("{percent}, show actual size", { percent })}
+              title={t("Show actual size")}
               disabled={!size}
               onClick={() => zoomTo(1)}
             >
               {percent}
             </button>
             <IconButton
-              label="Zoom in"
+              label={t("Zoom in")}
               disabled={!size || !up}
               onClick={() => up && zoomTo(up)}
             >
               <ZoomIn />
             </IconButton>
             <IconButton
-              label="Fit to window"
-              textLabel="Fit"
+              label={t("Fit to window")}
+              textLabel={t("Fit")}
               aria-pressed={scale === "fit"}
               disabled={!size}
               onClick={() => zoomTo("fit")}
             >
               <Maximize />
             </IconButton>
-            <IconButton label="Download" onClick={download}>
+            <IconButton label={t("Download")} onClick={download}>
               <Download />
             </IconButton>
           </>,
@@ -191,11 +192,11 @@ function Unreadable({
   return (
     <section className="file-view" aria-label={file.name}>
       <ImageOff />
-      <h2>Clover can’t show this image</h2>
+      <h2>{t("Clover can’t show this image")}</h2>
       <p role="alert">{reason}</p>
       <button className="primary" onClick={download}>
         <Download />
-        Download
+        {t("Download")}
       </button>
     </section>
   );
@@ -275,7 +276,7 @@ function BrowserImage(props: FileViewProps) {
 }
 
 export default {
-  label: "Image",
+  label: msg("Image"),
   // A text file named .png, such as a Git LFS pointer, opens as text.
   opens: (file) =>
     isPixmap(file.name) || (!!file.bytes && !!imageType(file.name)),

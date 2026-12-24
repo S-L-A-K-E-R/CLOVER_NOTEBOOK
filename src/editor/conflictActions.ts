@@ -9,11 +9,12 @@ import {
 import { Decoration, EditorView, WidgetType } from "@codemirror/view";
 import { findConflicts, type Conflict } from "../repositories/conflicts.ts";
 import "./conflictActions.css";
+import { msg } from "../i18n/translate.ts";
 
 const choices = [
-  { label: "Keep yours", mine: true, theirs: false },
-  { label: "Keep GitHub’s", mine: false, theirs: true },
-  { label: "Keep both", mine: true, theirs: true },
+  { label: msg("Keep yours"), mine: true, theirs: false },
+  { label: msg("Keep GitHub’s"), mine: false, theirs: true },
+  { label: msg("Keep both"), mine: true, theirs: true },
 ];
 
 function solve(

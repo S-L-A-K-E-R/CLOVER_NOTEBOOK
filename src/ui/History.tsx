@@ -28,6 +28,7 @@ import type { Doc } from "../model";
 import { IconButton } from "./common";
 import { Rearrange } from "./Rearrange";
 import "./history.css";
+import { t } from "../i18n/translate";
 
 const icons: Record<StepKind, LucideIcon> = {
   created: FilePlus2,
@@ -78,12 +79,16 @@ export function HistoryPanel({
     <div className="side-body">
       <button className="border" disabled={!file} onClick={saveSnapshot}>
         <Plus />
-        Save snapshot
+        {t("Save snapshot")}
       </button>
       <p>
         {steps.length
-          ? "Click a line to go back to it. The present version stays in the list."
-          : "What you do to your files will be listed here, so that you can go back."}
+          ? t(
+              "Click a line to go back to it. The present version stays in the list.",
+            )
+          : t(
+              "What you do to your files will be listed here, so that you can go back.",
+            )}
       </p>
       <Rearrange
         className="history-steps"
@@ -109,7 +114,7 @@ export function HistoryPanel({
       </Rearrange>
       {steps.length > 0 && (
         <button className="link" onClick={clear}>
-          Clear history
+          {t("Clear history")}
         </button>
       )}
     </div>
@@ -170,8 +175,8 @@ function Row({
             {content}
           </button>
           <IconButton
-            label="Open this version as a copy"
-            textLabel="Copy"
+            label={t("Open this version as a copy")}
+            textLabel={t("Copy")}
             onClick={() => openCopy(step)}
           >
             <CopyPlus />
