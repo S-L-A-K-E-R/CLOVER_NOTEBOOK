@@ -125,3 +125,15 @@ pre {
 :lang(ar) * {
   letter-spacing: 0 !important;
 }
+/* Lists every language, also "Русский". Without the Cyrillic letters of Inter,
+   which would be downloaded for everyone just for this. */
+@font-face {
+  font-family: "Inter Latin";
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root:not(:lang(ru)) .language-select {
+  font-family: "Inter Latin", sans-serif;
+}
