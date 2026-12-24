@@ -43,7 +43,7 @@ dialog:has(.news) header {
   display: block;
   margin-top: 18px;
   color: var(--muted);
-  font: 12px/1.5 var(--mono);
+  font: 12px/1.5 var(--brand-mono);
 }
 .news h3 {
   margin: 3px 0 8px;
