@@ -11,8 +11,8 @@ const update: Update = {
       can use the library.
     </>,
     <>
-      To write your own, choose <b>Start from the example library</b>. It is a
-      small, complete library to change.
+      To write your own, start from the example library. It is a small, complete
+      library to change.
     </>,
     <>
       The{" "}

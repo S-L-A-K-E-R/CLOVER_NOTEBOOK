@@ -29,7 +29,7 @@ export function headerNames(
         }))
     : [];
   const taken = new Set(own.map(({ name }) => name));
-  for (const library of added)
+  for (const library of added.filter((l) => cpp || l.language !== "c++"))
     for (const name of library.headers) {
       if (taken.has(name)) continue;
       taken.add(name);

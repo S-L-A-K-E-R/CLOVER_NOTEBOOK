@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ExternalLink, FileArchive, FolderOpen } from "lucide-react";
 import { catalog } from "../catalog";
+import type { Language } from "../language";
 import { allFolders, type Workspace } from "../model";
 import { isInside } from "../paths";
 import { readLink, readPlace } from "../repositories/link";
@@ -56,7 +57,7 @@ export function AddLibraryDialog({
   repositories: string[];
   fetcher: Fetch;
   add: (library: UserLibrary) => void;
-  startExample: () => void;
+  startExample: (language: Language) => void;
   close: () => void;
 }) {
   const [link, setLink] = useState("");
@@ -68,6 +69,18 @@ export function AddLibraryDialog({
   // A library is available to every program, also in workspaces that are trusted.
   const folders = workspace.untrusted ? [] : libraryFolders(workspace);
   const [folder, setFolder] = useState(folders[0]);
+
+  const exampleButton = (language: Language) => (text: ReactNode) => (
+    <button
+      className="link"
+      onClick={() => {
+        close();
+        startExample(language);
+      }}
+    >
+      {text}
+    </button>
+  );
 
   async function look(
     message: string,
@@ -139,7 +152,7 @@ export function AddLibraryDialog({
           <>
             <p>
               {rich(
-                "A library is a folder with one or more headers (<code>.h</code>) and usually C files. Clover Notebook compiles it once and links it into programs that include it. <link>What a library needs{icon}</link>",
+                "A library is a folder with one or more headers (<code>.h</code> or <code>.hpp</code>) and usually source files. Clover Notebook compiles it once and links it into programs that include it. <link>What a library needs{icon}</link>",
                 {
                   icon: <ExternalLink />,
                   link: (text) => (
@@ -244,20 +257,8 @@ export function AddLibraryDialog({
             )}
             <p className="add-library-example">
               {rich(
-                "Want to write your own? <button>Start from the example library</button>",
-                {
-                  button: (text) => (
-                    <button
-                      className="link"
-                      onClick={() => {
-                        close();
-                        startExample();
-                      }}
-                    >
-                      {text}
-                    </button>
-                  ),
-                },
+                "Want to write your own? Start from the example library in <c>C</c> or <cpp>C++</cpp>.",
+                { c: exampleButton("c"), cpp: exampleButton("c++") },
               )}
             </p>
           </>
@@ -344,7 +345,7 @@ function Review({
         <dt>{t("Compiled")}</dt>
         <dd title={library.sources.join("\n")}>
           {compiled > 0
-            ? plural(compiled, "{count} C file", "{count} C files")
+            ? plural(compiled, "{count} source file", "{count} source files")
             : library.implementations.length
               ? t("The code in its header")
               : t("Nothing, it is all in the header")}

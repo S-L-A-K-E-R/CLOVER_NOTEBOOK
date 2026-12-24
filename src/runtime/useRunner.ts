@@ -62,7 +62,7 @@ import {
 } from "../notebook";
 import { download } from "../ui/common";
 import type { UserLibrary } from "../userLibraries/library";
-import { librariesFor, trialProgram } from "../userLibraries/use";
+import { librariesFor, trialName, trialProgram } from "../userLibraries/use";
 import { explainMissingHeaders } from "../userLibraries/missing";
 import type { Paste } from "./paste";
 import {
@@ -208,13 +208,13 @@ export function useRunner(
       base: base(),
       settings: { ...s, strictness: "relaxed" },
       code: trialProgram(library),
-      fileName: "main.c",
+      fileName: trialName(library),
       files: [],
       libraries: librariesFor(
         // This one first, whatever headers the others have.
         [library, ...libraries.filter((other) => other !== library)],
-        [{ path: "main.c", content: trialProgram(library) }],
-        ["main.c"],
+        [{ path: trialName(library), content: trialProgram(library) }],
+        [trialName(library)],
       ),
       trial: { reply: port2 },
     };

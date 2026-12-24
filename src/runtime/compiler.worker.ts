@@ -344,8 +344,12 @@ function loadCpp(base: string, runtime: CloverRuntime) {
 }
 
 const languageOption = (path: string) => (isCppSource(path) ? "CPP" : "C");
-const usesCpp = ({ fileName, files }: Build) =>
-  isCppSource(fileName) || files.some((file) => isCppSource(file.path));
+const usesCpp = ({ fileName, files, libraries = [] }: Build) =>
+  [
+    fileName,
+    ...files.map((file) => file.path),
+    ...libraries.flatMap(({ units }) => units.map((unit) => unit.path)),
+  ].some(isCppSource);
 
 // What the user's libraries need from the ones that come with Clover.
 const outsideIncludes = (added: LibraryBuild[]) =>
@@ -559,7 +563,7 @@ async function build(job: Build, send = report) {
         ...(await compileUserLibraries(
           compiler,
           added,
-          workspaceFiles.filter((f) => !f.path.endsWith(".c")),
+          workspaceFiles.filter((f) => !isSource(f.path)),
           cpp,
         )),
       );

@@ -1,7 +1,9 @@
-import { basename, join, parents } from "../paths.ts";
+import { cppEdition } from "../cppHeaders.ts";
+import { isCppSource, languageOf, type Language } from "../language.ts";
+import { basename, dirname, join, parents, resolvePath } from "../paths.ts";
 import type { Source } from "../runtime/protocol.ts";
 
-// A C library that the user added. It is kept in this browser, apart from the
+// A C or C++ library that the user added. It is kept in this browser, apart from the
 // workspaces, and every workspace can include it. docs/libraries.md describes
 // what a library looks like.
 export type UserLibrary = {
@@ -15,13 +17,20 @@ export type UserLibrary = {
   // An https address.
   documentation?: string;
   keywords: string[];
+  // Which programs can include it. Without it, those in C, and mostly in C++ too.
+  // Its own files can be in both.
+  language?: Language;
+  // For its C++ files, such as "gnu++20".
+  cppStandard?: string;
+  // For its C files, if the library says so.
+  cStandard?: string;
   // As programs include them, the main one first.
   headers: string[];
   // Where programs find them. "" is the library's own folder.
   includeFolders: string[];
   // Folders that only the library's own files include from.
   privateFolders: string[];
-  // The C files to compile.
+  // The C and C++ files to compile.
   sources: string[];
   // Single-file libraries keep their code in the header, behind a macro.
   implementations: { header: string; macro: string }[];
@@ -90,20 +99,57 @@ export function publicFile(library: UserLibrary, header: string) {
   return library.files.find((file) => paths.includes(file.path));
 }
 
-export const isHeader = (path: string) => /\.h$/i.test(path);
+export const isHeader = (path: string) => /\.(h|hh|hpp|hxx|h\+\+)$/i.test(path);
+
+// An extern "C" in a part for C++ alone, at most a few lines below its #if.
+const forBoth =
+  /^[ \t]*#[ \t]*if[^\n]*__cplusplus[^\n]*\n(?:[^\n]*\n){0,4}?[^\n]*\bextern\s+"C"/m;
+
+// Whether only C++ can include this library. A header for both languages puts
+// its functions in extern "C", and without that no C program can call a C++ file.
+export function languageOfLibrary(
+  header: Source,
+  files: Source[],
+  folders: string[],
+  sources: string[],
+): Language | undefined {
+  const start = basename(header.path);
+  if (languageOf({ name: start, source: "" }) === "c++") return "c++";
+  if (forBoth.test(header.content)) return;
+  if (sources.some(isCppSource)) return "c++";
+  // Many headers of C++ end in .h, and some only include the others.
+  const found = new Set([header]);
+  for (const file of found) {
+    if (languageOf({ name: file.path, source: file.content }) === "c++")
+      return "c++";
+    for (const { name, conditional } of includesOf(file.content)) {
+      if (conditional) continue;
+      if (cppEdition.has(name) && !name.endsWith(".h")) return "c++";
+      const paths = [dirname(file.path), ...folders].map((folder) =>
+        resolvePath(join(folder, name)),
+      );
+      const next = files.find(({ path }) => paths.includes(path));
+      if (next) found.add(next);
+    }
+  }
+}
 
 // All folders that the files are in.
 export const foldersOf = (files: Pick<Source, "path">[]) => [
   ...new Set(files.flatMap((file) => parents(file.path))),
 ];
 
-// "greet.h" for the library "greet", and otherwise the shortest name.
+// "greet.h" for the library "greet", then "json.hpp" for "ada_json" and
+// "CLI/CLI.hpp", which is named like its folder. Otherwise the one nearest to
+// the top.
 export function sortHeaders(headers: string[], name: string) {
   const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
   const wanted = plain(name).replace(/^lib/, "");
   const rank = (header: string) => {
-    const stem = plain(basename(header).replace(/\.h$/i, ""));
-    return stem === wanted || stem === "lib" + wanted ? 0 : 1;
+    const stem = plain(basename(header).replace(/\.\w+$/, ""));
+    if (stem === wanted || stem === "lib" + wanted) return 0;
+    if (stem.length > 2 && wanted.endsWith(stem)) return 1;
+    return stem === plain(basename(dirname(header))) || stem === "all" ? 2 : 3;
   };
   return [...headers].sort(
     (a, b) =>

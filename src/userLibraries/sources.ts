@@ -73,11 +73,11 @@ export async function fromGitHub(
       throw new GitHubError(
         "other",
         folder
-          ? t("The folder {folder} of {path} has no C files.", {
+          ? t("The folder {folder} of {path} has no C or C++ files.", {
               folder,
               path: info.path,
             })
-          : t("{path} has no C files.", { path: info.path }),
+          : t("{path} has no C or C++ files.", { path: info.path }),
       );
     if (wanted.length > maxFiles)
       throw new GitHubError(

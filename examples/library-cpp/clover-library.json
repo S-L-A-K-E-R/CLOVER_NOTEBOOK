@@ -1,0 +1,8 @@
+{
+  "name": "shapes",
+  "version": "1.0.0",
+  "description": "Areas of shapes. An example of a C++ library for Clover Notebook.",
+  "license": "MIT",
+  "keywords": ["geometry", "class"],
+  "standard": "c++20"
+}

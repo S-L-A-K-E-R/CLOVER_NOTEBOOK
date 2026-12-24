@@ -1,3 +1,4 @@
+import type { Language } from "../language";
 import { newDoc, validPath } from "../model";
 import { join } from "../paths";
 import type { Source } from "../runtime/protocol";
@@ -9,16 +10,29 @@ export const libraryDocs = (folder: string, files: Source[]) =>
     .filter((file) => validPath(file.path))
     .map((file) => newDoc(file.path, file.content));
 
-// The same files that people find on GitHub in examples/library.
-const root = "../../examples/library/";
-const example = import.meta.glob<string>("../../examples/library/**/*", {
-  query: "?raw",
-  import: "default",
-});
-export async function exampleLibrary() {
-  const name = "greet";
+// The same files that people find on GitHub in examples/.
+const examples = {
+  c: {
+    name: "greet",
+    root: "../../examples/library/",
+    contents: import.meta.glob<string>("../../examples/library/**/*", {
+      query: "?raw",
+      import: "default",
+    }),
+  },
+  "c++": {
+    name: "shapes",
+    root: "../../examples/library-cpp/",
+    contents: import.meta.glob<string>("../../examples/library-cpp/**/*", {
+      query: "?raw",
+      import: "default",
+    }),
+  },
+};
+export async function exampleLibrary(language: Language) {
+  const { name, root, contents } = examples[language];
   const files = await Promise.all(
-    Object.entries(example).map(async ([path, read]) => ({
+    Object.entries(contents).map(async ([path, read]) => ({
       path: path.slice(root.length),
       content: await read(),
     })),
