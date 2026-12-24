@@ -132,6 +132,14 @@ test("the start page buttons share one shape and the new ones share a color", as
 }) => {
   await page.goto("./");
   await expect(start(page)).toBeVisible();
+  // The buttons fade into the colors of the theme when Clover starts.
+  const colored = start(page).locator(".start-actions button").first();
+  await expect(colored).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await start(page).evaluate((node) =>
+    Promise.all(
+      node.getAnimations({ subtree: true }).map((motion) => motion.finished),
+    ),
+  );
   const looks = await start(page)
     .locator(".start-actions button")
     .evaluateAll((buttons) =>
