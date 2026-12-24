@@ -98,6 +98,7 @@ import { AddKeyDialog } from "./workbench/AddKeyDialog";
 import { AccountPicture } from "./workbench/GitHubAccount";
 import { GitHubPanel } from "./workbench/GitHubPanel";
 import { basename } from "./paths";
+import { NewBranchDialog } from "./workbench/NewBranchDialog";
 import { NewRepositoryDialog } from "./workbench/NewRepositoryDialog";
 import { RemoveRepositoryDialog } from "./workbench/RemoveRepositoryDialog";
 import { Palette } from "./workbench/Palette";
@@ -105,6 +106,7 @@ import { NewsDialog } from "./workbench/news/NewsDialog";
 import { GuideDialog } from "./workbench/StartDialogs";
 import { StartPage } from "./workbench/StartPage";
 import { StatusBar } from "./workbench/StatusBar";
+import { SwitchBranchDialog } from "./workbench/SwitchBranchDialog";
 import { SyncDialog } from "./workbench/SyncDialog";
 import { TabBar } from "./workbench/TabBar";
 import { TopBar } from "./workbench/TopBar";
@@ -405,16 +407,19 @@ function Workbench({
     notify,
   });
   const markdownExport = useMarkdownExport(w.files, notify);
-  function switchTo(project: Project) {
+  function switchTo(project: Project, side?: Side) {
     if (r.busy) return notify("Finish or stop the current run first.", "hint");
-    activate({
-      ...project,
-      settings: s,
-      others: [
-        { workspace: w, versions: history.flush() },
-        ...others.filter((p) => p !== project),
-      ],
-    });
+    activate(
+      {
+        ...project,
+        settings: s,
+        others: [
+          { workspace: w, versions: history.flush() },
+          ...others.filter((p) => p !== project),
+        ],
+      },
+      side,
+    );
   }
   const repository = useRepository({
     keys: repositoryKeys,
@@ -1116,6 +1121,7 @@ function Workbench({
                   if (doc) open({ doc, cell, line });
                 }}
                 chooseRepository={commands.showRepositories}
+                showDialog={showDialog}
               />
             )}
             {side === "Variables" && (
@@ -1412,6 +1418,16 @@ function Workbench({
               once: true,
             })
           }
+          close={close}
+        />
+      )}
+      {dialog?.type === "new-branch" && (
+        <NewBranchDialog repository={repository} close={close} />
+      )}
+      {dialog?.type === "switch-branch" && (
+        <SwitchBranchDialog
+          repository={repository}
+          branch={dialog.branch}
           close={close}
         />
       )}

@@ -478,3 +478,91 @@ test("get changes from GitHub and solve a conflict in the editor", async ({
   await expect(page.getByText("No changes since")).toBeVisible();
   expect(github.list()["src/main.c"]).toBe("int a = 11;\n" + code("12", "40"));
 });
+
+test("create a branch, and switch without losing uncommitted work", async ({
+  page,
+}) => {
+  const github = await engine();
+  await github.edit({ "README.md": "# Faster engine\n" }, "faster");
+  await start(page, github);
+  const panel = await openPanel(page);
+  await panel.getByRole("button", { name: "Add a key" }).click();
+  await addKey(page, github.token);
+  await panel.getByRole("button", { name: /^engine/ }).click();
+  await expect(editor(page)).toContainText("int main(void)");
+  await rail(page, "Commit").click();
+  const branch = (name: string) =>
+    page.getByRole("button", { name: "Branch " + name, exact: true });
+  const branches = page.getByRole("group", { name: "Branches" });
+  const pick = async (from: string, to: string) => {
+    await branch(from).click();
+    await branches.getByTitle(to, { exact: true }).click();
+  };
+
+  // Without changes, the files are replaced at once.
+  await pick("main", "faster");
+  await expect(branch("faster")).toBeVisible();
+  await expect(branches).toBeHidden();
+  await expect(page.locator("footer")).toContainText("faster");
+
+  // A new branch takes the uncommitted work along.
+  await write(page, "// tuned\n" + main);
+  await branch("faster").click();
+  await page.getByRole("button", { name: "New branch…" }).click();
+  const create = page.getByRole("dialog", { name: "New branch" });
+  await expect(create).toContainText("Your uncommitted change comes along.");
+  const name = create.getByLabel("Name");
+  await expect(name).toHaveValue("my-branch");
+  await name.fill("faster");
+  await name.press("Enter");
+  await expect(create.getByRole("alert")).toContainText("already a branch");
+  await name.fill("tune main");
+  await expect(create).toContainText("Created as tune-main");
+  await name.press("Enter");
+  await expect(create).toBeHidden();
+  await page.getByLabel("Commit title").fill("Tune main");
+  await page
+    .getByRole("button", { name: "Commit 1 file to tune-main" })
+    .click();
+  await expect(
+    page.getByText("No changes since the last commit."),
+  ).toBeVisible();
+  expect(github.list("tune-main")["src/main.c"]).toBe("// tuned\n" + main);
+  expect(github.list("faster")["src/main.c"]).toBe(main);
+
+  // Leave uncommitted work on its branch.
+  await write(page, "// not done\n" + main);
+  await expect(page.getByRole("list", { name: "Changed files" })).toContainText(
+    "main.c",
+  );
+  await pick("tune-main", "main");
+  const ask = page.getByRole("dialog", { name: "Switch to main" });
+  await expect(ask.getByRole("listitem")).toHaveText("src/main.c");
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  await expect(branch("tune-main")).toBeVisible();
+  await pick("tune-main", "main");
+  await ask.getByRole("button", { name: "Leave on tune-main" }).click();
+  await expect(branch("main")).toBeVisible();
+  await expect(editor(page)).not.toContainText("//");
+  await expect(
+    page.getByText("No changes since the last commit."),
+  ).toBeVisible();
+  await expect(page.getByText("Saved locally")).toBeVisible();
+  await page.reload();
+  await rail(page, "Commit").click();
+  await pick("main", "tune-main");
+  await expect(branch("tune-main")).toBeVisible();
+  await expect(editor(page)).toContainText("// not done");
+
+  // Bring it along to a branch that is not in Clover yet.
+  await pick("tune-main", "faster");
+  await page.getByRole("button", { name: "Bring to faster" }).click();
+  await expect(branch("faster")).toBeVisible();
+  await expect(editor(page)).toContainText("// not done");
+  await expect(
+    page.getByRole("button", { name: "Commit 1 file to faster" }),
+  ).toBeVisible();
+  await rail(page, "GitHub").click();
+  await expect(section(page, "In Clover")).toContainText("ada · main");
+  await expect(section(page, "In Clover")).toContainText("ada · faster");
+});
