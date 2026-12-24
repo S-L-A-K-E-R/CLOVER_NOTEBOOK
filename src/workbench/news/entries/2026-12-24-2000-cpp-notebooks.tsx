@@ -7,6 +7,7 @@ const update: Update = {
   details: [
     <>
       Choose <b>C++</b> in the notebook toolbar, or when you create a notebook.
+      Its name then ends in <code>.cppcnb</code> instead of <code>.ccnb</code>.
       The choice is saved with the file.
     </>,
     <>

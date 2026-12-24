@@ -7,10 +7,26 @@ import {
   type Cell,
   type Doc,
   type Workspace,
+  staleCell,
+  unique,
 } from "./model.ts";
 import { editedCells } from "./notebook.ts";
-import { isCodeFile, isSource } from "./language.ts";
-import { basename, dirname, isInside, join, parents } from "./paths.ts";
+import {
+  isCodeFile,
+  isSource,
+  isNotebook,
+  languageOf,
+  notebookName,
+  type Language,
+} from "./language.ts";
+import {
+  basename,
+  dirname,
+  isInside,
+  join,
+  parents,
+  splitExtension,
+} from "./paths.ts";
 import { t } from "./i18n/translate.ts";
 
 // Pure workspace updates. Keep React and the DOM out of this module so that
@@ -179,10 +195,33 @@ export function renameFolder(
   };
 }
 
+// The extension of a notebook decides its language, so its results may be those
+// of another one.
+export function renameDoc(doc: Doc, name: string): Doc {
+  if (!doc.cells || splitExtension(name)[1] === splitExtension(doc.name)[1])
+    return { ...doc, name };
+  const renamed = { ...doc, name, language: undefined };
+  return languageOf(renamed) === languageOf(doc)
+    ? renamed
+    : { ...renamed, cells: doc.cells.map(staleCell) };
+}
+
+/** A notebook with the name that puts it in this language. */
+export function inLanguage(w: Workspace, doc: Doc, language: Language): Doc {
+  const name = notebookName(doc.name, language);
+  return {
+    ...renameDoc(
+      doc,
+      name === doc.name ? name : unique(name, w.files, w.folders),
+    ),
+    language: undefined,
+  };
+}
+
 export function renameFile(w: Workspace, id: string, name: string) {
   return keepFolders(
     w,
-    patchDoc(w, id, (doc) => ({ ...doc, name })),
+    patchDoc(w, id, (doc) => renameDoc(doc, name)),
   );
 }
 
@@ -320,10 +359,10 @@ export function fileNameProblem(name: string, w: Workspace, target?: Doc) {
     return t("{name} is a file, so it can't hold others.", {
       name: blocking.name,
     });
-  if (target?.cells && !name.endsWith(".ccnb"))
-    return t("Notebook files must keep their .ccnb extension.");
-  if (target && !target.name.endsWith(".ccnb") && name.endsWith(".ccnb"))
-    return t("Only a notebook can use the .ccnb extension.");
+  if (target?.cells && !isNotebook(name))
+    return t("The name of a notebook ends in .ccnb for C or .cppcnb for C++.");
+  if (target && !isNotebook(target.name) && isNotebook(name))
+    return t("Only a notebook can use the extensions .ccnb and .cppcnb.");
 }
 
 // In C or C++. See languageOf for which of them.
@@ -354,7 +393,7 @@ export const programPath = (file: Doc) =>
   file.cells
     ? join(
         dirname(file.name),
-        file.language === "c++" ? "notebook.cpp" : "notebook.c",
+        languageOf(file) === "c++" ? "notebook.cpp" : "notebook.c",
       )
     : file.name;
 
@@ -363,7 +402,7 @@ export function sameSource(recorded: Doc, file: Doc) {
   return (
     recorded.id === file.id &&
     recorded.source === file.source &&
-    recorded.language === file.language &&
+    languageOf(recorded) === languageOf(file) &&
     recorded.cells?.length === file.cells?.length &&
     !recorded.cells?.some(
       (c, i) =>

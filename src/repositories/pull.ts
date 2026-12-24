@@ -1,3 +1,4 @@
+import { isNotebook } from "../language.ts";
 import { docFromBytes } from "../contents.ts";
 import type { OpenedRepository, Workspace } from "../model.ts";
 import { parents } from "../paths.ts";
@@ -151,7 +152,7 @@ async function readRewritten(
   );
   const rewritten: Record<string, string> = {};
   for (const [path, sha] of files) {
-    if (!path.endsWith(".ccnb")) continue;
+    if (!isNotebook(path)) continue;
     const bytes = incoming.get(sha);
     const written = bytes
       ? await blobSha(syncedBytes(docFromBytes(path, bytes)), hashKind(sha))

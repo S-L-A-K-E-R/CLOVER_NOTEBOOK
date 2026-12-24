@@ -1,3 +1,4 @@
+import { isNotebook } from "../language.ts";
 import { docFromBytes } from "../contents.ts";
 import {
   allFolders,
@@ -9,7 +10,7 @@ import {
   type Workspace,
 } from "../model.ts";
 import { basename, dirname, join, parents, splitExtension } from "../paths.ts";
-import { deleteFiles, startFile, withCells } from "../workspace.ts";
+import { deleteFiles, startFile, withCells, renameDoc } from "../workspace.ts";
 import { sameBytes, syncedBytes, type Content } from "./content.ts";
 import type { RemoteWorkspace } from "./remote.ts";
 
@@ -150,14 +151,14 @@ export function applyMerge(
         step.action === "receive" &&
         step.expected === undefined &&
         step.sha === base?.files[gone.path] &&
-        // Only a notebook can use the .ccnb extension, so this one is reopened.
-        step.path.endsWith(".ccnb") === gone.path.endsWith(".ccnb") &&
+        // Only a notebook can use its extensions, so this one is reopened.
+        isNotebook(step.path) === isNotebook(gone.path) &&
         !moved.has(step) &&
         !w.files.some((f) => f.name.toLowerCase() === step.path.toLowerCase()),
     );
     if (!doc || !target || !sameBytes(syncedBytes(doc), gone.expected))
       continue;
-    replace(doc, { ...doc, name: target.path });
+    replace(doc, renameDoc(doc, target.path));
     settle(gone.path);
     settle(target.path, target.sha);
     received.push(target.path);
