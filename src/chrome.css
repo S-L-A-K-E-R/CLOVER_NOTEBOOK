@@ -511,6 +511,13 @@ dialog h2 {
   margin-top: 4px;
   font-size: 11.5px;
 }
+.language-icon {
+  width: 15px;
+  height: 15px;
+  margin-right: 7px;
+  vertical-align: -2px;
+  color: var(--accent);
+}
 .pref select,
 .pref input[type="text"] {
   min-width: 85px;

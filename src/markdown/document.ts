@@ -74,7 +74,7 @@ function linkHeadings(root: DocumentFragment) {
     link.href = `#${id}`;
     link.setAttribute(
       "aria-label",
-      t("Permalink: {value}", { value: text.trim() }),
+      t("Permalink: {heading}", { heading: text.trim() }),
     );
     link.append(octicon("link", "octicon-link"));
     wrapper.append(heading, link);

@@ -44,7 +44,6 @@ import { ConnectedAs } from "./GitHubAccount";
 import { website } from "./links";
 import type { Action, Commands, Entry, Menus } from "./types";
 import { t } from "../i18n/translate";
-import { t } from "../i18n/translate";
 
 // The menu bar. The command palette offers these actions and paletteActions.
 // View holds only display options that have no button or Settings row.
@@ -337,7 +336,7 @@ export function paletteActions(c: Commands, s: Settings): Action[] {
       key: "Ctrl Shift F",
       do: c.searchWorkspace,
     },
-    { label: t("GitHub"), do: c.showRepositories },
+    { label: "GitHub", do: c.showRepositories },
     { label: t("Commit"), do: () => c.showSide("Commit") },
     { label: t("Variables"), do: () => c.showSide("Variables") },
     { label: t("TODO Explorer"), do: () => c.showSide("TODO Explorer") },

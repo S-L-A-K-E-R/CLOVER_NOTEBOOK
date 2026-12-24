@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Doc } from "../model";
 import type { Values } from "./watch";
-import { t } from "../i18n/translate";
+import { t } from "../i18n/translate.ts";
 
 export type WatchState = {
   enabled: boolean;

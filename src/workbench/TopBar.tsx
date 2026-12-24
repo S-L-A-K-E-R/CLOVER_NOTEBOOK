@@ -20,7 +20,7 @@ import { BrandSignature } from "../ui/Brand";
 import { IconButton, TextOnly } from "../ui/common";
 import { isRunnable } from "../workspace";
 import type { MenuAt } from "./Menu";
-import type { Commands, Menus } from "./types";
+import { menuNames, type Commands, type MenuName, type Menus } from "./types";
 import { t } from "../i18n/translate";
 
 export function TopBar({
@@ -53,7 +53,7 @@ export function TopBar({
             className={openMenu === label ? "picked" : ""}
             onClick={(e) => menuAt(label, items, e)}
           >
-            {label}
+            {t(menuNames[label as MenuName])}
           </button>
         ))}
       </nav>
@@ -64,7 +64,7 @@ export function TopBar({
       >
         <Search />
         <span>{t("Search files and commands")}</span>
-        <kbd>{t("Ctrl K")}</kbd>
+        <kbd>Ctrl K</kbd>
       </button>
       <span className="fill" />
       <IconButton

@@ -391,7 +391,7 @@ export function decodeNotebook(source: string): {
       !["code", "markdown", "declarations"].includes(c.kind) ||
       typeof c.source !== "string"
     )
-      throw Error(t("Invalid cell {value}.", { value: i + 1 }));
+      throw Error(t("Invalid cell {number}.", { number: i + 1 }));
     return {
       ...cell(c.kind, c.source),
       output: c.output === undefined ? undefined : readOutput(c.output),

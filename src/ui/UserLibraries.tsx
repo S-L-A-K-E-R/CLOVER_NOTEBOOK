@@ -15,8 +15,7 @@ import type { UserLibrary } from "../userLibraries/library";
 import type { LibraryState } from "../workbench/useUserLibraries";
 import { IconButton, TextOnly } from "./common";
 import { Fold } from "./Fold";
-import { rich } from "../i18n/rich";
-import { t } from "../i18n/translate";
+import { plural, t } from "../i18n/translate";
 
 export type UserLibraryCommands = {
   list: UserLibrary[];
@@ -69,9 +68,13 @@ export function UserLibrarySection({
           aria-expanded={isOpen}
           onClick={() => setOpen(!open)}
         >
-          <LibraryBig />{rich("Your libraries<small>{count}</small>", { count: shown.length })}
+          <LibraryBig />
+          {t("Your libraries")}
+          <small>{shown.length}</small>
           {textOnly ? (
-            <small className="group-action">{isOpen ? t("Hide") : t("Show")}</small>
+            <small className="group-action">
+              {isOpen ? t("Hide") : t("Show")}
+            </small>
           ) : isOpen ? (
             <ChevronDown />
           ) : (
@@ -91,7 +94,13 @@ export function UserLibrarySection({
       </div>
       <Fold open={isOpen}>
         {!list.length && (
-          <div className="catalog-empty">{rich("Add a C library from your computer or GitHub. Every workspace in this browser can include it.<button>Add a library</button>", { button: (text) => <button className="link" onClick={commands.add}>{text}</button> })}
+          <div className="catalog-empty">
+            {t(
+              "Add a C library from your computer or GitHub. Every workspace in this browser can include it.",
+            )}
+            <button className="link" onClick={commands.add}>
+              {t("Add a library")}
+            </button>
           </div>
         )}
         {shown.map((library) => {
@@ -159,9 +168,9 @@ function Details({
   const added = included.has(header);
   const [firstExample] = library.examples;
   const facts = [
-    library.version && "Version " + library.version,
+    library.version && t("Version {version}", { version: library.version }),
     library.license,
-    countOf(library.headers.length, "header"),
+    plural(library.headers.length, "{count} header", "{count} headers"),
   ].filter(Boolean);
   return (
     <>
@@ -182,15 +191,19 @@ function Details({
       <p className="catalog-symbols">{facts.join(" · ")}</p>
       {state === "checking" ? (
         <p role="status">
-          <LoaderCircle className="spin" />{" "}{t("Checking that it compiles…")}</p>
+          <LoaderCircle className="spin" /> {t("Checking that it compiles…")}
+        </p>
       ) : state === "works" ? (
         <p role="status" className="mint">
-          <Check />{" "}{t("It compiles.")}</p>
+          <Check /> {t("It compiles.")}
+        </p>
       ) : (
         state && (
           <div role="status">
             <p className="warning">
-              <TriangleAlert />{t("It does not compile here:")}</p>
+              <TriangleAlert />
+              {t("It does not compile here:")}
+            </p>
             <pre>{state.errors}</pre>
           </div>
         )
@@ -215,26 +228,38 @@ function Details({
                   .content,
               )
             }
-          >{t("Open example")}</button>
+          >
+            {t("Open example")}
+          </button>
         )}
         <button
           className="link"
           disabled={state === "checking"}
           onClick={() => commands.check(library)}
-        >{t("Check")}</button>
+        >
+          {t("Check")}
+        </button>
         <button
           className="link"
           title={t("Puts its files in this workspace, to read or change them")}
           onClick={() => commands.copy(library)}
-        >{t("Copy to workspace")}</button>
+        >
+          {t("Copy to workspace")}
+        </button>
         {library.origin && (
           <button
             className="link"
-            title={t("Gets it again from {path} on GitHub", { path: library.origin.path })}
+            title={t("Gets it again from {path} on GitHub", {
+              path: library.origin.path,
+            })}
             onClick={() => commands.update(library)}
-          >{t("Update")}</button>
+          >
+            {t("Update")}
+          </button>
         )}
-        <button className="link" onClick={() => commands.remove(library)}>{t("Remove")}</button>
+        <button className="link" onClick={() => commands.remove(library)}>
+          {t("Remove")}
+        </button>
       </div>
       {library.documentation && (
         <div className="catalog-docs">
@@ -249,6 +274,3 @@ function Details({
     </>
   );
 }
-
-export const countOf = (count: number, thing: string) =>
-  `${count} ${thing}${count === 1 ? "" : "s"}`;

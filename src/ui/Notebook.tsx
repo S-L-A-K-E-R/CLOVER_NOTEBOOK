@@ -54,6 +54,7 @@ import { interfaceScale, rem } from "./scale";
 import type { Runner } from "../runtime/useRunner";
 import { rich } from "../i18n/rich";
 import { currentLanguage, msg, plural, t } from "../i18n/translate";
+import { useCurrentLanguage } from "../i18n/useLanguage";
 
 function markdown(text: string) {
   const html = marked.parse(text, { async: false });
@@ -115,7 +116,7 @@ const names: Record<Kind, string> = {
 };
 const modes = {
   free: {
-    name: msg("Free##execution mode"),
+    name: msg("Free||execution mode"),
     icon: Shuffle,
     summary: msg("Run any cell with the current variables."),
     detail: msg(
@@ -309,6 +310,7 @@ const CellTools = memo(function CellTools({
   foldable: boolean;
   actions: CellActions;
 }) {
+  useCurrentLanguage();
   return (
     <div className="cell-tools">
       {foldable && (
@@ -379,6 +381,7 @@ const AddCells = memo(function AddCells({
   add: (kind: Kind, at: number) => void;
   between?: boolean;
 }) {
+  useCurrentLanguage();
   return (
     <div
       className={between ? "add-between" : "add-end"}

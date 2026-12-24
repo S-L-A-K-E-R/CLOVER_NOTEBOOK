@@ -21,14 +21,21 @@ export function RemoveLibraryDialog({
   });
   return (
     <Modal title={t("Remove {name}?", { name: library.name })} close={close}>
-      <p>{t("Programs can no longer include it, in any workspace.")}
+      <p>
+        {t("Programs can no longer include it, in any workspace.")}
         {library.origin
-          ? t("It stays on GitHub in {path}, so you can add it again.", { path: library.origin.path })
-          : t("Clover Notebook’s copy of its files is deleted from this browser.")}
+          ? t("It stays on GitHub in {path}, so you can add it again.", {
+              path: library.origin.path,
+            })
+          : t(
+              "Clover Notebook’s copy of its files is deleted from this browser.",
+            )}
       </p>
       {users.length > 0 && (
         <>
-          <p className="import-warning">{t("Still included in this workspace by:")}</p>
+          <p className="import-warning">
+            {t("Still included in this workspace by:")}
+          </p>
           <ul className="delete-files">
             {users.map((file) => (
               <li key={file.id}>{file.name}</li>
@@ -37,8 +44,12 @@ export function RemoveLibraryDialog({
         </>
       )}
       <div className="actions">
-        <button data-focus onClick={close}>{t("Cancel")}</button>
-        <button className="danger" onClick={confirm}>{t("Remove")}</button>
+        <button data-focus onClick={close}>
+          {t("Cancel")}
+        </button>
+        <button className="danger" onClick={confirm}>
+          {t("Remove")}
+        </button>
       </div>
     </Modal>
   );

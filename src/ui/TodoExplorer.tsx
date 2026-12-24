@@ -17,7 +17,7 @@ const examples: Record<(typeof tags)[number], string> = {
 function Examples() {
   return (
     <div className="task-examples">
-      <p>{t("Write a comment like")}</p>
+      <p>{t("Write a comment like one of these:")}</p>
       <ul>
         {tags.map((tag) => (
           <li key={tag}>

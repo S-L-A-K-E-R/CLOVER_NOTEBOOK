@@ -4,7 +4,7 @@ import { readContents } from "../sync/content.ts";
 import { GitHubError, type Repository } from "../sync/github.ts";
 import { readTree, replaces } from "../sync/tree.ts";
 import { filesWithConflicts } from "./conflicts.ts";
-import { t } from "../i18n/translate.ts";
+import { listOf, t } from "../i18n/translate.ts";
 
 export type Change = {
   path: string;
@@ -149,10 +149,12 @@ async function checkMoved(
     })
     .sort();
   if (!unseen.length) return;
-  const more = unseen.length > 3 ? ` and ${unseen.length - 3} more` : "";
   throw new GitHubError(
     "moved",
-    `Someone changed ${opened.branch} on GitHub since you opened it: ${unseen.slice(0, 3).join(", ")}${more}. Nothing was committed. Get the changes first, then commit.`,
+    t(
+      "Someone changed {branch} on GitHub since you opened it: {files}. Nothing was committed. Get the changes first, then commit.",
+      { branch: opened.branch, files: listOf(unseen) },
+    ),
   );
 }
 

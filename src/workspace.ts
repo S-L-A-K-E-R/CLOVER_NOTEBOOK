@@ -206,9 +206,9 @@ export function moveFilesProblem(w: Workspace, docs: Doc[], folder: string) {
   for (const doc of docs) {
     const path = join(folder, basename(doc.name));
     if (taken.has(path.toLowerCase()))
-      return t("{value} already exists in {value2}.", {
-        value: basename(doc.name),
-        value2: folder || w.name,
+      return t("{name} already exists in {folder}.", {
+        name: basename(doc.name),
+        folder: folder || w.name,
       });
     taken.add(path.toLowerCase());
   }
@@ -265,7 +265,6 @@ export function folderProblem(path: string, w: Workspace, from?: string) {
   if (!validFolder(path))
     return t(
       "Avoid < > : \" \\ | ? * and a dot or space at the end. A folder name can't end in a file extension such as .c.",
-      {},
     );
   if (from !== undefined && isInside(path, from))
     return t("A folder can't be moved into itself.");

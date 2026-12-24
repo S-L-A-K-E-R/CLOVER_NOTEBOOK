@@ -87,7 +87,7 @@ export function Appearance({
   );
   return (
     <>
-      {schemes.map(([scheme, name]) => (
+      {schemes.map(([scheme, label, name]) => (
         <div
           key={scheme}
           className="theme-group"

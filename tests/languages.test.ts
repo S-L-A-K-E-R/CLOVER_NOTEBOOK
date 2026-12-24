@@ -37,7 +37,7 @@ test("translates, fills in names and falls back to English", () => {
   setCatalog("fr", { "Rename {file}": "Renommer {file}" });
   assert.equal(t("Rename {file}", { file: "{file}" }), "Renommer {file}");
   assert.equal(t("Not there"), "Not there");
-  assert.equal(t("Open##adjective"), "Open");
+  assert.equal(t("Open||adjective"), "Open");
 });
 
 test("picks the plural form of each language", () => {

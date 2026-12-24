@@ -31,7 +31,7 @@ import {
 import { freeWorkspaceName } from "../workspace";
 import type { RepositoryKeys } from "./useRepositoryKeys";
 import type { Notify } from "../notice";
-import { plural, t } from "../i18n/translate";
+import { plural, t } from "../i18n/translate.ts";
 
 const noText: CommitText = { title: "", description: "" };
 

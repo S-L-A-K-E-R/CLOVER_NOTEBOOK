@@ -28,7 +28,6 @@ import {
 } from "./UserLibraries";
 import "./libraries.css";
 import { t } from "../i18n/translate";
-import { rich } from "../i18n/rich";
 
 const icons = {
   "Standard C": FileCode2,
@@ -265,7 +264,11 @@ export function Libraries({
         })}
         {!matches.length &&
           !own.list.some((library) => matchesLibrary(library, words)) && (
-            <div className="catalog-empty">{rich("No matching libraries.<button>Clear search</button>", { button: (text) => <button className="link" onClick={() => search("")}>{text}</button> })}
+            <div className="catalog-empty">
+              {t("No matching libraries.")}
+              <button className="link" onClick={() => search("")}>
+                {t("Clear search")}
+              </button>
             </div>
           )}
       </div>

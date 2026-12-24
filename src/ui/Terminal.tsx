@@ -45,7 +45,6 @@ import { IconButton, download } from "./common";
 import { pop, terminalMotion } from "./motion";
 import { interfaceScale, rem } from "./scale";
 import { msg, t } from "../i18n/translate";
-import { t } from "../i18n/translate";
 
 export const docks: Dock[] = [
   msg("Bottom"),
@@ -322,7 +321,9 @@ function Console({ r, s }: { r: Runner; s: Settings }) {
                 edit("");
               }}
               title={t("Send end of file (Ctrl+D)")}
-            >{t("EOF")}</button>
+            >
+              {"EOF"}
+            </button>
           </form>
         )}
         {!r.busy && r.log.length > 0 && r.repeatLabel && (
@@ -331,14 +332,21 @@ function Console({ r, s }: { r: Runner; s: Settings }) {
               {r.repeatLabel}
             </button>
             {r.linkReport?.automatic && (
-              <button className="rerun" onClick={() => r.show("Problems")}>{t("Choose C files")}</button>
+              <button className="rerun" onClick={() => r.show("Problems")}>
+                {t("Choose C files")}
+              </button>
             )}
             <small>{t("Uses the latest edits and settings")}</small>
           </div>
         )}
         {!r.busy && r.log.length > 0 && r.missingAction && (
           <div>
-            <p role="status">{t("Previous target unavailable. Choose a new target for {missingAction}.", { missingAction: r.missingAction })}</p>
+            <p role="status">
+              {t(
+                "Previous target unavailable. Choose a new target for {action}.",
+                { action: t(r.missingAction) },
+              )}
+            </p>
             {r.alternatives.length ? (
               <form
                 className="repeat-action"
@@ -353,14 +361,16 @@ function Console({ r, s }: { r: Runner; s: Settings }) {
                   required
                   defaultValue=""
                 >
-                  <option value="" disabled>{t("Choose a target…")}</option>
-                  {r.alternatives.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.label}
+                  <option value="" disabled>
+                    {t("Choose a target…")}
+                  </option>
+                  {r.alternatives.map(({ id, label }) => (
+                    <option key={id} value={id}>
+                      {label}
                     </option>
                   ))}
                 </select>
-                <button type="submit">{r.missingAction}</button>
+                <button type="submit">{t(r.missingAction)}</button>
               </form>
             ) : (
               <p>{t("Open a runnable file or cell first.")}</p>

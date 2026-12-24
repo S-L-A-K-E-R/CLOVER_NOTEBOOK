@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
 import { isolateCode } from "./isolateCode";
 import {
   isRightToLeft,
   languages,
   resolveLanguage,
+  restoreLanguage,
   type Language,
   type LanguageSetting,
 } from "./languages";
-import { currentLanguage, setCatalog, type Catalog } from "./translate";
+import { setCatalog, type Catalog } from "./translate";
 
 // Only the language in use is downloaded.
 const catalogs = import.meta.glob<Catalog>("./catalogs/*.json", {
@@ -30,10 +30,16 @@ export async function switchLanguage(setting: LanguageSetting) {
   document.documentElement.dir = languages[language].direction;
 }
 
-/** Follows the setting, and renders again once the language is ready. */
-export function useLanguage(setting: LanguageSetting, onFail: () => void) {
-  const [, show] = useState(currentLanguage);
-  useEffect(() => {
-    switchLanguage(setting).then(() => show(currentLanguage()), onFail);
-  }, [setting]);
+/**
+ * The language of a link such as ?lang=fr, which the home page uses. Removes it
+ * from the address, so that a reload or a copied link does not bring it back.
+ */
+export function takeLinkedLanguage() {
+  const address = new URL(location.href);
+  const linked = restoreLanguage(address.searchParams.get("lang"));
+  if (address.searchParams.has("lang")) {
+    address.searchParams.delete("lang");
+    history.replaceState(history.state, "", address);
+  }
+  return linked;
 }

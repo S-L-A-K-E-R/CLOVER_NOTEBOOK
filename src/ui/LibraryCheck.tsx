@@ -14,7 +14,7 @@ import type { Status } from "../checks/run";
 import { err } from "../runtime/protocol";
 import { download, Modal, TextOnly } from "./common";
 import "./libraryCheck.css";
-import { msg, t } from "../i18n/translate";
+import { msg, t, translateMessage } from "../i18n/translate";
 
 const marks = {
   works: [CircleCheck, "mint", msg("Works")],
@@ -67,7 +67,11 @@ function Library({ header, results }: Report) {
               <Mark status={status} />
               <div>
                 <code>{title}</code>
-                {detail && <pre className={marks[status][1]}>{detail}</pre>}
+                {detail && (
+                  <pre className={marks[status][1]}>
+                    {translateMessage(detail)}
+                  </pre>
+                )}
               </div>
             </li>
           ))}

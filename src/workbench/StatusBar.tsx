@@ -48,7 +48,7 @@ function typeLabel(file: Doc) {
   const name = basename(file.name);
   const dot = name.lastIndexOf(".");
   if (dot > 0) return name.slice(dot + 1).toUpperCase();
-  return file.bytes ? "Binary" : "Text";
+  return file.bytes ? t("Binary") : t("Text");
 }
 
 export function StatusBar({
@@ -91,8 +91,8 @@ export function StatusBar({
         onClick={() => (r.busy ? c.togglePanel("Terminal") : c.showSettings(1))}
       >
         {r.busy ? <LoaderCircle className="spin" /> : <i className="dot" />}
-        {r.busy ? r.status : t("Clang 22")}
-        <span className="platform">{!r.busy && t("· WebAssembly")}</span>
+        {r.busy ? r.status : "Clang 22"}
+        <span className="platform">{!r.busy && "· WebAssembly"}</span>
       </button>
       {repository.opened ? (
         <button
@@ -113,16 +113,16 @@ export function StatusBar({
           onClick={() => c.showDialog({ type: "sync" })}
         >
           {syncIcon(sync)}
-          {syncLabels[sync.state]}
+          {t(syncLabels[sync.state])}
         </button>
       )}
       <span className="fill" />
       {editing && (
         <>
           <button className="location" onClick={c.editAction(gotoLine)}>
-            {t("Ln {value}, Col {value2}", {
-              value: position[0],
-              value2: position[1],
+            {t("Ln {line}, Col {column}", {
+              line: position[0],
+              column: position[1],
             })}
           </button>
           <button className="spaces" onClick={() => c.showSettings()}>
@@ -130,8 +130,8 @@ export function StatusBar({
             {s.indent}
           </button>
           <span className="utf">
-            {file?.format?.eol && t("CRLF · ")}
-            {file ? encodingName(file) : t("UTF-8")}
+            {file?.format?.eol && "CRLF · "}
+            {file ? encodingName(file) : "UTF-8"}
           </span>
         </>
       )}

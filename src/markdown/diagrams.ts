@@ -1,5 +1,5 @@
 import type { DiagramRequest, Drawing } from "./diagram.worker.ts";
-import { t } from "../i18n/translate.ts";
+import { t, translateMessage } from "../i18n/translate.ts";
 
 // Shows Mermaid diagrams as images: an image can't run scripts, follow links or
 // load anything from another site, whatever its file asks for.
@@ -55,7 +55,7 @@ function show(diagram: Element, drawing: Drawing) {
     ? t("This diagram has a mistake:")
     : t("Clover could not draw this diagram:");
   const details = document.createElement("pre");
-  details.textContent = drawing.error;
+  details.textContent = translateMessage(drawing.error);
   message.append(details);
   diagram.prepend(message);
 }

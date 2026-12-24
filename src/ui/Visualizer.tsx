@@ -165,8 +165,8 @@ export function Visualizer({
                       ) : null}
                       <button
                         aria-pressed={depth === d}
-                        title={t("Inspect call {value}", {
-                          value: stack.length - d,
+                        title={t("Inspect call {number}", {
+                          number: stack.length - d,
                         })}
                         onClick={() => {
                           play(false);

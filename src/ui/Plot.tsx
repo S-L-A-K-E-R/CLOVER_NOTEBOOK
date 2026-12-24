@@ -105,7 +105,7 @@ function Plot({ chart, large = false }: { chart: Chart; large?: boolean }) {
         </div>
         <IconButton
           label={t("Download plot as PNG")}
-          textLabel={t("PNG")}
+          textLabel="PNG"
           onClick={save}
         >
           <Download />
@@ -145,7 +145,7 @@ function Plot({ chart, large = false }: { chart: Chart; large?: boolean }) {
           {reading.title}
           {reading.rows.map((row, i) => (
             <div key={i}>
-              {t("{name} &nbsp; {value}", { name: row.name, value: row.value })}
+              {row.name} &nbsp; {row.value}
             </div>
           ))}
         </div>

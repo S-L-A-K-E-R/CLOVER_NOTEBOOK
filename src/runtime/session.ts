@@ -1,7 +1,7 @@
 import type { Execute, Observation, Trace } from "./protocol.ts";
-import { t } from "../i18n/translate.ts";
+import { msg, t } from "../i18n/translate.ts";
 
-const mismatch = t(
+const mismatch = msg(
   "Earlier input or timing changed. Restart the notebook session or use Run All.",
 );
 
@@ -46,7 +46,7 @@ export class SessionRun {
       this.silent &&
       this.cursor !== this.previous[this.step].length
     )
-      throw Error(mismatch);
+      throw Error(t(mismatch));
     this.step = index;
     this.cursor = 0;
     if (!this.silent && !this.complete) this.fresh.push([]);
@@ -55,7 +55,7 @@ export class SessionRun {
   read<T extends Observation["type"]>(type: T) {
     if (this.step < 0 || !this.silent) return;
     const event = this.previous[this.step][this.cursor++];
-    if (event?.type !== type) throw Error(mismatch);
+    if (event?.type !== type) throw Error(t(mismatch));
     return event as Extract<Observation, { type: T }>;
   }
 

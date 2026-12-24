@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Info,
   Keyboard,
+  Languages,
 } from "lucide-react";
 import type { Workspace } from "../model";
 import { basename, dirname } from "../paths";
@@ -21,7 +22,8 @@ import { updates } from "./news/updates";
 import type { Commands } from "./types";
 import "./start.css";
 import { t } from "../i18n/translate";
-import { t } from "../i18n/translate";
+import type { LanguageSetting } from "../i18n/languages";
+import { LanguageSelect } from "../ui/LanguageControl";
 
 const recentLimit = 6;
 const newsLimit = 3;
@@ -29,9 +31,11 @@ const newsLimit = 3;
 // Shown while no file is open.
 export function StartPage({
   workspace,
+  language,
   commands: c,
 }: {
   workspace: Workspace;
+  language: LanguageSetting;
   commands: Commands;
 }) {
   const recent = recentFiles(workspace, recentLimit);
@@ -163,6 +167,13 @@ export function StartPage({
               <Info />
               {t("About and credits")}
             </button>
+            <label title={t("Language")}>
+              <Languages />
+              <LanguageSelect
+                language={language}
+                change={(language) => c.changeSettings({ language })}
+              />
+            </label>
           </nav>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import {
   actions,
+  cellLabel,
   resolveAction,
   alternativeTargets,
   type Action,
@@ -62,7 +63,7 @@ import {
   type Trace,
   type TrialBuild,
 } from "./protocol";
-import { t } from "../i18n/translate";
+import { msg, plural, t, translateMessage } from "../i18n/translate.ts";
 
 export type Panel =
   | "Terminal"
@@ -82,6 +83,13 @@ export type Entry = {
 type Phase = "Idle" | "Loading" | "Compiling" | "Running" | "Waiting for input";
 type Update = Dispatch<SetStateAction<Workspace>>;
 type Session = { steps: Step[]; traces: Trace[] };
+const phases: Record<Exclude<Phase, "Loading">, string> = {
+  Idle: msg("Idle"),
+  Compiling: msg("Compiling"),
+  Running: msg("Running"),
+  "Waiting for input": msg("Waiting for input"),
+};
+
 export function useRunner(
   workspace: Workspace,
   setWorkspace: Update,
@@ -200,9 +208,9 @@ export function useRunner(
         resolve(errors);
       }
       port1.onmessage = ({ data }: MessageEvent<Compiled>) => {
-        if (data.type === "failed") finish(data.message);
+        if (data.type === "failed") finish(translateMessage(data.message));
         else if (data.type === "compiled")
-          finish(data.bytes ? "" : data.text || "It does not compile.");
+          finish(data.bytes ? "" : data.text || t("It does not compile."));
       };
       getCompiler().postMessage(query, [port2]);
     });
@@ -441,7 +449,10 @@ export function useRunner(
       try {
         watched = watchSource(original, fileName, !!notebook);
       } catch (error) {
-        watches.message(file.id, "Capture skipped. " + err(error));
+        watches.message(
+          file.id,
+          t("Capture skipped. {problem}", { problem: err(error) }),
+        );
       }
     }
     running.current = true;
@@ -465,12 +476,13 @@ export function useRunner(
       setFrame(null);
       setFiles([]);
     }
-    const runningName =
-      file.name +
-      (selected == null
-        ? ""
-        : (ordered ? " · through cell " : " · cell ") + (selected + 1));
-    append(actions[action] + " " + runningName, "cmd");
+    append(
+      [
+        t(actions[action]) + " " + file.name,
+        ...(selected == null ? [] : [cellLabel(selected, ordered)]),
+      ].join(" · "),
+      "cmd",
+    );
     if ((!notebook && s.reveal === "On run") || action !== "run")
       show("Terminal");
     const siblings = workspace.files.filter(
@@ -494,7 +506,9 @@ export function useRunner(
     let linked = linkedFiles();
     if (chosen)
       append(
-        "Selected sources · " + [file, ...linked].map((f) => f.name).join(", "),
+        t("Selected sources · {files}", {
+          files: [file, ...linked].map((f) => f.name).join(", "),
+        }),
         "info",
       );
     const buildFiles = () =>
@@ -584,7 +598,7 @@ export function useRunner(
                 })),
                 incomplete: e.incomplete,
               });
-              show(t("Profiler"));
+              show("Profiler");
             }
             break;
           case "coverage":
@@ -687,7 +701,7 @@ export function useRunner(
             update(outputs);
             setFiles(e.files);
             append(
-              `Process exited with code ${e.code}`,
+              t("Process exited with code {code}", { code: e.code }),
               e.code === 0 ? "ok" : "error",
             );
             if (e.code !== 0) {
@@ -711,19 +725,21 @@ export function useRunner(
             }
             if (e.files.length)
               notify(
-                t("{count} file(s) available in the Files panel", {
-                  count: e.files.length,
-                }),
+                plural(
+                  e.files.length,
+                  "{count} file available in the Files panel",
+                  "{count} files available in the Files panel",
+                ),
               );
             finish();
             break;
           case "failed":
             if (out) {
               out.error = true;
-              out.text += "\n" + e.message;
+              out.text += "\n" + translateMessage(e.message);
             }
             update(outputs);
-            fail(e.message);
+            fail(translateMessage(e.message));
             break;
         }
       };
@@ -776,7 +792,7 @@ export function useRunner(
       }
       if (e.type === "failed") {
         setReady(false);
-        fail(e.message);
+        fail(translateMessage(e.message));
         return;
       }
       if (!e.bytes && automatic) {
@@ -828,7 +844,9 @@ export function useRunner(
         if (linked.length) {
           const built = [file, ...linked];
           append(
-            "Linked automatically · " + built.map((f) => f.name).join(", "),
+            t("Linked automatically · {files}", {
+              files: built.map((f) => f.name).join(", "),
+            }),
             "info",
           );
           setLinkReport(automaticLinks(built, sources));
@@ -858,7 +876,10 @@ export function useRunner(
     };
     c.postMessage(build);
   }
-  const status = phase === "Loading" ? `Loading Clang · ${percent}%` : phase;
+  const status =
+    phase === "Loading"
+      ? t("Loading Clang · {percent}%", { percent })
+      : t(phases[phase]);
   const owner = last?.fileId ?? "";
   const repeat = last && resolveAction(last, workspace.files);
   const alternatives =

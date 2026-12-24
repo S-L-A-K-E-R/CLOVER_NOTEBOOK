@@ -8,7 +8,7 @@ import "./sync.css";
 import type { SignInState } from "./useSignIn";
 import type { Sync, SyncStatus } from "./useSync";
 import { rich } from "../i18n/rich";
-import { t } from "../i18n/translate";
+import { locale, t } from "../i18n/translate";
 
 const newRepository =
   "https://github.com/new?" +
@@ -205,7 +205,7 @@ function ConnectWithKey({ sync, back }: { sync: Sync; back?: () => void }) {
           {t("Repository")}
           {/* Named like a sign-in form, so password managers can fill it. */}
           <input
-            name={t("username")}
+            name="username"
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
@@ -327,7 +327,7 @@ function explain(status: SyncStatus) {
     case "synced":
       return (
         "Up to date. Last checked at " +
-        new Date(status.at).toLocaleTimeString([], {
+        new Date(status.at).toLocaleTimeString(locale(), {
           hour: "2-digit",
           minute: "2-digit",
         }) +

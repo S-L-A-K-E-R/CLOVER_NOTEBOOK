@@ -1,5 +1,5 @@
-import { t } from "./i18n/translate";
 // Which files are images, and a reader for the ones browsers cannot show.
+import { t } from "./i18n/translate.ts";
 
 // Formats that every browser reads by itself, with their media types.
 const browserTypes: Record<string, string> = {
@@ -62,8 +62,8 @@ export function readPixmap(bytes: Uint8Array): Pixels {
     return value;
   }
 
-  const width = header("width"),
-    height = header("height");
+  const width = header(t("width")),
+    height = header(t("height"));
   if (width > maxSide || height > maxSide)
     throw Error(
       t(
@@ -114,9 +114,7 @@ export function readPixmap(bytes: Uint8Array): Pixels {
       skipSpace();
       value = at < bytes.length ? bytes[at++] - 48 : undefined;
       if (value !== undefined && value !== 0 && value !== 1)
-        throw Error(
-          t("Pixels must be 0 or 1 (at byte {value}).", { value: at - 1 }),
-        );
+        throw Error(t("Pixels must be 0 or 1 (at byte {at}).", { at: at - 1 }));
     } else value = number(t("color value"));
     if (value === undefined)
       throw Error(

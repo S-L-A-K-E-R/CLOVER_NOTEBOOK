@@ -12,14 +12,31 @@ import {
   type Settings,
 } from "../model";
 import { docks } from "./Terminal";
-import { msg, t } from "../i18n/translate";
-import { t } from "../i18n/translate";
+import { msg, plural, t } from "../i18n/translate";
 import {
   CodeXml,
   SquareTerminal,
   SlidersHorizontal,
   Palette,
 } from "lucide-react";
+import { LanguageControl } from "./LanguageControl";
+const tabs = [msg("Editor"), msg("Compiler"), msg("Terminal"), msg("Theme")];
+// Settings save these English names, and the interface shows them translated.
+const choices: Record<
+  Settings["parameterHelp"] | Settings["reveal"] | Settings["dock"],
+  string
+> = {
+  "Hold Ctrl": msg("Hold Ctrl"),
+  Automatic: msg("Automatic"),
+  Off: msg("Off"),
+  "On run": msg("On run"),
+  "On input or error": msg("On input or error"),
+  Manual: msg("Manual"),
+  Bottom: msg("Bottom"),
+  Right: msg("Right"),
+  Floating: msg("Floating"),
+  "Full screen": msg("Full screen"),
+};
 const optimizationDetails: Record<Settings["optimization"], string> = {
   "0": msg(
     "Clang can make your program faster or smaller. Leave this off for quick builds and easier debugging.",
@@ -105,13 +122,17 @@ export function Preferences({ s, change, close, start }: Props) {
               onClick={() => go(i)}
             >
               <Icon />
-              {["Editor", "Compiler", "Terminal", "Theme"][i]}
+              {t(tabs[i])}
             </button>
           ),
         )}
       </nav>
       {tab === 0 && (
         <>
+          <LanguageControl
+            language={s.language}
+            change={(language) => change({ language })}
+          />
           <CodeFontControl
             font={s.codeFont}
             change={(codeFont) => change({ codeFont })}
@@ -130,7 +151,9 @@ export function Preferences({ s, change, close, start }: Props) {
             {check("ligatures")}
           </Row>
           <Row name={t("Indentation")}>
-            {options("indent", [2, 3, 4, 8], (n) => n + " spaces")}
+            {options("indent", [2, 3, 4, 8], (n) =>
+              plural(n, "{count} space", "{count} spaces"),
+            )}
           </Row>
           <Row
             name={t("Inline errors and warnings")}
@@ -144,11 +167,11 @@ export function Preferences({ s, change, close, start }: Props) {
               "Show the argument list while typing or hold Ctrl over a call. Ctrl+Shift+Space opens it on demand.",
             )}
           >
-            {options("parameterHelp", [
-              "Hold Ctrl",
-              "Automatic",
-              "Off",
-            ] as const)}
+            {options(
+              "parameterHelp",
+              ["Hold Ctrl", "Automatic", "Off"] as const,
+              (choice) => t(choices[choice]),
+            )}
           </Row>
           <Row name={t("Wrap long lines")}>{check("wrap")}</Row>
           <Row
@@ -166,7 +189,7 @@ export function Preferences({ s, change, close, start }: Props) {
       )}
       {tab === 1 && (
         <>
-          <Row name={t("C standard")} detail={t("Clang 22.1.8 · wasm32-wasi")}>
+          <Row name={t("C standard")} detail={"Clang 22.1.8 · wasm32-wasi"}>
             <select
               value={s.standard}
               aria-describedby={c23Preview ? undefined : "standard-note"}
@@ -182,18 +205,22 @@ export function Preferences({ s, change, close, start }: Props) {
                     key={id}
                     value={id}
                     disabled={disabled}
-                    title={disabled ? comingSoon : undefined}
+                    title={disabled ? t(comingSoon) : undefined}
                   >
                     {id.toUpperCase()}
                     {standardYears[id] && ` · ${standardYears[id]}`}
-                    {disabled && t(" · Coming soon")}
+                    {disabled && " · " + t("Coming soon")}
                   </option>
                 );
               })}
             </select>
           </Row>
           {!c23Preview && (
-            <p id="standard-note" className="standard-note" title={comingSoon}>
+            <p
+              id="standard-note"
+              className="standard-note"
+              title={t(comingSoon)}
+            >
               {t(
                 "C23 and GNU23 are coming soon. Library support is still in development.",
               )}
@@ -201,7 +228,7 @@ export function Preferences({ s, change, close, start }: Props) {
           )}
           <Row
             name={t("Optimization")}
-            detail={optimizationDetails[s.optimization]}
+            detail={t(optimizationDetails[s.optimization])}
           >
             {options(
               "optimization",
@@ -209,7 +236,7 @@ export function Preferences({ s, change, close, start }: Props) {
               (n) => "-O" + n,
             )}
           </Row>
-          <Row name={t("Extra warnings")} detail={t("-Wall and -Wextra")}>
+          <Row name={t("Extra warnings")} detail={"-Wall, -Wextra"}>
             {check("warnings")}
           </Row>
           <Row
@@ -226,36 +253,40 @@ export function Preferences({ s, change, close, start }: Props) {
           >
             <input
               type="text"
-              placeholder={t('--name "Clover"')}
+              placeholder={'--name "Clover"'}
               value={s.args}
               onChange={(e) => change({ args: e.target.value })}
             />
           </Row>
           <Row name={t("Run timeout")} detail={t("Pauses for terminal input.")}>
             {options("limit", [5, 15, 30, 60, 120, 300, 0], (n) =>
-              n ? n + t(" seconds") : t("Unlimited"),
+              n
+                ? plural(n, "{count} second", "{count} seconds")
+                : t("Unlimited"),
             )}
           </Row>
         </>
       )}
       {tab === 2 && (
         <>
-          <Row name={t("Terminal position")}>{options("dock", docks)}</Row>
+          <Row name={t("Terminal position")}>
+            {options("dock", docks, (dock) => t(choices[dock]))}
+          </Row>
           <Row
             name={t("Open terminal")}
             detail={t(
               "Notebooks use inline output. Input and errors open the panel unless set to Manual.",
             )}
           >
-            {options("reveal", [
-              "On run",
-              "On input or error",
-              "Manual",
-            ] as const)}
+            {options(
+              "reveal",
+              ["On run", "On input or error", "Manual"] as const,
+              (choice) => t(choices[choice]),
+            )}
           </Row>
-          <Row name="Clear before each run">{check("clear")}</Row>
+          <Row name={t("Clear before each run")}>{check("clear")}</Row>
           <Row
-            name="Plants in the empty terminal"
+            name={t("Plants in the empty terminal")}
             detail={t("A soft animation that makes way for your output.")}
           >
             {check("terminalLife")}

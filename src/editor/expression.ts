@@ -71,7 +71,7 @@ export function expression(source: string): Evaluate {
     ) ?? [];
   let i = 0;
   function expect(s: string) {
-    if (tokens[i++] !== s) throw Error(t("Expected {value}", { value: s }));
+    if (tokens[i++] !== s) throw Error(t("Expected {token}", { token: s }));
   }
   function atom(): Evaluate {
     const token = tokens[i++];

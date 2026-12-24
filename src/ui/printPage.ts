@@ -1,4 +1,4 @@
-import { t } from "../i18n/translate";
+import { t } from "../i18n/translate.ts";
 // Prints an HTML document through the browser's print window, where the user can
 // also save it as a PDF.
 

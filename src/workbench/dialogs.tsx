@@ -13,8 +13,7 @@ import { repository, website } from "./links";
 import { shortcuts } from "./shortcuts";
 import type { Entry, NamePurpose } from "./types";
 import { rich } from "../i18n/rich";
-import { t } from "../i18n/translate";
-import { t } from "../i18n/translate";
+import { msg, plural, t } from "../i18n/translate";
 
 type Close = { close: () => void };
 
@@ -66,7 +65,7 @@ export function NameDialog({
       : "File";
   const [error, setError] = useState<string>();
   return (
-    <Modal title={purpose} close={close}>
+    <Modal title={t(purposes[purpose])} close={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -74,7 +73,7 @@ export function NameDialog({
         }}
       >
         <label>
-          {t("{kind} name", { kind })}
+          {t(nameLabels[kind])}
           <input
             data-focus
             value={name}
@@ -133,6 +132,21 @@ export function NameDialog({
   );
 }
 
+const purposes: Record<NamePurpose, string> = {
+  "New file": msg("New file"),
+  "New notebook": msg("New notebook"),
+  "New folder": msg("New folder"),
+  "New workspace": msg("New workspace"),
+  "Rename file": msg("Rename file"),
+  "Rename folder": msg("Rename folder"),
+  "Rename workspace": msg("Rename workspace"),
+};
+const nameLabels = {
+  File: msg("File name"),
+  Folder: msg("Folder name"),
+  Workspace: msg("Workspace name"),
+};
+
 export function MoveDialog({
   entry,
   folders,
@@ -150,7 +164,7 @@ export function MoveDialog({
           dirname(entry.files[0].name),
           entry.files.length === 1
             ? basename(entry.files[0].name)
-            : `${entry.files.length} files`,
+            : plural(entry.files.length, "{count} file", "{count} files"),
         ];
   const [location, setLocation] = useState(current);
   const [error, setError] = useState<string>();
@@ -201,7 +215,11 @@ export function DeleteDialog({
           ? t("Delete folder {folder}?", { folder })
           : files.length === 1
             ? t("Delete {name}?", { name: files[0].name })
-            : t("Delete {count} files?", { count: files.length })
+            : plural(
+                files.length,
+                "Delete {count} file?",
+                "Delete {count} files?",
+              )
       }
       close={close}
     >
@@ -313,10 +331,12 @@ export function WorkspacesDialog({
           disabled={busy}
           onClick={() => switchTo(project)}
         >
-          {t("{name} · {count} files", {
-            name: project.workspace.name,
-            count: project.workspace.files.length,
-          })}
+          {project.workspace.name} ·{" "}
+          {plural(
+            project.workspace.files.length,
+            "{count} file",
+            "{count} files",
+          )}
           {project.workspace.repository &&
             ` · ${project.workspace.repository.path}`}
         </button>
@@ -339,11 +359,15 @@ export function ReferencesDialog({
     <Modal title={t("Find references")} close={close}>
       <p>
         {rich(
-          "<code>{name}</code> · {files} · {count} matches including the declaration",
+          "<code>{name}</code> · {files} · {matches} including the declaration",
           {
             name: target.name,
             files: filesOf(files, target),
-            count: target.occurrences.length,
+            matches: plural(
+              target.occurrences.length,
+              "{count} match",
+              "{count} matches",
+            ),
           },
         )}
       </p>
@@ -358,8 +382,8 @@ export function ShortcutsDialog({ close }: Close) {
       <div className="shortcuts">
         {shortcuts.map(([name, key]) => (
           <div key={name}>
-            {name}
-            <kbd>{key}</kbd>
+            {t(name)}
+            <kbd>{t(key)}</kbd>
           </div>
         ))}
       </div>
@@ -394,7 +418,9 @@ export function AboutDialog({ close }: Close) {
       <dl className="about-list">
         <dt>{t("Website")}</dt>
         <dd>
-          <a href={website} target="_blank" rel="noreferrer">{t("clover-notebook.net")}</a>
+          <a href={website} target="_blank" rel="noreferrer">
+            clover-notebook.net
+          </a>
         </dd>
         <dt>{t("Created by")}</dt>
         <dd>
@@ -403,7 +429,7 @@ export function AboutDialog({ close }: Close) {
             target="_blank"
             rel="noreferrer"
           >
-            {t("Simon Céleste VANDAMME (S-L-A-K-E-R)")}
+            Simon Céleste VANDAMME (S-L-A-K-E-R)
           </a>
         </dd>
         <dt>{t("Built with")}</dt>

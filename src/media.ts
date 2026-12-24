@@ -1,4 +1,4 @@
-import { t } from "./i18n/translate";
+import { t } from "./i18n/translate.ts";
 // Pictures and sounds that a program shows, as ordinary PNG and WAV files.
 // runtime/encodeMedia.ts makes them in the program's worker.
 export type Picture = {

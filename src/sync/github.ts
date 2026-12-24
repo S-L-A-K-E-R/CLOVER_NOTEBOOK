@@ -161,7 +161,9 @@ function explain(response: Response, detail: string, token: string) {
     );
   return new GitHubError(
     "other",
-    `GitHub answered with an error (${status}${detail ? ": " + detail : ""}).`,
+    t("GitHub answered with an error ({status}).", {
+      status: detail ? `${status}: ${detail}` : status,
+    }),
   );
 }
 
@@ -292,7 +294,11 @@ export async function createRepository(
       throw new GitHubError(
         "permission",
         token === signedInKey
-          ? `Clover may not create repositories ${organization ? "in " + organization : "for you"} yet.`
+          ? organization
+            ? t("Clover may not create repositories in {organization} yet.", {
+                organization,
+              })
+            : t("Clover may not create repositories for you yet.")
           : t("This key can't create repositories."),
       );
     throw error;

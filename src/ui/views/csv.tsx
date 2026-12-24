@@ -22,15 +22,14 @@ import { IconButton } from "../common";
 import type { FileViewProps, FileViewType } from "../fileViews";
 import { VirtualGrid, type GridCell } from "../VirtualGrid";
 import "./csv.css";
-import { currentLanguage, msg, plural, t } from "../../i18n/translate";
+import { formatNumber, msg, plural, t } from "../../i18n/translate";
 
-const grouped = (n: number) => n.toLocaleString(currentLanguage());
 const countRows = (n: number) =>
-  plural(n, "{count} row", "{count} rows", { count: grouped(n) });
+  plural(n, "{count} row", "{count} rows", { count: formatNumber(n) });
 const countColumns = (n: number) =>
-  plural(n, "{count} column", "{count} columns", { count: grouped(n) });
+  plural(n, "{count} column", "{count} columns", { count: formatNumber(n) });
 const countValues = (n: number) =>
-  plural(n, "{count} value", "{count} values", { count: grouped(n) });
+  plural(n, "{count} value", "{count} values", { count: formatNumber(n) });
 // Longer values are cut in the table and shown in full below it.
 const widest = 40;
 const longestShown = 20_000;
@@ -121,7 +120,7 @@ function CsvView({ file, tools, showText }: FileViewProps) {
             >
               {separators.map(({ value, name }) => (
                 <option key={value} value={value}>
-                  {name}
+                  {t(name)}
                 </option>
               ))}
             </select>
@@ -216,7 +215,7 @@ function CsvView({ file, tools, showText }: FileViewProps) {
         <span role="status">
           {wanted
             ? t("{found} of {rows}", {
-                found: grouped(found.length),
+                found: formatNumber(found.length),
                 rows: countRows(rows.length),
               })
             : countRows(rows.length)}{" "}

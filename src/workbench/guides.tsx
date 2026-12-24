@@ -12,7 +12,6 @@ import { shortcutKey, type ShortcutName } from "./shortcuts";
 import type { Commands } from "./types";
 import { rich } from "../i18n/rich";
 import { msg, t } from "../i18n/translate";
-import { rich } from "../i18n/rich";
 
 // Short guides to Clover itself, listed on the start page. They explain the
 // tool, not the C language.
@@ -28,7 +27,7 @@ export type Guide = {
 };
 
 // Reads the key from the list of shortcuts, so a changed key changes here too.
-const Key = ({ of }: { of: ShortcutName }) => <kbd>{shortcutKey(of)}</kbd>;
+const Key = ({ of }: { of: ShortcutName }) => <kbd>{t(shortcutKey(of))}</kbd>;
 
 export const guides: Guide[] = [
   {
@@ -44,14 +43,14 @@ export const guides: Guide[] = [
       </>,
       <>
         {rich(
-          "Press {icon} or the <b>Run</b> button. The first build downloads the compiler, about 29 MB. Later builds are much faster.",
-          { icon: <Key of="Run file or all cells" /> },
+          "Press {key} or the <b>Run</b> button. The first build downloads the compiler, about 29 MB. Later builds are much faster.",
+          { key: <Key of="Run file or all cells" /> },
         )}
       </>,
       <>
         {rich(
-          "When the program asks for input, type it in the terminal and press <kbd>Enter</kbd>. {icon} stops a program.",
-          { icon: <Key of="Stop" /> },
+          "When the program asks for input, type it in the terminal and press <kbd>Enter</kbd>. {key} stops a program.",
+          { key: <Key of="Stop" /> },
         )}
       </>,
       <>
@@ -74,10 +73,13 @@ export const guides: Guide[] = [
         )}
       </>,
       <>
-        <Key of="Run current cell" />
-        {rich("runs the cell. {icon} runs it and moves to the next one.", {
-          icon: <Key of="Run and advance" />,
-        })}
+        {rich(
+          "{runKey} runs the cell. {nextKey} runs it and moves to the next one.",
+          {
+            runKey: <Key of="Run current cell" />,
+            nextKey: <Key of="Run and advance" />,
+          },
+        )}
       </>,
       <>
         {rich(
@@ -161,7 +163,11 @@ export const guides: Guide[] = [
           "Insert a header into the open file or notebook. There is nothing to install.",
         )}
       </>,
-      <>{rich("To add a library of your own, press <b>+</b> beside <b>Your libraries</b>. Choose a folder, a ZIP or a GitHub repository.")}</>,
+      <>
+        {rich(
+          "To add a library of your own, press <b>+</b> beside <b>Your libraries</b>. Choose a folder, a ZIP or a GitHub repository.",
+        )}
+      </>,
     ],
     action: {
       label: msg("Open Libraries"),

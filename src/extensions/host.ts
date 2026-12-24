@@ -1,6 +1,6 @@
 import sandbox from "./sandbox.html?raw";
 import type { Kind } from "../model";
-import { t } from "../i18n/translate";
+import { t } from "../i18n/translate.ts";
 
 export type Extension = { name: string; source: string };
 export type Context = {

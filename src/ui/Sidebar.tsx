@@ -193,7 +193,7 @@ export function Sidebar(p: Props) {
               {plural(
                 selection.length,
                 "{count} selected",
-                "{count} selected##files",
+                "{count} selected||files",
               )}
               <ChevronDown />
             </button>

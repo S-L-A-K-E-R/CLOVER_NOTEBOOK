@@ -26,7 +26,8 @@ import {
 import { IconButton } from "../common";
 import { fileSize, type FileViewProps, type FileViewType } from "../fileViews";
 import "./hex.css";
-import { msg, t } from "../../i18n/translate";
+import { formatNumber, msg, plural, t } from "../../i18n/translate";
+import { useCurrentLanguage } from "../../i18n/useLanguage";
 
 const none = new Uint8Array();
 const byteKind = (byte: number) =>
@@ -54,6 +55,7 @@ const HexRow = memo(function HexRow({
   to: number;
   cursor?: number;
 }) {
+  useCurrentLanguage();
   const offsets = Array.from(
     { length: Math.min(columns, bytes.length - start) },
     (_, i) => start + i,
@@ -207,9 +209,7 @@ function HexView({ file, download, tools }: FileViewProps) {
         hexText(bytes.subarray(from, to + 1)),
       );
       setMessage(
-        count === 1
-          ? t("Copied 1 byte.")
-          : t("Copied {count} bytes.", { count }),
+        plural(count, "Copied {count} byte.", "Copied {count} bytes."),
       );
     } catch {
       setMessage(
@@ -410,11 +410,14 @@ function HexView({ file, download, tools }: FileViewProps) {
           <header>
             <b>{offsetLabel(from)}</b>
             <span>
-              {count === 1
-                ? t("1 byte selected")
-                : t("{value} bytes selected", {
-                    value: count.toLocaleString("en"),
-                  })}
+              {plural(
+                count,
+                "{count} byte selected",
+                "{count} bytes selected",
+                {
+                  count: formatNumber(count),
+                },
+              )}
             </span>
             <IconButton
               label={t("Copy as hex")}

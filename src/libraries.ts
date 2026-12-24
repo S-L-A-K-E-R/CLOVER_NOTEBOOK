@@ -1,9 +1,11 @@
+import { msg } from "./i18n/translate.ts";
 export const libraries = [
   {
     name: "SDL3 Canvas",
     header: "SDL3/SDL.h",
-    description:
+    description: msg(
       "Clover’s SDL3 subset for one canvas. Draw lines, points and rectangles. Escape sends a quit event. No textures, audio or other events.",
+    ),
     file: "bounce.c",
     example: `#include <SDL3/SDL.h>
 #include <math.h>
@@ -41,8 +43,9 @@ int main(void) {
   {
     name: "stb_ds",
     header: "stb_ds.h",
-    description:
+    description: msg(
       "Dynamic arrays and hash tables. Clover links the implementation automatically. Use arrfree or hmfree when done.",
+    ),
     file: "arrays.c",
     example: `#include <stdio.h>
 #include "stb_ds.h"
@@ -59,8 +62,9 @@ int main(void) {
   {
     name: "Clover Stats",
     header: "stats.h",
-    description:
+    description: msg(
       "Streaming mean, minimum, maximum, population variance and standard deviation. Start with Stats s = {0}.",
+    ),
     file: "statistics.c",
     example: `#include <stdio.h>
 #include "stats.h"
@@ -77,8 +81,9 @@ int main(void) {
   {
     name: "Clover Plot",
     header: "plot.h",
-    description:
+    description: msg(
       "Line plots, bar charts, histograms and heatmaps with titles, readings under the pointer and PNG export.",
+    ),
     file: "chart.c",
     example: `#include <math.h>
 #include <stdlib.h>
@@ -118,8 +123,9 @@ int main(void) {
   {
     name: "Raylib 2D",
     header: "raylib.h",
-    description:
+    description: msg(
       "Clover’s Canvas adapter for a subset of the Raylib API. Shapes, text, clipping, frame timing, mouse, wheel, keys and typed text.",
+    ),
     file: "canvas.c",
     example: `#include "raylib.h"
 
@@ -147,7 +153,7 @@ int main(void) {
   {
     name: "raymath",
     header: "raymath.h",
-    description: "Raylib 5.5 vector, matrix and quaternion math.",
+    description: msg("Raylib 5.5 vector, matrix and quaternion math."),
     file: "vectors.c",
     example: `#include <stdio.h>
 #include "raymath.h"
@@ -163,7 +169,7 @@ int main(void) {
   {
     name: "cJSON",
     header: "cJSON.h",
-    description: "Parse, create and serialize JSON in C. Version 1.7.19.",
+    description: msg("Parse, create and serialize JSON in C. Version 1.7.19."),
     file: "data.c",
     example: `#include <stdio.h>
 #include "cJSON.h"
@@ -180,8 +186,9 @@ int main(void) {
   {
     name: "Clover Picture",
     header: "picture.h",
-    description:
+    description: msg(
       "Show a picture from its pixels and save it as PNG. A notebook keeps it below its cell.",
+    ),
     file: "mandelbrot.c",
     example: `#include "picture.h"
 
@@ -212,7 +219,7 @@ int main(void) {
   {
     name: "Clover Sound",
     header: "sound.h",
-    description: "Play the sound a program computes and save it as WAV.",
+    description: msg("Play the sound a program computes and save it as WAV."),
     file: "tone.c",
     example: `#include <math.h>
 #include "sound.h"
@@ -236,8 +243,9 @@ int main(void) {
   {
     name: "Clover SoundFont",
     header: "soundfont.h",
-    description:
+    description: msg(
       "CLOVER’s own instruments for TinySoundFont: 16 synthesized sounds for the 128 General MIDI programs, and drums. No file needed.",
+    ),
     file: "melody.c",
     example: `#include "sound.h"
 #include "soundfont.h"
@@ -277,8 +285,9 @@ int main(void) {
   {
     name: "stb_image",
     header: "stb_image.h",
-    description:
+    description: msg(
       "Load PNG, JPEG, BMP, GIF, TGA, PSD, HDR and PNM pictures. Version 2.30.",
+    ),
     file: "photo.c",
     example: `#include <stdio.h>
 #include "stb_image.h"
@@ -316,7 +325,9 @@ int main(void) {
   {
     name: "stb_image_write",
     header: "stb_image_write.h",
-    description: "Save PNG, JPEG, BMP, TGA and HDR pictures. Version 1.16.",
+    description: msg(
+      "Save PNG, JPEG, BMP, TGA and HDR pictures. Version 1.16.",
+    ),
     file: "save-picture.c",
     example: `#include <math.h>
 #include <stdio.h>
@@ -339,7 +350,7 @@ int main(void) {
   {
     name: "stb_image_resize2",
     header: "stb_image_resize2.h",
-    description: "Resize pictures with several filters. Version 2.18.",
+    description: msg("Resize pictures with several filters. Version 2.18."),
     file: "resize.c",
     example: `#include "picture.h"
 #include "stb_image_resize2.h"
@@ -365,8 +376,9 @@ int main(void) {
   {
     name: "KANN",
     header: "kann.h",
-    description:
+    description: msg(
       "Neural networks: dense, convolutional and recurrent layers, training and saved models. Version r557.",
+    ),
     file: "learn.c",
     example: `#include <stdio.h>
 #include <stdlib.h>
@@ -424,8 +436,9 @@ int main(void) {
   {
     name: "miniaudio",
     header: "miniaudio.h",
-    description:
+    description: msg(
       "Decode WAV, FLAC and MP3, save WAV, mix, filter and generate sound. Hear the result with sound.h. Version 0.11.26.",
+    ),
     file: "effects.c",
     example: `#include <stdio.h>
 #include "miniaudio.h"
@@ -474,8 +487,9 @@ int main(void) {
   {
     name: "TinySoundFont",
     header: "tsf.h",
-    description:
+    description: msg(
       "Play notes with the instruments of a SoundFont (SF2). Version 0.9.",
+    ),
     file: "instruments.c",
     example: `#include <stdio.h>
 #include "sound.h"
@@ -508,8 +522,9 @@ int main(void) {
   {
     name: "TinyMidiLoader",
     header: "tml.h",
-    description:
+    description: msg(
       "Read MIDI files. Version 0.7. Works together with TinySoundFont.",
+    ),
     file: "midi.c",
     example: `#include <stdio.h>
 #include "sound.h"
@@ -561,8 +576,9 @@ int main(void) {
   {
     name: "SQLite",
     header: "sqlite3.h",
-    description:
+    description: msg(
       "A complete SQL database in memory or in a file, with full-text search and JSON. Version 3.55.0.",
+    ),
     file: "database.c",
     example: `#include <stdio.h>
 #include "sqlite3.h"
@@ -600,7 +616,7 @@ int main(void) {
   {
     name: "Unity",
     header: "unity.h",
-    description: "Unit tests with clear failure messages. Version 2.7.2.",
+    description: msg("Unit tests with clear failure messages. Version 2.7.2."),
     file: "tests.c",
     example: `#include <string.h>
 #include "unity.h"
@@ -647,7 +663,9 @@ int main(void) {
   {
     name: "KISS FFT",
     header: "kiss_fft.h",
-    description: "Fast Fourier transform of complex numbers. Version 131.1.0.",
+    description: msg(
+      "Fast Fourier transform of complex numbers. Version 131.1.0.",
+    ),
     file: "fourier.c",
     example: `#include <stdio.h>
 #include "kiss_fft.h"
@@ -666,8 +684,9 @@ int main(void) {
   {
     name: "KISS FFT for real numbers",
     header: "kiss_fftr.h",
-    description:
+    description: msg(
       "Find the frequencies in a signal of real numbers. Version 131.1.0.",
+    ),
     file: "spectrum.c",
     example: `#include <math.h>
 #include <stdio.h>
@@ -706,8 +725,9 @@ int main(void) {
   {
     name: "microui",
     header: "microui.h",
-    description:
+    description: msg(
       "Windows, buttons, sliders and text boxes for programs that draw their own interface. Version 2.02.",
+    ),
     file: "counter.c",
     example: `#include <stdio.h>
 #include "microui.h"
@@ -746,8 +766,9 @@ int main(void) {
   {
     name: "microui with raylib",
     header: "microui_raylib.h",
-    description:
+    description: msg(
       "Connects microui to CLOVER’s raylib window, so its controls appear and react to mouse and keys.",
+    ),
     file: "controls.c",
     example: `#include <stdio.h>
 #include "microui_raylib.h"
@@ -799,8 +820,9 @@ int main(void) {
   {
     name: "Math",
     header: "math.h",
-    description:
+    description: msg(
       "Trigonometric, logarithmic and exponential functions from the C library.",
+    ),
     file: "math.c",
     example: `#include <stdio.h>
 #include <math.h>

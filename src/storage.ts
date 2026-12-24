@@ -12,7 +12,7 @@ import {
 } from "./model";
 import type { Connection } from "./sync/github";
 import type { SignIn } from "./sync/signIn";
-import { restoreLanguage } from "./i18n/languages";
+import { restoreLanguage } from "./i18n/languages.ts";
 import { libraryId, type UserLibrary } from "./userLibraries/library";
 import { restoreCodeFont } from "./codeFonts";
 import { restoreGlassTransparency } from "./glassTransparency";
@@ -21,7 +21,7 @@ import { restoreMotionSpeed } from "./motionSpeed";
 import { systemScheme } from "./systemScheme";
 import { defaultTheme, restoreTheme } from "./theme";
 import { restoreZoom } from "./zoom";
-import { t } from "./i18n/translate";
+import { t } from "./i18n/translate.ts";
 
 // What a new browser starts with: example files in the Explorer and nothing
 // open, so the start page is the first thing people see.

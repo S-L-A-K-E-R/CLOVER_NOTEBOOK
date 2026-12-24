@@ -126,17 +126,13 @@ export function TabBar({
         className={save.healthy ? "saved" : "saved error"}
         aria-busy={save.dirty && save.healthy}
         title={
-          save.status === "Saved locally"
+          save.isSaved
             ? t("Changes are saved automatically in this browser")
             : save.status
         }
       >
         {save.healthy ? <CloudCheck /> : <TriangleAlert />}
-        <span>
-          {textOnly && save.status === "Saved locally"
-            ? t("Saved")
-            : save.status}
-        </span>
+        <span>{textOnly && save.isSaved ? t("Saved") : save.status}</span>
       </span>
       <IconButton
         label={t("Download file")}

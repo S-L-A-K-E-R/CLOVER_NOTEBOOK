@@ -45,8 +45,8 @@ import { IconButton } from "../common";
 import type { FileViewProps, FileViewType } from "../fileViews";
 import { interfaceScale } from "../scale";
 import "./pdf.css";
-import { rich } from "../../i18n/rich";
 import { msg, t } from "../../i18n/translate";
+import { useCurrentLanguage } from "../../i18n/useLanguage";
 
 // "auto" fills the width too, but not beyond a size that is easy to read.
 type Zoom = number | "auto" | "width";
@@ -112,6 +112,7 @@ const Page = memo(function Page({
   current?: Match;
   follow: (target: unknown) => void;
 }) {
+  useCurrentLanguage();
   const paper = useRef<HTMLDivElement>(null);
   const textBox = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"drawing" | "drawn" | "failed">("drawing");
@@ -205,7 +206,7 @@ const Page = memo(function Page({
     <div
       className="pdf-page"
       role="group"
-      aria-label={t("Page {value}", { value: index + 1 })}
+      aria-label={t("Page {number}", { number: index + 1 })}
       aria-busy={state === "drawing"}
       style={{ top, width, height, marginLeft: -width / 2 }}
     >
@@ -213,7 +214,7 @@ const Page = memo(function Page({
         <p className="pdf-page-note">
           {state === "failed"
             ? t("Clover could not draw this page.")
-            : t("Page {value}", { value: index + 1 })}
+            : t("Page {number}", { number: index + 1 })}
         </p>
       )}
       <div ref={paper} className="pdf-paper" />
@@ -576,7 +577,7 @@ function Viewer({
           onChange={(e) => setPageText(e.target.value)}
           onBlur={() => setPageText(undefined)}
         />
-        <span>{t("of {pageCount}", { pageCount: pdf.pageCount })}</span>
+        <span>{t("of {count}||pages", { count: pdf.pageCount })}</span>
       </form>
       <div className="pdf-zoom">
         <IconButton
@@ -588,8 +589,8 @@ function Viewer({
         </IconButton>
         <button
           className="pdf-scale"
-          aria-label={t("{value}%, show actual size", {
-            value: Math.round(scale * 100),
+          aria-label={t("{percent}, show actual size", {
+            percent: Math.round(scale * 100) + "%",
           })}
           title={t("Show actual size")}
           onClick={() => zoomTo(1)}
@@ -700,7 +701,7 @@ function PdfView(props: FileViewProps) {
     async function open() {
       const reader = await import("../../pdf/document").catch(() => undefined);
       if (stopped) return;
-      if (!reader) return setProblem(t("offline"));
+      if (!reader) return setProblem("offline");
       const opened = reader.openPdf(fileBytes(file), (answer, wrong) => {
         if (!stopped) setPassword({ answer, wrong });
       });
@@ -751,7 +752,7 @@ function PdfView(props: FileViewProps) {
     return (
       <section className="file-view" aria-label={file.name}>
         <FileLock2 />
-        <h2>{rich("{name} is protected", { name: basename(file.name) })}</h2>
+        <h2>{t("{name} is protected", { name: basename(file.name) })}</h2>
         <form
           className="pdf-password"
           onSubmit={(e) => {
@@ -761,7 +762,7 @@ function PdfView(props: FileViewProps) {
           }}
         >
           <input
-            name={t("password")}
+            name="password"
             type="password"
             aria-label={t("Password")}
             placeholder={t("Password")}

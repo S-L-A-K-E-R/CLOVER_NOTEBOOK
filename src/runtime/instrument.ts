@@ -1,6 +1,6 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
 import type { SyntaxNode } from "@lezer/common";
-import { t } from "../i18n/translate";
+import { t } from "../i18n/translate.ts";
 
 export type Site = {
   kind: "Call" | "After" | "Loop" | "Return";

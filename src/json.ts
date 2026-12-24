@@ -1,4 +1,4 @@
-import { t } from "./i18n/translate";
+import { formatNumber, t } from "./i18n/translate.ts";
 // Reads JSON for the tree view. JSON.parse would drop what a C programmer needs
 // to see: it rounds large integers, reorders numeric keys, keeps only the last
 // duplicate key and does not say where each value is in the file.
@@ -64,8 +64,8 @@ class Parser {
   value(depth: number, key?: string): JsonNode {
     if (++this.values > maxValues)
       throw new TooLarge(
-        t("It has more than {value} values.", {
-          value: maxValues.toLocaleString("en"),
+        t("It has more than {limit} values.", {
+          limit: formatNumber(maxValues),
         }),
       );
     if (depth > maxDepth)

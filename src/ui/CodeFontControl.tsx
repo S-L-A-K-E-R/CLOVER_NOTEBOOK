@@ -60,7 +60,7 @@ export function CodeFontControl({
                 {codeFonts[id].ligatures && <small>{t("Ligatures")}</small>}
               </span>
               <code style={{ fontFamily: fontFamily(id) }}>
-                {t("if (p->id != 0)\n  n += 0x1Fl;")}
+                {"if (p->id != 0)\n  n += 0x1Fl;"}
               </code>
             </button>
           ))}

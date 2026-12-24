@@ -172,6 +172,7 @@ import {
 } from "./workspace";
 import { changeZoom } from "./zoom";
 import { t } from "./i18n/translate";
+import { useLanguage } from "./i18n/useLanguage";
 
 const AddLibraryDialog = lazy(() =>
   import("./workbench/AddLibraryDialog").then((module) => ({
@@ -304,6 +305,14 @@ function Workbench({
     s.density !== "default",
   );
   const { notice, notify, dismissNotice } = useNotice();
+  useLanguage(s.language, () =>
+    notify(
+      t(
+        "This language could not be downloaded. Check your connection, then choose it again.",
+      ),
+      "error",
+    ),
+  );
   const [dragging, setDragging] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
   const filePicker = useRef<HTMLInputElement>(null);
@@ -575,15 +584,21 @@ function Workbench({
     if (included(file).has(header))
       return notify(t("Header already included."), "hint");
     update(prependLine(file, includeLine(header), selected));
-    notify(t("Added {header}", { header }));
+    notify(t("Added {name}", { name: header }));
     hideOverlay();
   }
   async function addLibrary(library: UserLibrary) {
     const remembered = await userLibraries.add(library);
     notify(
       remembered
-        ? `Added ${library.name}. Include it with ${includeLine(library.headers[0])}`
-        : `This browser can’t store ${library.name}. You can use it until you close this page.`,
+        ? t("Added {name}. Include it with {line}", {
+            name: library.name,
+            line: includeLine(library.headers[0]),
+          })
+        : t(
+            "This browser can’t store {name}. You can use it until you close this page.",
+            { name: library.name },
+          ),
       remembered ? "done" : "error",
     );
     void libraryChecks.check(library);
@@ -604,7 +619,11 @@ function Workbench({
   async function startExampleLibrary() {
     const { name, files } = await exampleLibrary();
     const folder = addFolder(name, files);
-    notify(`Added the folder ${folder}. Its README explains each file.`);
+    notify(
+      t("Added the folder {folder}. Its README explains each file.", {
+        folder,
+      }),
+    );
   }
 
   async function openTerminalWindow(onTop: boolean) {
@@ -1066,7 +1085,7 @@ function Workbench({
                   library.name.replaceAll(".", "-"),
                   library.files,
                 );
-                notify(`Copied to the folder ${folder}`);
+                notify(t("Copied to the folder {folder}", { folder }));
               },
               remove: (library) =>
                 showDialog({ type: "remove-library", library }),
@@ -1223,7 +1242,11 @@ function Workbench({
                 />
               )
             ) : (
-              <StartPage workspace={w} commands={commands} />
+              <StartPage
+                workspace={w}
+                language={s.language}
+                commands={commands}
+              />
             )}
             {r.panel && !terminalView && terminal}
           </div>

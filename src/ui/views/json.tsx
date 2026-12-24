@@ -27,8 +27,7 @@ import type { FileViewProps, FileViewType } from "../fileViews";
 import { IconButton } from "../common";
 import { Rearrange } from "../Rearrange";
 import "./json.css";
-import { rich } from "../../i18n/rich";
-import { msg, t } from "../../i18n/translate";
+import { formatNumber, msg, plural, t } from "../../i18n/translate";
 
 // How many rows a file shows when it is first opened.
 const initialRows = 200;
@@ -53,7 +52,7 @@ function JsonTree(props: FileViewProps) {
       {"error" in result ? (
         <>
           <h2>
-            {rich("{name} is not valid JSON", { name: basename(file.name) })}
+            {t("{name} is not valid JSON", { name: basename(file.name) })}
           </h2>
           <p>
             {t("Line {line}, column {col}: {error}.", {
@@ -72,7 +71,7 @@ function JsonTree(props: FileViewProps) {
       ) : (
         <>
           <h2>
-            {rich("{name} is too large for the tree", {
+            {t("{name} is too large for the tree", {
               name: basename(file.name),
             })}
           </h2>
@@ -313,7 +312,13 @@ function Row({
         <span className="json-summary">
           {node.type === "object" ? "{ " : "[ "}
           {!!count &&
-            `${count.toLocaleString("en")} ${plural(node.type, count)} `}
+            (node.type === "object"
+              ? plural(count, "{count} field", "{count} fields", {
+                  count: formatNumber(count),
+                })
+              : plural(count, "{count} item", "{count} items", {
+                  count: formatNumber(count),
+                })) + " "}
           {node.type === "object" ? "}" : "]"}
         </span>
       ) : (
@@ -326,9 +331,6 @@ function Row({
     </div>
   );
 }
-
-const plural = (type: JsonNode["type"], count: number) =>
-  (type === "object" ? "field" : "item") + (count === 1 ? "" : "s");
 
 export default {
   label: msg("Tree"),

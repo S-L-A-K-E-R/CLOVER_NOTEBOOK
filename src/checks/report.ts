@@ -1,5 +1,6 @@
 // Counts and describes the results of a library check.
 import type { Result, Status } from "./run.ts";
+import { formatNumber, t } from "../i18n/translate.ts";
 
 export type Report = { header: string; results: Result[] };
 export type Counts = Record<Status, number>;
@@ -13,9 +14,10 @@ export function count(results: Result[]) {
 
 export function summary({ works, broken, unavailable }: Counts) {
   return [
-    works && `${works.toLocaleString("en")} working`,
-    unavailable && `${unavailable.toLocaleString("en")} not available`,
-    broken && `${broken.toLocaleString("en")} not working`,
+    works && t("{count} working", { count: formatNumber(works) }),
+    unavailable &&
+      t("{count} not available", { count: formatNumber(unavailable) }),
+    broken && t("{count} not working", { count: formatNumber(broken) }),
   ]
     .filter(Boolean)
     .join(" · ");

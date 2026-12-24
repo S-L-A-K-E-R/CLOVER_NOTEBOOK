@@ -50,7 +50,7 @@ export function CommitPanel({
         </button>
       </div>
     );
-  const count = changes.length === 1 ? "1 file" : `${changes.length} files`;
+  const files = plural(changes.length, "{count} file", "{count} files");
   return (
     <div className="side-body commit-panel">
       <header className="commit-repository">
@@ -167,8 +167,8 @@ export function CommitPanel({
             {r.busy === "committing"
               ? t("Committing…")
               : changes.length
-                ? t("Commit {count} to {branch}", {
-                    count,
+                ? t("Commit {files} to {branch}", {
+                    files,
                     branch: opened.branch,
                   })
                 : t("Commit")}

@@ -197,9 +197,9 @@ export function readAt(
     Math.min(bins.length - 1, Math.floor((x - bins[0].from) / width)),
   );
   return {
-    title: t("{value} to {value2}", {
-      value: pretty(bins[slot].from),
-      value2: pretty(bins[slot].to),
+    title: t("{from} to {to}", {
+      from: pretty(bins[slot].from),
+      to: pretty(bins[slot].to),
     }),
     rows: active.map((series, i) => ({
       name: chart.series[series].name,

@@ -366,7 +366,7 @@ function OpenLink({
       <div>
         <input
           id="repository-link"
-          placeholder={t("https://github.com/owner/name")}
+          placeholder="https://github.com/owner/name"
           autoCapitalize="none"
           autoComplete="off"
           spellCheck={false}

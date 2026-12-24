@@ -3,7 +3,7 @@ import type { Notify } from "../notice";
 import { err } from "../runtime/protocol";
 import { download } from "../ui/common";
 import { printPage } from "../ui/printPage";
-import { t } from "../i18n/translate";
+import { t } from "../i18n/translate.ts";
 
 // Prints a Markdown file or saves it as a web page, looking like its preview.
 export function useMarkdownExport(files: Doc[], notify: Notify) {

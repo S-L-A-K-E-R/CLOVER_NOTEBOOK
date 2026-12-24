@@ -260,8 +260,8 @@ async function librariesFor({
           () => {
             throw Error(
               t(
-                "Could not download the library for {value}. Check your connection and run again. After the first time, it also works offline.",
-                { value: known[id].headers[0] },
+                "Could not download the library for {header}. Check your connection and run again. After the first time, it also works offline.",
+                { header: known[id].headers[0] },
               ),
             );
           },

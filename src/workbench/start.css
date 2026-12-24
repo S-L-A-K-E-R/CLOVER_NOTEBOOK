@@ -204,7 +204,7 @@
   gap: 4px 10px;
   margin-top: 30px;
 }
-.start-links :is(a, button) {
+.start-links :is(a, button, label) {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -213,8 +213,21 @@
   color: var(--muted);
   text-decoration: none;
 }
-.start-links a:hover {
+.start-links :is(a, label):hover {
   background: var(--hover);
+  color: var(--fg);
+}
+/* The list looks like the links beside it. */
+.start-links select {
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.start-links option {
+  background: var(--panel);
   color: var(--fg);
 }
 @container start (max-width: 620px) {

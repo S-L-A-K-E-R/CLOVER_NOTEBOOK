@@ -6,7 +6,7 @@ import { isCEditor } from "../workspace";
 import type { Dialog } from "./types";
 import type { EditorNavigation } from "./useEditorNavigation";
 import type { Notify } from "../notice";
-import { t } from "../i18n/translate";
+import { t } from "../i18n/translate.ts";
 
 // Without arguments, each command uses the caret in the current editor.
 export function useSymbolCommands({

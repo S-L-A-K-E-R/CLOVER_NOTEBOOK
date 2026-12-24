@@ -70,6 +70,8 @@ import { standardWords, edition } from "../editor/standardWords";
 import { whenNear } from "./nearView";
 import { SleepingCode } from "./SleepingCode";
 import { announceChanges, editorMinimap } from "./Minimap";
+import { currentLanguage } from "../i18n/translate";
+import { editorPhrases } from "../editor/phrases";
 
 const snippets = [
   snippetCompletion("for (int ${i} = 0; ${i} < ${n}; ${i}++) {\n\t${}\n}", {
@@ -202,6 +204,7 @@ async function completions(context: CompletionContext) {
 }
 function configure(s: Settings, mini = false) {
   return [
+    editorPhrases(),
     EditorState.tabSize.of(s.indent),
     indentUnit.of(" ".repeat(s.indent)),
     EditorView.theme({}, { dark: resolveTheme(s).scheme === "dark" }),
@@ -493,7 +496,7 @@ export function Editor(p: EditorProps) {
     view.current.dispatch({
       effects: conf.current.reconfigure(configure(p.settings, p.mini)),
     });
-  }, [p.settings, p.mini]);
+  }, [p.settings, p.mini, currentLanguage()]);
   useEffect(() => {
     view.current?.dispatch({ effects: displayCoverage.of(p.coverage ?? []) });
   }, [p.coverage, p.identity, p.name, created]);

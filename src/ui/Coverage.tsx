@@ -74,7 +74,9 @@ export function Coverage({
             >
               <b>{t(statusNames[status])}</b>
               <span>
-                {cell < 0 ? file.name : t("Cell {value}", { value: cell + 1 })}{" "}
+                {cell < 0
+                  ? file.name
+                  : t("Cell {number}", { number: cell + 1 })}{" "}
                 · L{line}
               </span>
               <strong>×{hits}</strong>

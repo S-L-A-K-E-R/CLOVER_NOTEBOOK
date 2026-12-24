@@ -36,8 +36,8 @@ export async function openRepository(
     throw new GitHubError(
       "other",
       t(
-        "This repository is too large. Clover opens up to {maxFiles} files and 128 MiB, and it has {size} files and {value} MiB.",
-        { maxFiles, size: files.size, value: Math.ceil(bytes / 1024 / 1024) },
+        "This repository is too large. Clover opens up to {maxFiles} files and 128 MiB, and it has {count} files and {size} MiB.",
+        { maxFiles, count: files.size, size: Math.ceil(bytes / 1024 / 1024) },
       ),
     );
   const total = new Set(files.values()).size;

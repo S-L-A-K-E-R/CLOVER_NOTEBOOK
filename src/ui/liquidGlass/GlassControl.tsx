@@ -4,7 +4,6 @@ import type { Settings } from "../../model";
 import { Fold } from "../Fold";
 import { liquidGlass } from "./liquidGlass";
 import "./glassControl.css";
-import { rich } from "../../i18n/rich";
 import { t } from "../../i18n/translate";
 
 // A small menu over a lot of code, because Settings covers the real page.
@@ -25,9 +24,9 @@ function Sample() {
       </pre>
       <div className="popover" ref={menu}>
         {[
-          ["Go to definition", "F12"],
-          ["Find references", "Shift F12"],
-          ["Rename symbol", "F2"],
+          [t("Go to definition"), "F12"],
+          [t("Find references"), "Shift F12"],
+          [t("Rename symbol"), "F2"],
         ].map(([name, key]) => (
           <span key={name}>
             {name}
@@ -52,9 +51,12 @@ export function GlassControl({
     <div className="glass-control">
       <label className="pref">
         <span>
-          {rich(
-            "Liquid glass menus<small>Menus like thick glass that bends the page behind their edges.</small>",
-          )}
+          {t("Liquid glass menus")}
+          <small>
+            {t(
+              "Menus like thick glass that bends the page behind their edges.",
+            )}
+          </small>
         </span>
         <input
           type="checkbox"

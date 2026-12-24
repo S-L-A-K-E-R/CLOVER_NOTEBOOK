@@ -27,7 +27,13 @@ const lists = [
 ] as const;
 
 const wrong = (field: string, expected: string) =>
-  Error(t("{manifestName}: \"{field}\" must be {expected}.", { manifestName, field, expected }));
+  Error(
+    t('{manifestName}: "{field}" must be {expected}.', {
+      manifestName,
+      field,
+      expected,
+    }),
+  );
 
 // "NAME" or "NAME=value", from a list or an object with a value for each name.
 function readDefines(value: unknown): string[] {
@@ -46,7 +52,10 @@ function readDefines(value: unknown): string[] {
         /^[A-Za-z_]\w*(=[^\n\r\0]*)?$/.test(item),
     )
   )
-    throw wrong("defines", 'an object such as { "MAX_ITEMS": 64 }');
+    throw wrong(
+      "defines",
+      t("an object such as {example}", { example: '{ "MAX_ITEMS": 64 }' }),
+    );
   return list;
 }
 
@@ -58,13 +67,18 @@ export function readManifest(text: string): Manifest {
     throw Error(t("{manifestName} is not valid JSON.", { manifestName }));
   }
   if (!data || typeof data !== "object" || Array.isArray(data))
-    throw Error(t("{manifestName} must hold an object in { }.", { manifestName }));
+    throw Error(
+      t("{manifestName} must hold an object in {braces}.", {
+        manifestName,
+        braces: "{ }",
+      }),
+    );
   const manifest: Manifest = {};
   for (const field of texts) {
     const value = data[field];
     if (value === undefined) continue;
     if (typeof value !== "string" || value.length > 300)
-      throw wrong(field, "a short text");
+      throw wrong(field, t("a short text"));
     manifest[field] = value.trim() || undefined;
   }
   for (const field of lists) {
@@ -75,7 +89,7 @@ export function readManifest(text: string): Manifest {
       value.length > 500 ||
       !value.every((item) => typeof item === "string" && item.length <= 300)
     )
-      throw wrong(field, "a list of texts");
+      throw wrong(field, t("a list of texts"));
     manifest[field] = value;
   }
   if (data.documentation !== undefined) {
@@ -84,7 +98,7 @@ export function readManifest(text: string): Manifest {
       !URL.canParse(data.documentation) ||
       new URL(data.documentation).protocol !== "https:"
     )
-      throw wrong("documentation", "a link that starts with https://");
+      throw wrong("documentation", t("a link that starts with https://"));
     manifest.documentation = data.documentation;
   }
   if (data.defines !== undefined) manifest.defines = readDefines(data.defines);

@@ -17,7 +17,7 @@ import {
 import { sync, type SyncReport } from "../sync/sync";
 import type { ConnectionState } from "./useConnection";
 import type { Notify } from "../notice";
-import { plural, t } from "../i18n/translate";
+import { plural, t } from "../i18n/translate.ts";
 
 // Send soon after the user pauses, and look for other devices' work regularly.
 const pause = 8_000;

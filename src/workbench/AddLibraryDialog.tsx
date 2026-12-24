@@ -7,7 +7,6 @@ import { readLink, readPlace } from "../repositories/link";
 import { err } from "../runtime/protocol";
 import type { Fetch } from "../sync/github";
 import { Modal } from "../ui/common";
-import { countOf } from "../ui/UserLibraries";
 import {
   isHeader,
   libraryId,
@@ -23,7 +22,7 @@ import {
 } from "../userLibraries/sources";
 import "./addLibrary.css";
 import { rich } from "../i18n/rich";
-import { t } from "../i18n/translate";
+import { listOf, plural, t } from "../i18n/translate";
 
 const guide =
   "https://github.com/clover-notebook/website-ide/blob/main/docs/libraries.md";
@@ -89,10 +88,16 @@ export function AddLibraryDialog({
     if (!abort.signal.aborted) setBusy("");
   }
   const download = (origin: LibraryOrigin) =>
-    look(`Getting ${origin.path} from GitHub…`, (signal) =>
+    look(t("Getting {path} from GitHub…", { path: origin.path }), (signal) =>
       fromGitHub(origin, keys, fetcher, signal, (done, total) => {
         if (!signal.aborted && total)
-          setBusy(`Getting ${origin.path} from GitHub… ${done} of ${total}`);
+          setBusy(
+            t("Getting {path} from GitHub… {done} of {total}", {
+              path: origin.path,
+              done,
+              total,
+            }),
+          );
       }),
     );
   useEffect(() => {
@@ -102,10 +107,13 @@ export function AddLibraryDialog({
   const pick = (input: HTMLInputElement) => {
     const files = [...(input.files ?? [])];
     input.value = "";
-    if (files.length) void look("Reading the files…", () => fromFiles(files));
+    if (files.length)
+      void look(t("Reading the files…"), () => fromFiles(files));
   };
 
-  const title = update ? `Update ${update.name}` : "Add a library";
+  const title = update
+    ? t("Update {name}", { name: update.name })
+    : t("Add a library");
   if (reading)
     return (
       <Modal title={title} close={close}>
@@ -128,12 +136,25 @@ export function AddLibraryDialog({
       <div className="add-library">
         {!update && (
           <>
-            <p>{rich("A library is a folder with one or more headers (<code>.h</code>) and usually C files. Clover Notebook compiles it once and links it into programs that include it. <link>What a library needs{icon}</link>", { icon: <ExternalLink />, link: (text) => <a href={guide} target="_blank" rel="noreferrer">{text}</a> })}
+            <p>
+              {rich(
+                "A library is a folder with one or more headers (<code>.h</code>) and usually C files. Clover Notebook compiles it once and links it into programs that include it. <link>What a library needs{icon}</link>",
+                {
+                  icon: <ExternalLink />,
+                  link: (text) => (
+                    <a href={guide} target="_blank" rel="noreferrer">
+                      {text}
+                    </a>
+                  ),
+                },
+              )}
             </p>
             <h3>{t("From your computer")}</h3>
             <div className="add-library-row">
               <label className="button border">
-                <FolderOpen />{t("Choose a folder")}<input
+                <FolderOpen />
+                {t("Choose a folder")}
+                <input
                   type="file"
                   ref={(input) => {
                     // React does not know this attribute for TypeScript.
@@ -143,7 +164,9 @@ export function AddLibraryDialog({
                 />
               </label>
               <label className="button border">
-                <FileArchive />{t("Choose a ZIP or files")}<input type="file" multiple onChange={(e) => pick(e.target)} />
+                <FileArchive />
+                {t("Choose a ZIP or files")}
+                <input type="file" multiple onChange={(e) => pick(e.target)} />
               </label>
             </div>
             <h3>{t("From GitHub")}</h3>
@@ -156,7 +179,9 @@ export function AddLibraryDialog({
                   void download({ path: e.target.value, folder: "" })
                 }
               >
-                <option value="" disabled>{t("Choose one of your repositories")}</option>
+                <option value="" disabled>
+                  {t("Choose one of your repositories")}
+                </option>
                 {repositories.map((path) => (
                   <option key={path}>{path}</option>
                 ))}
@@ -169,21 +194,27 @@ export function AddLibraryDialog({
                 const origin = readLink(link);
                 if (!origin)
                   return setError(
-                    t("Enter a repository such as DaveGamble/cJSON, or its link on GitHub."),
+                    t(
+                      "Enter a repository such as DaveGamble/cJSON, or its link on GitHub.",
+                    ),
                   );
                 void download({ path: origin.path, ...readPlace(link) });
               }}
             >
               <input
                 aria-label={t("Repository or link")}
-                placeholder={t("owner/name, or a link to a repository or folder")}
+                placeholder={t(
+                  "owner/name, or a link to a repository or folder",
+                )}
                 autoCapitalize="none"
                 autoComplete="off"
                 spellCheck={false}
                 value={link}
                 onChange={(e) => setLink(e.target.value)}
               />
-              <button className="border" disabled={!link.trim() || !!busy}>{t("Get")}</button>
+              <button className="border" disabled={!link.trim() || !!busy}>
+                {t("Get")}
+              </button>
             </form>
             {folder && (
               <>
@@ -192,7 +223,7 @@ export function AddLibraryDialog({
                   className="add-library-row"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    void look("Reading the files…", () =>
+                    void look(t("Reading the files…"), () =>
                       fromWorkspace(workspace.files, folder),
                     );
                   }}
@@ -210,13 +241,23 @@ export function AddLibraryDialog({
                 </form>
               </>
             )}
-            <p className="add-library-example">{rich("Want to write your own? <button>Start from the example library</button>", { button: (text) => <button
-                className="link"
-                onClick={() => {
-                  close();
-                  startExample();
-                }}
-              >{text}</button> })}
+            <p className="add-library-example">
+              {rich(
+                "Want to write your own? <button>Start from the example library</button>",
+                {
+                  button: (text) => (
+                    <button
+                      className="link"
+                      onClick={() => {
+                        close();
+                        startExample();
+                      }}
+                    >
+                      {text}
+                    </button>
+                  ),
+                },
+              )}
             </p>
           </>
         )}
@@ -233,7 +274,9 @@ export function AddLibraryDialog({
           <button
             className="primary"
             onClick={() => void download(update.origin!)}
-          >{t("Try again")}</button>
+          >
+            {t("Try again")}
+          </button>
         )}
       </div>
     </Modal>
@@ -273,7 +316,9 @@ function Review({
         if (valid) add(wanted);
       }}
     >
-      <label className="add-library-name">{t("Name")}<input
+      <label className="add-library-name">
+        {t("Name")}
+        <input
           data-focus
           autoComplete="off"
           spellCheck={false}
@@ -286,13 +331,19 @@ function Review({
       <dl>
         <dt>{t("Include")}</dt>
         <dd>
-          <code>{t("#include \"{main}\"", { main })}</code>
-          {more > 0 && t(" and {more}", { more: countOf(more, "other header") })}
+          <code>{`#include "${main}"`}</code>
+          {more > 0 &&
+            " " +
+              plural(
+                more,
+                "and {count} other header",
+                "and {count} other headers",
+              )}
         </dd>
         <dt>{t("Compiled")}</dt>
         <dd title={library.sources.join("\n")}>
           {compiled > 0
-            ? countOf(compiled, "C file")
+            ? plural(compiled, "{count} C file", "{count} C files")
             : library.implementations.length
               ? t("The code in its header")
               : t("Nothing, it is all in the header")}
@@ -318,28 +369,43 @@ function Review({
       </dl>
       {missing.length > 0 && (
         <p className="import-warning">
-          It also includes {missing.slice(0, 3).join(", ")}
-          {missing.length > 3 && ` and ${missing.length - 3} more`}, which is
-          not here. If it does not compile, add the library that has it too.
+          {t(
+            "It also includes files that are not here: {files}. If it does not compile, add the library that has them too.",
+            { files: listOf(missing) },
+          )}
         </p>
       )}
       {rival && (
         <p className="import-warning">
-          {rival.name} has a {main} too. Programs get the one from{" "}
-          {libraryId(rival) < libraryId(wanted) ? rival.name : wanted.name}.
+          {t("{name} has a {header} too. Programs get the one from {first}.", {
+            name: rival.name,
+            header: main,
+            first:
+              libraryId(rival) < libraryId(wanted) ? rival.name : wanted.name,
+          })}
         </p>
       )}
       {replaces && (
-        <p className="import-warning">{t("Programs will get this {main} instead of the one that comes with Clover Notebook.", { main })}</p>
+        <p className="import-warning">
+          {t(
+            "Programs will get this {main} instead of the one that comes with Clover Notebook.",
+            { main },
+          )}
+        </p>
       )}
       {older && (
         <p>
-          This replaces {older.name}
-          {older.version && ` ${older.version}`}, which you added before.
+          {t("This replaces {library}, which you added before.", {
+            library: [older.name, older.version].filter(Boolean).join(" "),
+          })}
         </p>
       )}
       {!valid && (
-        <p className="error" role="alert">{t("Start the name with a letter or digit, and use only letters, digits, spaces and . _ + -")}</p>
+        <p className="error" role="alert">
+          {t(
+            "Start the name with a letter or digit, and use only letters, digits, spaces and . _ + -",
+          )}
+        </p>
       )}
       <div className="actions">
         <button type="button" onClick={back ?? close}>

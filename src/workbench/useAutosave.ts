@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { persist, StorageConflict, type Saved } from "../storage";
 import { motionAllowed, motionTime } from "../ui/motion";
 import type { Notify } from "../notice";
-import { msg, t } from "../i18n/translate";
+import { msg, t } from "../i18n/translate.ts";
 
 const savedLocally = msg("Saved locally");
+const unsaved = msg("Unsaved · export a copy");
 const writeDelay = 180;
 const tipDuration = 3500;
 // Pressing Ctrl+S this often within a minute earns one autosave reminder.
@@ -29,7 +30,7 @@ export function useAutosave({
   noticeOpen: boolean;
 }) {
   const { workspace, settings, versions, others } = data;
-  const [message, setMessage] = useState(
+  const [message, setMessage] = useState<string>(
     writable ? savedLocally : msg("Storage unavailable"),
   );
   const [stored, setStored] = useState<Saved | undefined>(initial);
@@ -71,7 +72,7 @@ export function useAutosave({
         },
         (e) => {
           if (active) {
-            setMessage(t("Unsaved · export a copy"));
+            setMessage(unsaved);
             notify(
               e instanceof StorageConflict
                 ? t(
@@ -117,7 +118,8 @@ export function useAutosave({
     badgeRef,
     healthy,
     dirty,
-    status: healthy && dirty ? t("Saving…") : message,
+    isSaved: message === savedLocally && !dirty,
+    status: healthy && dirty ? t("Saving…") : t(message),
     showTip: tip && healthy && !dirty && !noticeOpen && !dialogOpen,
     highlight,
   };

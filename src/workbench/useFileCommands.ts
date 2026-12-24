@@ -29,7 +29,7 @@ import {
 import type { Dialog } from "./types";
 import type { History } from "./useHistory";
 import type { Notify } from "../notice";
-import { t } from "../i18n/translate";
+import { plural, t } from "../i18n/translate.ts";
 
 type Clipboard =
   | { files: Doc[] }
@@ -79,7 +79,11 @@ export function useFileCommands({
     notify(
       files.length === 1
         ? t("Snapshot saved in History")
-        : t("{count} snapshots saved in History", { count: files.length }),
+        : plural(
+            files.length,
+            "{count} snapshot saved in History",
+            "{count} snapshots saved in History",
+          ),
     );
   }
   // Going back changes a file in place. The version it had stays in History.
@@ -96,7 +100,7 @@ export function useFileCommands({
       history.because({ kind: "restored", back: step.when })((old) =>
         insertFile(old, restored),
       );
-      notify(t("Restored {free}", { free }));
+      notify(t("Restored {name}", { name: free }));
     } else if (sameContents(target, step.file)) {
       open({ doc: target });
       notify(
@@ -143,13 +147,13 @@ export function useFileCommands({
     notify(
       files.length === 1
         ? t("Copied {name}", { name: files[0].name })
-        : t("Copied {count} files", { count: files.length }),
+        : plural(files.length, "Copied {count} file", "Copied {count} files"),
     );
   }
   function copyFolder(folder: string) {
     const { files, folders } = workspace;
     setClipboard({ folder, source: structuredClone({ files, folders }) });
-    notify(t("Copied {folder}", { folder }));
+    notify(t("Copied {name}", { name: folder }));
   }
   function addFolderCopy(
     source: Pick<Workspace, "files" | "folders">,
@@ -160,7 +164,7 @@ export function useFileCommands({
       const { add, target } = withFolderCopy(workspace, source, folder, parent);
       history.because({ kind: "copied" })(add);
       reveal(target);
-      notify(t("Added {target}", { target }));
+      notify(t("Added {name}", { name: target }));
     } catch (e) {
       notify(err(e), "error");
     }
@@ -180,7 +184,7 @@ export function useFileCommands({
     notify(
       copies.length === 1
         ? t("Pasted {name}", { name: copies[0].name })
-        : t("Pasted {count} files", { count: copies.length }),
+        : plural(copies.length, "Pasted {count} file", "Pasted {count} files"),
     );
   }
   function requestDelete(files: Doc[]) {

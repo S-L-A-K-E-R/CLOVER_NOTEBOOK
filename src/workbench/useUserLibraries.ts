@@ -6,7 +6,7 @@ import { deleteLibrary, loadLibraries, saveLibrary } from "../storage";
 import { forgetCompiled } from "../runtime/userLibraries";
 import { libraryId, type UserLibrary } from "../userLibraries/library";
 import { headerDocs } from "../userLibraries/use";
-import { t } from "../i18n/translate";
+import { t } from "../i18n/translate.ts";
 
 const channelName = "clover-libraries";
 const byName = (list: UserLibrary[]) =>

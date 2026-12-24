@@ -96,12 +96,12 @@ export function describe(chart: Chart) {
       ? chart.name
       : chart.series.map((s) => s.name).join(", ");
   const kind = {
-    lines: "Line plot",
-    bars: "Bar chart",
-    histogram: "Histogram",
-    heatmap: "Heatmap",
+    lines: t("Line plot of {names}", { names }),
+    bars: t("Bar chart of {names}", { names }),
+    histogram: t("Histogram of {names}", { names }),
+    heatmap: t("Heatmap of {names}", { names }),
   }[chart.kind];
-  return `${chart.title ? chart.title + ". " : ""}${kind} of ${names}`;
+  return `${chart.title ? chart.title + ". " : ""}${kind}`;
 }
 
 const isText = (value: unknown): value is string =>

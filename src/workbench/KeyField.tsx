@@ -11,10 +11,10 @@ export function KeyField({
     <label>
       {t("Key")}
       <input
-        name={t("password")}
+        name="password"
         type="password"
         autoComplete="current-password"
-        placeholder={t("github_pat_…")}
+        placeholder="github_pat_…"
         required
         data-focus
         value={value}

@@ -278,7 +278,11 @@ function describe(
     .filter((w) => w.name === name && !w.parameter && !w.header);
   let problem: string | undefined;
   const unclear = (w: DocWord, why: string) => {
-    problem ??= `Cannot safely rename ${name}. ${why} (${place(files, w)}).`;
+    problem ??= t("Cannot safely rename {name}. {why} ({files}).", {
+      name,
+      why,
+      files: place(files, w),
+    });
   };
   const isField = symbol.kind === "field";
   const occurrences = text.filter((w) => {
@@ -431,17 +435,15 @@ export function prepareRename(
         throw Error(t("{next} is already used in this macro.", { next }));
       return result;
     }
-    const conflict = (w: DocWord, why: string) =>
-      Error(
-        t("{next} {why} ({files}). Choose another name.", {
-          next,
-          why,
-          files: place(files, w),
-        }),
-      );
     // A macro would replace the new name, or have its own meaning changed.
     const taken = kind === "macro" ? used[0] : used.find((w) => w.directive);
-    if (taken) throw conflict(taken, "is already used");
+    if (taken)
+      throw Error(
+        t("{next} is already used ({files}). Choose another name.", {
+          next,
+          files: place(files, taken),
+        }),
+      );
     if (!index || !symbol) return result;
 
     // Read the new program and compare what every name means. An inner
@@ -468,7 +470,13 @@ export function prepareRename(
         ),
       );
     const unread = used.find((w) => !old.places.has(key(w)) && !w.parameter);
-    if (unread) throw conflict(unread, "appears in code Clover could not read");
+    if (unread)
+      throw Error(
+        t(
+          "{next} appears in code Clover could not read ({files}). Choose another name.",
+          { next, files: place(files, unread) },
+        ),
+      );
     const linked = index.members(symbol).some((s) => s.external);
     if (linked && isLibraryFunction(next))
       throw Error(

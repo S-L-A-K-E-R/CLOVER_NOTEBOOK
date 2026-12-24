@@ -7,6 +7,7 @@ import type { Location, Side } from "../ui/Sidebar";
 import type { UserLibrary } from "../userLibraries/library";
 import type { Panel } from "../runtime/useRunner";
 import type { ZoomChange } from "../zoom";
+import { msg } from "../i18n/translate.ts";
 
 export type Action = {
   label: string;
@@ -26,6 +27,13 @@ export type Action = {
   content?: ReactNode;
 };
 export type MenuName = "File" | "Edit" | "View" | "Run" | "Help";
+export const menuNames: Record<MenuName, string> = {
+  File: msg("File"),
+  Edit: msg("Edit||menu"),
+  View: msg("View||menu"),
+  Run: msg("Run"),
+  Help: msg("Help"),
+};
 export type Menus = Record<MenuName, Action[]>;
 // Buttons elsewhere that open one of these menus. They have their own id, so
 // that only the button that was clicked lights up.
