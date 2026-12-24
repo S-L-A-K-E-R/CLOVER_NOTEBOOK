@@ -17,6 +17,7 @@ import { restoreCodeFont } from "./codeFonts";
 import { restoreGlassTransparency } from "./glassTransparency";
 import { restoreMinimapLook } from "./minimap";
 import { restoreMotionSpeed } from "./motionSpeed";
+import { restorePrintOptions } from "./print/options";
 import { systemScheme } from "./systemScheme";
 import { defaultTheme, restoreTheme } from "./theme";
 import { restoreZoom } from "./zoom";
@@ -108,6 +109,7 @@ export async function restore(): Promise<Saved> {
   );
   settings.codeFont = restoreCodeFont(settings.codeFont);
   settings.minimapLook = restoreMinimapLook(settings.minimapLook);
+  settings.print = restorePrintOptions(settings.print);
   return {
     ...upgradeProject(result),
     settings,

@@ -102,6 +102,7 @@ import { NewBranchDialog } from "./workbench/NewBranchDialog";
 import { NewRepositoryDialog } from "./workbench/NewRepositoryDialog";
 import { RemoveRepositoryDialog } from "./workbench/RemoveRepositoryDialog";
 import { Palette } from "./workbench/Palette";
+import { isPrintable } from "./print/sections";
 import { NewsDialog } from "./workbench/news/NewsDialog";
 import { GuideDialog } from "./workbench/StartDialogs";
 import { StartPage } from "./workbench/StartPage";
@@ -165,6 +166,7 @@ import {
   closeTabs,
   copyFolder,
   emptyWorkspace,
+  filesInside,
   insertFile,
   isCEditor,
   isCSource,
@@ -185,6 +187,8 @@ const AddLibraryDialog = lazy(() =>
 );
 // Few people open it, and it brings a check for every library.
 const LibraryCheck = lazy(() => import("./ui/LibraryCheck"));
+// It colors code in many languages.
+const PrintDialog = lazy(() => import("./workbench/PrintDialog"));
 
 const emptyProblems: Problem[] = [];
 const noProjects: Project[] = [];
@@ -646,9 +650,20 @@ function Workbench({
     if (!r.panel) r.show("Terminal");
   }
 
+  function print(files: Doc[]) {
+    // Markdown has a look of its own, the one of its preview.
+    if (files.length === 1 && isMarkdown(files[0]))
+      return markdownExport.printMarkdown(files[0]);
+    const printable = files.filter(isPrintable);
+    if (printable.length) showDialog({ type: "print", files: printable });
+    else notify("There is no text or code to print here.", "hint");
+  }
+
   const commands: Commands = {
     ...fileCommands,
-    ...markdownExport,
+    downloadWebPage: markdownExport.downloadWebPage,
+    print: (files = file ? [file] : w.files) => print(files),
+    printFolder: (folder) => print(filesInside(w, folder)),
     exportFile: () => fileCommands.exportFile(),
     create: naming.create,
     openTutorial() {
@@ -1491,6 +1506,18 @@ function Workbench({
       {dialog?.type === "library-check" && (
         <Suspense>
           <LibraryCheck header={dialog.header} close={close} />
+        </Suspense>
+      )}
+      {dialog?.type === "print" && (
+        <Suspense>
+          <PrintDialog
+            workspace={w}
+            chosen={dialog.files}
+            settings={s}
+            change={(print) => changeSettings({ print })}
+            notify={notify}
+            close={close}
+          />
         </Suspense>
       )}
       {dialog?.type === "add-library" && (
