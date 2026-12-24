@@ -981,7 +981,7 @@ function Workbench({
       playbackLine: highlighted?.cell === i ? highlighted.line : undefined,
       before: c ? undefined : fileChanges.shown?.before,
       onChangeCounts: fileChanges.setCounts,
-      complete: (text, pos) => r.complete(f, i, text, pos),
+      complete: (text, pos, kind) => r.complete(f, i, text, pos, kind),
       completionScope: {
         file: f,
         files: w.files,

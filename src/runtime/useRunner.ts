@@ -238,6 +238,7 @@ export function useRunner(
     index: number,
     source: string,
     offset: number,
+    kind: CompletionQuery["completion"]["kind"] = "names",
   ): Promise<string> {
     if (running.current) return "";
     try {
@@ -265,6 +266,7 @@ export function useRunner(
           line,
           column,
           language: languageOf(file, workspace.files),
+          kind,
           reply: port2,
         },
       };

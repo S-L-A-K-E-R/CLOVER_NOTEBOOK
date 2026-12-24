@@ -47,7 +47,12 @@ export function completionSource(
   return { code, line, column };
 }
 
-export type Suggest = (source: string, offset: number) => Promise<string>;
+// Asks Clang what fits at a position: names, or the parameters of a call.
+export type Suggest = (
+  source: string,
+  offset: number,
+  kind?: "names" | "parameters",
+) => Promise<string>;
 
 // How a completion starts: after "." or "->", after "::", or anywhere else.
 export type Place = "member" | "scope" | "anywhere";

@@ -73,6 +73,9 @@
   "{count} more complete lines": {
     "other": "另有 {count} 个完整行"
   },
+  "{count} more functions with this name": {
+    "other": "还有 {count} 个同名函数"
+  },
   "{count} not available": "{count} 项不可用",
   "{count} not working": "{count} 项无法正常工作",
   "{count} occurrences in {files}": {

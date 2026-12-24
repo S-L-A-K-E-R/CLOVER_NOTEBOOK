@@ -164,7 +164,7 @@ The name of a file decides its language: `.cpp`, `.cc`, `.cxx` and `.C` are C++,
 - **Exceptions** that nobody catches end the program with their type, their message and the line.
 - Completion, the outline, formatting, coverage, the profiler, variables and the visualizer all work. Functions are named with their class, such as `Circle::area`. Functions that the compiler can run by itself (`constexpr`) are not measured, and coroutines only have coverage. The names and namespaces that a standard does not have yet are not offered.
 
-Not available on the web: starting threads (`std::thread`, `std::async`), time zones, links, permissions and times of files in `<filesystem>`, `<generator>`, `<stacktrace>`, `<spanstream>` and `<stdfloat>`. Rename, Go to definition, Find references and parameter hints of methods don't cover C++ yet. Running C++ needs a browser with WebAssembly exceptions: Chrome or Edge 137, Firefox 131, Safari 18.4 or later.
+Not available on the web: starting threads (`std::thread`, `std::async`), time zones, links, permissions and times of files in `<filesystem>`, `<generator>`, `<stacktrace>`, `<spanstream>` and `<stdfloat>`. Rename, Go to definition and Find references don't cover C++ yet. Running C++ needs a browser with WebAssembly exceptions: Chrome or Edge 137, Firefox 131, Safari 18.4 or later.
 
 ### Compiler settings
 
@@ -239,6 +239,8 @@ The visualizer accepts up to 128 KiB of C source and limits the added instrument
 ## Function parameters
 
 Signature help covers direct calls in C files and notebooks. It reads workspace declarations and included headers, plus an offline index generated from the packaged Clang headers. For 30 sets of headers that Clover cannot compile, such as MPFR, GMP, POSIX, zlib, curl, OpenSSL, SDL2, OpenGL and GSL, it downloads a list of functions once a file includes them. They only help you write: such a program still has to be built elsewhere. Built-in signatures are reference information and may also appear before an include has been added. The compiler determines availability in your selected C standard. Some headers omit argument names. In those cases Clover displays types and common argument roles where known. Macro-generated declarations and indirect calls can be missed.
+
+In C++ the compiler answers instead. It also knows methods, constructors, templates and lambdas, shows the defaults, and lists only the functions of a name that fit the arguments written so far.
 
 ## Included libraries
 

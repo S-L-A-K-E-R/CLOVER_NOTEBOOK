@@ -284,6 +284,84 @@ int main() {
   await expect(console_(page)).toContainText("exited with code 0");
 });
 
+test("parameters in C++: methods, constructors, defaults and several forms", async ({
+  page,
+}) => {
+  await open(page, {
+    "main.cpp": `#include <string>
+struct Point {
+  Point(int x, double y = 2);
+  void move(const std::string &where, int times = 1) const;
+};
+int main() {
+  std::string text("a");
+  Point p(1, 2);
+  p.move("home", 3);
+  text.replace(0, 1, "b");
+}
+`,
+  });
+  const tip = page.locator(".cm-signature");
+  const editor = page.locator(".cm-content").first();
+  // Puts the caret behind a text and asks for its parameters.
+  async function ask(line: number, after: string) {
+    await editor.locator(".cm-line").nth(line).click();
+    await page.keyboard.press("Home");
+    const text = await editor.locator(".cm-line").nth(line).innerText();
+    const steps = text.indexOf(after) + after.length - text.search(/\S/);
+    for (let i = 0; i < steps; i++) await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Control+Shift+Space");
+  }
+  await ask(8, '"home", ');
+  await expect(tip).toHaveText(
+    "void move(const std::string &where, int times = 1)",
+    { timeout: 60_000 },
+  );
+  await expect(tip.locator("strong")).toHaveText("int times = 1");
+  await page.keyboard.press("Escape");
+  await ask(7, "p(1, ");
+  await expect(tip.locator("strong").first()).toHaveText("double y = 2");
+  await page.keyboard.press("Escape");
+  await ask(9, "replace(");
+  await expect(tip.locator("div")).toHaveCount(6);
+  await expect(tip).toContainText("more functions with this name");
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+
+  // Ctrl on a name also labels the arguments.
+  await editor.getByText("move").last().hover();
+  await page.keyboard.down("Control");
+  await expect(page.locator(".cm-parameter-hint")).toHaveText([
+    "where:",
+    "times:",
+  ]);
+  await page.keyboard.up("Control");
+  await expect(tip).toHaveCount(0);
+
+  // A notebook asks about the cells before as well.
+  await add(page, {
+    "calls.cppcnb": JSON.stringify({
+      format: "clover-c-notebook",
+      version: 1,
+      language: "c++",
+      cells: [
+        {
+          kind: "declarations",
+          source: "struct Lamp { void dim(int percent, bool slowly); };",
+        },
+        { kind: "code", source: "Lamp lamp;\nlamp.dim(20, true);" },
+      ],
+    }),
+  });
+  await page.locator(".cm-content").last().locator(".cm-line").last().click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(tip).toHaveText("void dim(int percent, bool slowly)");
+  await expect(tip.locator("strong")).toHaveText("bool slowly");
+});
+
 test("completion works inside of a header of C++, also when it ends in .h", async ({
   page,
 }) => {

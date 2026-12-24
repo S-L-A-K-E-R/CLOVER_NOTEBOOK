@@ -241,4 +241,7 @@ export function callAt(
     n = n.parent;
   }
 }
-export type Call = NonNullable<ReturnType<typeof callAt>>;
+export type Call = NonNullable<ReturnType<typeof callAt>> & {
+  // More functions of that name that fit, in C++
+  others?: { name: string; result: string; parameters: Slot[] }[];
+};
