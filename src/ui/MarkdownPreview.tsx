@@ -29,7 +29,9 @@ async function drawMath(root: ShadowRoot, signal: AbortSignal) {
     for (const formula of found)
       formula.setAttribute(
         "title",
-        "Clover could not load what draws formulas. Check your connection and reload the page.",
+        t(
+          "Clover could not load what draws formulas. Check your connection and reload the page.",
+        ),
       );
     return;
   }
@@ -92,7 +94,10 @@ export default function MarkdownPreview({
     for (const element of article.querySelectorAll("a[href]")) {
       const link = fileLink(element.getAttribute("href")!, file.name);
       if (link && !linkedFile(link, files))
-        element.setAttribute("title", `${link.path} is not in this workspace.`);
+        element.setAttribute(
+          "title",
+          t("{path} is not in this workspace.", { path: link.path }),
+        );
     }
     root.replaceChildren(style, article);
     const leaving = new AbortController();
@@ -139,7 +144,7 @@ export default function MarkdownPreview({
         .catch(() => {
           button.setAttribute(
             "title",
-            "The browser blocked copying. Select the code and press Ctrl+C.",
+            t("The browser blocked copying. Select the code and press Ctrl+C."),
           );
         });
       return;

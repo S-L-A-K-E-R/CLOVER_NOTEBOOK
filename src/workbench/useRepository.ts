@@ -31,7 +31,7 @@ import {
 import { freeWorkspaceName } from "../workspace";
 import type { RepositoryKeys } from "./useRepositoryKeys";
 import type { Notify } from "../notice";
-import { t } from "../i18n/translate";
+import { plural, t } from "../i18n/translate";
 
 const noText: CommitText = { title: "", description: "" };
 
@@ -241,12 +241,14 @@ export function useRepository({
       onReceive();
       const { length } = pull.report.received;
       notify(
-        length === 1
-          ? t("Got {value} from GitHub", { value: pull.report.received[0] })
-          : t("Got {value} {value2} from GitHub", {
-              value: length || "the newest",
-              value2: length ? "files" : "version",
-            }),
+        length
+          ? t("Received {files} from GitHub", {
+              files:
+                length === 1
+                  ? pull.report.received[0]
+                  : plural(length, "{count} file", "{count} files"),
+            })
+          : t("Received the newest version from GitHub"),
       );
     } catch (problem) {
       setError(err(problem));

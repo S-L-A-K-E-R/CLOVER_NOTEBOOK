@@ -12,7 +12,7 @@ import {
   type Settings,
 } from "../model";
 import { docks } from "./Terminal";
-import { t } from "../i18n/translate";
+import { msg, t } from "../i18n/translate";
 import {
   CodeXml,
   SquareTerminal,
@@ -20,11 +20,21 @@ import {
   Palette,
 } from "lucide-react";
 const optimizationDetails: Record<Settings["optimization"], string> = {
-  "0": "Clang can make your program faster or smaller. Leave this off for quick builds and easier debugging.",
-  "1": "Basic optimizations can speed up your program with little extra compile time.",
-  "2": "Clang applies most speed optimizations. Builds take longer, but your program may run faster.",
-  "3": "Clang tries extra optimizations for speed. Builds may take longer and produce a larger file.",
-  s: "Clang favors a smaller WebAssembly file while keeping most speed optimizations.",
+  "0": msg(
+    "Clang can make your program faster or smaller. Leave this off for quick builds and easier debugging.",
+  ),
+  "1": msg(
+    "Basic optimizations can speed up your program with little extra compile time.",
+  ),
+  "2": msg(
+    "Clang applies most speed optimizations. Builds take longer, but your program may run faster.",
+  ),
+  "3": msg(
+    "Clang tries extra optimizations for speed. Builds may take longer and produce a larger file.",
+  ),
+  s: msg(
+    "Clang favors a smaller WebAssembly file while keeping most speed optimizations.",
+  ),
 };
 
 type Props = {
@@ -222,7 +232,7 @@ export function Preferences({ s, change, close, start }: Props) {
           </Row>
           <Row name={t("Run timeout")} detail={t("Pauses for terminal input.")}>
             {options("limit", [5, 15, 30, 60, 120, 300, 0], (n) =>
-              n ? n + " seconds" : "Unlimited",
+              n ? n + t(" seconds") : t("Unlimited"),
             )}
           </Row>
         </>

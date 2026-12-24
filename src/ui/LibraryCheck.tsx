@@ -14,17 +14,17 @@ import type { Status } from "../checks/run";
 import { err } from "../runtime/protocol";
 import { download, Modal, TextOnly } from "./common";
 import "./libraryCheck.css";
-import { t } from "../i18n/translate";
+import { msg, t } from "../i18n/translate";
 
 const marks = {
-  works: [CircleCheck, "mint", "Works"],
-  unavailable: [TriangleAlert, "warning", "Not available"],
-  broken: [CircleX, "error", "Not working"],
+  works: [CircleCheck, "mint", msg("Works")],
+  unavailable: [TriangleAlert, "warning", msg("Not available")],
+  broken: [CircleX, "error", msg("Not working")],
 } as const;
 
 function Mark({
   status,
-  label = marks[status][2],
+  label = t(marks[status][2]),
 }: {
   status: Status;
   label?: string;
@@ -94,10 +94,11 @@ export default function LibraryCheck({
     const stop = new AbortController();
     setReports([]);
     setError(undefined);
-    setActivity("Starting the compiler…");
+    setActivity(t("Starting the compiler…"));
     checkLibraries(headers, stop.signal, {
-      loading: (percent) => setActivity(`Loading the compiler… ${percent}%`),
-      start: (current) => setActivity(`Checking ${current}…`),
+      loading: (percent) =>
+        setActivity(t("Loading the compiler… {percent}%", { percent })),
+      start: (current) => setActivity(t("Checking {current}…", { current })),
       done: (current, results) =>
         setReports((previous) => [...previous, { header: current, results }]),
     })

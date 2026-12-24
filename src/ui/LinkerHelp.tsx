@@ -3,7 +3,6 @@ import type { Doc } from "../model";
 import type { Runner } from "../runtime/useRunner";
 import type { LinkReport } from "../editor/linker";
 import "./linker.css";
-import { rich } from "../i18n/rich";
 import { t } from "../i18n/translate";
 
 export function LinkerHelp({
@@ -31,8 +30,8 @@ export function LinkerHelp({
   return (
     <section className="linker" aria-label={t("Linker help")}>
       <p>
-        {rich("Sources in this build · {value}", {
-          value: built.map((f) => f.name).join(", "),
+        {t("Sources in this build · {files}", {
+          files: built.map((f) => f.name).join(", "),
         })}
       </p>
       {report.automatic ? (
@@ -50,23 +49,19 @@ export function LinkerHelp({
       <fieldset disabled={r.busy}>
         <legend>{t("Choose files to build")}</legend>
         <label>
-          {rich("Entry point<select>{value}</select>", {
-            value: r.sources.map((f) => (
+          {t("Entry point")}
+          <select
+            aria-label={t("Entry point")}
+            value={entry}
+            onChange={(e) => choose(e.target.value)}
+          >
+            {r.sources.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
                 {entries.includes(f.id) ? " · main" : ""}
               </option>
-            )),
-            select: (text) => (
-              <select
-                aria-label="Entry point"
-                value={entry}
-                onChange={(e) => choose(e.target.value)}
-              >
-                {text}
-              </select>
-            ),
-          })}
+            ))}
+          </select>
         </label>
         {r.sources
           .filter((f) => f.id !== entry)
@@ -83,7 +78,7 @@ export function LinkerHelp({
                 }}
               />
               {f.name}
-              {entries.includes(f.id) ? t(" · also defines main") : ""}
+              {entries.includes(f.id) ? " · " + t("also defines main") : ""}
             </label>
           ))}
         <p>

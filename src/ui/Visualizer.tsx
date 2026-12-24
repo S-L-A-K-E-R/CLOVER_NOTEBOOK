@@ -13,7 +13,7 @@ import type { Playback, Snapshot } from "../runtime/recording";
 import { viewOf } from "./childWindow";
 import { IconButton, TextOnly } from "./common";
 import "./visualizer.css";
-import { t } from "../i18n/translate";
+import { plural, t } from "../i18n/translate";
 
 export function Visualizer({
   view,
@@ -124,16 +124,23 @@ export function Visualizer({
         <div className="viz-line">
           <span>
             {view.file.name}
-            {step.cell >= 0 && t(" · Cell {value}", { value: step.cell + 1 })}
+            {step.cell >= 0 &&
+              " · " + t("Cell {number}", { number: step.cell + 1 })}
             {step.line && " · L" + step.line}
           </span>
-          <b>{step.kind}</b>
+          <b>{t(step.kind)}</b>
           <code>{step.snippet}</code>
           {step.result !== undefined && (
             <code className="viz-result">→ {step.result}</code>
           )}
           {view.truncated && (
-            <strong>Recording limit reached · first {last + 1} steps</strong>
+            <strong>
+              {plural(
+                last + 1,
+                "Recording limit reached · first {count} step",
+                "Recording limit reached · first {count} steps",
+              )}
+            </strong>
           )}
         </div>
         <div className="viz-columns">

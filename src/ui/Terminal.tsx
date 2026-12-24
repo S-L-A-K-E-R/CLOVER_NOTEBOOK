@@ -40,10 +40,19 @@ import { viewOf } from "./childWindow";
 import { IconButton, download } from "./common";
 import { pop, terminalMotion } from "./motion";
 import { interfaceScale, rem } from "./scale";
-import { rich } from "../i18n/rich";
-import { t } from "../i18n/translate";
+import { msg, t } from "../i18n/translate";
 
-export const docks: Dock[] = ["Bottom", "Right", "Floating", "Full screen"];
+export const docks: Dock[] = [
+  msg("Bottom"),
+  msg("Right"),
+  msg("Floating"),
+  msg("Full screen"),
+];
+const severities: Record<Problem["severity"], string> = {
+  error: msg("error"),
+  warning: msg("warning"),
+  note: msg("note"),
+};
 export const dockIcons = [PanelBottom, PanelRight, PanelsTopLeft, Maximize2];
 
 function Graphics({ r }: { r: Runner }) {
@@ -299,7 +308,7 @@ function Console({ r }: { r: Runner }) {
             }}
             title={t("Send end of file (Ctrl+D)")}
           >
-            {t("EOF")}
+            EOF
           </button>
         </form>
       )}
@@ -320,8 +329,8 @@ function Console({ r }: { r: Runner }) {
         <div>
           <p role="status">
             {t(
-              "Previous target unavailable. Choose a new target for {missingAction}.",
-              { missingAction: r.missingAction },
+              "Previous target unavailable. Choose a new target for {action}.",
+              { action: t(r.missingAction) },
             )}
           </p>
           {r.alternatives.length ? (
@@ -333,7 +342,7 @@ function Console({ r }: { r: Runner }) {
               }}
             >
               <select
-                name={t("target")}
+                name="target"
                 aria-label={t("New target")}
                 required
                 defaultValue=""
@@ -341,13 +350,13 @@ function Console({ r }: { r: Runner }) {
                 <option value="" disabled>
                   {t("Choose a target…")}
                 </option>
-                {r.alternatives.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
+                {r.alternatives.map(({ id, label }) => (
+                  <option key={id} value={id}>
+                    {label}
                   </option>
                 ))}
               </select>
-              <button type="submit">{r.missingAction}</button>
+              <button type="submit">{t(r.missingAction)}</button>
             </form>
           ) : (
             <p>{t("Open a runnable file or cell first.")}</p>
@@ -480,15 +489,15 @@ export function Terminal({
       )}
       <div className="term-head" onPointerDown={drag}>
         <div className="term-tabs">
-          {panels.map((t) => (
+          {panels.map((panel) => (
             <button
-              key={t}
-              className={current === t ? "selected" : ""}
-              onClick={() => r.show(t)}
+              key={panel}
+              className={current === panel ? "selected" : ""}
+              onClick={() => r.show(panel)}
             >
-              {t === "Terminal" && <TerminalIcon />}
-              {t}
-              {t === "Problems" && (
+              {panel === "Terminal" && <TerminalIcon />}
+              {t(panel)}
+              {panel === "Problems" && (
                 <span className="count">{r.problems.length}</span>
               )}
             </button>
@@ -607,7 +616,7 @@ export function Terminal({
                     }}
                   >
                     <Icon />
-                    {d}
+                    {t(d)}
                   </button>
                 );
               })}
@@ -656,33 +665,31 @@ export function Terminal({
         <div className="problems">
           {r.selection && (
             <div className="link-selection">
-              {rich(
-                "Selected sources · {value}<button>Reset file selection</button>",
-                {
-                  value: [r.selection.target, ...r.selection.extra]
-                    .map(
-                      (id) =>
-                        r.sources.find((f) => f.id === id)?.name ?? "(removed)",
-                    )
-                    .join(", "),
-                  button: (text) => (
-                    <button
-                      className="link"
-                      disabled={r.busy}
-                      onClick={() => r.chooseSources()}
-                    >
-                      {text}
-                    </button>
-                  ),
-                },
-              )}
+              {t("Selected sources · {files}", {
+                files: [r.selection.target, ...r.selection.extra]
+                  .map(
+                    (id) =>
+                      r.sources.find((f) => f.id === id)?.name ??
+                      t("(removed)"),
+                  )
+                  .join(", "),
+              })}
+              <button
+                className="link"
+                disabled={r.busy}
+                onClick={() => r.chooseSources()}
+              >
+                {t("Reset file selection")}
+              </button>
             </div>
           )}
           {r.problems.length === 0
             ? t("No problems reported.")
             : r.problems.map((p, i) => (
                 <button key={i} onClick={() => onProblem(p)}>
-                  <span className={p.severity}>{p.severity}</span>
+                  <span className={p.severity}>
+                    {t(severities[p.severity])}
+                  </span>
                   <b>{p.file && `${p.file}:${p.line}:${p.col}`}</b>
                   {p.message}
                   {p.hint && <span className="format-hint">{p.hint}</span>}

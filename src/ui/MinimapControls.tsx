@@ -1,11 +1,11 @@
 import { useId, useLayoutEffect } from "react";
 import { minimapRanges, type MinimapLook } from "../minimap";
 import "./minimapControls.css";
-import { t } from "../i18n/translate";
+import { msg, t } from "../i18n/translate";
 
 const rows = [
-  { key: "transparency", name: "Transparency" },
-  { key: "size", name: "Size" },
+  { key: "transparency", name: msg("Transparency") },
+  { key: "size", name: msg("Size") },
 ] as const;
 
 // Every minimap on the page reads its look from the root element.
@@ -44,7 +44,7 @@ export function MinimapControls({
       )}
       {rows.map(({ key, name }) => (
         <label key={key}>
-          <span>{name}</span>
+          <span>{t(name)}</span>
           <input
             type="range"
             {...minimapRanges[key]}

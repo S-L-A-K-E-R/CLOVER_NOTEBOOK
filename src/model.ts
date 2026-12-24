@@ -9,7 +9,7 @@ import { defaultMinimapLook, type MinimapLook } from "./minimap.ts";
 import { defaultMotionSpeed, type MotionSpeed } from "./motionSpeed.ts";
 import { defaultTheme, type ThemeSettings } from "./theme.ts";
 import { defaultZoom } from "./zoom.ts";
-import { t } from "./i18n/translate.ts";
+import { msg, t } from "./i18n/translate.ts";
 
 export type Kind = "code" | "markdown" | "declarations";
 export type Series = { name: string; points: [number, number][] };
@@ -107,8 +107,9 @@ export const standardYears: Partial<Record<Standard, number>> = {
 } satisfies Record<Extract<Standard, `c${string}`>, number>;
 // Only the separate developer build enables unfinished standards.
 export const c23Preview = import.meta.env?.MODE === "c23-preview";
-export const comingSoon =
-  "Coming soon. We’re finishing C23 support in the standard library.";
+export const comingSoon = msg(
+  "Coming soon. We’re finishing C23 support in the standard library.",
+);
 export function isC23(standard: Standard) {
   return standard === "c23" || standard === "gnu23";
 }

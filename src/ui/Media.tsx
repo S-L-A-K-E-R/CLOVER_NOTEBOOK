@@ -21,8 +21,12 @@ export function Pictures({ pictures }: { pictures: Picture[] }) {
                 {width} × {height}
               </small>
               <IconButton
-                label={t("Download {value}", { value: title || "picture" })}
-                textLabel={t("PNG")}
+                label={
+                  title
+                    ? t("Download {name}", { name: title })
+                    : t("Download picture")
+                }
+                textLabel="PNG"
                 onClick={async () => {
                   const image = await fetch(pictureUrl(picture));
                   download(
@@ -77,8 +81,10 @@ function Player({ sound }: { sound: Sound }) {
       <figcaption>
         <span>{title || t("Sound")}</span>
         <IconButton
-          label={t("Download {value}", { value: title || "sound" })}
-          textLabel={t("WAV")}
+          label={
+            title ? t("Download {name}", { name: title }) : t("Download sound")
+          }
+          textLabel="WAV"
           onClick={() => download(fileName(title, "sound", ".wav"), wav)}
         >
           <Download />

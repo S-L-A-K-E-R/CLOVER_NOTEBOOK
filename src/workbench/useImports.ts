@@ -18,7 +18,9 @@ import { t } from "../i18n/translate";
 function openedMessage(files: Doc[]) {
   const damaged = files.find(isDamagedNotebook);
   return damaged
-    ? `${damaged.name} is not a valid notebook, so it opened as text`
+    ? t("{name} is not a valid notebook, so it opened as text", {
+        name: damaged.name,
+      })
     : `Opened ${files.length} file(s)`;
 }
 

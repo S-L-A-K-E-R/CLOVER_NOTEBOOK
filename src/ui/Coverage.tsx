@@ -1,7 +1,13 @@
 import { useMemo, useState } from "react";
 import type { Coverage as Report } from "../runtime/coverage";
 import "./coverage.css";
-import { t } from "../i18n/translate";
+import { msg, t } from "../i18n/translate";
+
+const statusNames = {
+  covered: msg("covered"),
+  partial: msg("partial"),
+  missed: msg("missed"),
+};
 
 export function Coverage({
   report,
@@ -35,14 +41,17 @@ export function Coverage({
           aria-label={t("Lines reached")}
         />
         <span>
-          {t("{reached}/{count} lines reached", {
+          {t("{reached}/{all} lines reached", {
             reached,
-            count: lines.length,
+            all: lines.length,
           })}
         </span>
         {branches.length > 0 && (
           <span>
-            {seen}/{branches.length * 2} branch outcomes
+            {t("{seen}/{all} branch outcomes", {
+              seen,
+              all: branches.length * 2,
+            })}
           </span>
         )}
         <label>
@@ -63,7 +72,7 @@ export function Coverage({
               className={"coverage-row " + status}
               onClick={() => jump(cell, line)}
             >
-              <b>{status}</b>
+              <b>{t(statusNames[status])}</b>
               <span>
                 {cell < 0 ? file.name : t("Cell {value}", { value: cell + 1 })}{" "}
                 · L{line}

@@ -38,7 +38,9 @@ function cellItems(cells: NonNullable<Doc["cells"]>): Item[] {
     label:
       c.kind === "markdown"
         ? c.source.split("\n", 1)[0].replace(/^#+\s*/, "") || t("Markdown")
-        : (c.kind === "code" ? "Code" : "Declarations") + " " + ++codeNumber,
+        : c.kind === "code"
+          ? t("Code {number}", { number: ++codeNumber })
+          : t("Declarations {number}", { number: ++codeNumber }),
     Icon: c.kind === "markdown" ? Text : c.kind === "code" ? FileCode2 : Braces,
     cell: c.id,
     line: 1,

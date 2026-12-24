@@ -3,7 +3,7 @@ import { importPlan, type Destination, type ImportBatch } from "../imports";
 import type { Workspace } from "../model";
 import { Modal } from "./common";
 import "./import.css";
-import { t } from "../i18n/translate";
+import { plural, t } from "../i18n/translate";
 
 export function ImportPreview({
   batch,
@@ -29,10 +29,10 @@ export function ImportPreview({
   return (
     <Modal title={t("Review import")} close={close}>
       <p>
-        {t("{count} to open · {count2} conflicting · {count3} skipped", {
-          count: files.length,
-          count2: conflicts.length,
-          count3: batch.skipped.length,
+        {t("{files} to open · {conflicts} conflicting · {skipped} skipped", {
+          files: files.length,
+          conflicts: conflicts.length,
+          skipped: batch.skipped.length,
         })}
       </p>
       <ul className="import-list">
@@ -65,22 +65,24 @@ export function ImportPreview({
       {files.length > 0 ? (
         <>
           <label>
-            Destination
+            {t("Destination")}
             <select
               data-focus
               value={destination}
               onChange={(e) => choose(e.target.value as Destination)}
             >
-              <option value="separate">New workspace · {batch.name}</option>
+              <option value="separate">
+                {t("New workspace · {name}", { name: batch.name })}
+              </option>
               {conflicts.length > 0 && (
                 <option value="replace" disabled={repeated || !!blocking}>
-                  Replace conflicting files
+                  {t("Replace conflicting files")}
                 </option>
               )}
               <option value="both" disabled={!!blocking}>
                 {conflicts.length
-                  ? "Keep both in this workspace"
-                  : "Add to this workspace"}
+                  ? t("Keep both in this workspace")
+                  : t("Add to this workspace")}
               </option>
             </select>
           </label>
@@ -94,9 +96,11 @@ export function ImportPreview({
           )}
           {replacing && (
             <p className="error">
-              {t(
-                "This overwrites {count} file(s) in {name}. Export a ZIP first if you need a backup.",
-                { count: conflicts.length, name: workspace.name },
+              {plural(
+                conflicts.length,
+                "This overwrites {count} file in {name}. Export a ZIP first if you need a backup.",
+                "This overwrites {count} files in {name}. Export a ZIP first if you need a backup.",
+                { name: workspace.name },
               )}
             </p>
           )}
@@ -110,8 +114,8 @@ export function ImportPreview({
           {blocking && (
             <p>
               {t(
-                "{name} has a file where this import needs a folder: {name2}. Open a new workspace, or rename that file first.",
-                { name: workspace.name, name2: blocking.name },
+                "{name} has a file where this import needs a folder: {file}. Open a new workspace, or rename that file first.",
+                { name: workspace.name, file: blocking.name },
               )}
             </p>
           )}

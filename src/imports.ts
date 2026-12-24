@@ -46,12 +46,12 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
     const tool = path.match(toolData)?.[0];
     if (tool) {
       if (!skipped.some((s) => s.path === tool))
-        skipped.push({ path: tool, reason: "Not part of the project" });
+        skipped.push({ path: tool, reason: t("Not part of the project") });
       return false;
     }
     if (validPath(path)) {
       if (bytes <= MAX_FILE) return true;
-      skipped.push({ path, reason: "Larger than 4 MiB" });
+      skipped.push({ path, reason: t("Larger than 4 MiB") });
       return false;
     }
     if (path.endsWith("/")) {
@@ -63,8 +63,8 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
       skipped.push({
         path,
         reason: validName(basename(path))
-          ? "Unsupported folder name"
-          : "Unsupported filename",
+          ? t("Unsupported folder name")
+          : t("Unsupported filename"),
       });
     return false;
   }
@@ -112,7 +112,7 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
       input[0].name
         .replace(/\.[^.]+$/, "")
         .trim()
-        .slice(0, 48) || "Imported workspace",
+        .slice(0, 48) || t("Imported workspace"),
   };
 }
 

@@ -4,7 +4,7 @@ import type { RenamePlan, Target } from "../editor/symbols";
 import type { Doc } from "../model";
 import { Modal } from "./common";
 import { rich } from "../i18n/rich";
-import { t } from "../i18n/translate";
+import { plural, t } from "../i18n/translate";
 
 export function RenameSymbol({
   plan,
@@ -44,8 +44,13 @@ export function RenameSymbol({
           />
         </label>
         <p>
-          {count} {count === 1 ? "occurrence" : "occurrences"} in{" "}
-          {filesOf(files, target)} · History keeps the version before
+          {plural(
+            count,
+            "{count} occurrence in {files}",
+            "{count} occurrences in {files}",
+            { files: filesOf(files, target) },
+          )}{" "}
+          · {t("History keeps the version before")}
         </p>
         <SymbolSites files={files} target={target} next={next} />
         {sites(files, target).some((site) => site.doc.cells) && (
@@ -88,7 +93,9 @@ function sites(files: Doc[], target: Target) {
 // One file by name, several as a count.
 export function filesOf(files: Doc[], target: Target) {
   const names = new Set(sites(files, target).map((site) => site.doc.name));
-  return names.size === 1 ? [...names][0] : names.size + " files";
+  return names.size === 1
+    ? [...names][0]
+    : plural(names.size, "{count} file", "{count} files");
 }
 
 export function SymbolSites({
@@ -121,7 +128,7 @@ export function SymbolSites({
                   {several ? doc.name + " · " : ""}
                   {cell === undefined
                     ? ""
-                    : t("Cell {value} · ", { value: cell + 1 })}
+                    : t("Cell {number}", { number: cell + 1 }) + " · "}
                   L{line.length}
                 </span>{" "}
                 <code>
@@ -162,15 +169,19 @@ export function SymbolSites({
             disabled={!page}
             onClick={() => setPage(page - 1)}
           >
-            Previous
+            {t("Previous")}
           </button>
-          {start + 1}–{Math.min(count, start + 40)} of {count}
+          {t("{first}–{last} of {count}", {
+            first: start + 1,
+            last: Math.min(count, start + 40),
+            count,
+          })}
           <button
             type="button"
             disabled={start + 40 >= count}
             onClick={() => setPage(page + 1)}
           >
-            Next
+            {t("Next")}
           </button>
         </div>
       )}

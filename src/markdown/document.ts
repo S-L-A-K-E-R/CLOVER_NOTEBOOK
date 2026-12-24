@@ -4,6 +4,7 @@ import { fileLink } from "./links.ts";
 import { markMath } from "./math.ts";
 import { octicon, type Octicon } from "./octicons.ts";
 import { slug } from "./render.ts";
+import { t } from "../i18n/translate.ts";
 
 // Turns rendered Markdown into safe page content, then finishes what needs a
 // DOM: heading links, emoji, icons, checkboxes, images and copy buttons.
@@ -71,7 +72,10 @@ function linkHeadings(root: DocumentFragment) {
     link.className = "anchor";
     link.id = id;
     link.href = `#${id}`;
-    link.setAttribute("aria-label", `Permalink: ${text.trim()}`);
+    link.setAttribute(
+      "aria-label",
+      t("Permalink: {value}", { value: text.trim() }),
+    );
     link.append(octicon("link", "octicon-link"));
     wrapper.append(heading, link);
   }
@@ -112,7 +116,10 @@ function addCheckboxes(root: DocumentFragment) {
     box.disabled = true;
     // The attribute, because copying the page into place reads that.
     box.toggleAttribute("checked", done);
-    box.setAttribute("aria-label", done ? "Completed task" : "Incomplete task");
+    box.setAttribute(
+      "aria-label",
+      done ? t("Completed task") : t("Incomplete task"),
+    );
     const item = mark.closest("li");
     item?.classList.add("task-list-item");
     item?.parentElement?.classList.add("contains-task-list");
@@ -159,10 +166,12 @@ function showImages(root: DocumentFragment, from: string, images: Images) {
     // Clover makes no request to other sites, so show the description instead.
     const label = document.createElement("span");
     label.className = "missing-image";
-    label.textContent = image.alt || address || "Image";
+    label.textContent = image.alt || address || t("Image");
     label.title = link
-      ? `${link.path} is not in this workspace.`
-      : `Clover does not load images from other sites: ${address}`;
+      ? t("{path} is not in this workspace.", { path: link.path })
+      : t("Clover does not load images from other sites: {address}", {
+          address,
+        });
     image.replaceWith(label);
   }
 }
@@ -187,8 +196,8 @@ function addCopyButtons(root: DocumentFragment) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "copy-code";
-    button.title = "Copy";
-    button.setAttribute("aria-label", "Copy code to clipboard");
+    button.title = t("Copy");
+    button.setAttribute("aria-label", t("Copy code to clipboard"));
     button.append(octicon("copy", "copy"), octicon("check", "copied"));
     container.append(button);
     block.append(container);

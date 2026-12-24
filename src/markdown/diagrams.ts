@@ -39,7 +39,7 @@ function show(diagram: Element, drawing: Drawing) {
     image.src =
       "data:image/svg+xml;charset=utf-8," + encodeURIComponent(drawing.svg);
     const title = /<title[^>]*>([^<]*)/.exec(drawing.svg)?.[1];
-    image.alt = title ? `Diagram: ${title}` : "Diagram";
+    image.alt = title ? t("Diagram: {title}", { title }) : t("Diagram");
     // In rem, so that it grows with the text around it.
     image.style.setProperty("--width", `${drawing.width / 16}rem`);
     const box = document.createElement("div");
@@ -52,8 +52,8 @@ function show(diagram: Element, drawing: Drawing) {
   const message = document.createElement("div");
   message.className = "diagram-error";
   message.textContent = drawing.mistake
-    ? "This diagram has a mistake:"
-    : "Clover could not draw this diagram:";
+    ? t("This diagram has a mistake:")
+    : t("Clover could not draw this diagram:");
   const details = document.createElement("pre");
   details.textContent = drawing.error;
   message.append(details);

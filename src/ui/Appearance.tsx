@@ -12,21 +12,20 @@ import { IconButton } from "./common";
 import { GlassControl } from "./liquidGlass/GlassControl";
 import { MotionControl } from "./MotionControl";
 import "./appearance.css";
-import { rich } from "../i18n/rich";
-import { t } from "../i18n/translate";
+import { msg, t } from "../i18n/translate";
 
-const schemes: [Scheme, string][] = [
-  ["light", "Light"],
-  ["dark", "Dark"],
+const schemes: [Scheme, string, string][] = [
+  ["light", msg("Light themes"), msg("Light")],
+  ["dark", msg("Dark themes"), msg("Dark")],
 ];
 
 const accents = [
-  ["Mint", "#0ae2a2"],
-  ["Blue", "#6cb2ff"],
-  ["Purple", "#b79bff"],
-  ["Pink", "#ff86ac"],
-  ["Orange", "#ffa657"],
-  ["Yellow", "#e9d66b"],
+  [msg("Mint accent"), msg("Mint"), "#0ae2a2"],
+  [msg("Blue accent"), msg("Blue"), "#6cb2ff"],
+  [msg("Purple accent"), msg("Purple"), "#b79bff"],
+  [msg("Pink accent"), msg("Pink"), "#ff86ac"],
+  [msg("Orange accent"), msg("Orange"), "#ffa657"],
+  [msg("Yellow accent"), msg("Yellow"), "#e9d66b"],
 ] as const;
 
 function Preview({
@@ -45,11 +44,11 @@ function Preview({
       }}
     >
       <span>
-        <i style={{ color: colors.type }}>{t("int")}</i>{" "}
-        <i style={{ color: colors.fn }}>{t("main")}</i>()
+        <i style={{ color: colors.type }}>int</i>{" "}
+        <i style={{ color: colors.fn }}>main</i>()
       </span>
       <span>
-        <i style={{ color: colors.keyword }}>{t("return")}</i>{" "}
+        <i style={{ color: colors.keyword }}>return</i>{" "}
         <i style={{ color: colors.number }}>0</i>;
       </span>
     </span>
@@ -93,9 +92,9 @@ export function Appearance({
           key={scheme}
           className="theme-group"
           role="group"
-          aria-label={t("{name} themes", { name })}
+          aria-label={t(label)}
         >
-          <h3>{name}</h3>
+          <h3>{t(name)}</h3>
           <div className="theme-cards">
             {themeIds.filter((id) => themes[id].scheme === scheme).map(card)}
           </div>
@@ -103,11 +102,11 @@ export function Appearance({
       ))}
       <div className="accents" role="group" aria-label={t("Accent color")}>
         <span>{t("Accent")}</span>
-        {accents.map(([name, color]) => (
+        {accents.map(([label, name, color]) => (
           <button
             key={name}
-            title={name}
-            aria-label={t("{name} accent", { name })}
+            title={t(name)}
+            aria-label={t(label)}
             aria-pressed={custom.accent === color}
             style={{ background: color }}
             onClick={() => setColor("accent", color)}
@@ -120,20 +119,16 @@ export function Appearance({
       />
       <GlassControl settings={settings} change={change} />
       <h3 className="colors-title">
-        {rich("{name} colors<button>{icon}Reset all</button>", {
-          name: themes[theme].name,
-          icon: <RotateCcw />,
-          button: (text) => (
-            <button
-              disabled={!Object.keys(custom).length}
-              onClick={() =>
-                change({ themeColors: { ...themeColors, [theme]: {} } })
-              }
-            >
-              {text}
-            </button>
-          ),
-        })}
+        {t("{theme} colors", { theme: themes[theme].name })}
+        <button
+          disabled={!Object.keys(custom).length}
+          onClick={() =>
+            change({ themeColors: { ...themeColors, [theme]: {} } })
+          }
+        >
+          <RotateCcw />
+          {t("Reset all")}
+        </button>
       </h3>
       <p className="muted">
         {t("Pick a color to change it. Each theme keeps its own colors.")}
@@ -147,11 +142,11 @@ export function Appearance({
                 value={custom[key] ?? colors[key]}
                 onChange={(e) => setColor(key, e.target.value)}
               />
-              {name}
+              {t(name)}
             </label>
             {custom[key] && (
               <IconButton
-                label={t("Reset {value} color", { value: name.toLowerCase() })}
+                label={t("Reset color · {name}", { name: t(name) })}
                 textLabel={t("Reset")}
                 onClick={() => setColor(key)}
               >
@@ -163,8 +158,8 @@ export function Appearance({
       </div>
       {unclear.length > 0 && (
         <p className="color-warning" role="status">
-          {rich("Hard to read on this background: {value}.", {
-            value: unclear.join(", "),
+          {t("Hard to read on this background: {colors}.", {
+            colors: unclear.map((name) => t(name)).join(", "),
           })}
         </p>
       )}

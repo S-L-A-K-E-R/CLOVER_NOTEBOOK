@@ -2,7 +2,15 @@ import { useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { motionSpeeds, type MotionSpeed } from "../motionSpeed";
 import { easing, motionTime, reducedMotion } from "./motion";
 import "./motionControl.css";
-import { t } from "../i18n/translate";
+import { msg, t } from "../i18n/translate";
+
+const names: Record<MotionSpeed, string> = {
+  "Very slow": msg("Very slow"),
+  Slow: msg("Slow"),
+  Normal: msg("Normal"),
+  Fast: msg("Fast"),
+  Instant: msg("Instant"),
+};
 
 function watchReducedMotion(changed: () => void) {
   reducedMotion.addEventListener("change", changed);
@@ -80,12 +88,12 @@ export function MotionControl({
           max={motionSpeeds.length - 1}
           value={motionSpeeds.indexOf(shown)}
           disabled={reduced}
-          aria-valuetext={shown}
+          aria-valuetext={t(names[shown])}
           aria-describedby={id + "-detail"}
           onChange={(e) => change(motionSpeeds[+e.target.value])}
         />
         <div aria-hidden="true">
-          <output htmlFor={id}>{shown}</output>
+          <output htmlFor={id}>{t(names[shown])}</output>
           <i ref={sample} className="motion-sample">
             <i />
           </i>

@@ -220,7 +220,7 @@ export function useRunner(
     setFocus("");
     ticket.current = undefined;
   }
-  function stop(reason = "Stopped", kind: NoticeKind = "hint") {
+  function stop(reason = t("Stopped"), kind: NoticeKind = "hint") {
     if (!running.current) return;
     if (!executor.current) {
       compiler.current?.terminate();
@@ -235,7 +235,7 @@ export function useRunner(
     clearTimeout(timeout.current);
     if (limit)
       timeout.current = window.setTimeout(
-        () => stop(`Time limit reached (${limit}s)`, "error"),
+        () => stop(t("Time limit reached ({limit}s)", { limit }), "error"),
         limit * 1000,
       );
   }
@@ -380,9 +380,9 @@ export function useRunner(
     const original = plan?.source ?? file.source;
     let watched: ReturnType<typeof watchSource> | undefined;
     if (analyze)
-      watches.skip(file.id, "Analysis runs do not capture variables.");
+      watches.skip(file.id, t("Analysis runs do not capture variables."));
     if (action === "run" && watches.enabled(file.id)) {
-      watches.message(file.id, "Values refresh after a successful run.");
+      watches.message(file.id, t("Values refresh after a successful run."));
       try {
         watched = watchSource(original, fileName, !!notebook);
       } catch (error) {
@@ -529,7 +529,7 @@ export function useRunner(
                 })),
                 incomplete: e.incomplete,
               });
-              show("Profiler");
+              show(t("Profiler"));
             }
             break;
           case "coverage":
@@ -750,7 +750,7 @@ export function useRunner(
         watched = undefined;
         watches.message(
           file.id,
-          "Capture failed to compile. Running the original source.",
+          t("Capture failed to compile. Running the original source."),
         );
         c.postMessage({ ...build, code: original });
         return;
@@ -793,7 +793,7 @@ export function useRunner(
       } else if (action !== "run" && !analyze) {
         if (action === "wasm")
           download(basename(file.name).replace(/\.[^.]+$/, ".wasm"), e.bytes);
-        append("Build succeeded", "ok");
+        append(t("Build succeeded"), "ok");
         finish();
       } else launch(e.bytes);
     };

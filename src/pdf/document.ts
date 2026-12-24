@@ -171,7 +171,7 @@ export function openPdf(
         const viewport = source.getViewport({ scale: 1 });
         const links: PdfLink[] = [];
         for (const note of await source.getAnnotations()) {
-          if (note.subtype !== "Link" || !(note.url || note.dest)) continue;
+          if (note.subtype !== t("Link") || !(note.url || note.dest)) continue;
           const [left, bottom, right, top] = note.rect;
           const [x1, y1] = viewport.convertToViewportPoint(left, bottom);
           const [x2, y2] = viewport.convertToViewportPoint(right, top);

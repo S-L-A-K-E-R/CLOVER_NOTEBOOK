@@ -132,7 +132,7 @@ export type Reading = {
 };
 const short = (n: number) => String(Number(n.toPrecision(3)));
 const shown = (value: number | null) =>
-  value === null ? "no value" : pretty(value);
+  value === null ? t("no value") : pretty(value);
 export function readAt(
   view: View,
   size: Size,

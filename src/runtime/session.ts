@@ -1,8 +1,9 @@
 import type { Execute, Observation, Trace } from "./protocol.ts";
 import { t } from "../i18n/translate.ts";
 
-const mismatch =
-  "Earlier input or timing changed. Restart the notebook session or use Run All.";
+const mismatch = t(
+  "Earlier input or timing changed. Restart the notebook session or use Run All.",
+);
 
 // One trace per successful execution, including steps with no host calls.
 // Rebuild previous state silently, then collect only the new step(s). In

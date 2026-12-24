@@ -1,8 +1,7 @@
 import { useState } from "react";
 import type { Profile } from "../runtime/profiler";
 import "./profiler.css";
-import { rich } from "../i18n/rich";
-import { t } from "../i18n/translate";
+import { plural, t } from "../i18n/translate";
 
 const duration = (ms: number, calls: number) =>
   !calls ? "—" : ms === 0 ? "< tick" : ms.toFixed(3);
@@ -21,10 +20,8 @@ export function Profiler({
       <div className="profile-summary">
         <b>{report.file.name}</b>
         <span>
-          {rich("{calls} calls · {elapsed} ms measured", {
-            calls,
-            elapsed: duration(elapsed, calls),
-          })}
+          {plural(calls, "{count} call", "{count} calls")} ·{" "}
+          {t("{time} ms measured", { time: duration(elapsed, calls) })}
         </span>
         <span>{t("Instrumented run · Input and frame waits excluded")}</span>
       </div>
@@ -71,7 +68,8 @@ export function Profiler({
                         <span>
                           {row.cell < 0
                             ? ""
-                            : t("Cell {value} · ", { value: row.cell + 1 })}
+                            : t("Cell {number}", { number: row.cell + 1 }) +
+                              " · "}
                           L{row.line}
                         </span>
                       )}

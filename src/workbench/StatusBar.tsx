@@ -23,16 +23,16 @@ import { isRunnable } from "../workspace";
 import type { Commands } from "./types";
 import type { RepositoryState } from "./useRepository";
 import type { SyncStatus } from "./useSync";
-import { t } from "../i18n/translate";
+import { msg, t } from "../i18n/translate";
 
 const syncLabels: Record<SyncStatus["state"], string> = {
   off: "GitHub",
-  syncing: "Syncing…",
-  synced: "Synced",
-  offline: "Offline",
-  failed: "Sync failed",
-  elsewhere: "Sync paused",
-  reload: "Sync paused",
+  syncing: msg("Syncing…"),
+  synced: msg("Synced"),
+  offline: msg("Offline"),
+  failed: msg("Sync failed"),
+  elsewhere: msg("Sync paused"),
+  reload: msg("Sync paused"),
 };
 function syncIcon({ state }: SyncStatus) {
   if (state === "syncing") return <LoaderCircle className="spin" />;

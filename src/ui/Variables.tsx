@@ -90,7 +90,7 @@ export function Variables({
           )}
         </div>
         <small>
-          {stale && t("Previous · ")}
+          {stale && t("Previous") + " · "}
           {computed ? t("Simplified arithmetic") : t("C variable")}
         </small>
         <output
@@ -137,7 +137,7 @@ export function Variables({
       >
         <input
           aria-label={t("Watch expression")}
-          placeholder={t("sum / n, a[i]…")}
+          placeholder="sum / n, a[i]…"
           maxLength={120}
           value={draft}
           onChange={(e) => {
@@ -164,7 +164,7 @@ export function Variables({
       )}
       {expressions.map((name) => row(name, true))}
       <h3>
-        {t("Captured C values ·")} {current?.size ?? 0}
+        {t("Captured C values")} · {current?.size ?? 0}
       </h3>
       {current && [...current.keys()].map((name) => row(name, false))}
       {current?.size === 0 && (

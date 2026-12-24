@@ -22,7 +22,7 @@ import { easeWidth, sidebarMotion } from "./motion";
 import type { useFileSelection, useFileTree } from "./useFileTree";
 import { fitWidth, setPanelWidth } from "./fitWidth";
 import "./fitWidth.css";
-import { t } from "../i18n/translate";
+import { plural, t } from "../i18n/translate";
 export type Side =
   | "Explorer"
   | "Search"
@@ -106,8 +106,13 @@ function Search({ w, open }: { w: Workspace; open: Props["open"] }) {
       />
       {q && (
         <p>
-          {found.length}
-          {found.length === 150 ? "+" : ""} matching lines
+          {found.length === 150
+            ? t("More than {count} matching lines", { count: 149 })
+            : plural(
+                found.length,
+                "{count} matching line",
+                "{count} matching lines",
+              )}
         </p>
       )}
       {found.map(({ where, line, key }) => (
@@ -183,7 +188,11 @@ export function Sidebar(p: Props) {
               title={t("Actions for selected files")}
               onClick={(e) => p.selectionMenu(e, selection)}
             >
-              {t("{count} selected", { count: selection.length })}
+              {plural(
+                selection.length,
+                "{count} selected",
+                "{count} selected##files",
+              )}
               <ChevronDown />
             </button>
             <span className="fill" />
@@ -197,7 +206,7 @@ export function Sidebar(p: Props) {
           </>
         ) : (
           <>
-            {side}
+            {side && t(side)}
             <span className="fill" />
           </>
         )}

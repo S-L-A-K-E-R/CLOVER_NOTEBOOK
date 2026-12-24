@@ -1,3 +1,5 @@
+import { t } from "../i18n/translate.ts";
+
 // Explains in the words of C why a program crashed. WebAssembly's own messages,
 // such as "unreachable", say nothing about the source.
 
@@ -31,8 +33,10 @@ export function explainCrash(error: unknown, notebook = false) {
   if (stack[0]?.startsWith("undefined_weak:")) {
     const name = stack[0].slice("undefined_weak:".length);
     return /main/.test(name)
-      ? "This program has no main function. Open the file that contains main and run it."
-      : `The program called ${name}(), which is not defined.`;
+      ? t(
+          "This program has no main function. Open the file that contains main and run it.",
+        )
+      : t("The program called {name}(), which is not defined.", { name });
   }
   // The cells of a notebook share a main function the user never sees.
   const known =
@@ -42,7 +46,7 @@ export function explainCrash(error: unknown, notebook = false) {
   if (tooDeep || (/out of bounds/.test(message) && repeating))
     return `Out of stack space${where}. A function probably keeps calling itself.`;
   if (stack[0] === "abort")
-    return "The program stopped itself with abort() or a failed assert().";
+    return t("The program stopped itself with abort() or a failed assert().");
   if (/table|null function|signature|indirect call/i.test(message))
     return `Invalid function pointer called${where}. It is null or its type does not match the function.`;
   if (/out of bounds/.test(message))

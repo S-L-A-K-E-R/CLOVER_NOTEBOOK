@@ -22,7 +22,6 @@ import type { Doc } from "../model";
 import { TextOnly } from "./common";
 import { Fold } from "./Fold";
 import "./libraries.css";
-import { rich } from "../i18n/rich";
 import { t } from "../i18n/translate";
 
 const icons = {
@@ -43,9 +42,9 @@ function DocumentationLinks({ entry }: { entry: Entry }) {
           href={url}
           target="_blank"
           rel="noreferrer"
-          title={`${entry.name}: ${label} (${new URL(url).hostname})`}
+          title={`${entry.name}: ${t(label)} (${new URL(url).hostname})`}
         >
-          {label}
+          {t(label)}
           <ExternalLink aria-hidden />
         </a>
       ))}
@@ -84,7 +83,9 @@ export function Libraries({
       e.header,
       e.name,
       e.group,
+      t(e.group),
       e.description,
+      t(e.description),
       e.keywords,
       e.edition,
       e.sample?.example,
@@ -134,7 +135,7 @@ export function Libraries({
                 }
               >
                 <Icon />
-                {group}
+                {t(group)}
                 <small>{entries.length}</small>
                 {textOnly ? (
                   <small className="group-action">
@@ -163,7 +164,7 @@ export function Libraries({
                         data-unavailable={!!e.blocked || undefined}
                         aria-expanded={selected}
                         onClick={() => expand(selected ? "" : e.header)}
-                        title={e.description}
+                        title={t(e.description)}
                       >
                         <span>{e.name}</span>
                         {e.blocked ? (
@@ -190,18 +191,18 @@ export function Libraries({
                       </button>
                       <Fold open={selected} className="catalog-detail">
                         <code>{includeLine(e.header)}</code>
-                        <p>{e.description}</p>
+                        <p>{t(e.description)}</p>
                         {e.edition && (
                           <p className="catalog-symbols">{e.keywords}</p>
                         )}
                         {e.blocked && (
-                          <p className="unavailable">{e.blocked}</p>
+                          <p className="unavailable">{t(e.blocked)}</p>
                         )}
                         {e.limits?.map((limit) => (
                           <p className="warning" key={limit.reason}>
                             <TriangleAlert />
                             <code>{limit.names!.join(", ")}</code>{" "}
-                            {limit.reason}
+                            {t(limit.reason)}
                           </p>
                         ))}
                         {!e.blocked && (
@@ -248,13 +249,10 @@ export function Libraries({
         })}
         {!matches.length && (
           <div className="catalog-empty">
-            {rich("No matching libraries.<button>Clear search</button>", {
-              button: (text) => (
-                <button className="link" onClick={() => search("")}>
-                  {text}
-                </button>
-              ),
-            })}
+            {t("No matching libraries.")}
+            <button className="link" onClick={() => search("")}>
+              {t("Clear search")}
+            </button>
           </div>
         )}
       </div>

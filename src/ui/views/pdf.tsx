@@ -544,10 +544,10 @@ function Viewer({
     : total
       ? `${number + 1} of ${count}`
       : found === nothing || !found.done
-        ? "Searching…"
+        ? t("Searching…")
         : hasText
-          ? "No match"
-          : "No text, only pictures";
+          ? t("No match")
+          : t("No text, only pictures");
   const pages = [];
   for (let i = shown.first; i <= Math.min(shown.last, pdf.pageCount - 1); i++)
     pages.push(

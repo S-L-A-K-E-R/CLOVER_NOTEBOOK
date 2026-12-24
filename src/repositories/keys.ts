@@ -6,6 +6,7 @@ import {
   type Fetch,
   type RepositoryInfo,
 } from "../sync/github.ts";
+import { t } from "../i18n/translate.ts";
 
 // A fine-grained key belongs to one account or organization, so people who work
 // in several need several. Clover finds out by itself which one fits.
@@ -29,7 +30,7 @@ export async function withKeys<T>(
       if (!closest || rank > keyProblems.indexOf(closest.failure))
         closest = error;
     }
-  throw closest ?? new GitHubError("key", "Add a GitHub key first.");
+  throw closest ?? new GitHubError("key", t("Add a GitHub key first."));
 }
 
 // Anyone can read a public repository.

@@ -43,7 +43,7 @@ static inline double clamp(double x, double min, double max) {
     files: [notebook, main, header],
     tabs: [],
     active: "",
-    name: "My workspace",
+    name: t("My workspace"),
   };
 }
 /** The settings of a first visit. */
@@ -161,7 +161,7 @@ export function persist(data: Saved) {
     const version = store.get("revision");
     version.onsuccess = () => {
       if (version.result !== revision) {
-        reject(new StorageConflict("A different tab saved newer changes."));
+        reject(new StorageConflict(t("A different tab saved newer changes.")));
         tx.abort();
         return;
       }

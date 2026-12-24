@@ -24,7 +24,7 @@ import type { RepositoryList } from "./useRepositoryList";
 import type { SignInState } from "./useSignIn";
 import type { Notify } from "../notice";
 import { rich } from "../i18n/rich";
-import { t } from "../i18n/translate";
+import { plural, t } from "../i18n/translate";
 
 const manageKeys = "https://github.com/settings/personal-access-tokens";
 
@@ -198,9 +198,11 @@ export function GitHubPanel({
                             <>
                               {" · "}
                               <b title={t("Changes to commit")}>
-                                {count === 1
-                                  ? t("1 change")
-                                  : t("{count} changes", { count })}
+                                {plural(
+                                  count,
+                                  "{count} change",
+                                  "{count} changes",
+                                )}
                               </b>
                             </>
                           )}

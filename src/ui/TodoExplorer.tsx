@@ -6,12 +6,12 @@ import type { Location } from "./Sidebar";
 import { FileIcon } from "./common";
 import { Fold } from "./Fold";
 import "./todo.css";
-import { t } from "../i18n/translate";
+import { msg, plural, t } from "../i18n/translate";
 
 const examples: Record<(typeof tags)[number], string> = {
-  TODO: "check input",
-  FIXME: "wrong total",
-  BUG: "crash on empty file",
+  TODO: msg("check input"),
+  FIXME: msg("wrong total"),
+  BUG: msg("crash on empty file"),
 };
 
 function Examples() {
@@ -19,11 +19,11 @@ function Examples() {
     <div className="task-examples">
       <p>{t("Write a comment like")}</p>
       <ul>
-        {tags.map((t) => (
-          <li key={t}>
+        {tags.map((tag) => (
+          <li key={tag}>
             <code>
               {"// "}
-              <b data-tag={t}>{t}</b>: {examples[t]}
+              <b data-tag={tag}>{tag}</b>: {t(examples[tag])}
             </code>
           </li>
         ))}
@@ -116,8 +116,8 @@ export function TodoExplorer({
           </div>
         ) : (
           <p role="status">
-            {matches.length} {matches.length === 1 ? t("task") : t("tasks")}
-            {matches.length > 500 ? t(" · Showing first 500") : ""}
+            {plural(matches.length, "{count} task", "{count} tasks")}
+            {matches.length > 500 ? " · " + t("Showing first 500") : ""}
           </p>
         )}
         {[...groups].map(([doc, items]) => (
@@ -134,7 +134,7 @@ export function TodoExplorer({
               >
                 <span>
                   <b data-tag={tag}>{tag}</b>{" "}
-                  {cell ? t("Cell {number} · ", { number }) : ""}L{line}
+                  {cell ? t("Cell {number}", { number }) + " · " : ""}L{line}
                 </span>
                 {detail && <span>{detail}</span>}
               </button>

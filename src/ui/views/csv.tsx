@@ -22,10 +22,15 @@ import { IconButton } from "../common";
 import type { FileViewProps, FileViewType } from "../fileViews";
 import { VirtualGrid, type GridCell } from "../VirtualGrid";
 import "./csv.css";
-import { msg, t } from "../../i18n/translate";
+import { currentLanguage, msg, plural, t } from "../../i18n/translate";
 
-const count = (n: number, noun: string) =>
-  `${n.toLocaleString("en")} ${noun}${n === 1 ? "" : "s"}`;
+const grouped = (n: number) => n.toLocaleString(currentLanguage());
+const countRows = (n: number) =>
+  plural(n, "{count} row", "{count} rows", { count: grouped(n) });
+const countColumns = (n: number) =>
+  plural(n, "{count} column", "{count} columns", { count: grouped(n) });
+const countValues = (n: number) =>
+  plural(n, "{count} value", "{count} values", { count: grouped(n) });
 // Longer values are cut in the table and shown in full below it.
 const widest = 40;
 const longestShown = 20_000;
@@ -209,9 +214,13 @@ function CsvView({ file, tools, showText }: FileViewProps) {
       )}
       <div className="csv-status">
         <span role="status">
-          {wanted &&
-            t("{value} of ", { value: found.length.toLocaleString("en") })}
-          {count(rows.length, "row")} · {count(columns.length, "column")}
+          {wanted
+            ? t("{found} of {rows}", {
+                found: grouped(found.length),
+                rows: countRows(rows.length),
+              })
+            : countRows(rows.length)}{" "}
+          · {countColumns(columns.length)}
         </span>
         {csv.openQuote !== undefined ? (
           <button
@@ -219,8 +228,8 @@ function CsvView({ file, tools, showText }: FileViewProps) {
             onClick={() => showText(csv.openQuote)}
           >
             <TriangleAlert />
-            {t("The quote on line {openQuote} is never closed", {
-              openQuote: csv.openQuote,
+            {t("The quote on line {line} is never closed", {
+              line: csv.openQuote,
             })}
           </button>
         ) : (
@@ -231,14 +240,14 @@ function CsvView({ file, tools, showText }: FileViewProps) {
             >
               <TriangleAlert />
               {uneven.length === 1
-                ? t("Line {line} has {value}, not {count}", {
+                ? t("Line {line} has {values}, not {expected}", {
                     line: uneven[0].line,
-                    value: count(uneven[0].values.length, "value"),
-                    count: csv.rows[0].values.length,
+                    values: countValues(uneven[0].values.length),
+                    expected: csv.rows[0].values.length,
                   })
-                : t("{value} don’t have {value2}, first on line {line}", {
-                    value: count(uneven.length, "row"),
-                    value2: count(csv.rows[0].values.length, "value"),
+                : t("{rows} don’t have {values}, first on line {line}", {
+                    rows: countRows(uneven.length),
+                    values: countValues(csv.rows[0].values.length),
                     line: uneven[0].line,
                   })}
             </button>

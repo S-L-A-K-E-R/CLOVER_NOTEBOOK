@@ -171,11 +171,11 @@ export function NewRepositoryDialog({
             onChange={(e) => setPrivate(e.target.checked)}
           />
           <span>
-            Private
+            {t("Private")}
             <small>
               {isPrivate
-                ? "Only you and people you choose can see it."
-                : "Everyone can see it."}
+                ? t("Only you and people you choose can see it.")
+                : t("Everyone can see it.")}
             </small>
           </span>
         </label>
@@ -191,52 +191,47 @@ export function NewRepositoryDialog({
           </label>
           <div className="option-pairs">
             <label>
-              Owner
+              {t("Owner")}
               <select
                 value={organization}
                 onChange={(e) => setOrganization(e.target.value)}
               >
-                <option value="">{login ?? "Your account"}</option>
+                <option value="">{login ?? t("Your account")}</option>
                 {organizations.map((owner) => (
                   <option key={owner}>{owner}</option>
                 ))}
               </select>
             </label>
             <label>
-              {rich(
-                "Hash<select><option>SHA-1 (works everywhere)</option><option2>SHA-256 (newer, in preview)</option2></select>",
-                {
-                  option: (text) => <option value="sha1">{text}</option>,
-                  option2: (text) => <option value="sha256">{text}</option>,
-                  select: (text) => (
-                    <select
-                      value={hash}
-                      title="How Git identifies commits. It can't change later."
-                      onChange={(e) =>
-                        setHash(e.target.value as NewRepository["hash"])
-                      }
-                    >
-                      {text}
-                    </select>
-                  ),
-                },
-              )}
+              {t("Hash")}
+              <select
+                value={hash}
+                title={t("How Git identifies commits. It can't change later.")}
+                onChange={(e) =>
+                  setHash(e.target.value as NewRepository["hash"])
+                }
+              >
+                <option value="sha1">{t("SHA-1 (works everywhere)")}</option>
+                <option value="sha256">
+                  {t("SHA-256 (newer, in preview)")}
+                </option>
+              </select>
             </label>
             <label>
               .gitignore
               <select
                 value={gitignore}
-                title="Files that Git leaves out, such as compiled ones"
+                title={t("Files that Git leaves out, such as compiled ones")}
                 onChange={(e) => setGitignore(e.target.value)}
               >
-                <option value="">None</option>
-                <optgroup label="For C">
+                <option value="">{t("None")}</option>
+                <optgroup label={t("For C")}>
                   {commonGitignores.map((template) => (
                     <option key={template}>{template}</option>
                   ))}
                 </optgroup>
                 {gitignores.length > commonGitignores.length && (
-                  <optgroup label="Others">
+                  <optgroup label={t("Others")}>
                     {gitignores
                       .filter(
                         (template) => !commonGitignores.includes(template),
@@ -249,23 +244,19 @@ export function NewRepositoryDialog({
               </select>
             </label>
             <label>
-              {rich("License<select><option>None</option>{value}</select>", {
-                option: (text) => <option value="">{text}</option>,
-                value: licenses.map(({ key, name }) => (
+              {t("License")}
+              <select
+                value={license}
+                title={t("What others may do with your code")}
+                onChange={(e) => setLicense(e.target.value)}
+              >
+                <option value="">{t("None")}</option>
+                {licenses.map(({ key, name }) => (
                   <option key={key} value={key}>
                     {name}
                   </option>
-                )),
-                select: (text) => (
-                  <select
-                    value={license}
-                    title="What others may do with your code"
-                    onChange={(e) => setLicense(e.target.value)}
-                  >
-                    {text}
-                  </select>
-                ),
-              })}
+                ))}
+              </select>
             </label>
           </div>
           <label className="check">
@@ -275,9 +266,8 @@ export function NewRepositoryDialog({
               onChange={(e) => setReadme(e.target.checked)}
             />
             <span>
-              {rich(
-                "Add a README<small>A page that describes your project.</small>",
-              )}
+              {t("Add a README")}
+              <small>{t("A page that describes your project.")}</small>
             </span>
           </label>
         </AdvancedOptions>
@@ -286,10 +276,9 @@ export function NewRepositoryDialog({
             {error.text}{" "}
             {error.refused && (
               <>
-                {signedIn && (
-                  <>
-                    {rich(
-                      "<link>Accept the new permission</link> and try again, or create",
+                {signedIn
+                  ? rich(
+                      "<link>Accept the new permission</link> and try again, or create it on GitHub with the link below.",
                       {
                         link: (text) => (
                           <a
@@ -301,11 +290,8 @@ export function NewRepositoryDialog({
                           </a>
                         ),
                       },
-                    )}
-                  </>
-                )}
-                {!signedIn && t("Create ")}
-                {t("it on GitHub with the link below.")}
+                    )
+                  : t("Create it on GitHub with the link below.")}
               </>
             )}
           </p>

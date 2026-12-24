@@ -10,8 +10,7 @@ import { basename } from "../paths";
 import { IconButton } from "./common";
 import type { Location } from "./Sidebar";
 import "./fileViews.css";
-import { rich } from "../i18n/rich";
-import { t } from "../i18n/translate";
+import { msg, plural, t } from "../i18n/translate";
 
 export type FileViewProps = {
   file: Doc;
@@ -45,7 +44,7 @@ const views = Object.values(
   }),
 ).sort((a, b) => Number(!!a.last) - Number(!!b.last));
 
-const textLabel = "Text";
+const textLabel = msg("Text");
 
 // Which view each file is shown with. A file opens with its first view, or as
 // text when it has none, and keeps the choice made for it until a reload.
@@ -110,7 +109,7 @@ export function FileContents({
                   aria-pressed={name === label}
                   onClick={() => choose(props.file, name)}
                 >
-                  {name}
+                  {t(name)}
                 </button>
               ))}
             </div>
@@ -134,7 +133,7 @@ export function FileContents({
 }
 
 export function fileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} bytes`;
+  if (bytes < 1024) return plural(bytes, "{count} byte", "{count} bytes");
   return bytes < MAX_FILE / 4
     ? `${(bytes / 1024).toFixed(1)} KiB`
     : `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
@@ -146,9 +145,9 @@ function BinaryFile({ file, download }: FileViewProps) {
       <File />
       <h2>{basename(file.name)}</h2>
       <p>
-        {rich(
-          "This file isn’t text, so there is nothing to edit here ({value}). Clover keeps it unchanged, and your programs can read it.",
-          { value: fileSize(file.bytes?.length ?? 0) },
+        {t(
+          "This file isn’t text, so there is nothing to edit here ({size}). Clover keeps it unchanged, and your programs can read it.",
+          { size: fileSize(file.bytes?.length ?? 0) },
         )}
       </p>
       <button className="primary" onClick={download}>

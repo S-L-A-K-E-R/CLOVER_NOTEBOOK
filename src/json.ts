@@ -64,10 +64,14 @@ class Parser {
   value(depth: number, key?: string): JsonNode {
     if (++this.values > maxValues)
       throw new TooLarge(
-        `It has more than ${maxValues.toLocaleString("en")} values.`,
+        t("It has more than {value} values.", {
+          value: maxValues.toLocaleString("en"),
+        }),
       );
     if (depth > maxDepth)
-      throw new TooLarge(`It is nested more than ${maxDepth} levels deep.`);
+      throw new TooLarge(
+        t("It is nested more than {maxDepth} levels deep.", { maxDepth }),
+      );
     const char = this.next();
     const offset = this.at;
     if (char === "{" || char === "[") {

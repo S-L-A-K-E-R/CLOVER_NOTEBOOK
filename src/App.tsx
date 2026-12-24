@@ -411,7 +411,7 @@ function Workbench({
         return notify(t("Finish or stop the current run first."), "hint");
       const [next, ...rest] = others.length
         ? others
-        : [{ workspace: emptyWorkspace("My workspace"), versions: [] }];
+        : [{ workspace: emptyWorkspace(t("My workspace")), versions: [] }];
       activate({ ...next, settings: s, others: rest }, "GitHub");
     } else if (others.some((project) => project.workspace === workspace)) {
       sync.restart();
@@ -461,7 +461,7 @@ function Workbench({
     cause = editCause.current,
   ) {
     if (r.watches.enabled(id))
-      r.watches.message(id, "Source changed. Run to refresh values.");
+      r.watches.message(id, t("Source changed. Run to refresh values."));
     const change = cause ? history.because(cause) : setWorkspace;
     change((old) => patchDoc(old, id, patch));
     if (r.busy || r.profile || r.coverage || r.problems.length)
@@ -498,7 +498,10 @@ function Workbench({
     moveFolder: tree.moveFolder,
     onPathsChange: (renamed) => {
       if (renamed && r.watches.enabled(renamed.id))
-        r.watches.message(renamed.id, "Source changed. Run to refresh values.");
+        r.watches.message(
+          renamed.id,
+          t("Source changed. Run to refresh values."),
+        );
       if (r.busy || r.profile || r.coverage || r.problems.length)
         r.clearProblems();
     },

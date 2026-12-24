@@ -14,6 +14,7 @@ import type { RemoteWorkspace } from "../sync/remote.ts";
 import { readTree } from "../sync/tree.ts";
 import { filesWithConflicts } from "./conflicts.ts";
 import { mergeDoc } from "./merge.ts";
+import { t } from "../i18n/translate.ts";
 
 export type PullReport = {
   // Everything that changed here, conflicts included.
@@ -50,7 +51,7 @@ export async function pullChanges(
     if (filesWithConflicts(w.files).length)
       throw new GitHubError(
         "other",
-        "Solve the conflicts you have first, then get the newer changes.",
+        t("Solve the conflicts you have first, then get the newer changes."),
       );
     const local = await readContents(w, hashKind(head.commit));
     // Clover's own way to write a notebook is not an edit.

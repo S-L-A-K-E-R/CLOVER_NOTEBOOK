@@ -166,7 +166,9 @@ export function Menu({
               aria-label={item.year ? item.label : undefined}
               aria-describedby={item.comingSoon ? "standard-hint" : undefined}
               aria-description={
-                item.year ? `Published in ${item.year}` : undefined
+                item.year
+                  ? t("Published in {year}", { year: item.year })
+                  : undefined
               }
               key={item.label}
               onClick={() => {
@@ -202,7 +204,7 @@ export function Menu({
         )}
         {items.some((item) => item.comingSoon) && (
           <span id="standard-hint" role="tooltip">
-            {comingSoon}
+            {t(comingSoon)}
           </span>
         )}
       </div>

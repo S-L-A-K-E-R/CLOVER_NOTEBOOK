@@ -206,7 +206,10 @@ export function moveFilesProblem(w: Workspace, docs: Doc[], folder: string) {
   for (const doc of docs) {
     const path = join(folder, basename(doc.name));
     if (taken.has(path.toLowerCase()))
-      return `${basename(doc.name)} already exists in ${folder || w.name}.`;
+      return t("{value} already exists in {value2}.", {
+        value: basename(doc.name),
+        value2: folder || w.name,
+      });
     taken.add(path.toLowerCase());
   }
 }
@@ -260,13 +263,17 @@ export const fileAt = (paths: string[], files: Doc[]) => {
 // `from` is the folder being renamed or moved, or undefined for a new one.
 export function folderProblem(path: string, w: Workspace, from?: string) {
   if (!validFolder(path))
-    return `Avoid < > : " \\ | ? * and a dot or space at the end. A folder name can't end in a file extension such as .c.`;
+    return t(
+      "Avoid < > : \" \\ | ? * and a dot or space at the end. A folder name can't end in a file extension such as .c.",
+      {},
+    );
   if (from !== undefined && isInside(path, from))
-    return "A folder can't be moved into itself.";
+    return t("A folder can't be moved into itself.");
   if (allFolders(w).some((folder) => folder !== from && sameName(folder, path)))
-    return "This folder already exists.";
+    return t("This folder already exists.");
   const blocking = fileAt([...parents(path), path], w.files);
-  if (blocking) return `${blocking.name} is a file. Choose another name.`;
+  if (blocking)
+    return t("{name} is a file. Choose another name.", { name: blocking.name });
   if (
     from !== undefined &&
     ![
@@ -274,7 +281,7 @@ export function folderProblem(path: string, w: Workspace, from?: string) {
       ...allFolders(w).filter((folder) => isInside(folder, from)),
     ].every((inner) => validFolder(movedPath(inner, from, path)))
   )
-    return "The path of a file in this folder would be too long.";
+    return t("The path of a file in this folder would be too long.");
 }
 
 // Suggest a workspace name that no existing workspace uses.
@@ -291,25 +298,32 @@ export function emptyWorkspace(name: string): Workspace {
 
 export function workspaceNameProblem(name: string, others: Workspace[]) {
   if (!name || name.length > maxWorkspaceName)
-    return `Choose a name up to ${maxWorkspaceName} characters.`;
+    return t("Choose a name up to {maxWorkspaceName} characters.", {
+      maxWorkspaceName,
+    });
   if (others.some((w) => sameName(w.name, name)))
-    return "This workspace name is already in use.";
+    return t("This workspace name is already in use.");
 }
 
 // `target` is the file being renamed, or undefined for a new file.
 export function fileNameProblem(name: string, w: Workspace, target?: Doc) {
   if (!validPath(name))
-    return 'Choose a shorter name without < > : " \\ | ? * or a dot or space at the end. Separate folders with /.';
+    return t(
+      'Choose a shorter name without < > : " \\ | ? * or a dot or space at the end. Separate folders with /.',
+    );
   const others = w.files.filter((f) => f.id !== target?.id);
-  if (fileAt([name], others)) return "This filename is already in use.";
+  if (fileAt([name], others)) return t("This filename is already in use.");
   if (allFolders(w).some((folder) => sameName(folder, name)))
-    return "A folder already uses this name.";
+    return t("A folder already uses this name.");
   const blocking = fileAt(parents(name), w.files);
-  if (blocking) return `${blocking.name} is a file, so it can't hold others.`;
+  if (blocking)
+    return t("{name} is a file, so it can't hold others.", {
+      name: blocking.name,
+    });
   if (target?.cells && !name.endsWith(".ccnb"))
-    return "Notebook files must keep their .ccnb extension.";
+    return t("Notebook files must keep their .ccnb extension.");
   if (target && !target.name.endsWith(".ccnb") && name.endsWith(".ccnb"))
-    return "Only a notebook can use the .ccnb extension.";
+    return t("Only a notebook can use the .ccnb extension.");
 }
 
 export const isCSource = (file: Doc) =>

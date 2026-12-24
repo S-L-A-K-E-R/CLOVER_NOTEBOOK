@@ -15,7 +15,7 @@ import { Fold } from "../ui/Fold";
 import { Rearrange } from "../ui/Rearrange";
 import "./repository.css";
 import type { RepositoryState } from "./useRepository";
-import { t } from "../i18n/translate";
+import { msg, plural, t } from "../i18n/translate";
 
 const marks: Record<Change["kind"], string> = {
   added: "A",
@@ -216,7 +216,11 @@ export function CommitPanel({
                   <FileIcon name={path} />
                   <span>{basename(path)}</span>
                   <small>{dirname(path)}</small>
-                  <b data-kind={kind} aria-label={kind} title={kind}>
+                  <b
+                    data-kind={kind}
+                    aria-label={t(kinds[kind])}
+                    title={t(kinds[kind])}
+                  >
                     {marks[kind]}
                   </b>
                 </button>
@@ -235,11 +239,11 @@ export function CommitPanel({
             onClick={() => setShowSkipped(!showSkipped)}
           >
             {showSkipped ? <ChevronDown /> : <ChevronRight />}
-            {opened.skipped.length === 1
-              ? t("1 file is only on GitHub")
-              : t("{count} files are only on GitHub", {
-                  count: opened.skipped.length,
-                })}
+            {plural(
+              opened.skipped.length,
+              "{count} file is only on GitHub",
+              "{count} files are only on GitHub",
+            )}
           </button>
           <Fold open={showSkipped}>
             <p>
@@ -259,19 +263,32 @@ export function CommitPanel({
   );
 }
 
+const kinds: Record<Change["kind"], string> = {
+  added: msg("added"),
+  changed: msg("changed"),
+  deleted: msg("deleted"),
+  renamed: msg("renamed"),
+};
+
 // What the user should know after getting changes, besides conflicts.
 function Report({ report }: { report: PullReport }) {
   const lines = [
-    ...report.copies.map(
-      ({ path, copy }) =>
-        `${path} changed on both sides. GitHub’s version is in ${copy}. Copy what you need, then delete the one you don’t want.`,
+    ...report.copies.map(({ path, copy }) =>
+      t(
+        "{path} changed on both sides. GitHub’s version is in {copy}. Copy what you need, then delete the one you don’t want.",
+        { path, copy },
+      ),
     ),
-    ...report.deletedThere.map(
-      (path) =>
-        `${path} was deleted on GitHub, but you changed it, so it is still here.`,
+    ...report.deletedThere.map((path) =>
+      t(
+        "{path} was deleted on GitHub, but you changed it, so it is still here.",
+        { path },
+      ),
     ),
-    ...report.deletedHere.map(
-      (path) => `You deleted ${path}, but it changed on GitHub, so it is back.`,
+    ...report.deletedHere.map((path) =>
+      t("You deleted {path}, but it changed on GitHub, so it is back.", {
+        path,
+      }),
     ),
   ];
   if (!lines.length) return;

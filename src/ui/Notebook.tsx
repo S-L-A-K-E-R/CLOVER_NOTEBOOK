@@ -53,7 +53,7 @@ import { Rearrange } from "./Rearrange";
 import { interfaceScale, rem } from "./scale";
 import type { Runner } from "../runtime/useRunner";
 import { rich } from "../i18n/rich";
-import { msg, t } from "../i18n/translate";
+import { currentLanguage, msg, plural, t } from "../i18n/translate";
 
 function markdown(text: string) {
   const html = marked.parse(text, { async: false });
@@ -92,8 +92,8 @@ function markdown(text: string) {
 function Prose({ source, edit }: { source: string; edit: () => void }) {
   // Every key press in a cell renders the notebook again.
   const html = useMemo(
-    () => markdown(source || "_Double-click to edit Markdown_"),
-    [source],
+    () => markdown(source || `_${t("Double-click to edit Markdown")}_`),
+    [source, currentLanguage()],
   );
   return (
     <div
@@ -109,13 +109,13 @@ function Prose({ source, edit }: { source: string; edit: () => void }) {
   );
 }
 const names: Record<Kind, string> = {
-  code: "Code",
-  markdown: "Markdown",
-  declarations: "Declarations",
+  code: msg("Code"),
+  markdown: msg("Markdown"),
+  declarations: msg("Declarations"),
 };
 const modes = {
   free: {
-    name: "Free",
+    name: msg("Free##execution mode"),
     icon: Shuffle,
     summary: msg("Run any cell with the current variables."),
     detail: msg(
@@ -123,7 +123,7 @@ const modes = {
     ),
   },
   "top-to-bottom": {
-    name: "Top to bottom",
+    name: msg("Top to bottom"),
     icon: ListOrdered,
     summary: msg("Run from the first cell to the one you select."),
     detail: msg(
@@ -151,11 +151,11 @@ function ModeOptions({
     <div className="mode-options">
       {modeKeys.map((key) => {
         const { name, icon: Icon, detail, summary } = modes[key];
-        const description = compact ? summary : detail;
+        const description = t(compact ? summary : detail);
         return (
           <button
             key={key}
-            aria-label={name}
+            aria-label={t(name)}
             aria-description={description}
             aria-pressed={key === current}
             onClick={() => {
@@ -165,7 +165,7 @@ function ModeOptions({
           >
             <Icon />
             <span>
-              <strong>{name}</strong>
+              <strong>{t(name)}</strong>
               <small>{description}</small>
             </span>
             {key === current && <Check />}
@@ -206,11 +206,13 @@ function ModePicker({
     <>
       <button
         className="execution-mode"
-        aria-label={t("Notebook execution mode · {name}", { name: mode.name })}
+        aria-label={t("Notebook execution mode · {name}", {
+          name: t(mode.name),
+        })}
         popoverTarget="mode-picker"
         title={t("Execution mode · {name}. {detail}", {
-          name: mode.name,
-          detail: mode.detail,
+          name: t(mode.name),
+          detail: t(mode.detail),
         })}
         onClick={(event) => {
           const { bottom, right } = event.currentTarget.getBoundingClientRect();
@@ -223,7 +225,7 @@ function ModePicker({
       >
         <mode.icon />
         <span>{t("Mode")}</span>
-        {mode.name}
+        {t(mode.name)}
         <ChevronDown />
       </button>
       <div
@@ -620,8 +622,7 @@ export function Notebook({
           </button>
         )}
         <span className="nb-meta">
-          {t("{count} code cell", { count })}
-          {count === 1 ? "" : "s"}
+          {plural(count, "{count} code cell", "{count} code cells")}
         </span>
         <ModePicker file={file} runner={r} chooseMode={chooseMode} />
       </div>
@@ -666,10 +667,15 @@ export function Notebook({
                   {rendered && childCount > 0 && (
                     <IconButton
                       className="chapter-toggle"
-                      label={t("{value} chapter at cell {value2}", {
-                        value: collapsed ? "Expand" : "Collapse",
-                        value2: i + 1,
-                      })}
+                      label={
+                        collapsed
+                          ? t("Expand chapter at cell {number}", {
+                              number: i + 1,
+                            })
+                          : t("Collapse chapter at cell {number}", {
+                              number: i + 1,
+                            })
+                      }
                       textLabel={collapsed ? t("Open") : t("Fold")}
                       aria-expanded={!collapsed}
                       onClick={() => toggle(c.id)}
@@ -680,10 +686,15 @@ export function Notebook({
                   {!md && (
                     <>
                       <IconButton
-                        label={t("Run {value}cell {value2} (Ctrl+Enter)", {
-                          value: ordered ? "through " : "",
-                          value2: i + 1,
-                        })}
+                        label={
+                          ordered
+                            ? t("Run through cell {number} (Ctrl+Enter)", {
+                                number: i + 1,
+                              })
+                            : t("Run cell {number} (Ctrl+Enter)", {
+                                number: i + 1,
+                              })
+                        }
                         textLabel={running ? t("Busy") : t("Run")}
                         title={
                           ordered
@@ -755,7 +766,7 @@ export function Notebook({
                               ) : (
                                 <Text />
                               )}
-                              {names[k]}
+                              {t(names[k])}
                             </button>
                           ),
                         )}
@@ -821,11 +832,12 @@ export function Notebook({
                           className="input-summary"
                           onClick={() => toggle(c.id, true)}
                         >
-                          <ChevronRight />{" "}
-                          {rich("{value} · {count} lines", {
-                            value: names[c.kind],
-                            count: c.source.split("\n").length,
-                          })}
+                          <ChevronRight /> {t(names[c.kind])} ·{" "}
+                          {plural(
+                            c.source.split("\n").length,
+                            "{count} line",
+                            "{count} lines",
+                          )}
                         </button>
                       )}
                       <Editor
@@ -849,8 +861,11 @@ export function Notebook({
                       className="chapter-summary"
                       onClick={() => toggle(c.id)}
                     >
-                      {t("{childCount} hidden cell", { childCount })}
-                      {childCount === 1 ? "" : "s"}
+                      {plural(
+                        childCount,
+                        "{count} hidden cell",
+                        "{count} hidden cells",
+                      )}
                     </button>
                   )}
                   {canShow && (
@@ -882,8 +897,8 @@ export function Notebook({
                           <button
                             className="link"
                             aria-label={t(
-                              "Run from the top through cell {value}",
-                              { value: i + 1 },
+                              "Run from the top through cell {number}",
+                              { number: i + 1 },
                             )}
                             title={t(
                               "Start fresh and run all code through this cell. Earlier input prompts will appear again.",
@@ -916,8 +931,8 @@ export function Notebook({
                             <pre
                               className={out.error ? "error" : ""}
                               role="region"
-                              aria-label={t("Cell {value} output", {
-                                value: i + 1,
+                              aria-label={t("Cell {number} output", {
+                                number: i + 1,
                               })}
                               tabIndex={0}
                             >

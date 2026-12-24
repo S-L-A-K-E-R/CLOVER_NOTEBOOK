@@ -72,7 +72,7 @@ export function readPixmap(bytes: Uint8Array): Pixels {
       ),
     );
   const bits = kind === 1 || kind === 4;
-  const max = bits ? 1 : header("largest color value");
+  const max = bits ? 1 : header(t("largest color value"));
   if (max > 65535) throw Error(t("The largest color value is above 65535."));
   const channels = kind === 3 || kind === 6 ? 3 : 1;
   const count = width * height * channels;
@@ -117,7 +117,7 @@ export function readPixmap(bytes: Uint8Array): Pixels {
         throw Error(
           t("Pixels must be 0 or 1 (at byte {value}).", { value: at - 1 }),
         );
-    } else value = number("color value");
+    } else value = number(t("color value"));
     if (value === undefined)
       throw Error(
         t(

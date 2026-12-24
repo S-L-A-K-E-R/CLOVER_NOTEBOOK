@@ -334,13 +334,17 @@ function explain(status: SyncStatus) {
         "."
       );
     case "syncing":
-      return "Syncing…";
+      return t("Syncing…");
     case "offline":
-      return "You’re offline. Your work is saved here and will be sent when the connection is back.";
+      return t(
+        "You’re offline. Your work is saved here and will be sent when the connection is back.",
+      );
     case "elsewhere":
-      return "Another Clover tab is syncing. Close it, then reload this one.";
+      return t(
+        "Another Clover tab is syncing. Close it, then reload this one.",
+      );
     case "reload":
-      return "Another tab synced newer work. Reload this one to continue.";
+      return t("Another tab synced newer work. Reload this one to continue.");
     case "failed":
       return status.message;
     case "off":

@@ -3,7 +3,7 @@ import type { Workspace } from "../model";
 import { listChanges, type Change } from "../repositories/commit";
 import { err } from "../runtime/protocol";
 import { Modal } from "../ui/common";
-import { t } from "../i18n/translate";
+import { plural, t } from "../i18n/translate";
 
 // Removing a repository deletes its workspace from this browser, so first say
 // what exists nowhere else.
@@ -37,11 +37,11 @@ export function RemoveRepositoryDialog({
       {lost > 0 && (
         <>
           <p className="error">
-            {lost === 1
-              ? t("1 change is not committed and will be lost:")
-              : t("{lost} changes are not committed and will be lost:", {
-                  lost,
-                })}
+            {plural(
+              lost,
+              "{count} change is not committed and will be lost:",
+              "{count} changes are not committed and will be lost:",
+            )}
           </p>
           <ul className="delete-files">
             {changes!.map(({ path }) => (

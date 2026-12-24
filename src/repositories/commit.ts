@@ -4,6 +4,7 @@ import { readContents } from "../sync/content.ts";
 import { GitHubError, type Repository } from "../sync/github.ts";
 import { readTree, replaces } from "../sync/tree.ts";
 import { filesWithConflicts } from "./conflicts.ts";
+import { t } from "../i18n/translate.ts";
 
 export type Change = {
   path: string;
@@ -71,7 +72,10 @@ export async function commitChanges(
   if (conflict)
     throw new GitHubError(
       "other",
-      `${conflict.doc.name} still has a conflict. Choose a version in the file, then commit.`,
+      t(
+        "{name} still has a conflict. Choose a version in the file, then commit.",
+        { name: conflict.doc.name },
+      ),
     );
   const head = await repository.head();
   const { files, blocked } = readTree(head.entries);
@@ -92,7 +96,10 @@ export async function commitChanges(
   if (clash)
     throw new GitHubError(
       "other",
-      `${clash.path} would replace a file on GitHub that Clover can't open. Rename it, then commit again.`,
+      t(
+        "{path} would replace a file on GitHub that Clover can't open. Rename it, then commit again.",
+        { path: clash.path },
+      ),
     );
 
   let commit = head.commit;

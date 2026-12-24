@@ -135,11 +135,16 @@ function find(
     // The preprocessor replaces a macro's name wherever it appears, whatever
     // the scope, so every use belongs to the same macro.
     const problem = librarySetting.test(name)
-      ? `Cannot rename ${name}. A library reads this setting by name.`
+      ? t("Cannot rename {name}. A library reads this setting by name.", {
+          name,
+        })
       : libraryMacro.test(name) || isLibraryFunction(name)
-        ? `Cannot rename ${name}. The C library uses this name too.`
+        ? t("Cannot rename {name}. The C library uses this name too.", { name })
         : uses.some((w) => w.pasted)
-          ? `Cannot safely rename ${name}. A macro builds other text from it with ##.`
+          ? t(
+              "Cannot safely rename {name}. A macro builds other text from it with ##.",
+              { name },
+            )
           : undefined;
     return {
       target: { name, kind: "macro", occurrences: uses, definitions: defines },
@@ -281,7 +286,7 @@ function describe(
     if (unknownFields.includes(key(w))) {
       if (!isField) return false;
       if (!others) return true;
-      unclear(w, "Clover cannot tell which structure this field belongs to");
+      unclear(w, t("Clover cannot tell which structure this field belongs to"));
       return false;
     }
     if (index.places.has(key(w))) return false;
@@ -289,7 +294,7 @@ function describe(
     // with a syntax error. With one meaning in reach, it can only be this one.
     if (!others) return true;
     if (!w.directive && !disabled(files, w))
-      unclear(w, "The name has several meanings, and one use is unreadable");
+      unclear(w, t("The name has several meanings, and one use is unreadable"));
     return false;
   });
 
@@ -300,11 +305,19 @@ function describe(
   );
   const generated = [...members].some((s) => index.generated.has(s));
   if (generated || [...own].some((at) => index.pasted.has(at)))
-    problem ??= `Cannot safely rename ${name}. A macro builds names from it with ##.`;
+    problem ??= t(
+      "Cannot safely rename {name}. A macro builds names from it with ##.",
+      { name },
+    );
   if (library)
-    problem ??= `Cannot safely rename ${name}. One use can also mean something that is not declared here.`;
+    problem ??= t(
+      "Cannot safely rename {name}. One use can also mean something that is not declared here.",
+      { name },
+    );
   if (!definitions.length && isLibraryFunction(name))
-    problem ??= `Cannot rename ${name}. It belongs to the C library.`;
+    problem ??= t("Cannot rename {name}. It belongs to the C library.", {
+      name,
+    });
   return {
     target: { name, kind: symbol.kind, occurrences, definitions },
     scope,

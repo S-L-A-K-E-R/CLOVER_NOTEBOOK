@@ -1,7 +1,7 @@
 import type { Paste } from "../runtime/paste";
 import "./paste.css";
 import { rich } from "../i18n/rich";
-import { t } from "../i18n/translate";
+import { plural, t } from "../i18n/translate";
 
 export function PastePreview({
   paste,
@@ -26,7 +26,7 @@ export function PastePreview({
       }}
     >
       <strong>
-        {t("Review paste ·")}
+        {t("Review paste")} ·{" "}
         {paste.finalNewline
           ? t("Final newline included")
           : t("No final newline")}
@@ -40,7 +40,11 @@ export function PastePreview({
         ))}
         {count > 50 && (
           <li>
-            {count - 50} {t("more complete lines")}
+            {plural(
+              count - 50,
+              "{count} more complete line",
+              "{count} more complete lines",
+            )}
           </li>
         )}
       </ol>
@@ -54,7 +58,7 @@ export function PastePreview({
           {t("Cancel")}
         </button>
         <button className="primary" onClick={send}>
-          {t("Send {count}", { count })} {count === 1 ? t("line") : t("lines")}
+          {plural(count, "Send {count} line", "Send {count} lines")}
         </button>
       </div>
     </section>

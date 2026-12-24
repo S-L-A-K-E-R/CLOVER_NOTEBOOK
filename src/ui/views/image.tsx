@@ -243,7 +243,9 @@ function BrowserImage(props: FileViewProps) {
     return (
       <Unreadable
         {...props}
-        reason="The browser could not read it. The file may be damaged, incomplete or in another format than its name says."
+        reason={t(
+          "The browser could not read it. The file may be damaged, incomplete or in another format than its name says.",
+        )}
       />
     );
   return (

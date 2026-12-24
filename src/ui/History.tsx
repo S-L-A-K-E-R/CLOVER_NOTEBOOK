@@ -52,9 +52,9 @@ const time = (when: number) =>
 function day(when: number) {
   const date = new Date(when);
   const yesterday = new Date();
-  if (date.toDateString() === yesterday.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return t("Today");
   yesterday.setDate(yesterday.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  if (date.toDateString() === yesterday.toDateString()) return t("Yesterday");
   return date.toLocaleDateString([], { dateStyle: "medium" });
 }
 

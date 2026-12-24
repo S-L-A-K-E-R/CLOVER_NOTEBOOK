@@ -20,30 +20,30 @@ import { easeWidth, motionAllowed, motionTime } from "./motion";
 import { interfaceScale, rem } from "./scale";
 import type { Scheme } from "../themes";
 import type { Side } from "./Sidebar";
-import { t } from "../i18n/translate";
+import { msg, t } from "../i18n/translate";
 
 const panels: [Side, LucideIcon][] = [
-  ["Explorer", Files],
-  ["Search", Search],
-  ["GitHub", FolderGit2],
-  ["Commit", GitCommitVertical],
-  ["Libraries", Boxes],
-  ["History", History],
-  ["Extensions", Blocks],
-  ["TODO Explorer", ListTodo],
-  ["Variables", Eye],
+  [msg("Explorer"), Files],
+  [msg("Search"), Search],
+  [msg("GitHub"), FolderGit2],
+  [msg("Commit"), GitCommitVertical],
+  [msg("Libraries"), Boxes],
+  [msg("History"), History],
+  [msg("Extensions"), Blocks],
+  [msg("TODO Explorer"), ListTodo],
+  [msg("Variables"), Eye],
 ];
 
 const captions: Record<Side, string> = {
-  Explorer: "Files",
-  Search: "Search",
-  GitHub: "GitHub",
-  Commit: "Commit",
-  Libraries: "Libs",
-  History: "History",
-  Extensions: "Add-ons",
-  "TODO Explorer": "TODO",
-  Variables: "Vars",
+  Explorer: msg("Files"),
+  Search: msg("Search"),
+  GitHub: msg("GitHub"),
+  Commit: msg("Commit"),
+  Libraries: msg("Libs"),
+  History: msg("History"),
+  Extensions: msg("Add-ons"),
+  "TODO Explorer": msg("TODO"),
+  Variables: msg("Vars"),
 };
 
 // Widths here are design sizes. The interface scale is applied on display.
@@ -194,31 +194,31 @@ export function NavigationRail(p: Props) {
         <div className="rail-items" id="rail-items">
           {panels.map(([name, Icon]) =>
             item(
-              name,
+              t(name),
               <Icon />,
-              captions[name],
+              t(captions[name]),
               () => p.select(name),
               p.side === name,
             ),
           )}
           <span className="fill" />
-          {item("Shortcuts", <Keyboard />, "Shortcuts", p.shortcuts)}
+          {item(t("Shortcuts"), <Keyboard />, t("Shortcuts"), p.shortcuts)}
           {item(
-            "Toggle theme",
+            t("Toggle theme"),
             p.nextScheme === "light" ? <Sun /> : <Moon />,
-            "Theme",
+            t("Theme"),
             p.toggleTheme,
           )}
           {p.account &&
             item(
-              "GitHub account",
+              t("GitHub account"),
               p.account.picture,
-              "Account",
+              t("Account"),
               p.account.open,
               undefined,
               p.account.login,
             )}
-          {item("Settings", <Settings />, "Settings", p.settings)}
+          {item(t("Settings"), <Settings />, t("Settings"), p.settings)}
         </div>
         <div
           className="rail-size"
@@ -232,10 +232,12 @@ export function NavigationRail(p: Props) {
           aria-valuenow={size}
           aria-valuetext={
             labels
-              ? `${textOnly ? "Labels" : "Icons and labels"}, ${size} pixels`
+              ? textOnly
+                ? t("Labels")
+                : t("Icons and labels")
               : textOnly
-                ? "Short labels"
-                : "Icons only"
+                ? t("Short labels")
+                : t("Icons only")
           }
           title={t("Drag to resize navigation · Double-click to toggle labels")}
           onDoubleClick={() => commit(width ? 0 : expandedWidth)}
