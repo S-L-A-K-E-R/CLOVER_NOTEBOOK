@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Location } from "./Sidebar";
 import type { RenamePlan, Target } from "../editor/symbols";
 import type { Doc } from "../model";
@@ -18,16 +18,33 @@ export function RenameSymbol({
   const { files, target } = plan;
   const [next, change] = useState(target.name);
   const [error, fail] = useState("");
+  // In C++, Clang reads the renamed programs first.
+  const [checking, check] = useState(false);
+  // The workspace can change meanwhile, and commit has to notice.
+  const latest = useRef(commit);
+  latest.current = commit;
+  const closed = useRef(false);
+  useEffect(() => {
+    closed.current = false;
+    return () => {
+      closed.current = true;
+    };
+  }, []);
   const count = target.occurrences.length;
   return (
     <Modal title={t("Rename symbol")} close={close}>
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
+          if (checking) return;
+          check(true);
           try {
-            commit(plan.apply(next), next);
+            const changed = await plan.apply(next);
+            if (!closed.current) latest.current(changed, next);
           } catch (e) {
             fail((e as Error).message);
+          } finally {
+            check(false);
           }
         }}
       >
@@ -36,6 +53,7 @@ export function RenameSymbol({
           <input
             data-focus
             value={next}
+            readOnly={checking}
             onFocus={(e) => e.target.select()}
             onChange={(e) => {
               change(e.target.value);
@@ -69,8 +87,11 @@ export function RenameSymbol({
           <button type="button" onClick={close}>
             {t("Cancel")}
           </button>
-          <button className="primary" disabled={!next || next === target.name}>
-            {t("Rename")}
+          <button
+            className="primary"
+            disabled={checking || !next || next === target.name}
+          >
+            {checking ? t("Checking…") : t("Rename")}
           </button>
         </div>
       </form>

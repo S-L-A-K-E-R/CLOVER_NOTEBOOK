@@ -458,6 +458,7 @@ function Workbench({
     file,
     files: w.files,
     busy: r.busy,
+    understand: r.understand,
     navigation,
     showDialog,
     notify,
