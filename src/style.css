@@ -1358,52 +1358,6 @@ main {
   background: var(--shade);
 }
 
-.extensions {
-  overflow-wrap: anywhere;
-  font-size: 12px;
-}
-.extensions > button {
-  width: 100%;
-  padding: 8px;
-}
-.extension-target {
-  margin: 18px 0 8px;
-  color: var(--muted);
-}
-.extension-item {
-  border-top: 1px solid var(--edge);
-  padding: 10px 0 14px;
-}
-.extension-row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 6px;
-}
-.extension-row strong {
-  flex: 1;
-  font-weight: 550;
-  color: var(--fg);
-}
-.extension-result,
-.extensions .error {
-  margin: 10px 0;
-  white-space: pre-wrap;
-  user-select: text;
-  line-height: 1.55;
-}
-.extension-result pre {
-  font: 12px/1.5 var(--mono);
-  background: var(--field);
-  color: var(--code);
-  border: 1px solid var(--edge);
-  border-radius: 5px;
-  padding: 8px;
-  max-height: 200px;
-  overflow: auto;
-  white-space: pre-wrap;
-}
-
 .cm-inline-message {
   display: inline-block;
   max-width: min(45vw, 64ch);

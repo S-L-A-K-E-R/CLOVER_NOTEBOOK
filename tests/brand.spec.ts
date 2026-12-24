@@ -132,9 +132,12 @@ test("filled buttons cut all four corners by the same small amount", async ({
   page,
 }) => {
   await openExamples(page);
-  await page.getByRole("button", { name: "Extensions", exact: true }).click();
-  const load = page.getByRole("button", { name: "Load extension" });
-  for (const button of [page.locator(".run"), load]) {
+  await page
+    .getByRole("navigation", { name: "Workspace navigation" })
+    .getByRole("button", { name: "GitHub", exact: true })
+    .click();
+  const signIn = page.getByRole("button", { name: "Sign in with GitHub" });
+  for (const button of [page.locator(".run"), signIn]) {
     await expect(button).toBeVisible();
     // Whether each corner of the button reacts to the pointer, a little inside
     // the cut and a little outside it.

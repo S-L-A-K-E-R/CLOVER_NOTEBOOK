@@ -18,7 +18,6 @@ import { CloudCheck, LoaderCircle, Minimize } from "lucide-react";
 import { included, includeLine } from "./catalog";
 import { clangFormat } from "./editor/clangFormat";
 import { onSymbol } from "./editor/symbols";
-import type { Extension } from "./extensions/host";
 import { historyLimit, type Cause } from "./history";
 import {
   allFolders,
@@ -48,7 +47,6 @@ import { codeActions } from "./ui/codeMenu";
 import { rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
 import { Editor, type EditorProps } from "./ui/Editor";
-import { Extensions } from "./ui/Extensions";
 import { FileContents, useFileViews } from "./ui/fileViews";
 import {
   fade,
@@ -208,7 +206,7 @@ export default function App({
   initial: Saved;
   writable: boolean;
 }) {
-  // Remount the runner, editors and extension host as one boundary. No
+  // Remount the runner and editors as one boundary. No
   // worker messages, undo stacks or captured values cross workspaces.
   const [current, activate] = useState<{
     data: Saved;
@@ -305,7 +303,6 @@ function Workbench({
       ),
     [s.parameterHelp],
   );
-  const [extensions, setExtensions] = useState<Extension[]>([]);
   const [side, setSide] = useState<Side | null>(narrow ? null : startSide);
   useEffect(() => {
     if (narrow) setSide(null);
@@ -1224,17 +1221,6 @@ function Workbench({
                 file={isRunnable(file) ? file : undefined}
                 watches={r.watches}
                 busy={r.busy}
-              />
-            )}
-            {side === "Extensions" && (
-              <Extensions
-                key={currentId()}
-                extensions={extensions}
-                change={setExtensions}
-                file={file}
-                active={currentId()}
-                editor={currentEditor}
-                onApply={hideOverlay}
               />
             )}
           </Sidebar>

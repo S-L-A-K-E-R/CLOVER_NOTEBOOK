@@ -1,6 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import {
-  Blocks,
   Boxes,
   Eye,
   Files,
@@ -30,7 +29,6 @@ const panels: [Side, LucideIcon][] = [
   [msg("Commit"), GitCommitVertical],
   [msg("Libraries"), Boxes],
   [msg("History"), History],
-  [msg("Extensions"), Blocks],
   [msg("TODO Explorer"), ListTodo],
   [msg("Variables"), Eye],
 ];
@@ -42,7 +40,6 @@ const captions: Record<Side, string> = {
   Commit: msg("Commit"),
   Libraries: msg("Libs"),
   History: msg("History"),
-  Extensions: msg("Add-ons"),
   "TODO Explorer": msg("TODO"),
   Variables: msg("Vars"),
 };

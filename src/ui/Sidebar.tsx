@@ -33,7 +33,6 @@ export type Side =
   | "Commit"
   | "Libraries"
   | "History"
-  | "Extensions"
   | "TODO Explorer"
   | "Variables";
 export type Location = {
