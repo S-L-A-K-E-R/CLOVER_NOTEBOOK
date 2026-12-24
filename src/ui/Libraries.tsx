@@ -21,6 +21,11 @@ import { documentation } from "../documentation";
 import type { Doc } from "../model";
 import { TextOnly } from "./common";
 import { Fold } from "./Fold";
+import {
+  matchesLibrary,
+  UserLibrarySection,
+  type UserLibraryCommands,
+} from "./UserLibraries";
 import "./libraries.css";
 
 const icons = {
@@ -53,11 +58,13 @@ function DocumentationLinks({ entry }: { entry: Entry }) {
 
 export function Libraries({
   file,
+  own,
   insert,
   example,
   check,
 }: {
   file?: Doc;
+  own: UserLibraryCommands;
   insert: (header: string) => void;
   example: (name: string, source: string) => void;
   check: (header?: string) => void;
@@ -113,6 +120,14 @@ export function Libraries({
         Check libraries
       </button>
       <div className="catalog-list">
+        <UserLibrarySection
+          commands={own}
+          words={words}
+          included={headers}
+          canInsert={canInsert}
+          insert={insert}
+          example={example}
+        />
         {groups.map((group) => {
           const entries = matches.filter((e) => e.group === group);
           if (!entries.length) return null;
@@ -239,14 +254,15 @@ export function Libraries({
             </section>
           );
         })}
-        {!matches.length && (
-          <div className="catalog-empty">
-            No matching libraries.
-            <button className="link" onClick={() => search("")}>
-              Clear search
-            </button>
-          </div>
-        )}
+        {!matches.length &&
+          !own.list.some((library) => matchesLibrary(library, words)) && (
+            <div className="catalog-empty">
+              No matching libraries.
+              <button className="link" onClick={() => search("")}>
+                Clear search
+              </button>
+            </div>
+          )}
       </div>
     </div>
   );

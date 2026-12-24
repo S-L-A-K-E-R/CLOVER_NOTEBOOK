@@ -1,0 +1,273 @@
+import { useContext, useState } from "react";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  LibraryBig,
+  LoaderCircle,
+  Plus,
+  TriangleAlert,
+} from "lucide-react";
+import { includeLine } from "../catalog";
+import { basename } from "../paths";
+import type { UserLibrary } from "../userLibraries/library";
+import type { LibraryState } from "../workbench/useUserLibraries";
+import { IconButton, TextOnly } from "./common";
+import { Fold } from "./Fold";
+
+export type UserLibraryCommands = {
+  list: UserLibrary[];
+  states: Map<string, LibraryState>;
+  add: () => void;
+  // Gets the latest version from where it came.
+  update: (library: UserLibrary) => void;
+  check: (library: UserLibrary) => void;
+  copy: (library: UserLibrary) => void;
+  remove: (library: UserLibrary) => void;
+};
+
+export function matchesLibrary(library: UserLibrary, words: string[]) {
+  const { name, description, keywords, headers } = library;
+  const text = [name, description, ...keywords, ...headers]
+    .join(" ")
+    .toLowerCase();
+  return words.every((word) => text.includes(word));
+}
+
+// The libraries that the user added, above those that come with Clover.
+export function UserLibrarySection({
+  commands,
+  words,
+  included,
+  canInsert,
+  insert,
+  example,
+}: {
+  commands: UserLibraryCommands;
+  words: string[];
+  // Headers that the open file includes.
+  included: Set<string>;
+  canInsert: boolean;
+  insert: (header: string) => void;
+  example: (name: string, source: string) => void;
+}) {
+  const textOnly = useContext(TextOnly);
+  const [open, setOpen] = useState(false);
+  const [active, expand] = useState("");
+  const { list, states } = commands;
+  const shown = list.filter((library) => matchesLibrary(library, words));
+  if (words.length && !shown.length) return null;
+  const isOpen = open || words.length > 0;
+  return (
+    <section className="user-libraries">
+      <div className="catalog-own">
+        <button
+          className="catalog-group"
+          aria-expanded={isOpen}
+          onClick={() => setOpen(!open)}
+        >
+          <LibraryBig />
+          Your libraries
+          <small>{shown.length}</small>
+          {textOnly ? (
+            <small className="group-action">{isOpen ? "Hide" : "Show"}</small>
+          ) : isOpen ? (
+            <ChevronDown />
+          ) : (
+            <ChevronRight />
+          )}
+        </button>
+        <IconButton
+          label="Add a library"
+          textLabel="Add"
+          onClick={() => {
+            setOpen(true);
+            commands.add();
+          }}
+        >
+          <Plus />
+        </IconButton>
+      </div>
+      <Fold open={isOpen}>
+        {!list.length && (
+          <div className="catalog-empty">
+            Add a C library from your computer or GitHub. Every workspace in
+            this browser can include it.
+            <button className="link" onClick={commands.add}>
+              Add a library
+            </button>
+          </div>
+        )}
+        {shown.map((library) => {
+          const selected = active === library.name;
+          const isIncluded = library.headers.some((h) => included.has(h));
+          const state = states.get(library.key);
+          return (
+            <div
+              key={library.name}
+              className={"catalog-entry" + (selected ? " selected" : "")}
+            >
+              <button
+                className="catalog-name"
+                data-included={isIncluded || undefined}
+                aria-expanded={selected}
+                onClick={() => expand(selected ? "" : library.name)}
+                title={library.description}
+              >
+                <span>{library.name}</span>
+                {typeof state === "object" && (
+                  <small className="unavailable">Error</small>
+                )}
+                {isIncluded ? (
+                  textOnly ? (
+                    <small className="mint">Included</small>
+                  ) : (
+                    <Check aria-label="Included" className="mint" />
+                  )
+                ) : (
+                  library.version && <small>{library.version}</small>
+                )}
+              </button>
+              <Fold open={selected} className="catalog-detail">
+                <Details
+                  library={library}
+                  state={state}
+                  {...{ commands, included, canInsert, insert, example }}
+                />
+              </Fold>
+            </div>
+          );
+        })}
+      </Fold>
+    </section>
+  );
+}
+
+function Details({
+  library,
+  state,
+  commands,
+  included,
+  canInsert,
+  insert,
+  example,
+}: {
+  library: UserLibrary;
+  state?: LibraryState;
+} & Pick<
+  Parameters<typeof UserLibrarySection>[0],
+  "commands" | "included" | "canInsert" | "insert" | "example"
+>) {
+  const [chosen, choose] = useState(library.headers[0]);
+  const header = library.headers.includes(chosen) ? chosen : library.headers[0];
+  const added = included.has(header);
+  const [firstExample] = library.examples;
+  const facts = [
+    library.version && "Version " + library.version,
+    library.license,
+    countOf(library.headers.length, "header"),
+  ].filter(Boolean);
+  return (
+    <>
+      {library.headers.length > 1 ? (
+        <select
+          aria-label={`Header of ${library.name}`}
+          value={header}
+          onChange={(e) => choose(e.target.value)}
+        >
+          {library.headers.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
+      ) : (
+        <code>{includeLine(header)}</code>
+      )}
+      {library.description && <p>{library.description}</p>}
+      <p className="catalog-symbols">{facts.join(" · ")}</p>
+      {state === "checking" ? (
+        <p role="status">
+          <LoaderCircle className="spin" /> Checking that it compiles…
+        </p>
+      ) : state === "works" ? (
+        <p role="status" className="mint">
+          <Check /> It compiles.
+        </p>
+      ) : (
+        state && (
+          <div role="status">
+            <p className="warning">
+              <TriangleAlert />
+              It does not compile here:
+            </p>
+            <pre>{state.errors}</pre>
+          </div>
+        )
+      )}
+      <div className="catalog-actions">
+        <button
+          className="border"
+          disabled={added || !canInsert}
+          title={canInsert ? undefined : "Open a C file, header or notebook"}
+          onClick={() => insert(header)}
+        >
+          {added ? <Check /> : <Plus />}
+          {added ? "Included" : "Add include"}
+        </button>
+        {firstExample && (
+          <button
+            className="link"
+            onClick={() =>
+              example(
+                basename(firstExample),
+                library.files.find((file) => file.path === firstExample)!
+                  .content,
+              )
+            }
+          >
+            Open example
+          </button>
+        )}
+        <button
+          className="link"
+          disabled={state === "checking"}
+          onClick={() => commands.check(library)}
+        >
+          Check
+        </button>
+        <button
+          className="link"
+          title="Puts its files in this workspace, to read or change them"
+          onClick={() => commands.copy(library)}
+        >
+          Copy to workspace
+        </button>
+        {library.origin && (
+          <button
+            className="link"
+            title={`Gets it again from ${library.origin.path} on GitHub`}
+            onClick={() => commands.update(library)}
+          >
+            Update
+          </button>
+        )}
+        <button className="link" onClick={() => commands.remove(library)}>
+          Remove
+        </button>
+      </div>
+      {library.documentation && (
+        <div className="catalog-docs">
+          <a href={library.documentation} target="_blank" rel="noreferrer">
+            {library.documentation.startsWith("https://github.com/")
+              ? "On GitHub"
+              : "Documentation"}
+            <ExternalLink aria-hidden />
+          </a>
+        </div>
+      )}
+    </>
+  );
+}
+
+export const countOf = (count: number, thing: string) =>
+  `${count} ${thing}${count === 1 ? "" : "s"}`;

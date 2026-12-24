@@ -12,6 +12,7 @@ import {
 } from "./model";
 import type { Connection } from "./sync/github";
 import type { SignIn } from "./sync/signIn";
+import { libraryId, type UserLibrary } from "./userLibraries/library";
 import { restoreCodeFont } from "./codeFonts";
 import { restoreGlassTransparency } from "./glassTransparency";
 import { restoreMinimapLook } from "./minimap";
@@ -125,6 +126,27 @@ export const saveRepositoryKeys = (keys: string[]) =>
 export const loadSignIn = () => loadRecord<SignIn>("github-sign-in");
 export const saveSignIn = (signIn?: SignIn) =>
   saveRecord("github-sign-in", signIn);
+
+// Libraries that the user added, a record each, so that two tabs can add some at
+// the same time and a large one is not written again with every other change.
+const libraryRecord = "library:";
+export async function loadLibraries(): Promise<UserLibrary[]> {
+  if (!db) return [];
+  const store = db.transaction("workbench").objectStore("workbench");
+  return new Promise((resolve, reject) => {
+    const req = store.getAll(
+      IDBKeyRange.bound(libraryRecord, libraryRecord + "\uffff"),
+    );
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+export async function saveLibrary(library: UserLibrary) {
+  if (!db) throw Error("Storage is unavailable.");
+  await saveRecord(libraryRecord + libraryId(library), library);
+}
+export const deleteLibrary = (library: UserLibrary) =>
+  saveRecord(libraryRecord + libraryId(library), undefined);
 
 async function loadRecord<T>(name: string): Promise<T | undefined> {
   if (!db) return;

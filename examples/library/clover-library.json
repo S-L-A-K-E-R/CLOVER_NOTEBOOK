@@ -1,0 +1,8 @@
+{
+  "name": "greet",
+  "version": "1.0.0",
+  "description": "Writes greetings. An example of a library for Clover Notebook.",
+  "license": "MIT",
+  "keywords": ["hello", "text"],
+  "defines": { "GREET_MAX_NAME": 32 }
+}
