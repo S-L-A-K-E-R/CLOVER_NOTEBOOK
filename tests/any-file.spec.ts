@@ -65,6 +65,7 @@ test("open every file of a project, run it and export it unchanged", async ({
   await expect(page.locator(".cm-content")).toContainText("cc main.c");
   await expect(page.locator("footer")).toContainText("CRLF");
 
+  await page.getByRole("button", { name: "Expand all folders" }).click();
   await row(page, "assets/data.bin").click();
   const view = page.getByRole("region", { name: "assets/data.bin" });
   await expect(view).toBeVisible();

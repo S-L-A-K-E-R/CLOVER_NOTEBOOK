@@ -28,6 +28,8 @@ async function openProject(page: Page, files: Record<string, string>) {
   });
   await page.getByRole("button", { name: "Open new workspace" }).click();
 }
+const expandAll = (page: Page) =>
+  page.getByRole("button", { name: "Expand all folders" }).click();
 async function replaceSource(page: Page, text: string) {
   await page.locator(".cm-content").first().click();
   await page.keyboard.press("Control+a");
@@ -96,6 +98,7 @@ int main(void) {
 
   await expect(page.locator(".saved")).toContainText("Saved locally");
   await page.reload();
+  await expandAll(page);
   await expect(file(page, "src/app/main.c")).toBeVisible();
   await expect(file(page, "include/answer.h")).toBeVisible();
 });
@@ -131,6 +134,7 @@ int main(void) {
   });
   await expect(page.locator(".tab")).toHaveCount(1);
   await expect(page.locator(".tab.current")).toContainText("main.c");
+  await expandAll(page);
   await page.keyboard.press("F8");
   // The other source is not linked yet. The suggestion names it by path.
   await expect(page.locator(".terminal")).toContainText("src/math/total.c");
@@ -181,6 +185,8 @@ test("rename, move, copy and delete folders without losing files", async ({
     "docs/": "",
   });
   const dialog = page.getByRole("dialog");
+  await expandAll(page);
+  // An open folder stays open when it is renamed or moved.
   await folder(page, "src").locator(".file-name").focus();
   await page.keyboard.press("F2");
   await dialog.getByLabel("Folder name").fill("code");
@@ -206,9 +212,12 @@ test("rename, move, copy and delete folders without losing files", async ({
   await item(page, "Copy").click();
   await folder(page, "docs").click({ button: "right" });
   await item(page, "Paste").click();
+  // A copy starts closed, like any folder that is new here.
+  await folder(page, "docs/lib").locator(".file-name").click();
   await expect(file(page, "docs/lib/b.h")).toBeVisible();
   await folder(page, "lib").click({ button: "right" });
   await item(page, "Duplicate").click();
+  await folder(page, "lib-2").locator(".file-name").click();
   await expect(file(page, "lib-2/b.h")).toBeVisible();
 
   await folder(page, "docs").click({ button: "right" });
@@ -234,6 +243,7 @@ test("folders collapse, keep a selection and reveal the open file", async ({
     "one/util.h": "",
     "two/util.h": "",
   });
+  await expandAll(page);
   await page.getByLabel("Select main.c", { exact: true }).check();
   await folder(page, "one").locator(".file-name").click();
   await expect(file(page, "one/util.h")).toHaveCount(0);
@@ -253,7 +263,9 @@ test("folders collapse, keep a selection and reveal the open file", async ({
   await expect(page.locator(".tab").filter({ hasText: "two" })).toHaveCount(1);
 });
 
-test("all folders collapse and expand at once", async ({ page }) => {
+test("folders start closed, and all collapse and expand at once", async ({
+  page,
+}) => {
   const explorer = page.locator(".sidebar");
   const collapse = explorer.getByRole("button", {
     name: "Collapse all folders",
@@ -265,18 +277,23 @@ test("all folders collapse and expand at once", async ({ page }) => {
   await expect(expand).toHaveCount(0);
 
   await openProject(page, {
-    "main.c": "int main(void){return 0;}",
-    "src/a.c": "",
+    "src/main.c": "int main(void){return 0;}",
     "src/lib/b.h": "",
     "docs/c.md": "",
+    "a.c": "",
   });
+  // Even the folder of the file that opens with the project.
+  await expect(page.locator(".tab.current")).toContainText("main.c");
+  await expect(page.locator(".folder-row")).toHaveCount(2);
+  await expect(page.locator(".file-row")).toHaveCount(1);
+  await expand.click();
   await expect(file(page, "src/lib/b.h")).toBeVisible();
   await collapse.click();
   await expect(page.locator(".folder-row")).toHaveCount(2);
   await expect(page.locator(".file-row")).toHaveCount(1);
   // The folders inside are closed too.
   await folder(page, "src").locator(".file-name").click();
-  await expect(file(page, "src/a.c")).toBeVisible();
+  await expect(file(page, "src/main.c")).toBeVisible();
   await expect(file(page, "src/lib/b.h")).toHaveCount(0);
 
   // Any folder's menu acts on all of them.

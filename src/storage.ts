@@ -12,6 +12,7 @@ import {
 } from "./model";
 import type { Connection } from "./sync/github";
 import type { SignIn } from "./sync/signIn";
+import { restoreCodeFont } from "./codeFonts";
 import { restoreGlassTransparency } from "./glassTransparency";
 import { restoreMinimapLook } from "./minimap";
 import { restoreMotionSpeed } from "./motionSpeed";
@@ -102,6 +103,7 @@ export async function restore(): Promise<Saved> {
   settings.glassTransparency = restoreGlassTransparency(
     settings.glassTransparency,
   );
+  settings.codeFont = restoreCodeFont(settings.codeFont);
   settings.minimapLook = restoreMinimapLook(settings.minimapLook);
   return {
     ...upgradeProject(result),

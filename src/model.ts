@@ -2,6 +2,7 @@ import { basename, dirname, join, parents, splitExtension } from "./paths.ts";
 import { readCharts, readSeries, type Chart } from "./charts.ts";
 import { mediaLimits, readPictures, type Picture } from "./media.ts";
 import { joinFormat, splitFormat, type TextFormat } from "./textFormat.ts";
+import { defaultCodeFont, type CodeFont } from "./codeFonts.ts";
 import { defaultGlassTransparency } from "./glassTransparency.ts";
 import { defaultMinimapLook, type MinimapLook } from "./minimap.ts";
 import { defaultMotionSpeed, type MotionSpeed } from "./motionSpeed.ts";
@@ -135,6 +136,7 @@ export type Settings = ThemeSettings & {
   // See ui/liquidGlass.
   liquidGlass: boolean;
   glassTransparency: number;
+  codeFont: CodeFont;
   font: number;
   // Draw pairs such as != as one symbol.
   ligatures: boolean;
@@ -164,6 +166,7 @@ export const defaults: Settings = {
   motionSpeed: defaultMotionSpeed,
   liquidGlass: true,
   glassTransparency: defaultGlassTransparency,
+  codeFont: defaultCodeFont,
   font: 14,
   ligatures: false,
   indent: 4,

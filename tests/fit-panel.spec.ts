@@ -41,6 +41,7 @@ test("double-clicking the edge of the side panel shows whole names", async ({
   page,
 }) => {
   await openProject(page, ["main.c", `src/${long}`], "advent_of_code_2026_c");
+  await page.getByRole("button", { name: "Expand all folders" }).click();
   const usual = await width(page);
   const root = page.locator(".tree-root span").first();
   const rootCutOff = () =>
@@ -84,6 +85,7 @@ test("the side panel is never narrower than usual or wider than allowed", async 
 test("a name far down in a big project counts too", async ({ page }) => {
   const files = Array.from({ length: 700 }, (_, i) => `src/file${i}.c`);
   await openProject(page, [...files, `src/z_${long}`]);
+  await page.getByRole("button", { name: "Expand all folders" }).click();
   const last = page
     .locator(".files-scroll")
     .getByTitle(`src/z_${long}`, { exact: true });

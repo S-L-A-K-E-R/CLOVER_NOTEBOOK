@@ -505,6 +505,8 @@ export const exportActions = (c: Commands, file: Doc): Action[] => [
 export const accountActions = (
   c: Commands,
   account: Account,
+  // The panel already lists the repositories.
+  from: "bar" | "panel",
   // Absent when a key connects Clover instead of a sign-in.
   signIn?: { chooseRepositories: () => void; signOut: () => void },
 ): Action[] => [
@@ -513,11 +515,15 @@ export const accountActions = (
     do: () => {},
     content: <ConnectedAs account={account} />,
   },
-  {
-    label: "Your repositories",
-    icon: <FolderGit2 />,
-    do: c.showRepositories,
-  },
+  ...(from === "bar"
+    ? [
+        {
+          label: "Your repositories",
+          icon: <FolderGit2 />,
+          do: c.showRepositories,
+        },
+      ]
+    : []),
   {
     label: "View profile on GitHub",
     icon: <ExternalLink />,

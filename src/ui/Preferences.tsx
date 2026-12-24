@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Appearance } from "./Appearance";
+import { CodeFontControl } from "./CodeFontControl";
 import { Modal } from "./common";
 import { MinimapControls } from "./MinimapControls";
 import {
@@ -99,7 +100,11 @@ export function Preferences({ s, change, close, start }: Props) {
       </nav>
       {tab === 0 && (
         <>
-          <Row name="Font size" detail="JetBrains Mono">
+          <CodeFontControl
+            font={s.codeFont}
+            change={(codeFont) => change({ codeFont })}
+          />
+          <Row name="Font size">
             {options(
               "font",
               [11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24],
