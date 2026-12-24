@@ -1,5 +1,6 @@
 import { Banner } from "../Banner";
 import type { Update } from "../updates";
+import picture from "./file-changes.webp";
 
 const update: Update = {
   title: "See what changed before you commit",
@@ -24,5 +25,11 @@ const update: Update = {
       <path className="stroke" d="M172 42H206M244 37V47M239 42H249" />
     </Banner>
   ),
+  pictures: [
+    {
+      src: picture,
+      alt: "A C file with new lines in green, a changed line in yellow and removed lines in red",
+    },
+  ],
 };
 export default update;
