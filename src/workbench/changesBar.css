@@ -1,0 +1,65 @@
+.changes-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 4px 8px 4px 16px;
+  border-bottom: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: 12px;
+}
+.changes-bar b {
+  overflow: hidden;
+  color: var(--fg);
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.changes-legend {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  min-width: 0;
+  margin-inline: 12px 4px;
+}
+.changes-legend [data-change] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.changes-legend [data-change]::before {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--change);
+  content: "";
+}
+[data-change="added"] {
+  --change: var(--change-added);
+}
+[data-change="edited"] {
+  --change: var(--change-edited);
+}
+[data-change="removed"] {
+  --change: var(--change-removed);
+}
+.changes-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.deleted-file {
+  display: flex;
+  height: 60vh;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.deleted-file .cm-line {
+  background: color-mix(in srgb, var(--change-removed) 11%, transparent);
+}

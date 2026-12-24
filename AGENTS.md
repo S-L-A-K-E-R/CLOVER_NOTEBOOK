@@ -73,6 +73,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/minimap.ts`                     | The minimap's layout and colored words. `src/ui/Minimap.ts` draws them.                   |
 | `src/tutorial/`                      | The notebook tutorial, written as one Markdown file, and what turns it into cells         |
 | `src/workbench/news/`                | The updates under "What’s new", one file each in `entries/`, and their window             |
+| `src/matchItems.ts`                  | Which lines two versions of a text share, for merging and for showing changes             |
 | `src/paths.ts`, `src/explorer.ts`    | Paths and include lookup, the Explorer's visible rows                                     |
 | `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
 | `src/workbench/`                     | The window around the editor: bars, menus, dialogs, shortcuts, autosave, file commands    |
@@ -113,6 +114,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 **How the PDF viewer stays light:** `src/pdf/document.ts` is the only module that loads PDF.js. Import it only with `import()`, once a PDF is opened. PDF.js reads and draws in two workers, and `views/pdf.tsx` keeps only the pages near the visible one.
 
 **How function parameters are found:** `signatures.ts` combines three sources: the libraries that Clover includes (`parameters.generated.json`), lists for libraries that it cannot compile, and the headers of the project, which win. The lists come from `signatures/` in web-ide-libraries, whose README says how to add one. `librarySignatures.ts` downloads a list once a file includes its header, so they add nothing to the start.
+
+**How changes since a commit are shown:** a click in the Commit panel reaches `useFileChanges.ts`, which gets the committed version by its hash (`readCommitted` in `useRepository.ts`). `editor/changes.ts` marks the differences in the normal editor with `@codemirror/merge`, and `compareText.ts` finds them line by line first, because the library's own comparison gives up on long files. A notebook is compared as one Markdown text (`repositories/compare.ts`) that can't be edited.
 
 **How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
 

@@ -1,0 +1,63 @@
+/* The library brings colors of its own, so these name it to come first. */
+.editor .cm-editor.cm-merge-b {
+  & .cm-line-added {
+    --change: var(--change-added);
+  }
+  & .cm-line-edited {
+    --change: var(--change-edited);
+  }
+  & .cm-deletedChunk {
+    --change: var(--change-removed);
+    padding: 0;
+  }
+  &.cm-all-new .cm-deletedChunk {
+    display: none;
+  }
+  & .cm-line-added,
+  & .cm-line-edited,
+  & .cm-deletedLine {
+    background: color-mix(in srgb, var(--change) 11%, transparent);
+    box-shadow: inset 3px 0 var(--change);
+  }
+  /* The part of a line that changed. When a whole line came or went, there is
+     no part to point out. */
+  & .cm-changedText {
+    background: none;
+  }
+  & .cm-deletedText {
+    background: none;
+  }
+  & .cm-line-edited .cm-changedText,
+  & .cm-deletedChunk:has(del > :not(.cm-deletedText, br)) .cm-deletedText {
+    border-radius: 2px;
+    /* Mostly an underline, because a stronger tint makes code hard to read. */
+    background: color-mix(in srgb, var(--change) 11%, transparent);
+    box-shadow: 0 1.5px var(--change);
+  }
+  & :is(ins, del) {
+    text-decoration: none;
+  }
+  & .cm-deletedChunk {
+    background: none;
+    user-select: text;
+  }
+  & .cm-deletedLine {
+    padding: 0 16px 0 6px;
+    white-space: inherit;
+  }
+  & .cm-collapsedLines {
+    padding: 5px 16px;
+    background: var(--panel);
+    color: var(--muted);
+    font:
+      12px Inter,
+      sans-serif;
+  }
+  & .cm-collapsedLines:hover {
+    color: var(--fg);
+  }
+  & .cm-collapsedLines::before,
+  & .cm-collapsedLines::after {
+    content: none;
+  }
+}

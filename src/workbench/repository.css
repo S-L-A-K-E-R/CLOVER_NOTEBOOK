@@ -369,11 +369,20 @@
   margin-left: auto;
   color: var(--warn);
 }
+/* The same colors as in the file that a click opens. */
 .commit-files [data-kind="added"] {
-  color: var(--accent);
+  color: var(--change-added);
+}
+.commit-files :is([data-kind="changed"], [data-kind="renamed"]) {
+  color: var(--change-edited);
 }
 .commit-files [data-kind="deleted"] {
-  color: var(--bad);
+  color: var(--change-removed);
+}
+.commit-files b svg {
+  display: block;
+  width: 13px;
+  height: 13px;
 }
 .commit-files {
   position: relative;

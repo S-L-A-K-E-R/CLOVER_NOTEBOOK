@@ -75,6 +75,7 @@ export type Dialog =
   | { type: "delete"; files: Doc[]; folder?: string }
   | { type: "import"; batch: ImportBatch }
   | { type: "library-check"; header?: string }
+  | { type: "deleted-file"; file: Doc }
   | { type: "remove-repository"; workspace: Workspace }
   | { type: "references"; files: Doc[]; target: Target }
   | { type: "rename-symbol"; plan: RenamePlan };

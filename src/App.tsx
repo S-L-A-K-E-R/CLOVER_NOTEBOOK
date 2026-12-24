@@ -125,6 +125,10 @@ import { useMarkdownExport } from "./workbench/useMarkdownExport";
 import { useNaming } from "./workbench/useNaming";
 import { useNarrow } from "./workbench/useNarrow";
 import { useNotice } from "./workbench/useNotice";
+import { ChangesBar } from "./workbench/ChangesBar";
+import { DeletedFileDialog } from "./workbench/DeletedFileDialog";
+import { NotebookChanges } from "./workbench/NotebookChanges";
+import { useFileChanges } from "./workbench/useFileChanges";
 import { useRepository } from "./workbench/useRepository";
 import {
   useRepositoryKeys,
@@ -335,12 +339,15 @@ function Workbench({
   };
 
   const fileViews = useFileViews(file);
+  // Assigned below, because showing changes needs the navigation first.
+  const hideChanges = useRef<(opened: Doc) => void>(() => {});
   const navigation = useEditorNavigation({
     workspace: w,
     setWorkspace,
     file,
     onOpen: (location) => {
       fileViews.goTo(location);
+      hideChanges.current(location.doc);
       if (s.dock === "Full screen") hideTerminal();
       hideOverlay();
     },
@@ -402,6 +409,20 @@ function Workbench({
     onReceive: r.clearProblems,
     notify,
   });
+  const fileChanges = useFileChanges({
+    repository,
+    workspace: w,
+    file,
+    running: !!r.busy,
+    editors,
+    open(doc) {
+      open({ doc });
+      fileViews.showText(doc);
+    },
+    showDeleted: (file) => showDialog({ type: "deleted-file", file }),
+    notify,
+  });
+  hideChanges.current = fileChanges.leaveNotebook;
   // Deletes a repository's workspace from this browser, after the user agreed.
   function removeRepository(workspace: Workspace) {
     if (workspace === w) {
@@ -747,6 +768,8 @@ function Workbench({
           ? r.coverage.lines.filter((l) => l.cell === i)
           : undefined,
       playbackLine: highlighted?.cell === i ? highlighted.line : undefined,
+      before: c ? undefined : fileChanges.shown?.before,
+      onChangeCounts: fileChanges.setCounts,
       complete: (text, pos) => r.complete(f, i, text, pos),
       completionScope: { file: f, files: w.files },
       text: c?.source ?? f.source,
@@ -1036,6 +1059,8 @@ function Workbench({
                   const doc = w.files.find((f) => f.name === path);
                   if (doc) open({ doc, cell, line });
                 }}
+                showChange={(change) => void fileChanges.show(change)}
+                loading={fileChanges.loading}
                 chooseRepository={commands.showRepositories}
               />
             )}
@@ -1088,7 +1113,14 @@ function Workbench({
             }}
           >
             {file ? (
-              file.cells ? (
+              file.cells && fileChanges.shown ? (
+                <NotebookChanges
+                  key={file.id}
+                  file={file}
+                  shown={fileChanges.shown}
+                  close={fileChanges.hide}
+                />
+              ) : file.cells ? (
                 <Notebook
                   key={file.id}
                   file={file}
@@ -1116,7 +1148,19 @@ function Workbench({
                     open({ doc: file, line, col });
                   }}
                   download={() => commands.exportFile()}
-                  editor={() => <Editor {...editor()} />}
+                  editor={() => (
+                    <>
+                      {fileChanges.shown && (
+                        <ChangesBar
+                          shown={fileChanges.shown}
+                          counts={fileChanges.counts}
+                          view={() => editors.current.get(file.id)}
+                          close={fileChanges.hide}
+                        />
+                      )}
+                      <Editor key="editor" {...editor()} />
+                    </>
+                  )}
                   exportMenu={
                     isMarkdown(file)
                       ? (e) =>
@@ -1335,6 +1379,9 @@ function Workbench({
           }
           close={close}
         />
+      )}
+      {dialog?.type === "deleted-file" && (
+        <DeletedFileDialog file={dialog.file} close={close} />
       )}
       {dialog?.type === "remove-repository" && (
         <RemoveRepositoryDialog

@@ -6,7 +6,8 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import type { OpenedRepository, Workspace } from "../model";
+import { docFromBytes } from "../contents";
+import type { Doc, OpenedRepository, Workspace } from "../model";
 import {
   commitChanges,
   commitMessage,
@@ -82,6 +83,8 @@ export function useRepository({
   live.current = { workspace, others, running, switchTo };
   // Kept between commits, because GitHub's answers can lag behind the last one.
   const sessions = useRef(new Map<string, Repository>());
+  // Downloaded to show what changed, by hash.
+  const committed = useRef(new Map<string, Uint8Array>());
 
   const { repository, files } = workspace;
   const conflicts = useMemo(
@@ -167,16 +170,18 @@ export function useRepository({
     setOpening(undefined);
   }
 
+  const connectionTo = (
+    token: string,
+    { id, path, branch }: OpenedRepository,
+    isPrivate?: boolean,
+  ): Connection => ({ token, repository: id, path, branch, isPrivate });
   function sessionFor(token: string, opened: OpenedRepository, expect = true) {
-    const { id, path, branch, isPrivate } = opened;
-    const connection: Connection = {
+    const connection = connectionTo(
       token,
-      repository: id,
-      path,
-      branch,
+      opened,
       // Getting changes from a repository that became public harms nobody.
-      isPrivate: expect ? isPrivate : undefined,
-    };
+      expect ? opened.isPrivate : undefined,
+    );
     let session = sessions.current.get(token);
     if (!session) {
       session = new Repository(connection, fetcher, "open");
@@ -248,6 +253,24 @@ export function useRepository({
     }
   }
 
+  // A file as it was in the commit that this workspace is based on.
+  async function readCommitted(path: string): Promise<Doc> {
+    const { files, commit } = repository!;
+    const sha = files[path];
+    let bytes = committed.current.get(sha);
+    if (!bytes) {
+      bytes = await withKeys(forReading(keys.all), (token) =>
+        // Not the session of the commits, which may be saving one right now.
+        new Repository(connectionTo(token, repository!), fetcher, "open").read(
+          sha,
+          { path, commit },
+        ),
+      );
+      committed.current.set(sha, bytes);
+    }
+    return docFromBytes(path, bytes);
+  }
+
   return {
     opened: repository,
     connected: keys.all.length > 0,
@@ -265,6 +288,7 @@ export function useRepository({
     cancelOpening,
     commit,
     getChanges,
+    readCommitted,
     current: workspace,
     // Every workspace that holds a repository.
     workspaces,

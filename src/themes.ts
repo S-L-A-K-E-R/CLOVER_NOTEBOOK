@@ -573,6 +573,21 @@ export const taskColors = {
   },
 } satisfies Record<Scheme, Record<string, string>>;
 
+// Green, yellow and red mean the same in every theme when changes are shown. The
+// accent and code colors can't say it, because in some themes they are purple.
+export const changeColors = {
+  dark: {
+    "change-added": "#4fd18b",
+    "change-edited": "#f0c94a",
+    "change-removed": "#ff7f86",
+  },
+  light: {
+    "change-added": "#1a8a45",
+    "change-edited": "#a88200",
+    "change-removed": "#cc2a38",
+  },
+} satisfies Record<Scheme, Record<string, string>>;
+
 export type Theme = { name: string; scheme: Scheme; colors: Palette };
 // Settings shows the light ones and the dark ones apart, each in this order. The
 // ids are saved, so do not rename them.

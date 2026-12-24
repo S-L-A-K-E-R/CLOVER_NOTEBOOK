@@ -522,8 +522,8 @@ export class Repository {
     return created.commit.sha;
   }
 
-  async #readPublic(path: string) {
-    const file = `${this.connection.path}/${this.#head!.commit}/${path}`;
+  async #readPublic(path: string, commit: string) {
+    const file = `${this.connection.path}/${commit}/${path}`;
     let response: Response;
     try {
       response = await this.#fetch(`${publicFiles}/${encodePath(file)}`, {
@@ -536,14 +536,16 @@ export class Repository {
     if (!response.ok) throw explain(response, "", noKey);
     return response;
   }
-  async read(sha: string) {
-    // Only the files of the latest commit have an address there.
-    const latest =
-      this.connection.token === noKey &&
-      this.#head?.entries.find((entry) => entry.sha === sha);
-    const response = latest
-      ? await this.#readPublic(latest.path)
-      : await this.#send("git/blobs/" + sha, { raw: true });
+  // `place` is where the file is, if it may not be in the latest commit.
+  async read(sha: string, place?: { path: string; commit: string }) {
+    // There, a file has an address by its path in a commit, not by its hash.
+    const latest = this.#head?.entries.find((entry) => entry.sha === sha);
+    const known =
+      place ?? (latest && { path: latest.path, commit: this.#head!.commit });
+    const response =
+      this.connection.token === noKey && known
+        ? await this.#readPublic(known.path, known.commit)
+        : await this.#send("git/blobs/" + sha, { raw: true });
     const bytes = new Uint8Array(
       await response.arrayBuffer().catch(() => {
         throw new GitHubError("offline", "The connection to GitHub was lost.");

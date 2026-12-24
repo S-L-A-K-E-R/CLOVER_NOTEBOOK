@@ -5,6 +5,7 @@ import {
   ExternalLink,
   FolderGit2,
   GitBranch,
+  LoaderCircle,
   RefreshCw,
 } from "lucide-react";
 import type { Change } from "../repositories/commit";
@@ -26,10 +27,15 @@ const marks: Record<Change["kind"], string> = {
 export function CommitPanel({
   repository: r,
   open,
+  showChange,
+  loading,
   chooseRepository,
 }: {
   repository: RepositoryState;
   open: (path: string, cell?: string, line?: number) => void;
+  showChange: (change: Change) => void;
+  // The path of the file whose committed version is on its way.
+  loading?: string;
   chooseRepository: () => void;
 }) {
   const [showSkipped, setShowSkipped] = useState(false);
@@ -196,22 +202,29 @@ export function CommitPanel({
             className="commit-files"
             order={changes.map(({ path }) => path).join("\n")}
           >
-            {changes.map(({ path, kind, from }) => (
-              <div role="listitem" key={path} data-item={path}>
-                <button
-                  disabled={kind === "deleted"}
-                  title={from ? `${from} → ${path}` : path}
-                  onClick={() => open(path)}
-                >
-                  <FileIcon name={path} />
-                  <span>{basename(path)}</span>
-                  <small>{dirname(path)}</small>
-                  <b data-kind={kind} aria-label={kind} title={kind}>
-                    {marks[kind]}
-                  </b>
-                </button>
-              </div>
-            ))}
+            {changes.map((change) => {
+              const { path, kind, from } = change;
+              return (
+                <div role="listitem" key={path} data-item={path}>
+                  <button
+                    aria-busy={loading === path}
+                    title={`Show what changed in ${from ? `${from} → ${path}` : path}`}
+                    onClick={() => showChange(change)}
+                  >
+                    <FileIcon name={path} />
+                    <span>{basename(path)}</span>
+                    <small>{dirname(path)}</small>
+                    <b data-kind={kind} aria-label={kind} title={kind}>
+                      {loading === path ? (
+                        <LoaderCircle className="spin" />
+                      ) : (
+                        marks[kind]
+                      )}
+                    </b>
+                  </button>
+                </div>
+              );
+            })}
           </Rearrange>
         </div>
       ) : (
