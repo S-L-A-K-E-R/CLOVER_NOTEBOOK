@@ -217,6 +217,33 @@
   background: var(--hover);
   color: var(--fg);
 }
+/* The sponsor's place: at the very end, so that it never stands in the way. */
+.start-sponsor {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  margin: 18px auto 0;
+  padding: 9px 16px;
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  border-radius: 5px;
+  text-decoration: none;
+}
+.start-sponsor svg {
+  flex: none;
+  color: var(--accent);
+}
+.start-sponsor b {
+  color: var(--soft);
+  font-weight: 550;
+}
+.start-sponsor:hover {
+  border-color: var(--accent);
+}
+.start-sponsor:hover b {
+  text-decoration: underline;
+}
 /* The list looks like the links beside it. */
 .start-links select {
   width: auto;

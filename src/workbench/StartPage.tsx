@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Bug,
+  Clover,
   CodeXml,
   FilePlus2,
   FolderGit2,
@@ -16,11 +17,12 @@ import { BrandTitle } from "../ui/Brand";
 import { FileIcon } from "../ui/common";
 import { recentFiles } from "../workspace";
 import { guides } from "./guides";
-import { repository } from "./links";
+import { repository, sponsoring } from "./links";
 import { formatNewsDate } from "./news/files";
 import { updates } from "./news/updates";
 import type { Commands } from "./types";
 import "./start.css";
+import { rich } from "../i18n/rich";
 import { t } from "../i18n/translate";
 import type { LanguageSetting } from "../i18n/languages";
 import { LanguageSelect } from "../ui/LanguageControl";
@@ -175,6 +177,19 @@ export function StartPage({
               />
             </label>
           </nav>
+          <a
+            className="start-sponsor"
+            href={sponsoring}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Clover />
+            <span>
+              {rich(
+                "Your name could grow here. <b>Become the first sponsor</b>",
+              )}
+            </span>
+          </a>
         </div>
       </div>
     </div>
