@@ -3,6 +3,7 @@ import { profiler } from "./profiler.ts";
 import { coverageCounters } from "./coverage.ts";
 import { recorder } from "./recording.ts";
 import { fileTree, writtenFiles } from "./fileTree.ts";
+import { fixWasi } from "./wasiFixes.ts";
 import {
   ConsoleStdout,
   PreopenDirectory,
@@ -12,6 +13,7 @@ import {
 import { chartLimits } from "../charts.ts";
 import { chartRecorder } from "./chartRecorder.ts";
 import { mediaRecorder } from "./mediaRecorder.ts";
+import { endings } from "./ending.ts";
 import { SessionRun } from "./session.ts";
 import type {
   Answer,
@@ -89,6 +91,7 @@ export async function execute(job: Execute, host: Host) {
     [],
     [new ConsoleStdout(() => {}), stream(false), stream(true), root],
   );
+  fixWasi(wasi);
   const mem = () => wasi.inst.exports.memory.buffer;
   const view = () => new DataView(mem());
   const media = mediaRecorder(mem);
@@ -222,9 +225,13 @@ export async function execute(job: Execute, host: Host) {
   };
   const coverage = job.coverage ? coverageCounters(job.coverage) : undefined;
   const recording = job.visualize ? recorder() : undefined;
+  const ending = endings();
   const imports = {
-    wasi_snapshot_preview1: { ...wasi.wasiImport, fd_read: suspend(read) },
-    clover: {
+    wasi_snapshot_preview1: ending.guard({
+      ...wasi.wasiImport,
+      fd_read: suspend(read),
+    }),
+    clover: ending.guard({
       ...recording?.imports,
       ...profile?.imports,
       ...watches?.imports,
@@ -363,7 +370,7 @@ export async function execute(job: Execute, host: Host) {
         draw.push([op, x, y, a, b, color, label ? str(label, 1024) : ""]);
       },
       EndDrawing: suspend(frame),
-    },
+    }),
   };
   const mod = await WebAssembly.compile(job.bytes);
   const instance = await WebAssembly.instantiate(mod, imports);
@@ -374,8 +381,9 @@ export async function execute(job: Execute, host: Host) {
     if (host.async) await wasm.promising(start)();
     else start();
   } catch (e) {
-    if (e instanceof WASIProcExit) code = e.code;
-    else throw e;
+    const reason = ending.reason(e);
+    if (reason instanceof WASIProcExit) code = reason.code;
+    else throw reason;
   } finally {
     finishCell();
     if (recording) send({ type: "recording", data: recording.data });
