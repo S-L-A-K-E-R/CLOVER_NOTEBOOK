@@ -219,6 +219,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 ### Tests
 
 - Put logic in a unit test and user-visible behavior in a browser test. A bug fix needs a test that fails without the fix.
+- A new browser starts with example files in the Explorer and nothing open. A browser test that needs an open notebook or program starts with `openExamples(page)` from `tests/examples.ts`.
 - In browser tests, find elements by role and accessible name where possible, and wait for a visible result instead of a fixed delay.
 - Never weaken, skip or delete a valid test to get a pass. If a test is wrong, explain why in the pull request.
 - To check a whole area in full, as the libraries do, add a file such as `tests/checks/themes.check.ts`. `npm run checks` and CI pick it up without other changes. `npm run checks -- themes` runs only that one.
