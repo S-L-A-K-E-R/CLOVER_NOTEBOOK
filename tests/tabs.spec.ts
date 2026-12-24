@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openExamples } from "./examples";
 
 const tab = (page: Page, name: string) =>
   page.locator(".tab:not(.leaving)").filter({ hasText: name });
@@ -44,7 +45,7 @@ test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
     throw error;
   });
-  await page.goto("./");
+  await openExamples(page);
   await page.locator('input[type="file"]').setInputFiles(
     ["d.c", "a.c", "c.c", "b.c"].map((name) => ({
       name,

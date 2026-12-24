@@ -14,6 +14,7 @@ import {
 import type { OutlineHeading } from "../editor/outline";
 import type { Doc, Workspace } from "../model";
 import { Libraries } from "./Libraries";
+import type { UserLibraryCommands } from "./UserLibraries";
 import { IconButton } from "./common";
 import { FileTree, type ExplorerCommands } from "./FileTree";
 import { HistoryPanel, type HistoryCommands } from "./History";
@@ -64,6 +65,7 @@ type Props = {
   selectionMenu: (e: React.MouseEvent, files: Doc[]) => void;
   switchWorkspace?: () => void;
   renameWorkspace: () => void;
+  userLibraries: UserLibraryCommands;
   insert: (name: string) => void;
   example: (name: string, text: string) => void;
   checkLibraries: (header?: string) => void;
@@ -277,6 +279,7 @@ export function Sidebar(p: Props) {
       {side === "Libraries" && (
         <Libraries
           file={file}
+          own={p.userLibraries}
           insert={p.insert}
           example={p.example}
           check={p.checkLibraries}

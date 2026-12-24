@@ -1,5 +1,6 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { serveReleases } from "./releases";
+import { openExamples } from "./examples";
 
 const test = base.extend<{ site: Awaited<ReturnType<typeof serveReleases>> }>({
   site: async ({}, use) => {
@@ -82,8 +83,7 @@ test("Clover recovers when its main script is gone, and keeps the files", async 
   page,
   site,
 }) => {
-  await page.goto(site.url);
-  await started(page);
+  await openExamples(page, site.url);
   await page.getByRole("button", { name: "Close signals.ccnb" }).click();
   await expect(page.locator(".tab")).toHaveCount(1);
   await expect(page.locator(".saved")).toHaveText("Saved locally");

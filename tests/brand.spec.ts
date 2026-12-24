@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openExamples } from "./examples";
 
 const logo = (page: Page) =>
   page.locator(".top").getByRole("img", { name: "CLOVER NOTEBOOK" });
 
 test("the logo follows light and dark but not the accent", async ({ page }) => {
-  await page.goto("./");
+  await openExamples(page);
   const hearts = logo(page).locator(".brand-hearts");
   await expect(hearts).toHaveCSS("fill", "rgb(10, 226, 162)");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
@@ -18,7 +19,7 @@ test("the logo follows light and dark but not the accent", async ({ page }) => {
 });
 
 test("C files and notebooks carry icons of the same size", async ({ page }) => {
-  await page.goto("./");
+  await openExamples(page);
   const row = (name: string) => page.locator(".file-name", { hasText: name });
   const icon = (name: string) => row(name).locator(".file-mark svg");
   await expect(icon("signals.ccnb").locator(".brand-hearts")).toBeVisible();
@@ -47,7 +48,7 @@ test("C files and notebooks carry icons of the same size", async ({ page }) => {
 test("the logo says NOTEBOOK only while a notebook is open", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   const bar = page.locator(".top");
   const word = bar.locator(".brand-extension");
   const clover = bar.getByRole("img", { name: "CLOVER", exact: true });
@@ -76,7 +77,7 @@ test("the logo says NOTEBOOK only while a notebook is open", async ({
 test("the logo fits beside the other controls at every width", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   const icon = logo(page).locator(".brand-mark");
   for (const width of [360, 470, 560, 690, 810, 920, 1110, 1310, 1440]) {
     await page.setViewportSize({ width, height: 800 });
@@ -96,10 +97,10 @@ test("the logo fits beside the other controls at every width", async ({
 });
 
 test("About shows the title and credits", async ({ page }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page.getByRole("button", { name: "Help", exact: true }).click();
-  await page.getByRole("menuitem", { name: "About CLOVER" }).click();
-  const about = page.getByRole("dialog", { name: "About Clover" });
+  await page.getByRole("menuitem", { name: "About Clover Notebook" }).click();
+  const about = page.getByRole("dialog", { name: "About Clover Notebook" });
   await expect(
     about.getByRole("img", { name: "CLOVER NOTEBOOK" }),
   ).toBeVisible();
@@ -107,16 +108,30 @@ test("About shows the title and credits", async ({ page }) => {
   await expect(
     about.getByRole("link", { name: "Simon Céleste VANDAMME (S-L-A-K-E-R)" }),
   ).toHaveAttribute("href", "https://github.com/S-L-A-K-E-R");
+  await expect(
+    about.getByRole("link", { name: "clover-notebook.net" }),
+  ).toHaveAttribute("href", "https://clover-notebook.net/");
   await page.setViewportSize({ width: 390, height: 700 });
   await expect
     .poll(() => about.evaluate((el) => el.scrollWidth - el.clientWidth))
     .toBe(0);
 });
 
+test("Help opens the website in a new tab", async ({ page, context }) => {
+  await context.route("https://clover-notebook.net/", (route) =>
+    route.fulfill({ contentType: "text/html", body: "Clover Notebook" }),
+  );
+  await page.goto("./");
+  await page.getByRole("button", { name: "Help", exact: true }).click();
+  const opened = context.waitForEvent("page");
+  await page.getByRole("menuitem", { name: "Clover Notebook website" }).click();
+  await expect(await opened).toHaveURL("https://clover-notebook.net/");
+});
+
 test("filled buttons cut all four corners by the same small amount", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page.getByRole("button", { name: "Extensions", exact: true }).click();
   const load = page.getByRole("button", { name: "Load extension" });
   for (const button of [page.locator(".run"), load]) {

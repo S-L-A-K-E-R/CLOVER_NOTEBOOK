@@ -232,6 +232,12 @@ export function Preferences({ s, change, close, start }: Props) {
             ] as const)}
           </Row>
           <Row name="Clear before each run">{check("clear")}</Row>
+          <Row
+            name="Plants in the empty terminal"
+            detail="A soft animation that makes way for your output."
+          >
+            {check("terminalLife")}
+          </Row>
           <p className="muted note">
             Press Enter to send a line of input. Ctrl+D sends end of file. Use
             Ctrl+` to toggle the terminal.

@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { catalog, includeLine } from "../src/catalog.ts";
+import { openExamples } from "./examples";
 test.beforeEach(async ({ page }) => {
-  await page.goto("./");
+  await openExamples(page);
   await page.getByLabel("Libraries", { exact: true }).click();
 });
 test("categories start collapsed and search preserves manual choices", async ({
@@ -9,6 +10,7 @@ test("categories start collapsed and search preserves manual choices", async ({
 }) => {
   const categories = page.locator(".catalog-group");
   await expect(categories).toHaveText([
+    /^Your libraries/,
     /^Standard C/,
     /^Data & formats/,
     /^Data science/,
@@ -19,9 +21,9 @@ test("categories start collapsed and search preserves manual choices", async ({
   ]);
   await expect(
     page.locator('.catalog-group[aria-expanded="false"]'),
-  ).toHaveCount(7);
+  ).toHaveCount(8);
   await expect(page.locator(".catalog-name")).toHaveCount(0);
-  await categories.first().click();
+  await categories.nth(1).click();
   await categories.last().click();
   await categories.last().click();
   const search = page.getByLabel("Search libraries");

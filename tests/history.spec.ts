@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openExamples } from "./examples";
 
 const line = (page: Page, name: RegExp) =>
   page.locator(".history-steps").getByRole("button", { name });
@@ -16,7 +17,7 @@ test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
     throw error;
   });
-  await page.goto("./");
+  await openExamples(page);
   await page.locator(".tab").filter({ hasText: "main.c" }).click();
 });
 

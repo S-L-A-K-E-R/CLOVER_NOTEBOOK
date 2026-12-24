@@ -156,3 +156,31 @@
 .catalog-empty {
   margin: 8px;
 }
+.catalog-own {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--edge);
+}
+.catalog-own .catalog-group {
+  flex: 1;
+  width: auto;
+  border-top: 0;
+}
+.catalog-detail :is(p, div) > svg {
+  width: 13px;
+  height: 13px;
+  margin-right: 5px;
+  vertical-align: -2px;
+}
+.catalog-detail select {
+  width: 100%;
+  font: 11px var(--mono);
+}
+.catalog-detail pre {
+  max-height: 160px;
+  margin: 7px 0;
+  overflow: auto;
+  font: 11px/1.5 var(--mono);
+  white-space: pre-wrap;
+  user-select: text;
+}

@@ -4,6 +4,7 @@ import type { RenamePlan, Target } from "../editor/symbols";
 import type { ImportBatch } from "../imports";
 import type { Doc, Settings, Workspace } from "../model";
 import type { Location, Side } from "../ui/Sidebar";
+import type { UserLibrary } from "../userLibraries/library";
 import type { Panel } from "../runtime/useRunner";
 import type { ZoomChange } from "../zoom";
 
@@ -76,6 +77,9 @@ export type Dialog =
   | { type: "import"; batch: ImportBatch }
   | { type: "library-check"; header?: string }
   | { type: "deleted-file"; file: Doc }
+  // With a library: gets its latest version.
+  | { type: "add-library"; update?: UserLibrary }
+  | { type: "remove-library"; library: UserLibrary }
   | { type: "remove-repository"; workspace: Workspace }
   | { type: "references"; files: Doc[]; target: Target }
   | { type: "rename-symbol"; plan: RenamePlan };
