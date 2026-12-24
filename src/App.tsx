@@ -521,13 +521,19 @@ function Workbench({
     projects: () => [{ workspace: w, versions: history.flush() }, ...others],
     showSnippet(project, replaces) {
       const current = { workspace: w, versions: history.flush() };
+      // Other people's code that was only looked at would pile up.
+      const untouched =
+        temporary &&
+        w.untrusted &&
+        w === initial.workspace &&
+        !current.versions.length;
       activate(
         {
           ...project,
           settings: s,
           others:
-            replaces?.workspace === w
-              ? others
+            untouched || replaces?.workspace === w
+              ? others.filter((p) => p !== replaces)
               : [current, ...others.filter((p) => p !== replaces)],
         },
         // Saving it at once would stop other tabs from saving their work.

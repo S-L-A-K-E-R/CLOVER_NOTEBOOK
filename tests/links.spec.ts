@@ -203,11 +203,21 @@ test("code that only resembles an example has to be trusted", async ({
   await run(page);
   await output(page, "pie chart");
 
-  // Trust ends with the next link, and our example stays apart from both.
-  await page.goto(snippet("other.c", says("other")));
-  await expect(question(page)).toBeVisible();
+  // Trust ends with the next link. It can't use what an earlier one left, even
+  // if the user agrees after reading only the file on screen.
+  await page.goto(snippet("hidden.h", '#define TEXT "hidden"\n'));
+  await expect(page.locator(".tab.current")).toContainText("hidden.h");
   await page.keyboard.press("Escape");
-  await expect(page.locator(".tab")).toHaveCount(2);
+  const uses = '#include "hidden.h"\n' + says("x").replace('"x"', "TEXT");
+  await page.goto(snippet("other.c", uses));
+  await expect(page.locator(".tab.current")).toContainText("other.c");
+  await expect(page.locator(".tab")).toHaveCount(1);
+  await question(page).getByRole("button", { name: "Trust this code" }).click();
+  await run(page);
+  await expect(
+    page.getByText(/'hidden\.h' file not found/).first(),
+  ).toBeVisible();
+  // Our example stays apart from all of them.
   await page.goto(snippet("plot_bar.c", code));
   await expect(page.locator(".tab")).toHaveCount(1);
   await expect(bar(page)).toBeHidden();

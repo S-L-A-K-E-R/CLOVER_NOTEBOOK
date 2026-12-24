@@ -87,7 +87,7 @@ export function useLinks({
     const all = projects();
     const name = link.official ? t("Examples") : t("Shared code");
     const found = all.find(({ workspace }) =>
-      takesSnippet(workspace, name, link.official),
+      takesSnippet(workspace, name, link),
     );
     const before =
       found?.workspace ??

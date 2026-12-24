@@ -9,7 +9,8 @@ import {
 import { addSnippet, takesSnippet, trust } from "../src/links/place.ts";
 import { openRepository } from "../src/repositories/open.ts";
 import { findRepository, noKey, Repository } from "../src/sync/github.ts";
-import { emptyWorkspace } from "../src/workspace.ts";
+import { newDoc, type Workspace } from "../src/model.ts";
+import { emptyWorkspace, insertFile } from "../src/workspace.ts";
 import { FakeGitHub } from "./fakeGitHub.ts";
 
 const encode = (code: string) => Buffer.from(code).toString("base64url");
@@ -67,6 +68,14 @@ test("other addresses are left alone and damaged links are noticed", () => {
     "#name=a.c&code=" + Buffer.from([0xff, 0xfe]).toString("base64url"),
   ])
     assert.equal(readCodeLink(hash), "damaged", hash);
+});
+
+test("the website and Clover agree on the hash of an example", async () => {
+  // SHA-256 of the bytes "a.c", 0 and "x", also tested in website-homepage.
+  assert.equal(
+    await exampleHash("a.c", "x"),
+    "25ae5cdc295fbd530bb15d87fb08ba926b2b88cb5fa544cfbf178a7e60d19c94",
+  );
 });
 
 test("only the default branch of our own repositories is official", async () => {
@@ -142,54 +151,64 @@ test("an example is official only if the website lists exactly this code", async
     assert.equal(await isOfficialExample("a.c", code, broken), false);
 });
 
-test("snippets stay out of every workspace that could spread them", () => {
-  const own = emptyWorkspace("Shared code");
-  assert.equal(takesSnippet(own, "Shared code", false), true);
-  assert.equal(
-    takesSnippet({ ...own, name: "Shared code (2)" }, "Shared code", false),
-    true,
-  );
-  assert.equal(takesSnippet(own, "Shared", false), false);
-  const sync = { id: "x", repository: 1, name: "", folders: [], files: {} };
-  assert.equal(takesSnippet({ ...own, sync }, "Shared code", false), false);
-  const repository = { id: 1 } as never;
-  for (const official of [true, false])
-    assert.equal(
-      takesSnippet({ ...own, repository }, "Shared code", official),
-      false,
-    );
-  // Official code never joins code that is not trusted.
-  const untrusted = { ...own, untrusted: {} };
-  assert.equal(takesSnippet(untrusted, "Shared code", true), false);
-});
-
-test("a snippet gets a free name, and opens again if it is there", () => {
+test("our examples share a workspace, and stay out of the user's own", () => {
   const snippet = { name: "a.c", code: "int a;\r\n", official: true };
-  const first = addSnippet(emptyWorkspace("Examples"), snippet);
+  const own = emptyWorkspace("Examples");
+  const second = { ...own, name: "Examples (2)" };
+  assert.equal(takesSnippet(own, "Examples", snippet), true);
+  assert.equal(takesSnippet(second, "Examples", snippet), true);
+  assert.equal(takesSnippet(own, "Exam", snippet), false);
+  // A workspace of a repository could commit it, and untrusted code change it.
+  const repository = { id: 1 } as never;
+  assert.equal(
+    takesSnippet({ ...own, repository }, "Examples", snippet),
+    false,
+  );
+  assert.equal(
+    takesSnippet({ ...own, untrusted: {} }, "Examples", snippet),
+    false,
+  );
+
+  const first = addSnippet(own, snippet);
   assert.equal(first.untrusted, undefined);
-  assert.equal(first.files.length, 1);
   assert.deepEqual(addSnippet(first, snippet).files, first.files);
-  const other = { ...snippet, code: "int b;\n" };
-  const second = addSnippet(first, other);
+  const both = addSnippet(first, { ...snippet, code: "int b;\n" });
   assert.deepEqual(
-    second.files.map((f) => f.name),
+    both.files.map((f) => f.name),
     ["a.c", "a-2.c"],
   );
-  assert.equal(second.active, second.files[1].id);
+  assert.equal(both.active, both.files[1].id);
+});
 
-  // Trust covers what was there, not what a later link adds.
-  const strange = { ...snippet, official: false };
-  const shared = addSnippet(emptyWorkspace("Shared code"), strange);
+test("other people's code never joins other code", () => {
+  const snippet = { name: "a.c", code: "int a;\n", official: false };
+  const takes = (w: Workspace, wanted = snippet) =>
+    takesSnippet(w, "Shared code", wanted);
+  const empty = emptyWorkspace("Shared code");
+  assert.equal(takes(empty), false);
+  const shared = addSnippet(empty, snippet);
   assert.deepEqual(shared.untrusted, {});
+  // The same link again leads back to it, with what the user decided.
   const trusted = trust(shared);
   assert.equal("untrusted" in trusted, false);
-  assert.deepEqual(
-    addSnippet(trusted, { ...strange, name: "b.c" }).untrusted,
-    {},
+  assert.equal(takes(shared), true);
+  assert.equal(takes(trusted), true);
+  assert.deepEqual(addSnippet(shared, snippet).untrusted, {});
+  for (const other of [
+    { ...snippet, name: "b.c" },
+    { ...snippet, code: "int b;\n" },
+  ]) {
+    assert.equal(takes(shared, other), false);
+    assert.equal(takes(trusted, other), false);
+  }
+  // Someone added a file beside it.
+  assert.equal(
+    takes(insertFile(trusted, newDoc("plot.h", "int plot;\n"))),
+    false,
   );
   for (const name of ["../a.c", "/a.c", "a\0.c", "x".repeat(500)])
-    assert.throws(() => addSnippet(trusted, { ...strange, name }), name);
+    assert.throws(() => addSnippet(empty, { ...snippet, name }), name);
   assert.throws(() =>
-    addSnippet(trusted, { ...strange, name: "a.ccnb", code: "{" }),
+    addSnippet(empty, { ...snippet, name: "a.ccnb", code: "{" }),
   );
 });

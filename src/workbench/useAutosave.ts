@@ -59,13 +59,16 @@ export function useAutosave({
   useEffect(() => {
     if (!blocked || !dirty) return;
     const timer = window.setInterval(retry, retryDelay);
+    return () => clearInterval(timer);
+  }, [blocked, dirty]);
+  // Also when another tab has saved, which any link that opens Clover can cause.
+  const losing = dirty && (blocked || message === unsaved);
+  useEffect(() => {
+    if (!losing) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("beforeunload", warn);
-    };
-  }, [blocked, dirty]);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [losing]);
   const { low, firstWarning } = space;
   useEffect(() => {
     if (low && !blocked && firstWarning("low"))
