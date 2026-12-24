@@ -132,6 +132,9 @@ export function cppWords(
     }
   }
   if (file.cells) {
+    // Every C++ notebook includes them.
+    for (const name of ["cstdio", "iostream"])
+      for (const header of [name, ...(brings[name] ?? [])]) headers.add(header);
     for (const part of file.cells) {
       if (part.kind !== "markdown") visit(part);
       if (part.id === id) break;

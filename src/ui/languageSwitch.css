@@ -1,0 +1,30 @@
+.language-switch {
+  display: inline-flex;
+  flex: none;
+  width: max-content;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--cell);
+  /* "C++" keeps its order in languages written from right to left. */
+  direction: ltr;
+}
+.language-switch button {
+  min-width: 32px;
+  justify-content: center;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--soft);
+  border-radius: 4px;
+}
+.language-switch button[aria-pressed="true"] {
+  background: var(--shade);
+  color: var(--accent);
+  font-weight: 600;
+}
+.language-field {
+  display: grid;
+  gap: 7px;
+  margin-top: 15px;
+}

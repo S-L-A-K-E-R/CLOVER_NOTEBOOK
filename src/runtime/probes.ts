@@ -4,6 +4,13 @@ import type { SyntaxNode } from "@lezer/common";
 import { t } from "../i18n/translate.ts";
 import { cppFunctions, cppProgram } from "./cppProbes.ts";
 
+export const unreadable = () =>
+  Error(
+    t(
+      "Could not parse this code for analysis. Use Run for compiler diagnostics.",
+    ),
+  );
+
 // Instrument a private build, retaining original user line numbers. Coordinates
 // are resolved before edits, including #line directives from planNotebook.
 export function probeSource(source: string, file: string, notebook: boolean) {
@@ -16,12 +23,7 @@ export function probeSource(source: string, file: string, notebook: boolean) {
   if (!cpp)
     tree.iterate({
       enter(n) {
-        if (n.type.isError)
-          throw Error(
-            t(
-              "Could not parse this code for analysis. Use Run for compiler diagnostics.",
-            ),
-          );
+        if (n.type.isError) throw unreadable();
         if (
           n.name === "PreprocDirective" &&
           /^#\s*(if|else|elif|endif)/.test(text(n.node))
@@ -87,6 +89,9 @@ export function probeSource(source: string, file: string, notebook: boolean) {
       return { body, fn: text(id), id, suspends: false };
     });
   const functions = cpp ? cppFunctions(tree, source) : cFunctions();
+  // The cells of a notebook are all in main, so there is nothing without it.
+  if (cpp && notebook && !functions.some(({ fn }) => fn === "main"))
+    throw unreadable();
   if (!functions.length) throw Error(t("No functions to analyze."));
   return { cpp, functions, text, insert, locate, build, tree };
 }

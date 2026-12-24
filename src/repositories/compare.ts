@@ -4,12 +4,14 @@ import { serialize, type Cell, type Doc } from "../model.ts";
 
 // A notebook as Markdown. It reads much better than the JSON of the file, and
 // leaves out the outputs, which are not committed either.
-const cellText = ({ kind, source }: Cell) =>
+const cellText = ({ kind, source }: Cell, language: string) =>
   kind === "markdown"
     ? source
-    : `\`\`\`c ${kind === "code" ? "cell" : kind}\n${source}\n\`\`\``;
-export const notebookText = (cells: Cell[]) =>
-  cells.map(cellText).join("\n\n") + "\n";
+    : `\`\`\`${language} ${kind === "code" ? "cell" : kind}\n${source}\n\`\`\``;
+export const notebookText = ({ cells = [], language }: Doc) =>
+  cells
+    .map((cell) => cellText(cell, language === "c++" ? "cpp" : "c"))
+    .join("\n\n") + "\n";
 
 const plainText = (doc: Doc) =>
   doc.cells ? serialize(doc, false) : doc.source;
@@ -19,7 +21,7 @@ export function comparedTexts(before: Doc | null, after: Doc) {
   // A damaged notebook has no cells, and only the text of both files compares.
   const write =
     after.cells && (!before || before.cells)
-      ? (doc: Doc) => notebookText(doc.cells!)
+      ? (doc: Doc) => notebookText(doc)
       : plainText;
   return { before: before && write(before), after: write(after) };
 }

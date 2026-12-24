@@ -1,3 +1,5 @@
+import { languageNames } from "../language";
+import { LanguageSwitch } from "./LanguageSwitch";
 import {
   Fragment,
   memo,
@@ -130,7 +132,7 @@ const modes = {
     icon: ListOrdered,
     summary: msg("Run from the first cell to the one you select."),
     detail: msg(
-      "Start fresh and run every C cell through the selected cell. Earlier input prompts appear again.",
+      "Start fresh and run every code cell through the selected cell. Earlier input prompts appear again.",
     ),
   },
 };
@@ -436,6 +438,7 @@ export function Notebook({
   const cells = file.cells!;
   const textOnly = useContext(TextOnly);
   const ordered = file.executionMode === "top-to-bottom";
+  const language = file.language ?? "c";
   const end = ordered ? prefixEnd(cells, r.history ?? []) : cells.length;
   const [above, flip] = useState(false);
   const [editing, edit] = useState(""),
@@ -565,7 +568,9 @@ export function Notebook({
         <button
           className="add-cell"
           onClick={() => add("code")}
-          title={t("Add a C code cell")}
+          title={t("Add a {language} code cell", {
+            language: languageNames[language],
+          })}
         >
           <Plus />
           {t("Code")}
@@ -631,6 +636,11 @@ export function Notebook({
         <span className="nb-meta">
           {plural(count, "{count} code cell", "{count} code cells")}
         </span>
+        <LanguageSwitch
+          value={language}
+          disabled={r.busy}
+          change={(next) => r.restart(file, undefined, next)}
+        />
         <ModePicker file={file} runner={r} chooseMode={chooseMode} />
       </div>
       <div className="notebook-scroll">

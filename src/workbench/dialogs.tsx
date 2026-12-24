@@ -2,12 +2,14 @@ import { useState } from "react";
 import { version } from "../../package.json";
 import type { Target } from "../editor/symbols";
 import type { Doc, Workspace } from "../model";
+import type { Language } from "../language";
 import { basename, dirname } from "../paths";
 import { historyLimit } from "../history";
 import type { Project } from "../storage";
 import { BrandTitle } from "../ui/Brand";
 import { keyHint, Modal } from "../ui/common";
 import { filesOf, SymbolSites } from "../ui/RenameSymbol";
+import { LanguageSwitch } from "../ui/LanguageSwitch";
 import type { Location } from "../ui/Sidebar";
 import { repository, website } from "./links";
 import { shortcuts } from "./shortcuts";
@@ -46,6 +48,7 @@ export function NameDialog({
   initial,
   folder = "",
   folders,
+  language,
   submit,
   close,
 }: Close & {
@@ -53,8 +56,14 @@ export function NameDialog({
   initial: string;
   folder?: string;
   folders: string[];
+  // What a new notebook starts with.
+  language: Language;
   // Returns the problem to show, or undefined once the name is accepted.
-  submit: (name: string, folder: string) => string | undefined;
+  submit: (
+    name: string,
+    folder: string,
+    notebookLanguage: Language,
+  ) => string | undefined;
 }) {
   const [name, setName] = useState(initial);
   const [location, setLocation] = useState(folder);
@@ -64,12 +73,13 @@ export function NameDialog({
       ? "Folder"
       : "File";
   const [error, setError] = useState<string>();
+  const [notebookLanguage, setNotebookLanguage] = useState(language);
   return (
     <Modal title={t(purposes[purpose])} close={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          setError(submit(name, location));
+          setError(submit(name, location, notebookLanguage));
         }}
       >
         <label>
@@ -110,6 +120,17 @@ export function NameDialog({
                 setError(undefined);
               }}
             />
+          )}
+        {purpose.startsWith("New") &&
+          kind === "File" &&
+          name.trim().endsWith(".ccnb") && (
+            <div className="language-field">
+              {t("Language||programming")}
+              <LanguageSwitch
+                value={notebookLanguage}
+                change={setNotebookLanguage}
+              />
+            </div>
           )}
         {kind === "File" && (
           <p className="muted">

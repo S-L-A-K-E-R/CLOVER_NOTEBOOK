@@ -220,7 +220,8 @@ async function cppCompletions(
       options.push(
         ...cppSnippets.filter(
           ({ label }) =>
-            label !== "for each" || cppYear(settings.cppStandard) >= 2011,
+            (label !== "for each" || cppYear(settings.cppStandard) >= 2011) &&
+            (label !== "main" || !file.cells),
         ),
       );
   }

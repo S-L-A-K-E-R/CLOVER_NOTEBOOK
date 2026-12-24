@@ -66,12 +66,12 @@ export const guides: Guide[] = [
   {
     id: "notebook",
     title: msg("Work in a notebook"),
-    summary: msg("Mix C code, notes and plots"),
+    summary: msg("Mix code, notes and plots"),
     icon: BookOpen,
     steps: () => [
       <>
         {rich(
-          "Create a notebook and write C statements directly in a cell. You don’t need a <code>main</code> function.",
+          "Create a notebook, choose C or C++ in its toolbar and write statements directly in a cell. You don’t need a <code>main</code> function.",
         )}
       </>,
       <>

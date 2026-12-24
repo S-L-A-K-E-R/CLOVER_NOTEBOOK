@@ -37,7 +37,7 @@ export type Doc = {
   bytes?: Uint8Array;
   cells?: Cell[];
   executionMode?: ExecutionMode;
-  // Only for a notebook, and C without it. Use languageOf for any file.
+  // Only for a notebook in C++. Use languageOf for any file.
   language?: Language;
 };
 export type Workspace = {
@@ -358,6 +358,8 @@ export function serialize(file: Doc, includeOutput = true) {
           file.executionMode === "top-to-bottom"
             ? file.executionMode
             : undefined,
+        // Only C++ needs it. Every notebook without it is in C.
+        language: file.language === "c++" ? file.language : undefined,
         cells: cells.map(({ kind, source }, i) => ({
           kind,
           source,
@@ -414,6 +416,7 @@ function readOutput(o: Output): Output {
 export function decodeNotebook(source: string): {
   cells: Cell[];
   executionMode: ExecutionMode;
+  language?: Language;
 } {
   let data;
   try {
@@ -432,6 +435,9 @@ export function decodeNotebook(source: string): {
   const { executionMode = "free" } = data;
   if (executionMode !== "free" && executionMode !== "top-to-bottom")
     throw Error(t("Unknown notebook execution mode."));
+  const { language = "c" } = data;
+  if (language !== "c" && language !== "c++")
+    throw Error(t("This notebook is in a language that Clover doesn’t know."));
   const cells = data.cells.map((c: Cell, i: number) => {
     if (
       !c ||
@@ -444,7 +450,11 @@ export function decodeNotebook(source: string): {
       output: c.output === undefined ? undefined : readOutput(c.output),
     };
   });
-  return { executionMode, cells: cells.length ? cells : [cell()] };
+  return {
+    executionMode,
+    ...(language === "c++" && { language }),
+    cells: cells.length ? cells : [cell()],
+  };
 }
 export function staleCell(c: Cell): Cell {
   return c.output && !c.output.stale

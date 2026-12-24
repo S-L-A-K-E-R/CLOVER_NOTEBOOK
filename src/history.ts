@@ -266,7 +266,7 @@ export const stepTarget = (files: Doc[], { file, kind }: HistoryStep) =>
 // include it by that name. Cloning drops the runner's mark on outputs, which
 // come from an earlier session now.
 export function goBack(current: Doc, { file }: HistoryStep): Doc {
-  const { source, format, bytes, cells } = structuredClone(file);
+  const { source, format, bytes, cells, language } = structuredClone(file);
   const { executionMode } = current;
   return {
     id: current.id,
@@ -275,6 +275,7 @@ export function goBack(current: Doc, { file }: HistoryStep): Doc {
     ...(format && { format }),
     ...(bytes && { bytes }),
     ...(cells && { cells }),
+    ...(language && { language }),
     ...(executionMode && { executionMode }),
   };
 }

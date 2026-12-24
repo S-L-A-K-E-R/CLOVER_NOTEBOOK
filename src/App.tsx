@@ -1443,7 +1443,10 @@ function Workbench({
           initial={dialog.name}
           folder={dialog.folder}
           folders={folders}
-          submit={(name, location) => naming.submitName(dialog, name, location)}
+          language={language}
+          submit={(name, location, notebookLanguage) =>
+            naming.submitName(dialog, name, location, notebookLanguage)
+          }
           close={close}
         />
       )}

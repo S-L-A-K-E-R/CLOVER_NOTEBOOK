@@ -42,12 +42,19 @@ import {
 import type { Chart } from "../charts";
 import type { Picture, Sound } from "../media";
 import { fileBytes } from "../contents";
-import { isHeader, isSource, languageOf } from "../language";
+import {
+  isHeader,
+  isSource,
+  languageNames,
+  languageOf,
+  type Language,
+} from "../language";
 import { basename } from "../paths";
 import { isRunnable, programPath } from "../workspace";
 import type { NoticeKind, Notify } from "../notice";
 import {
   cellIndex,
+  explainCells,
   planNotebook,
   prefixEnd,
   type Problem,
@@ -364,7 +371,7 @@ export function useRunner(
       return next;
     });
   }
-  function restart(file: Doc, mode?: ExecutionMode) {
+  function restart(file: Doc, mode?: ExecutionMode, language?: Language) {
     if (!file.cells || running.current) return;
     forget(file.id);
     watches.clear(file.id);
@@ -375,6 +382,12 @@ export function useRunner(
           ? {
               ...f,
               executionMode: mode ?? f.executionMode,
+              // As in the file, which only names C++.
+              language: language
+                ? language === "c++"
+                  ? language
+                  : undefined
+                : f.language,
               cells: f.cells.map(staleCell),
             }
           : f,
@@ -382,9 +395,13 @@ export function useRunner(
     }));
     if (owner === file.id) setProblems([]);
     notify(
-      mode
-        ? t("Execution mode changed. Started a fresh session.")
-        : t("Notebook session restarted"),
+      language
+        ? t("This notebook is in {language} now. Started a fresh session.", {
+            language: languageNames[language],
+          })
+        : mode
+          ? t("Execution mode changed. Started a fresh session.")
+          : t("Notebook session restarted"),
     );
   }
   function run(file: Doc, selected?: number, action: Action = "run") {
@@ -394,6 +411,10 @@ export function useRunner(
     if (!isRunnable(file))
       return notify(t("Open a C or C++ file, or a notebook, to run."), "hint");
     const ordered = file.executionMode === "top-to-bottom";
+    // "Run through this cell" is ordered, but Free mode continues from there.
+    const livesOn =
+      workspace.files.find((f) => f.id === file.id)?.executionMode !==
+      "top-to-bottom";
     const chosen = selection?.target === file.id ? selection : undefined;
     if (
       chosen &&
@@ -420,6 +441,7 @@ export function useRunner(
           selected,
           session?.steps,
           file.executionMode,
+          { language: file.language, livesOn },
         );
       if (action === "profile")
         profiled = profileSource(
@@ -770,10 +792,8 @@ export function useRunner(
             previous,
             // Run-through is a one-off prefix plan. In Free mode record its
             // input and clock observations so the next cell can replay it.
-            ordered:
-              analyze ||
-              workspace.files.find((f) => f.id === file.id)?.executionMode ===
-                "top-to-bottom",
+            ordered: analyze || !livesOn,
+            livesOn: livesOn && file.language === "c++",
           },
           files: siblings.map((f) => ({ path: f.name, data: fileBytes(f) })),
           folders: allFolders(workspace),
@@ -847,7 +867,9 @@ export function useRunner(
         setLinkReport(explained.report);
         setProblems(
           explainMissingHeaders(
-            explainFormats(explained.problems, file, workspace.files),
+            explainCells(
+              explainFormats(explained.problems, file, workspace.files),
+            ),
           ),
         );
       }

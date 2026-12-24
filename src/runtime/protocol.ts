@@ -52,7 +52,13 @@ export type Execute = {
   coverage?: number;
   profile?: number;
   watches?: number;
-  notebook?: { count: number; previous: Trace[]; ordered?: boolean };
+  notebook?: {
+    count: number;
+    previous: Trace[];
+    ordered?: boolean;
+    // C++ objects are destroyed only for this program. The next cell has them.
+    livesOn?: boolean;
+  };
 };
 // Host values needed to reproduce a completed step in a new Wasm instance.
 // These exist only in the current page and never enter a workspace or .ccnb.

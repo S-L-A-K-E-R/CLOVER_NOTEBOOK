@@ -143,10 +143,11 @@ The name of a file decides its language: `.cpp`, `.cc`, `.cxx` and `.C` are C++,
 - **Every standard**, from C++98 to C++26, and the GNU variants. The default is C++23, the latest published one. It is a setting apart from the one of C.
 - **The C++ standard library** is libc++ 23, with exceptions, RTTI, templates such as `<ranges>` and `<format>`, coroutines and `<filesystem>`. Clover downloads it the first time a program uses C++, about 3 MB.
 - **C and C++ together** in one program work. The included C libraries are being adapted, and some only work in C for now. Functions of C need `extern "C"` in the header that C++ includes, and Clover says so when it is missing.
+- **Notebooks** can be in C++ too. The switch **C | C++** in the notebook toolbar decides, and a new notebook asks for it. Templates, functions and classes with templates go in a **Declarations** cell. [How C++ notebooks differ](docs/ccnb.md#c-notebooks)
 - **Exceptions** that nobody catches end the program with their type, their message and the line.
 - Completion, the outline, formatting, coverage, the profiler, variables and the visualizer all work. Functions are named with their class, such as `Circle::area`. Functions that the compiler can run by itself (`constexpr`) are not measured, and coroutines only have coverage. The names and namespaces that a standard does not have yet are not offered.
 
-Not available on the web: starting threads (`std::thread`, `std::async`), time zones, `<generator>`, `<stacktrace>`, `<spanstream>` and `<stdfloat>`. Rename, Go to definition, Find references and parameter hints of methods don't cover C++ yet, and notebooks use C. Running C++ needs a browser with WebAssembly exceptions: Chrome or Edge 137, Firefox 131, Safari 18.4 or later.
+Not available on the web: starting threads (`std::thread`, `std::async`), time zones, `<generator>`, `<stacktrace>`, `<spanstream>` and `<stdfloat>`. Rename, Go to definition, Find references and parameter hints of methods don't cover C++ yet. Running C++ needs a browser with WebAssembly exceptions: Chrome or Edge 137, Firefox 131, Safari 18.4 or later.
 
 ### Compiler settings
 

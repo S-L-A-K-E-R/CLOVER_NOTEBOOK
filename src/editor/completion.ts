@@ -32,6 +32,7 @@ export function completionSource(
       index,
       [...earlier, ...steps],
       file.executionMode,
+      { language: file.language },
     ).source;
     offset = code.indexOf(marker);
     if (offset < 0) throw Error("No cursor in generated source");

@@ -363,6 +363,7 @@ export function sameSource(recorded: Doc, file: Doc) {
   return (
     recorded.id === file.id &&
     recorded.source === file.source &&
+    recorded.language === file.language &&
     recorded.cells?.length === file.cells?.length &&
     !recorded.cells?.some(
       (c, i) =>

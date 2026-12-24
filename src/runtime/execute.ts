@@ -69,7 +69,7 @@ export async function execute(job: Execute, host: Host) {
   const stream = (stderr: boolean) => {
     const decoder = new TextDecoder();
     return new ConsoleStdout((chunk) => {
-      if (session?.silent) return;
+      if (session?.hidden) return;
       total += chunk.length;
       if (total > 512 * 1024)
         throw Error(
@@ -236,22 +236,22 @@ export async function execute(job: Execute, host: Host) {
         if (!session.silent && !session.complete) send({ type: "cell", index });
       },
       plot: (name: number, x: number, y: number) => {
-        if (!session?.silent) charts.point(str(name, 128) || "Series", x, y);
+        if (!session?.hidden) charts.point(str(name, 128) || "Series", x, y);
       },
       plot_chart: (title: number, x: number, y: number) => {
-        if (session?.silent) return;
+        if (session?.hidden) return;
         const text = (ptr: number) => (ptr ? str(ptr) || undefined : undefined);
         charts.start({ title: text(title), x: text(x), y: text(y) });
       },
       plot_bar: (name: number, label: number, value: number) => {
-        if (session?.silent) return;
+        if (session?.hidden) return;
         charts.bar(str(name, 128) || "Series", str(label, 128), value);
       },
       plot_histogram: (name: number, value: number) => {
-        if (!session?.silent) charts.sample(str(name, 128) || "Series", value);
+        if (!session?.hidden) charts.sample(str(name, 128) || "Series", value);
       },
       plot_bins: (count: number) => {
-        if (!session?.silent) charts.bins(count);
+        if (!session?.hidden) charts.bins(count);
       },
       plot_heatmap: (
         name: number,
@@ -259,7 +259,7 @@ export async function execute(job: Execute, host: Host) {
         rows: number,
         columns: number,
       ) => {
-        if (session?.silent) return;
+        if (session?.hidden) return;
         const count = rows * columns;
         if (rows < 1 || columns < 1 || count > chartLimits.cells)
           throw Error(
@@ -282,7 +282,7 @@ export async function execute(job: Execute, host: Host) {
         height: number,
         channels: number,
       ) => {
-        if (session?.silent) return;
+        if (session?.hidden) return;
         flush();
         const picture = media.picture(
           title ? str(title) : "",
@@ -300,7 +300,7 @@ export async function execute(job: Execute, host: Host) {
         channels: number,
         rate: number,
       ) => {
-        if (session?.silent) return;
+        if (session?.hidden) return;
         flush();
         const sound = media.sound(
           title ? str(title) : "",
@@ -357,7 +357,7 @@ export async function execute(job: Execute, host: Host) {
         color: number,
         label: number,
       ) => {
-        if (session?.silent) return;
+        if (session?.hidden) return;
         if (draw.length >= 30000)
           throw Error(t("Frame exceeds 30,000 primitives."));
         draw.push([op, x, y, a, b, color, label ? str(label, 1024) : ""]);

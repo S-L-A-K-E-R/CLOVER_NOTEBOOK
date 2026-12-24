@@ -882,6 +882,13 @@ main {
     padding: 5px;
     font-size: 11px;
   }
+  .nb-bar .separator {
+    margin: 0 2px;
+  }
+  /* The bar scrolls, and the mode is needed more often. */
+  .nb-bar .language-switch {
+    order: 1;
+  }
 }
 .notebook-scroll {
   flex: 1;

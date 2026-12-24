@@ -13,6 +13,7 @@ import {
 import {
   diagnostics,
   editedCells,
+  explainCells,
   planNotebook,
   MAX_STEPS,
 } from "../src/notebook.ts";
@@ -226,4 +227,54 @@ test("argument parsing handles quotes, empty args and escapes", () => {
     "café",
   ]);
   assert.throws(() => argv('"open'));
+});
+
+test("a C++ notebook says so in its file, and one in C stays as it was", () => {
+  const file = newDoc("demo.ccnb");
+  assert.ok(!serialize(file).includes("language"));
+  const text = serialize({ ...file, language: "c++" });
+  assert.equal(newDoc("again.ccnb", text).language, "c++");
+  assert.equal(serialize(newDoc("again.ccnb", text)), text);
+  const inC = text.replace('"c++"', '"c"');
+  assert.equal(newDoc("c.ccnb", inC).language, undefined);
+  assert.throws(
+    () => decodeNotebook(text.replace('"c++"', '"rust"')),
+    /language/,
+  );
+});
+
+test("a C++ notebook is planned as C++, and its objects outlive a Free run", () => {
+  const cells = [
+    cell("declarations", "struct A {};"),
+    cell("code", "#include <vector>\nstd::vector<int> list;"),
+  ];
+  const plan = (mode: "free" | "top-to-bottom") =>
+    planNotebook(cells, undefined, [], mode, { language: "c++" }).source;
+  assert.match(plan("free"), /#include <iostream>/);
+  assert.match(plan("free"), /extern "C" .*clover_cell/);
+  assert.match(plan("free"), /#line 1 "cell-2.cpp"\n#include <vector>/);
+  // The end of the last step comes before or after the objects are destroyed.
+  assert.match(plan("free"), /clover_cell\(2\);\n}/);
+  assert.match(plan("top-to-bottom"), /\n}\n.*clover_cell\(2\);\nreturn/);
+  assert.doesNotMatch(planNotebook(cells).source, /iostream|extern/);
+  const run = new SessionRun({ count: 1, previous: [], livesOn: true });
+  run.enter(0);
+  assert.equal(run.hidden, false);
+  run.enter(1);
+  assert.equal(run.hidden, true);
+});
+
+test("a function in a code cell gets a hint, elsewhere it does not", () => {
+  const problem = {
+    line: 1,
+    col: 1,
+    severity: "error" as const,
+    message: "function definition is not allowed here",
+  };
+  const [inCell, inFile] = explainCells([
+    { ...problem, file: "cell-2.cpp" },
+    { ...problem, file: "main.cpp" },
+  ]);
+  assert.match(inCell.hint!, /Declarations/);
+  assert.equal(inFile.hint, undefined);
 });

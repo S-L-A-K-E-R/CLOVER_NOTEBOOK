@@ -145,6 +145,8 @@ export function mergeDoc(
         mine.executionMode === base?.executionMode
           ? theirs.executionMode
           : mine.executionMode,
+      language:
+        mine.language === base?.language ? theirs.language : mine.language,
     };
   }
   if (all.some((doc) => doc.cells)) return;

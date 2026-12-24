@@ -4,7 +4,7 @@ import { cppLanguage } from "@codemirror/lang-cpp";
 // way at them. They are replaced by older ones of exactly the same length, only
 // for parsing, so every position still fits the real source.
 const forms =
-  /(?<skip>\/\/.*|\/\*[^]*?\*\/|\bR"([^()\\\s]*)\([^]*?\)\2"|"(?:\\.|[^"\\\n])*"|(?<!\w)'(?:\\.|[^'\\\n])*')|(?<list>(?<=\d\s*)>\s*[A-Za-z_]\w*\s*\{)|(?<generic>(?<=\])\s*<[^<>;{}]*>(?=\s*[({]))|(?<now>(?<=\bif\s*)!?\s*consteval\b)|(?<template>(?<=\.|->|::)\s*template\b)|(?<member>->\*)|\b(?<word>and|or|not)\b/g;
+  /(?<skip>\/\/.*|\/\*[^]*?\*\/|\bR"([^()\\\s]*)\([^]*?\)\2"|"(?:\\.|[^"\\\n])*"|(?<!\w)'(?:\\.|[^'\\\n])*')|(?<list>(?<=[\w>*&)\]]\s*)>\s*(?!(?:const|noexcept|override|final|mutable|try|requires)\b)[A-Za-z_]\w*\s*\{)|(?<generic>(?<=\])\s*<[^<>;{}]*>(?=\s*[({]))|(?<now>(?<=\bif\s*)!?\s*consteval\b)|(?<template>(?<=\.|->|::)\s*template\b)|(?<member>->\*)|\b(?<word>and|or|not)\b/g;
 const words: Record<string, string> = { and: "&& ", or: "||", not: "!  " };
 
 function closing(source: string, from: number) {

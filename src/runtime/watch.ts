@@ -5,7 +5,7 @@ import {
   isStatement,
   mayBeObject,
 } from "./cppProbes.ts";
-import { probeSource } from "./probes.ts";
+import { probeSource, unreadable } from "./probes.ts";
 import { declaratorId } from "../editor/signatures.ts";
 import { t } from "../i18n/translate.ts";
 
@@ -44,6 +44,8 @@ export function watchSource(source: string, file: string, notebook: boolean) {
     notebook,
   );
   const main = functions.find((f) => f.fn === "main");
+  // C++ files can have a main that Clover can't read.
+  if (!main && cpp && /\bmain\s*\(/.test(source)) throw unreadable();
   if (!main)
     throw Error(t("Open the file defining main to capture variables."));
   tree.iterate({
