@@ -176,6 +176,45 @@ int main() {
   await expect(console_(page)).toContainText("nothing caught an exception");
 });
 
+test("exit, limits and waiting behave in C++ as on a desktop", async ({
+  page,
+}) => {
+  await open(page, {
+    "ending.cpp": `#include <condition_variable>
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
+#include <mutex>
+using namespace std;
+struct Loud { ~Loud() { cout << "destroyed" << endl; } };
+void leave() noexcept { Loud local; exit(7); }
+int main() {
+  mutex lock;
+  unique_lock guard(lock);
+  condition_variable changed;
+  bool late = changed.wait_for(guard, chrono::milliseconds(20)) == cv_status::timeout;
+  filesystem::create_directory("data");
+  cout << late << filesystem::create_directory("data") << filesystem::canonical("data/..") << endl;
+  try { leave(); } catch (...) { cout << "caught" << endl; }
+}
+`,
+  });
+  await page.keyboard.press("F8");
+  await expect(console_(page)).toContainText("exited with code 7");
+  await expect(console_(page)).toContainText('10"/"');
+  await expect(console_(page)).not.toContainText(/destroyed|caught|stopped/);
+  await edit(
+    page,
+    `#include <iostream>
+int main() {
+  try { for (;;) std::cout << "too much output "; } catch (...) { return 3; }
+}
+`,
+  );
+  await page.keyboard.press("F8");
+  await expect(console_(page)).toContainText("Output stopped at 512 KiB");
+});
+
 test("completion in C++ knows members, namespaces and headers", async ({
   page,
 }) => {

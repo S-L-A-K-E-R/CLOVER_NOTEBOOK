@@ -89,11 +89,17 @@ const links: Record<string, DocumentationLink[]> = {
   ],
 };
 
-// The C standard itself is not free to read, so its headers use cppreference.
+// The standards themselves are not free to read, so their headers use
+// cppreference.
 export function documentation(header: string): DocumentationLink[] {
   return (
     links[header] ?? [
-      all(`https://en.cppreference.com/c/header/${header.replace(/\.h$/, "")}`),
+      all(
+        "https://en.cppreference.com/" +
+          (header.endsWith(".h")
+            ? "c/header/" + header.slice(0, -2)
+            : "cpp/header/" + header),
+      ),
     ]
   );
 }

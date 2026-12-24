@@ -158,14 +158,14 @@ The rename covers every file that shares the name: a header and the files that i
 The name of a file decides its language: `.cpp`, `.cc`, `.cxx` and `.C` are C++, and `.c` is C. The button beside Run, the icons and the status bar follow the open file. A `.h` file is read as C++ when its contents or the files around it are.
 
 - **Every standard**, from C++98 to C++26, and the GNU variants. The default is C++23, the latest published one. It is a setting apart from the one of C.
-- **The C++ standard library** is libc++ 23, with exceptions, RTTI, templates such as `<ranges>` and `<format>`, coroutines and `<filesystem>`. Clover downloads it the first time a program uses C++, about 3 MB.
+- **The C++ standard library** is libc++ 23, with exceptions, RTTI, templates such as `<ranges>` and `<format>`, coroutines and `<filesystem>`. Clover downloads it the first time a program uses C++, about 3 MB. **Standard C++** in the Libraries panel lists its headers with examples and links, and can check each of them.
 - **C and C++ together** in one program work. Functions of C need `extern "C"` in the header that C++ includes, and Clover says so when it is missing.
 - **The included libraries** all work from C++, each with an example in C++. The switch **C | C++** in the Libraries panel follows the open file. [How this is checked](#included-libraries)
 - **Notebooks** can be in C++ too. The switch **C | C++** in the notebook toolbar decides, and a new notebook asks for it. Templates, functions and classes with templates go in a **Declarations** cell. [How C++ notebooks differ](docs/ccnb.md#c-notebooks)
 - **Exceptions** that nobody catches end the program with their type, their message and the line.
 - Completion, the outline, formatting, coverage, the profiler, variables and the visualizer all work. Functions are named with their class, such as `Circle::area`. Functions that the compiler can run by itself (`constexpr`) are not measured, and coroutines only have coverage. The names and namespaces that a standard does not have yet are not offered.
 
-Not available on the web: starting threads (`std::thread`, `std::async`), time zones, `<generator>`, `<stacktrace>`, `<spanstream>` and `<stdfloat>`. Rename, Go to definition, Find references and parameter hints of methods don't cover C++ yet. Running C++ needs a browser with WebAssembly exceptions: Chrome or Edge 137, Firefox 131, Safari 18.4 or later.
+Not available on the web: starting threads (`std::thread`, `std::async`), time zones, links, permissions and times of files in `<filesystem>`, `<generator>`, `<stacktrace>`, `<spanstream>` and `<stdfloat>`. Rename, Go to definition, Find references and parameter hints of methods don't cover C++ yet. Running C++ needs a browser with WebAssembly exceptions: Chrome or Edge 137, Firefox 131, Safari 18.4 or later.
 
 ### Compiler settings
 

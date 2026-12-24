@@ -10,10 +10,11 @@ const examples = {
   })),
 };
 
-test("every library has an example in C and in C++", () => {
-  expect(examples["C++"].map(({ header }) => header).toSorted()).toEqual(
-    examples.C.map(({ header }) => header).toSorted(),
-  );
+test("every library with an example in C has one in C++", () => {
+  const inCpp = examples["C++"].map(({ header }) => header);
+  expect(
+    examples.C.map(({ header }) => header).filter((h) => !inCpp.includes(h)),
+  ).toEqual([]);
 });
 
 for (const [language, all] of Object.entries(examples))
@@ -34,6 +35,11 @@ for (const [language, all] of Object.entries(examples))
       if (example.includes("InitWindow") || header === "SDL3/SDL.h") {
         await expect(canvas).toBeVisible();
         await canvas.press("Escape", { delay: 180 });
+      }
+      if (example.includes("std::cin")) {
+        const input = page.getByLabel("Program input");
+        await input.fill("Clover");
+        await input.press("Enter");
       }
       const output = page.locator(".console");
       // A chart, a sound or a window comes to the front by itself.
