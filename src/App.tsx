@@ -129,6 +129,11 @@ import { useImports } from "./workbench/useImports";
 import { useMarkdownExport } from "./workbench/useMarkdownExport";
 import { useNaming } from "./workbench/useNaming";
 import { useNarrow } from "./workbench/useNarrow";
+import { StorageDialog } from "./workbench/StorageDialog";
+import {
+  useStorageSpace,
+  type StorageSpace,
+} from "./workbench/useStorageSpace";
 import { useNotice } from "./workbench/useNotice";
 import { ChangesBar } from "./workbench/ChangesBar";
 import { DeletedFileDialog } from "./workbench/DeletedFileDialog";
@@ -219,6 +224,7 @@ export default function App({
   const repositoryList = useRepositoryList(repositoryKeys, signIn.fetcher);
   const account = useGitHubAccount(repositoryKeys, signIn.fetcher);
   const userLibraries = useUserLibraries();
+  const space = useStorageSpace();
   // Here, so that it stays open when another workspace opens.
   const terminalWindow = useTerminalWindow();
   return (
@@ -232,6 +238,7 @@ export default function App({
       repositoryList={repositoryList}
       account={account}
       userLibraries={userLibraries}
+      space={space}
       terminalWindow={terminalWindow}
       switched={current.epoch > 0}
       startSide={current.side}
@@ -253,6 +260,7 @@ function Workbench({
   repositoryList,
   account,
   userLibraries,
+  space,
   terminalWindow,
   switched,
   startSide = "Explorer",
@@ -266,6 +274,7 @@ function Workbench({
   repositoryList: RepositoryList;
   account?: Account;
   userLibraries: UserLibraries;
+  space: StorageSpace;
   terminalWindow: TerminalWindow;
   switched: boolean;
   // The side panel that is open at first.
@@ -345,6 +354,7 @@ function Workbench({
     },
     initial: switched ? undefined : initial,
     writable,
+    space,
     notify,
     dialogOpen: !!dialog,
     noticeOpen: !!notice,
@@ -1498,6 +1508,15 @@ function Workbench({
               .filter((action) => !action.zoomRow),
             ...paletteActions(commands, s),
           ]}
+          close={close}
+        />
+      )}
+      {dialog?.type === "storage" && (
+        <StorageDialog
+          space={space}
+          save={save}
+          exportWorkspace={commands.exportWorkspace}
+          sync={() => showDialog({ type: "sync" })}
           close={close}
         />
       )}

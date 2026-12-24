@@ -969,6 +969,9 @@ dialog h2 {
 .saved[aria-busy="true"] {
   --save-highlight: var(--soft);
 }
+.saved.low {
+  color: var(--warn);
+}
 .saved.error {
   color: var(--bad);
   --save-highlight: var(--bad);

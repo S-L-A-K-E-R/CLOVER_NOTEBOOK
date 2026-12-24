@@ -66,6 +66,7 @@ export type Dialog =
         | "new-repository"
         | "palette"
         | "pin-terminal"
+        | "storage"
         | "sync"
         | "workspaces";
     }
