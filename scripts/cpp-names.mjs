@@ -1,0 +1,78 @@
+// Lists the names of the C++ library with their headers, for completion. The
+// library comes with a file for each header that names what it offers.
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cppEdition } from "../src/cppHeaders.ts";
+
+const folder =
+  "node_modules/wasi-sysroot-wasm32-wasip1/share/libc++/v1/std/";
+// What our copy of the library was made without.
+const missing =
+  /_LIBCPP_HAS_TIME_ZONE_DATABASE|_LIBCPP_HAS_EXPERIMENTAL_OPTIONAL|__STDCPP_B?FLOAT|REMOVED_UNCAUGHT/;
+// Names that many headers offer belong to one.
+const homes = {
+  hash: "functional",
+  swap: "utility",
+  get: "tuple",
+  tuple_size: "tuple",
+  tuple_element: "tuple",
+  formatter: "format",
+  size_t: "cstddef",
+  FILE: "cstdio",
+  begin: "iterator",
+  end: "iterator",
+  size: "iterator",
+  exchange: "utility",
+  pair: "utility",
+  move: "utility",
+  print: "print",
+  println: "print",
+  common_type: "type_traits",
+  uses_allocator: "memory",
+};
+const names = {};
+for (const file of readdirSync(folder)) {
+  const header = file.replace(/\.inc$/, "");
+  if (!cppEdition.has(header)) continue;
+  const found = {};
+  const conditions = [];
+  for (const row of readFileSync(folder + file, "utf8").split("\n")) {
+    const line = row.replace(/\/\/.*/, "").trim();
+    const directive = /^#\s*(\w+)\s*(.*)$/.exec(line);
+    if (directive) {
+      const [, kind, condition] = directive;
+      if (kind.startsWith("if"))
+        conditions.push({
+          year: Number(/_LIBCPP_STD_VER >= (\d+)/.exec(condition)?.[1] ?? 0),
+          absent: condition === "0" || missing.test(condition),
+        });
+      else if (kind === "endif") conditions.pop();
+      else if (kind === "else") conditions.at(-1).absent ^= true;
+      continue;
+    }
+    const name = /^using (?:::)?std::([\w:]+)\s*(?:_LIBCPP_USING_IF_EXISTS)?;/.exec(
+      line,
+    )?.[1];
+    if (
+      !name ||
+      name.startsWith("operator") ||
+      name.includes("__") ||
+      conditions.some(({ absent }) => absent) ||
+      (homes[name] && homes[name] !== header)
+    )
+      continue;
+    const year = Math.max(0, ...conditions.map((c) => c.year));
+    (found[year] ??= new Set()).add(name);
+  }
+  if (Object.keys(found).length)
+    names[header] = Object.fromEntries(
+      Object.entries(found).map(([year, list]) => [year, [...list].join(" ")]),
+    );
+}
+const total = Object.values(names).flatMap(Object.values).join(" ").split(" ");
+if (total.length < 2000 || !names.vector || !names.iostream[0].includes("cout"))
+  throw Error("The list of C++ names looks wrong.");
+writeFileSync(
+  "src/editor/cppNames.generated.json",
+  JSON.stringify(names, null, 1) + "\n",
+);
+console.log(`Prepared ${total.length} names of the C++ library`);

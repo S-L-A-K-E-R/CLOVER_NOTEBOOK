@@ -1,5 +1,6 @@
 import { definition } from "../editor/definition";
 import { prepareRename, symbolAt } from "../editor/symbols";
+import { languageOf } from "../language";
 import type { Doc } from "../model";
 import { err } from "../runtime/protocol";
 import { isCEditor } from "../workspace";
@@ -31,7 +32,12 @@ export function useSymbolCommands({
       id = currentId(),
       offset = editors.current.get(id)?.state.selection.main.head,
     ) => {
-      if (!file || offset === undefined || !isCEditor(file, id))
+      if (
+        !file ||
+        offset === undefined ||
+        !isCEditor(file, id) ||
+        languageOf(file, files) !== "c"
+      )
         return notify(t("Select a C symbol first."), "hint");
       try {
         act(file, id, offset);

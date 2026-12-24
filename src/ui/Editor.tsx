@@ -49,6 +49,7 @@ import {
   acceptCompletion,
   type CompletionContext,
   type Completion,
+  type CompletionResult,
   closeCompletion,
   pickedCompletion,
 } from "@codemirror/autocomplete";
@@ -61,12 +62,15 @@ import { tabKey } from "../editor/tabKey";
 import { showChanges, type ChangeCounts } from "../editor/changes";
 import { commentMarks } from "../editor/commentMarks";
 import { conflictActions } from "../editor/conflictActions";
-import { clangOptions, type Suggest } from "../editor/completion";
+import { clangOptions, cppOptions, type Suggest } from "../editor/completion";
 import { headerNames } from "../editor/headerNames";
 import type { UserLibrary } from "../userLibraries/library";
 import type { Problem } from "../notebook";
 import type { Doc, Settings } from "../model";
 import { resolveTheme } from "../theme";
+import { cppYear } from "../cppHeaders";
+import { cppWords, loadCppNames } from "../editor/cppWords";
+import { isCodeFile, languageOf } from "../language";
 import { standardWords, edition } from "../editor/standardWords";
 import { whenNear } from "./nearView";
 import { SleepingCode } from "./SleepingCode";
@@ -90,6 +94,27 @@ const snippets = [
     detail: "print line",
     type: "snippet",
   }),
+];
+const cppSnippets = [
+  snippets[0],
+  snippetCompletion("for (const auto &${item} : ${items}) {\n\t${}\n}", {
+    label: "for each",
+    detail: "loop",
+    type: "snippet",
+  }),
+  snippetCompletion("int main() {\n\t${}\n}", {
+    label: "main",
+    detail: "entry point",
+    type: "snippet",
+  }),
+  snippetCompletion(
+    "try {\n\t${}\n} catch (const std::exception &${error}) {\n\t${}\n}",
+    {
+      label: "try",
+      detail: "catch",
+      type: "snippet",
+    },
+  ),
 ];
 const semanticSource = Facet.define<() => EditorProps>();
 function withHeader(word: {
@@ -124,6 +149,7 @@ function headerCompletions(
   const [getProps] = context.state.facet(semanticSource);
   const { settings, completionScope } = getProps();
   const { file, files, libraries } = completionScope;
+  const cpp = languageOf(file, files) === "c++";
   const mark = opened.text.search(/[<"]/);
   const quoted = opened.text[mark] === '"';
   const close = quoted ? '"' : ">";
@@ -131,8 +157,9 @@ function headerCompletions(
     file,
     files,
     quoted,
-    edition(settings.standard),
+    cpp ? cppYear(settings.cppStandard) : edition(settings.standard),
     libraries,
+    cpp,
   ).map(({ name, detail, likely }): Completion => ({
     label: name,
     detail,
@@ -149,6 +176,55 @@ function headerCompletions(
     },
   }));
   return { from: opened.from + mark + 1, options, validFor: /^[^<>"\n]*$/ };
+}
+async function cppCompletions(
+  context: CompletionContext,
+): Promise<CompletionResult | null> {
+  const [getProps] = context.state.facet(semanticSource);
+  const { complete, settings, identity, completionScope } = getProps();
+  const { file, files } = completionScope;
+  const before = context.matchBefore(/\w*$/)!;
+  const { from } = before;
+  const member = context.matchBefore(/(?:\.|->)\s*\w*$/);
+  const scope =
+    context.matchBefore(/(?:\w+::)+\w*$/)?.text.replace(/\w*$/, "") ?? "";
+  if (!member && !scope && !context.explicit && before.text.length < 2)
+    return null;
+  const source = context.state.doc.toString();
+  const options: Completion[] = [];
+  await loadCppNames().catch(() => {});
+  if (member || scope || context.explicit) {
+    const place = member ? "member" : scope ? "scope" : "anywhere";
+    const output = await complete(source, from);
+    if (
+      context.aborted ||
+      getProps().settings.cppStandard !== settings.cppStandard
+    )
+      return null;
+    options.push(...cppOptions(output, place));
+  }
+  if (!member) {
+    const known = new Set(options.map((option) => option.label));
+    const words = cppWords(
+      settings.cppStandard,
+      file,
+      files,
+      identity,
+      source,
+      from,
+      scope,
+    );
+    for (const word of words)
+      if (!known.has(word.label)) options.push(withHeader(word));
+    if (!scope)
+      options.push(
+        ...cppSnippets.filter(
+          ({ label }) =>
+            label !== "for each" || cppYear(settings.cppStandard) >= 2011,
+        ),
+      );
+  }
+  return options.length ? { from, options, validFor: /^\w*$/ } : null;
 }
 async function completions(context: CompletionContext) {
   const [getProps] = context.state.facet(semanticSource);
@@ -174,6 +250,7 @@ async function completions(context: CompletionContext) {
     ].includes(node.name)
   )
     return null;
+  if (languageOf(file, files) === "c++") return cppCompletions(context);
   const before = context.matchBefore(/\w*$/);
   if (!before || (!member && !context.explicit && before.text.length < 2))
     return null;
@@ -303,7 +380,7 @@ export function Editor(p: EditorProps) {
         : [foldGutter(), highlightActiveLineGutter(), highlightActiveLine()],
       p.md
         ? markdown()
-        : /\.[ch]$/.test(p.name)
+        : isCodeFile(p.name)
           ? [
               cpp(),
               parameterHints,
@@ -485,7 +562,7 @@ export function Editor(p: EditorProps) {
   }, [p.text]);
   useEffect(() => {
     if (view.current) closeCompletion(view.current);
-  }, [p.settings.standard]);
+  }, [p.settings.standard, p.settings.cppStandard]);
   // A font can arrive after the editor has measured its text in another one.
   useEffect(() => {
     const measureAgain = () => {

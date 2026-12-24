@@ -123,7 +123,7 @@ const shellScript: Highlight = (code, emit) =>
 const languages: [names: string, highlight: Highlight][] = [
   ["c h", highlightC],
   [
-    "cpp c++ cc cxx hpp hh h++ hxx",
+    "cpp c++ cc cxx hpp hh h++ hxx ipp tpp txx tcc inl",
     parsed(cppLanguage.parser, [
       { tag: t.standard(t.typeName), class: "pl-k" },
       { tag: t.propertyName, class: "" },

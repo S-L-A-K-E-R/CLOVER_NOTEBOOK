@@ -1,0 +1,320 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const console_ = (page: Page) => page.locator(".console");
+const suggestions = (page: Page) =>
+  page.locator(".cm-tooltip-autocomplete[role], .cm-tooltip-autocomplete");
+
+/** Opens these files, the last one in front. */
+async function open(page: Page, files: Record<string, string>) {
+  await page.goto("./");
+  await add(page, files);
+}
+async function add(page: Page, files: Record<string, string>) {
+  await page.locator('input[type="file"]').setInputFiles(
+    Object.entries(files).map(([name, value]) => ({
+      name,
+      mimeType: "text/plain",
+      buffer: Buffer.from(value),
+    })),
+  );
+  await expect(page.locator(".tab.current")).toContainText(
+    Object.keys(files).at(-1)!,
+  );
+}
+async function edit(page: Page, code: string) {
+  await page.locator(".cm-content").first().click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.insertText(code);
+}
+async function runTool(page: Page, name: string) {
+  await page.getByRole("button", { name: "Run options" }).click();
+  await page.getByText(name, { exact: true }).click();
+}
+
+test("a C++ project runs with input, several files, exceptions and the standard library", async ({
+  page,
+}) => {
+  await open(page, {
+    "shape.hpp": `#pragma once
+#include <string>
+namespace shapes {
+class Shape {
+ public:
+  virtual ~Shape() = default;
+  virtual double area() const = 0;
+  std::string label() const;
+};
+class Square : public Shape {
+  double side;
+ public:
+  explicit Square(double side);
+  double area() const override;
+};
+}
+`,
+    "shape.cpp": `#include "shape.hpp"
+#include <stdexcept>
+std::string shapes::Shape::label() const { return "area " + std::to_string(static_cast<int>(area())); }
+shapes::Square::Square(double side) : side(side) {
+  if (side < 0) throw std::invalid_argument("negative side");
+}
+double shapes::Square::area() const { return side * side; }
+`,
+    "main.cpp": `#include <algorithm>
+#include <iostream>
+#include <map>
+#include <memory>
+#include <print>
+#include <vector>
+#include "shape.hpp"
+
+int main() {
+  int side;
+  while (std::cin >> side) {
+    try {
+      std::unique_ptr<shapes::Shape> shape = std::make_unique<shapes::Square>(side);
+      std::cout << shape->label() << std::endl;
+    } catch (const std::exception &error) {
+      std::cout << "caught: " << error.what() << std::endl;
+      break;
+    }
+  }
+  std::vector<int> list{3, 1, 2};
+  std::ranges::sort(list);
+  std::map<std::string, int> ages{{"Ada", 36}};
+  std::println("{} {}", list, ages);
+}
+`,
+  });
+  await expect(page.locator(".top")).toContainText("C++23");
+  await expect(
+    page.locator(".cm-content .tok-keyword, .cm-line span").first(),
+  ).toBeVisible();
+  await page.keyboard.press("F8");
+  await expect(console_(page)).toContainText(
+    "Linked automatically · main.cpp, shape.cpp",
+  );
+  const input = page.getByLabel("Program input");
+  await input.fill("4");
+  await input.press("Enter");
+  await expect(console_(page)).toContainText("area 16");
+  await input.fill("-1");
+  await input.press("Enter");
+  await expect(console_(page)).toContainText("caught: negative side");
+  await expect(console_(page)).toContainText('[1, 2, 3] {"Ada": 36}');
+  await expect(console_(page)).toContainText("exited with code 0");
+});
+
+test("the standard of C++ is chosen beside Run and kept apart from the one of C", async ({
+  page,
+}) => {
+  await open(page, {
+    "both.c": "int main(void) { return 0; }",
+    "main.cpp":
+      '#include <cstdio>\nint main() { std::printf("version %ld\\n", (long)__cplusplus); }',
+  });
+  const standard = page.locator(".top").getByRole("button", {
+    name: "C++ standard",
+  });
+  for (const [name, version] of [
+    ["C++98", "199711"],
+    ["C++11", "201103"],
+    ["C++14", "201402"],
+    ["C++17", "201703"],
+    ["C++20", "202002"],
+    ["C++23", "202302"],
+    ["C++26", "202400"],
+  ]) {
+    await standard.click();
+    await page
+      .getByRole("menuitem", { name })
+      .or(page.locator(".menu button", { hasText: name }))
+      .first()
+      .click();
+    await expect(standard).toContainText(name);
+    await page.keyboard.press("F8");
+    await expect(console_(page)).toContainText(`version ${version}`);
+  }
+  await expect(page.locator(".saved")).toContainText("Saved locally");
+  await page.reload();
+  await expect(standard).toContainText("C++26");
+  await page
+    .locator(".tab", { hasText: "both.c" })
+    .locator("button")
+    .first()
+    .click();
+  await expect(
+    page.locator(".top").getByRole("button", { name: "C standard" }),
+  ).toBeVisible();
+});
+
+test("problems of C++ are explained: the compiler, the linker and exceptions", async ({
+  page,
+}) => {
+  await open(page, { "main.cpp": "int main() { int x = nothing; }" });
+  await page.keyboard.press("F8");
+  const problems = page.locator(".problems");
+  await expect(problems).toContainText("nothing");
+  await edit(
+    page,
+    "namespace shop { int price(int); }\nint main() { return shop::price(3); }",
+  );
+  await page.keyboard.press("F8");
+  await expect(problems).toContainText("shop::price(int)");
+  await edit(
+    page,
+    `#include <stdexcept>
+void check(int n) {
+  if (n > 2) throw std::runtime_error("too many");
+}
+int main() {
+  check(3);
+}`,
+  );
+  await page.keyboard.press("F8");
+  await expect(console_(page)).toContainText("too many");
+  await expect(console_(page)).toContainText("nothing caught an exception");
+});
+
+test("completion in C++ knows members, namespaces and headers", async ({
+  page,
+}) => {
+  await open(page, { "main.cpp": "" });
+  await edit(
+    page,
+    `#include <vector>
+struct Point { int across; int down() const { return 1; } private: int secret; };
+int main() {
+  std::vector<int> list;
+  Point point;
+  `,
+  );
+  await page.keyboard.type("list.");
+  await expect(suggestions(page)).toContainText("push_back");
+  await expect(suggestions(page)).not.toContainText("operator");
+  await page.keyboard.type("push_b");
+  await page.keyboard.press("Tab");
+  await page.keyboard.insertText("(3); point");
+  await page.keyboard.type(".");
+  await expect(suggestions(page)).toContainText("across");
+  await expect(suggestions(page)).toContainText("down");
+  await expect(suggestions(page)).not.toContainText("secret");
+  await page.keyboard.press("Escape");
+  await page.keyboard.insertText("across = 1;\n  std");
+  await page.keyboard.type("::unordered_ma");
+  await expect(suggestions(page)).toContainText("unordered_map");
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".cm-content")).toContainText(
+    "#include <unordered_map>",
+  );
+  await expect(page.locator(".cm-content")).toContainText("std::unordered_map");
+  await page.keyboard.insertText("<int, int> table; return table.size(); }");
+  await page.keyboard.press("F8");
+  await expect(console_(page)).toContainText("exited with code 0");
+});
+
+test("completion works inside of a header of C++, also when it ends in .h", async ({
+  page,
+}) => {
+  await open(page, { "main.cpp": "int main() {}", "list.h": "" });
+  await edit(
+    page,
+    "#pragma once\n#include <string>\nclass Person {\n  std::string name;\n  auto length() { return name",
+  );
+  await page.keyboard.type(".");
+  await expect(suggestions(page)).toContainText("append");
+  await expect(suggestions(page)).toContainText("at");
+});
+
+const analyzed = `#include <iostream>
+#include <vector>
+struct Stack {
+  std::vector<int> items;
+  void push(int item) { items.push_back(item); }
+  int unused() { return 1; }
+};
+int check(int n) {
+  if (n > 2) throw n;
+  return n;
+}
+int main() {
+  Stack stack;
+  std::vector<int> seen;
+  for (int i = 1; i < 5; i++) {
+    try {
+      stack.push(check(i));
+      seen.push_back(i);
+    } catch (int bad) {
+      std::cout << "bad " << bad << std::endl;
+      break;
+    }
+  }
+  return 0;
+}
+`;
+
+test("coverage, the profiler, variables and the visualizer work in C++", async ({
+  page,
+}) => {
+  await open(page, { "main.cpp": analyzed });
+  await runTool(page, "Run with coverage");
+  await expect(page.locator(".cm-coverage.missed")).toContainText("unused");
+  await expect(
+    page.locator(".cm-coverage.covered", { hasText: "break;" }),
+  ).toBeVisible();
+
+  await runTool(page, "Profile execution");
+  await expect(page.locator(".profile-report")).toContainText("Stack::push");
+  await expect(page.locator(".profile-report")).toContainText("check");
+
+  await page.getByRole("button", { name: "Variables", exact: true }).click();
+  const watches = page.locator(".watches");
+  await watches.getByRole("checkbox").check();
+  await page.locator(".run button").first().click();
+  await expect(watches).toContainText("[1, 2]");
+  await watches.getByRole("textbox").fill("seen[1]");
+  await watches.getByRole("textbox").press("Enter");
+  await expect(
+    watches.locator(".watch-row", { hasText: "seen[1]" }),
+  ).toContainText("2");
+
+  await runTool(page, "Visualize execution");
+  const slider = page.getByLabel("Execution step", { exact: true });
+  await expect(slider).toBeVisible();
+  await expect(page.locator(".viz-line")).toContainText("main()");
+  const last = Number(await slider.getAttribute("max"));
+  const lines: string[] = [];
+  for (let step = 1; step <= last; step++) {
+    await slider.fill(String(step));
+    lines.push((await page.locator(".viz-line").textContent())!);
+  }
+  const text = lines.join("\n");
+  expect(text).toContain("throw n;");
+  expect(text).toContain("catch (int bad)");
+  await expect(page.locator(".viz-vars")).toContainText("seen");
+});
+
+test("a new C++ file starts with a program, an outline and a formatter of its own", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "New C++ file" }).click();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(page.locator(".tab.current")).toContainText("untitled.cpp");
+  await expect(page.locator(".cm-content")).toContainText(
+    "#include <iostream>",
+  );
+  await page.keyboard.press("F8");
+  await expect(console_(page)).toContainText("exited with code 0");
+  await edit(
+    page,
+    "class A{public:int f()const{return 1;}\ntemplate<class T>T g(T x){return x;}};\nint main(){return A().f()-1;}",
+  );
+  await page.locator(".outline-title").click();
+  await expect(page.locator(".outline")).toContainText("A::f()");
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("Shift+Alt+f");
+  await expect(page.locator(".cm-content")).toContainText(
+    "int f() const { return 1; }",
+  );
+});

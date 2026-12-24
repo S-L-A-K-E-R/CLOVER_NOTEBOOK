@@ -6,6 +6,9 @@ import { MinimapControls } from "./MinimapControls";
 import {
   standards,
   standardYears,
+  cppStandards,
+  cppStandardYears,
+  restoreCppStandard,
   availableStandard,
   comingSoon,
   c23Preview,
@@ -226,6 +229,23 @@ export function Preferences({ s, change, close, start }: Props) {
               )}
             </p>
           )}
+          <Row name={t("C++ standard")} detail={"Clang 22.1.8 · libc++ 23.1.2"}>
+            <select
+              value={s.cppStandard}
+              onChange={(e) =>
+                change({
+                  cppStandard: restoreCppStandard(e.currentTarget.value),
+                })
+              }
+            >
+              {cppStandards.map((id) => (
+                <option key={id} value={id}>
+                  {id.toUpperCase()}
+                  {cppStandardYears[id] && ` · ${cppStandardYears[id]}`}
+                </option>
+              ))}
+            </select>
+          </Row>
           <Row
             name={t("Optimization")}
             detail={t(optimizationDetails[s.optimization])}
@@ -240,9 +260,9 @@ export function Preferences({ s, change, close, start }: Props) {
             {check("warnings")}
           </Row>
           <Row
-            name={t("Link all C files")}
+            name={t("Link all source files")}
             detail={t(
-              "Build every .c file, not only the ones a program needs. Use a single main.",
+              "Build every C and C++ file, not only the ones a program needs. Use a single main.",
             )}
           >
             {check("project")}

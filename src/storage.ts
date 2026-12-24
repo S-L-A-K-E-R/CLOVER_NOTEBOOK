@@ -3,6 +3,7 @@ import type { HistoryStep } from "./history";
 import sample from "./signals.ccnb?raw";
 import {
   defaults,
+  restoreCppStandard,
   restoreParameterHelp,
   restoreStandard,
   newDoc,
@@ -105,6 +106,7 @@ export async function restore(): Promise<Saved> {
   };
   settings.language = restoreLanguage(settings.language);
   settings.standard = restoreStandard(settings.standard);
+  settings.cppStandard = restoreCppStandard(settings.cppStandard);
   settings.parameterHelp = restoreParameterHelp(settings.parameterHelp);
   settings.zoom = restoreZoom(settings.zoom);
   settings.motionSpeed = restoreMotionSpeed(settings.motionSpeed);

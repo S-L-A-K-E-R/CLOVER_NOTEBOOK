@@ -8,8 +8,11 @@ import {
   Square,
   SquareTerminal,
 } from "lucide-react";
+import type { Language } from "../language";
 import {
   availableStandard,
+  cppStandards,
+  cppStandardYears,
   standards,
   standardYears,
   type Doc,
@@ -20,11 +23,18 @@ import { BrandSignature } from "../ui/Brand";
 import { IconButton, keyHint, TextOnly } from "../ui/common";
 import { isRunnable } from "../workspace";
 import type { MenuAt } from "./Menu";
-import { menuNames, type Commands, type MenuName, type Menus } from "./types";
+import {
+  menuNames,
+  type Action,
+  type Commands,
+  type MenuName,
+  type Menus,
+} from "./types";
 import { t } from "../i18n/translate";
 
 export function TopBar({
   file,
+  language,
   settings: s,
   runner: r,
   menus,
@@ -33,6 +43,7 @@ export function TopBar({
   commands: c,
 }: {
   file?: Doc;
+  language: Language;
   settings: Settings;
   runner: Runner;
   menus: Menus;
@@ -43,6 +54,24 @@ export function TopBar({
 }) {
   const textOnly = useContext(TextOnly);
   const canRun = isRunnable(file);
+  const cpp = language === "c++";
+  const chooseStandard: Action[] = cpp
+    ? cppStandards
+        .filter((id) => id.startsWith("c"))
+        .map((cppStandard) => ({
+          label: cppStandard.toUpperCase(),
+          year: cppStandardYears[cppStandard],
+          do: () => c.changeSettings({ cppStandard }),
+        }))
+    : standards
+        .filter((id) => id.startsWith("c"))
+        .map((standard) => ({
+          label: standard.toUpperCase(),
+          year: standardYears[standard],
+          disabled: !availableStandard(standard),
+          comingSoon: !availableStandard(standard),
+          do: () => c.changeSettings({ standard }),
+        }));
   return (
     <header className="top">
       <BrandSignature notebook={!!file?.cells} />
@@ -95,20 +124,12 @@ export function TopBar({
       <span className="separator" />
       <button
         className="std"
-        aria-label={t("C standard")}
+        aria-label={cpp ? t("C++ standard") : t("C standard")}
         onClick={(e) =>
           menuAt(
             "standard",
             [
-              ...standards
-                .filter((id) => id.startsWith("c"))
-                .map((standard) => ({
-                  label: standard.toUpperCase(),
-                  year: standardYears[standard],
-                  disabled: !availableStandard(standard),
-                  comingSoon: !availableStandard(standard),
-                  do: () => c.changeSettings({ standard }),
-                })),
+              ...chooseStandard,
               {
                 label: t("More compiler settings…"),
                 do: () => c.showSettings(1),
@@ -119,7 +140,7 @@ export function TopBar({
           )
         }
       >
-        {s.standard.toUpperCase()}
+        {(cpp ? s.cppStandard : s.standard).toUpperCase()}
         <ChevronDown />
       </button>
       <div className={"run " + (r.busy ? "stop" : "")}>

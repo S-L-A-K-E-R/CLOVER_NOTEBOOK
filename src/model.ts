@@ -1,4 +1,5 @@
 import type { LanguageSetting } from "./i18n/languages.ts";
+import { isCppSource, type Language } from "./language.ts";
 import { basename, dirname, join, parents, splitExtension } from "./paths.ts";
 import { readCharts, readSeries, type Chart } from "./charts.ts";
 import { mediaLimits, readPictures, type Picture } from "./media.ts";
@@ -36,6 +37,8 @@ export type Doc = {
   bytes?: Uint8Array;
   cells?: Cell[];
   executionMode?: ExecutionMode;
+  // Only for a notebook, and C without it. Use languageOf for any file.
+  language?: Language;
 };
 export type Workspace = {
   files: Doc[];
@@ -121,6 +124,37 @@ export function restoreStandard(value: unknown): Standard {
   if (availableStandard(value)) return value;
   return value === "gnu23" ? "gnu17" : "c17";
 }
+export const cppStandards = [
+  "c++26",
+  "c++23",
+  "c++20",
+  "c++17",
+  "c++14",
+  "c++11",
+  "c++03",
+  "c++98",
+  "gnu++26",
+  "gnu++23",
+  "gnu++20",
+  "gnu++17",
+  "gnu++14",
+  "gnu++11",
+  "gnu++03",
+  "gnu++98",
+] as const;
+export type CppStandard = (typeof cppStandards)[number];
+// ISO/IEC 14882 publication years. C++26 is not published yet.
+export const cppStandardYears: Partial<Record<CppStandard, number>> = {
+  "c++23": 2024,
+  "c++20": 2020,
+  "c++17": 2017,
+  "c++14": 2014,
+  "c++11": 2011,
+  "c++03": 2003,
+  "c++98": 1998,
+};
+export const restoreCppStandard = (value: unknown): CppStandard =>
+  cppStandards.find((id) => id === value) ?? "c++23";
 export type ParameterHelp = "Hold Ctrl" | "Automatic" | "Off";
 // It was Alt before, which also opens the menu bar in Firefox.
 export const restoreParameterHelp = (value: unknown): ParameterHelp =>
@@ -129,6 +163,7 @@ export type Dock = "Bottom" | "Right" | "Floating" | "Full screen";
 export type Settings = ThemeSettings & {
   language: LanguageSetting;
   standard: Standard;
+  cppStandard: CppStandard;
   optimization: "0" | "1" | "2" | "3" | "s";
   warnings: boolean;
   project: boolean;
@@ -162,6 +197,7 @@ export type Settings = ThemeSettings & {
 export const defaults: Settings = {
   language: "auto",
   standard: "c17",
+  cppStandard: "c++23",
   optimization: "0",
   warnings: true,
   project: false,
@@ -203,6 +239,14 @@ int main(void) {
     return 0;
 }
 `;
+export const helloCpp = `#include <iostream>
+
+int main() {
+    std::cout << "Hello, Clover!\\n";
+}
+`;
+export const startOf = (name: string) =>
+  name.endsWith(".c") ? hello : isCppSource(name) ? helloCpp : "";
 // Names that every system can store. A leading "-" would read as a compiler
 // option.
 const portable = (name: string) =>
@@ -276,7 +320,7 @@ export function newDoc(name: string, source?: string): Doc {
   return {
     id,
     name,
-    ...splitFormat(source ?? (name.endsWith(".c") ? hello : "")),
+    ...splitFormat(source ?? startOf(name)),
   };
 }
 // A free path for a new file. A folder can hold the wanted name too.

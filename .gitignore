@@ -12,3 +12,4 @@ test-results/
 preview-public/
 dist-c23/
 src/editor/parameters.generated.json
+src/editor/cppNames.generated.json

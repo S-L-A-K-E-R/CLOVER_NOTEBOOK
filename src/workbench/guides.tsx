@@ -34,13 +34,13 @@ const Key = ({ of }: { of: ShortcutName }) => keyHint(t(shortcutKey(of)));
 export const guides: Guide[] = [
   {
     id: "run",
-    title: msg("Run a C program"),
+    title: msg("Run a program"),
     summary: msg("Build, run and answer input"),
     icon: Play,
     steps: () => [
       <>
-        {t(
-          "Create a C file. It opens with a small program that is ready to run.",
+        {rich(
+          "Create a C or C++ file. It opens with a small program that is ready to run. Its name decides the language: <code>.c</code> is C and <code>.cpp</code> is C++.",
         )}
       </>,
       <>
@@ -99,7 +99,7 @@ export const guides: Guide[] = [
   {
     id: "project",
     title: msg("Build a larger project"),
-    summary: msg("Folders, headers and several C files"),
+    summary: msg("Folders, headers and several source files"),
     icon: FolderTree,
     steps: () => [
       <>
@@ -114,7 +114,7 @@ export const guides: Guide[] = [
       </>,
       <>
         {rich(
-          "Run the file that contains <code>main</code>. Clover finds the other C files it needs and names them in the terminal. <b>Choose C files</b> there lets you decide yourself.",
+          "Run the file that contains <code>main</code>. Clover finds the other source files it needs and names them in the terminal. <b>Choose source files</b> there lets you decide yourself.",
         )}
       </>,
       <>
@@ -131,7 +131,11 @@ export const guides: Guide[] = [
     summary: msg("Visualizer, coverage and profiler"),
     icon: Workflow,
     steps: () => [
-      <>{rich("Open a C file or notebook, then open the <b>Run</b> menu.")}</>,
+      <>
+        {rich(
+          "Open a C or C++ file, or a notebook, then open the <b>Run</b> menu.",
+        )}
+      </>,
       <>
         {rich(
           "<b>Visualize execution</b> records the program. Step forward and back to watch variables, arrays and function calls change.",

@@ -140,7 +140,7 @@ export default function PrintDialog({
         picked,
       ],
       ["all", t("All files"), all],
-      ["c", t("C files, headers and notebooks"), all.filter(isCSource)],
+      ["c", t("Code files, headers and notebooks"), all.filter(isCSource)],
       ["open", t("Open tabs"), all.filter((f) => tabs.has(f.id))],
     ];
     // Each list of files only once.

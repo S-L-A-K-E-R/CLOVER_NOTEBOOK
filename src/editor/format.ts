@@ -1,7 +1,7 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
 import type { SyntaxNode, Tree } from "@lezer/common";
 import type { Doc } from "../model.ts";
-import type { Problem } from "../notebook.ts";
+import { cellIndex, type Problem } from "../notebook.ts";
 import { t } from "../i18n/translate.ts";
 
 const output = new Set(["printf", "fprintf", "sprintf", "snprintf"]);
@@ -92,10 +92,11 @@ export function explainFormats(problems: Problem[], file: Doc, files: Doc[]) {
   >();
   return problems.map((p) => {
     if (!p.message.includes("-Wformat")) return p;
-    const cell = file.cells && /^cell-(\d+)\.c$/.exec(p.file);
-    const source = cell
-      ? file.cells?.[+cell[1] - 1]?.source
-      : files.find((f) => f.name === p.file)?.source;
+    const cell = file.cells && cellIndex(p.file);
+    const source =
+      cell === undefined
+        ? files.find((f) => f.name === p.file)?.source
+        : file.cells?.[cell]?.source;
     if (!source || source.length > 512 * 1024) return p;
     let data = parsed.get(p.file);
     if (!data) {

@@ -9,6 +9,7 @@ import {
   type Workspace,
 } from "./model.ts";
 import { editedCells } from "./notebook.ts";
+import { isCodeFile, isSource } from "./language.ts";
 import { basename, dirname, isInside, join, parents } from "./paths.ts";
 import { t } from "./i18n/translate.ts";
 
@@ -325,30 +326,37 @@ export function fileNameProblem(name: string, w: Workspace, target?: Doc) {
     return t("Only a notebook can use the .ccnb extension.");
 }
 
+// In C or C++. See languageOf for which of them.
 export const isCSource = (file: Doc) =>
-  !!file.cells || (!file.bytes && /\.[ch]$/.test(file.name));
+  !!file.cells || (!file.bytes && isCodeFile(file.name));
 
 // `id` names the editor: a notebook cell, or the file itself.
 export const isCEditor = (file: Doc, id: string) =>
   isCSource(file) && file.cells?.find((c) => c.id === id)?.kind !== "markdown";
 
 export const isRunnable = (file?: Doc) =>
-  !!file?.cells || (!!file?.name.endsWith(".c") && !file.bytes);
+  !!file?.cells || (!!file && isSource(file.name) && !file.bytes);
 
 export const isMarkdown = (file: Doc) =>
   !file.bytes && /\.(md|markdown)$/i.test(file.name);
 
+const isMain = (name: string) => /^main\.(c|cpp|cc|cxx)$/.test(name);
 // The file to show when a whole project opens: its program, if it has one.
 export const startFile = (files: Doc[]) =>
-  files.find((f) => f.name === "main.c") ??
-  files.find((f) => basename(f.name) === "main.c") ??
+  files.find((f) => isMain(f.name)) ??
+  files.find((f) => isMain(basename(f.name))) ??
   files.findLast(isRunnable) ??
   files.at(-1);
 
 // The path a program is compiled as. A notebook builds next to itself, so its
-// includes are relative to its own folder like those of a .c file.
+// includes are relative to its own folder like those of a source file.
 export const programPath = (file: Doc) =>
-  file.cells ? join(dirname(file.name), "notebook.c") : file.name;
+  file.cells
+    ? join(
+        dirname(file.name),
+        file.language === "c++" ? "notebook.cpp" : "notebook.c",
+      )
+    : file.name;
 
 // Whether a recording of `recorded` still describes the current source.
 export function sameSource(recorded: Doc, file: Doc) {

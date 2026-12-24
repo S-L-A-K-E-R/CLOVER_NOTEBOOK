@@ -6,10 +6,12 @@ export async function clangFormat(
   view: EditorView,
   {
     indent,
+    cpp,
     finalNewline,
     apply,
   }: {
     indent: number;
+    cpp: boolean;
     finalNewline: boolean;
     apply: (change: TransactionSpec) => void;
   },
@@ -21,7 +23,7 @@ export async function clangFormat(
   if (before !== view.state.doc) return false;
   const result = lib.format(
     before.toString(),
-    "code.c",
+    cpp ? "code.cpp" : "code.c",
     `{BasedOnStyle: LLVM, IndentWidth: ${indent}, ColumnLimit: 100}`,
   );
   apply({

@@ -21,13 +21,13 @@ test("missing helpers are linked by themselves, and two mains can be resolved wi
   const terminal = page.locator(".console");
   await expect(terminal).toContainText("Linked automatically · solve.c, sum.c");
   await expect(terminal).toContainText("total=7");
-  await terminal.getByRole("button", { name: "Choose C files" }).click();
+  await terminal.getByRole("button", { name: "Choose source files" }).click();
   await expect(
     problems.getByRole("checkbox", { name: "sum.c", exact: true }),
   ).toBeChecked();
   await page.getByLabel("Settings", { exact: true }).click();
   await page.locator(".pref-tabs").getByText("Compiler").click();
-  await page.getByLabel(/Link all C files/).check();
+  await page.getByLabel(/Link all source files/).check();
   await page.getByText("Done", { exact: true }).click();
   await page.keyboard.press("F8");
   await expect(problems).toContainText("Multiple main functions");

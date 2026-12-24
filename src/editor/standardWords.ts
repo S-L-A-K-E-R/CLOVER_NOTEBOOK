@@ -1,10 +1,11 @@
 import { cppLanguage } from "@codemirror/lang-cpp";
+import { isHeader } from "../language.ts";
 import { restoreStandard, type Doc, type Standard } from "../model.ts";
 import { includeLine } from "../catalog.ts";
 import { resolveInclude } from "../paths.ts";
 import { declaredName } from "./signatures.ts";
 
-type Word = { label: string; type: string; include?: string };
+export type Word = { label: string; type: string; include?: string };
 const baseline =
   "auto break case char const continue default do double else enum extern float for goto if int long register return short signed sizeof static struct switch typedef union unsigned void volatile while";
 const additions = [
@@ -130,7 +131,7 @@ export function standardWords(
   const headers = new Set<string>(file.cells ? ["stdio.h"] : []);
   const project = new Set<string>();
   const local = new Map(
-    files.filter((f) => f.name.endsWith(".h")).map((f) => [f.name, f]),
+    files.filter((f) => isHeader(f.name)).map((f) => [f.name, f]),
   );
   const visited = new Set<string>();
   function visit(part: { id: string; source: string }, path = file.name) {

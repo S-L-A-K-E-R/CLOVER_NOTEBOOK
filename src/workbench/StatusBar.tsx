@@ -14,6 +14,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { buildFile } from "../editor/buildFiles";
+import { languageNames, type Language } from "../language";
 import type { Doc, Settings } from "../model";
 import { basename } from "../paths";
 import type { Runner } from "../runtime/useRunner";
@@ -53,6 +54,7 @@ function typeLabel(file: Doc) {
 
 export function StatusBar({
   file,
+  language,
   editing,
   settings: s,
   runner: r,
@@ -62,6 +64,7 @@ export function StatusBar({
   commands: c,
 }: {
   file?: Doc;
+  language: Language;
   editing: boolean;
   settings: Settings;
   runner: Runner;
@@ -139,11 +142,12 @@ export function StatusBar({
         {file?.cells ? (
           <>
             <BookOpen />
-            {t("C Notebook")}
+            {language === "c++" ? t("C++ Notebook") : t("C Notebook")}
           </>
         ) : isRunnable(file) ? (
           <>
-            <Hash />C
+            <Hash />
+            {languageNames[language]}
           </>
         ) : (
           file && typeLabel(file)

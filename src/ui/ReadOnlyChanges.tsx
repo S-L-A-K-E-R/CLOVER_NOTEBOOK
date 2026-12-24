@@ -10,6 +10,7 @@ import {
   showChanges,
   type ChangeCounts,
 } from "../editor/changes";
+import { isCodeFile } from "../language";
 import { codeHighlight } from "../editor/codeColors";
 
 const languageOf = (name: string) =>
@@ -17,7 +18,7 @@ const languageOf = (name: string) =>
     ? markdown({
         codeLanguages: (info) => (/^c\b/.test(info) ? cppLanguage : null),
       })
-    : /\.[ch]$/.test(name)
+    : isCodeFile(name)
       ? cpp()
       : buildFileExtension(name);
 

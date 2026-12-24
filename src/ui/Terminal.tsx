@@ -346,7 +346,7 @@ function Console({ r, s }: { r: Runner; s: Settings }) {
             </button>
             {r.linkReport?.automatic && (
               <button className="rerun" onClick={() => r.show("Problems")}>
-                {t("Choose C files")}
+                {t("Choose source files")}
               </button>
             )}
             <small>{t("Uses the latest edits and settings")}</small>

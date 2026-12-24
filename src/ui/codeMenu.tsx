@@ -125,7 +125,7 @@ export function codeActions(
       do: () => toggleComment(view),
     },
     {
-      label: t("Format C"),
+      label: t("Format code"),
       key: "Alt Shift F",
       icon: <WandSparkles />,
       do: commands.format,

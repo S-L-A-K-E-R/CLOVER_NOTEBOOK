@@ -81,3 +81,73 @@ test("files are only added when every missing definition has one clear source", 
     [],
   );
 });
+
+test("C++ files are found by the names the linker shows", () => {
+  const main = newDoc("main.cpp", "int main() {}");
+  const shapes = newDoc(
+    "shapes.cpp",
+    `#include "shapes.h"
+namespace geo {
+int counter = 0;
+const int hidden = 3;
+Shape::~Shape() = default;
+double Shape::area() const { return 0; }
+template <> int big<int>(int a, int b) { return a > b ? a : b; }
+V operator+(V a, V b) { return a; }
+}
+int geo::Shape::made = 0;`,
+  );
+  const names = newDoc(
+    "names.cc",
+    "using namespace geo;\nstd::string Shape::name(const std::vector<int> &ids) const { return {}; }\nstatic void help() {}\nnamespace { void inside() {} }",
+  );
+  const two = newDoc("two.cpp", "int plain(int a) { return a; }");
+  const three = newDoc("three.cpp", "int plain(int a, double b) { return a; }");
+  const shared = newDoc(
+    "shared.cpp",
+    'extern "C" int cfun(int x) { return x; }',
+  );
+  const c = newDoc("old.c", "int old(int x) { return x; }");
+  const files = [main, shapes, names, two, three, shared, c];
+  const look = (...symbols: string[]) => {
+    const raw = symbols
+      .map((name) => `wasm-ld: error: main.o: undefined symbol: ${name}`)
+      .join("\n");
+    return explainLinks(diagnostics(raw).problems, raw, [main], files);
+  };
+  for (const [symbol, file] of [
+    ["geo::counter", shapes],
+    ["geo::Shape::made", shapes],
+    ["geo::Shape::area() const", shapes],
+    ["int geo::big<int>(int, int)", shapes],
+    ["geo::operator+(geo::V, geo::V)", shapes],
+    [
+      "geo::Shape::name(std::__2::vector<int, std::__2::allocator<int>> const&) const",
+      names,
+    ],
+    ["plain(int)", two],
+    ["plain(int, double)", three],
+    ["cfun", shared],
+  ] as const)
+    assert.deepEqual(
+      look(symbol).needed.map(({ id }) => id),
+      [file.id],
+      symbol,
+    );
+  assert.deepEqual(
+    look("vtable for geo::Shape").needed.map(({ id }) => id),
+    [shapes.id, names.id],
+  );
+  for (const symbol of ["geo::hidden", "help()", "inside()", "geo::nothing()"])
+    assert.deepEqual(look(symbol).needed, [], symbol);
+  const { needed, problems } = look("old(int)");
+  assert.deepEqual(needed, []);
+  assert.match(problems[0].hint!, /old\.c defines it in C\. Write extern "C"/);
+  assert.match(look("plain").problems[0].hint!, /defines it in C\+\+/);
+  assert.equal(
+    look(
+      "geo::Shape::name(std::__2::vector<int, std::__2::allocator<int>> const&) const",
+    ).problems[0].message,
+    "No definition of geo::Shape::name(std::vector<int> const&) const was linked.",
+  );
+});

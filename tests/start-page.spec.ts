@@ -60,9 +60,9 @@ test("the start page creates files and opens guides, news and credits", async ({
   ).toBeVisible();
 
   await section(page, "Get started")
-    .getByRole("button", { name: /Run a C program/ })
+    .getByRole("button", { name: /Run a program/ })
     .click();
-  const guide = page.getByRole("dialog", { name: "Run a C program" });
+  const guide = page.getByRole("dialog", { name: "Run a program" });
   await expect(guide.getByRole("listitem")).toHaveCount(4);
   await guide.getByRole("button", { name: /^Next: / }).click();
   const next = page.getByRole("dialog", { name: "Work in a notebook" });
@@ -155,12 +155,13 @@ test("the start page buttons share one shape and the new ones share a color", as
     );
   expect(looks.map((look) => look.name)).toEqual([
     "New C file",
+    "New C++ file",
     "New notebook",
     "Open files",
     "Open repository",
   ]);
   expect(new Set(looks.map((look) => look.shape)).size).toBe(1);
-  const [file, notebook, files, repository] = looks.map((look) => look.color);
+  const [file, , notebook, files, repository] = looks.map((look) => look.color);
   expect(notebook).toBe(file);
   expect(repository).toBe(files);
   expect(files).not.toBe(file);

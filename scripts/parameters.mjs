@@ -1,6 +1,7 @@
 // Extract signatures at build time with the same pinned Clang and headers
 // as Run. Parameter help stays local and does not start the compiler.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import "./cpp-names.mjs";
 import { createToolchain } from "@live-codes/clang-wasm/toolchain";
 import { libraryFile, prepareSources } from "./libraries.mjs";
 import { nativeLibraries } from "./native-libraries.mjs";

@@ -140,7 +140,7 @@ int main(void) {
   await expect(page.locator(".terminal")).toContainText("src/math/total.c");
   await page.locator(".menubar").getByText("Run").click();
   await item(page, "Compiler settings").click();
-  await page.getByLabel(/Link all C files/).check();
+  await page.getByLabel(/Link all source files/).check();
   await page.keyboard.press("Escape");
   await page.keyboard.press("F8");
   await expect(output(page)).toContainText("total=42");

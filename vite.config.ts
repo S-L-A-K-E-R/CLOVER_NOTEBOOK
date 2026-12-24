@@ -88,6 +88,7 @@ export default defineConfig({
           "manifest.webmanifest",
           "toolchain/assets.json",
           "toolchain/libraries.json",
+          "toolchain/cpp.json",
           // Screenshots of updates are left out: most people never open them.
           ...readdirSync(join(dir, "assets"), { withFileTypes: true })
             .filter((f) => f.isFile() && !f.name.endsWith(".webp"))
@@ -98,6 +99,7 @@ export default defineConfig({
           .update(readFileSync(join(dir, "index.html")))
           .update(readFileSync(join(dir, "toolchain/assets.json")))
           .update(readFileSync(join(dir, "toolchain/libraries.json")))
+          .update(readFileSync(join(dir, "toolchain/cpp.json")))
           .digest("hex")
           .slice(0, 14);
         const worker = readFileSync("public/sw.js", "utf8")

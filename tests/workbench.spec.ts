@@ -351,7 +351,7 @@ test("format, select C17, link two translation units, pass argv and reposition t
   await page.getByLabel("Settings", { exact: true }).click();
   await page.locator(".pref-tabs").getByText("Compiler").click();
   await page.getByLabel(/C standard.*Clang/).selectOption("c17");
-  await page.getByLabel(/Link all C files/).check();
+  await page.getByLabel(/Link all source files/).check();
   await page.getByLabel(/Program arguments/).fill('"café noir"');
   await page.locator(".pref-tabs").getByText("Terminal").click();
   await page.locator(".pref select").first().selectOption("Right");
