@@ -13,6 +13,7 @@ import {
 } from "../model";
 import { docks } from "./Terminal";
 import { msg, t } from "../i18n/translate";
+import { t } from "../i18n/translate";
 import {
   CodeXml,
   SquareTerminal,
@@ -252,7 +253,13 @@ export function Preferences({ s, change, close, start }: Props) {
               "Manual",
             ] as const)}
           </Row>
-          <Row name={t("Clear before each run")}>{check("clear")}</Row>
+          <Row name="Clear before each run">{check("clear")}</Row>
+          <Row
+            name="Plants in the empty terminal"
+            detail={t("A soft animation that makes way for your output.")}
+          >
+            {check("terminalLife")}
+          </Row>
           <p className="muted note">
             {t(
               "Press Enter to send a line of input. Ctrl+D sends end of file. Use Ctrl+` to toggle the terminal.",

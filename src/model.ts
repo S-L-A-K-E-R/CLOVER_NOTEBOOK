@@ -150,6 +150,8 @@ export type Settings = ThemeSettings & {
   minimap: boolean;
   minimapLook: MinimapLook;
   dock: Dock;
+  /** The soft animation in the empty terminal. */
+  terminalLife: boolean;
   reveal: "On run" | "On input or error" | "Manual";
   clear: boolean;
   inlineErrors: boolean;
@@ -178,6 +180,7 @@ export const defaults: Settings = {
   minimap: true,
   minimapLook: defaultMinimapLook,
   dock: "Bottom",
+  terminalLife: true,
   reveal: "On run",
   clear: true,
   inlineErrors: true,

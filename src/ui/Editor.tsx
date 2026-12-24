@@ -62,6 +62,7 @@ import { commentMarks } from "../editor/commentMarks";
 import { conflictActions } from "../editor/conflictActions";
 import { clangOptions, type Suggest } from "../editor/completion";
 import { headerNames } from "../editor/headerNames";
+import type { UserLibrary } from "../userLibraries/library";
 import type { Problem } from "../notebook";
 import type { Doc, Settings } from "../model";
 import { resolveTheme } from "../theme";
@@ -119,7 +120,7 @@ function headerCompletions(
 ) {
   const [getProps] = context.state.facet(semanticSource);
   const { settings, completionScope } = getProps();
-  const { file, files } = completionScope;
+  const { file, files, libraries } = completionScope;
   const mark = opened.text.search(/[<"]/);
   const quoted = opened.text[mark] === '"';
   const close = quoted ? '"' : ">";
@@ -128,6 +129,7 @@ function headerCompletions(
     files,
     quoted,
     edition(settings.standard),
+    libraries,
   ).map(({ name, detail, likely }): Completion => ({
     label: name,
     detail,
@@ -238,7 +240,7 @@ const recent = new Map<
 >();
 export type EditorProps = {
   complete: Suggest;
-  completionScope: { file: Doc; files: Doc[] };
+  completionScope: { file: Doc; files: Doc[]; libraries: UserLibrary[] };
   identity: string;
   text: string;
   name: string;

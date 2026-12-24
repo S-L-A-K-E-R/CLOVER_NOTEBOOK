@@ -9,10 +9,11 @@ import { BrandTitle } from "../ui/Brand";
 import { Modal } from "../ui/common";
 import { filesOf, SymbolSites } from "../ui/RenameSymbol";
 import type { Location } from "../ui/Sidebar";
-import { repository } from "./links";
+import { repository, website } from "./links";
 import { shortcuts } from "./shortcuts";
 import type { Entry, NamePurpose } from "./types";
 import { rich } from "../i18n/rich";
+import { t } from "../i18n/translate";
 import { t } from "../i18n/translate";
 
 type Close = { close: () => void };
@@ -368,7 +369,7 @@ export function ShortcutsDialog({ close }: Close) {
 
 export function AboutDialog({ close }: Close) {
   return (
-    <Modal title={t("About Clover")} close={close}>
+    <Modal title={t("About Clover Notebook")} close={close}>
       <div className="about-brand">
         <BrandTitle />
         <p>
@@ -391,6 +392,10 @@ export function AboutDialog({ close }: Close) {
         )}
       </p>
       <dl className="about-list">
+        <dt>{t("Website")}</dt>
+        <dd>
+          <a href={website} target="_blank" rel="noreferrer">{t("clover-notebook.net")}</a>
+        </dd>
         <dt>{t("Created by")}</dt>
         <dd>
           <a

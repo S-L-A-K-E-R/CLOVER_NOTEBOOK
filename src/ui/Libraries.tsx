@@ -21,8 +21,14 @@ import { documentation } from "../documentation";
 import type { Doc } from "../model";
 import { TextOnly } from "./common";
 import { Fold } from "./Fold";
+import {
+  matchesLibrary,
+  UserLibrarySection,
+  type UserLibraryCommands,
+} from "./UserLibraries";
 import "./libraries.css";
 import { t } from "../i18n/translate";
+import { rich } from "../i18n/rich";
 
 const icons = {
   "Standard C": FileCode2,
@@ -54,11 +60,13 @@ function DocumentationLinks({ entry }: { entry: Entry }) {
 
 export function Libraries({
   file,
+  own,
   insert,
   example,
   check,
 }: {
   file?: Doc;
+  own: UserLibraryCommands;
   insert: (header: string) => void;
   example: (name: string, source: string) => void;
   check: (header?: string) => void;
@@ -116,6 +124,14 @@ export function Libraries({
         {t("Check libraries")}
       </button>
       <div className="catalog-list">
+        <UserLibrarySection
+          commands={own}
+          words={words}
+          included={headers}
+          canInsert={canInsert}
+          insert={insert}
+          example={example}
+        />
         {groups.map((group) => {
           const entries = matches.filter((e) => e.group === group);
           if (!entries.length) return null;
@@ -247,14 +263,11 @@ export function Libraries({
             </section>
           );
         })}
-        {!matches.length && (
-          <div className="catalog-empty">
-            {t("No matching libraries.")}
-            <button className="link" onClick={() => search("")}>
-              {t("Clear search")}
-            </button>
-          </div>
-        )}
+        {!matches.length &&
+          !own.list.some((library) => matchesLibrary(library, words)) && (
+            <div className="catalog-empty">{rich("No matching libraries.<button>Clear search</button>", { button: (text) => <button className="link" onClick={() => search("")}>{text}</button> })}
+            </div>
+          )}
       </div>
     </div>
   );

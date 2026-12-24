@@ -21,12 +21,19 @@ import {
   type LibraryManifest,
   type NativeLibrary,
 } from "./nativeLibraries.ts";
+import type { LibraryBuild } from "../userLibraries/use.ts";
 import { supportParentPaths } from "./parentPaths.ts";
+import {
+  compileUserLibraries,
+  mountUserLibraries,
+  readableLog,
+} from "./userLibraries.ts";
 import {
   err,
   type Build,
   type CompletionQuery,
   type Compiled,
+  type TrialBuild,
 } from "./protocol.ts";
 import { t } from "../i18n/translate.ts";
 
@@ -70,8 +77,8 @@ class CloverRuntime extends BrowserClangRuntime {
   }
 }
 
-const completionDone = new Error(t("Syntax-only completion finished"));
-const send = (m: Compiled) => self.postMessage(m);
+const completionDone = new Error("Syntax-only completion finished");
+const report = (m: Compiled) => self.postMessage(m);
 let compiler: CloverRuntime | undefined,
   logs = "";
 const headers: Record<string, string> = {
@@ -173,7 +180,7 @@ async function load(base: string) {
   function progress(n: number) {
     received += n;
     const percent = Math.min(100, Math.floor((100 * received) / total));
-    if (percent !== previous) send({ type: "loading", percent });
+    if (percent !== previous) report({ type: "loading", percent });
     previous = percent;
   }
   const bytes = new Map<string, Uint8Array<ArrayBuffer>>();
@@ -220,17 +227,29 @@ async function load(base: string) {
   return runtime;
 }
 
+// What the user's libraries need from the ones that come with Clover.
+const outsideIncludes = (added: LibraryBuild[]) =>
+  added.flatMap(({ outside }) =>
+    outside.map((header) => `#include "${header}"`),
+  );
+
 // Download a library the first time a program includes it.
 let manifest: Promise<LibraryManifest> | undefined;
 const libraries = new Map<string, Promise<NativeLibrary>>();
-async function librariesFor({ base, code, files, fileName }: Build) {
+async function librariesFor({
+  base,
+  code,
+  files,
+  fileName,
+  libraries: added = [],
+}: Build) {
   manifest ??= fetchAsset(base + "libraries.json").then((r) => r.json());
   manifest.catch(() => (manifest = undefined));
   const known = await manifest;
   const needed = neededLibraries(
     known,
-    [code, ...files.map((f) => f.content)],
-    [fileName, ...files.map((f) => f.path)],
+    [code, ...files.map((f) => f.content), ...outsideIncludes(added)],
+    [fileName, ...files.map((f) => f.path), ...added.flatMap((l) => l.headers)],
   );
   return Promise.all(
     needed.map((id) => {
@@ -255,11 +274,21 @@ async function librariesFor({ base, code, files, fileName }: Build) {
   );
 }
 
+// Clover's own copy of a header steps aside for one that the user added.
+const bundledHeaders = ({ libraries = [] }: Build) => {
+  const own = new Set(libraries.flatMap((library) => library.headers));
+  return Object.entries(headers)
+    .filter(([path]) => !own.has(path))
+    .map(([path, content]) => ({ path, content }));
+};
+
 // Single-thread Clang cannot accept concurrent jobs. Only keep the newest
 // queued editor query and always give a Run request priority.
 let pending: CompletionQuery | undefined;
 let queue = Promise.resolve();
-self.onmessage = ({ data: job }: MessageEvent<Build | CompletionQuery>) => {
+self.onmessage = ({
+  data: job,
+}: MessageEvent<Build | CompletionQuery | TrialBuild>) => {
   pending?.completion.reply.postMessage("");
   pending?.completion.reply.close();
   pending = "completion" in job ? job : undefined;
@@ -272,15 +301,13 @@ self.onmessage = ({ data: job }: MessageEvent<Build | CompletionQuery>) => {
       try {
         compiler ??= await load(job.base);
         const included = await librariesFor(job);
+        const libraryArgs = mountUserLibraries(compiler, job.libraries);
         logs = "";
         await compiler.compileArtifact(job.code, {
           language: "C",
           fileName: job.fileName,
           workspaceFiles: [
-            ...Object.entries(headers).map(([path, content]) => ({
-              path,
-              content,
-            })),
+            ...bundledHeaders(job),
             ...included.flatMap((library) => library.headers),
             ...job.files,
           ],
@@ -288,6 +315,7 @@ self.onmessage = ({ data: job }: MessageEvent<Build | CompletionQuery>) => {
             "-fgnuc-version=4.2.1",
             "-std=" + job.settings.standard,
             "-I.",
+            ...libraryArgs,
             "-DRAYMATH_STATIC_INLINE",
             "-w",
             "-fbracket-depth",
@@ -304,11 +332,17 @@ self.onmessage = ({ data: job }: MessageEvent<Build | CompletionQuery>) => {
         reply.close();
         logs = "";
       }
+    } else if ("trial" in job) {
+      const { reply } = job.trial;
+      await build(job, (message) => {
+        if (message.type !== "compiling") reply.postMessage(message);
+      });
+      reply.close();
     } else await build(job);
   });
 };
 
-async function build(job: Build) {
+async function build(job: Build, send = report) {
   try {
     if (!availableStandard(job.settings.standard)) {
       send({
@@ -323,42 +357,60 @@ async function build(job: Build) {
     const included = await librariesFor(job);
     logs = "";
     send({ type: "compiling" });
-    const { settings: s, code, files, fileName } = job;
+    const { settings: s, code, files, fileName, libraries: added = [] } = job;
     compiler.c23 = c23Preview && isC23(s.standard);
-    const usesJSON = [code, ...files.map((f) => f.content)].some((t) =>
+    const sources = [
+      code,
+      ...files.map((f) => f.content),
+      ...outsideIncludes(added),
+    ];
+    // The copies that the user brings, in the workspace or a library
+    const own = new Set(
+      [
+        fileName,
+        ...files.map((f) => f.path),
+        ...added.flatMap((library) => library.headers),
+      ].map(basename),
+    );
+    const usesJSON = sources.some((t) =>
       /#\s*include\s*[<"]cJSON\.h[>"]/.test(t),
     );
-    const workspaceFiles = Object.entries(headers).map(([path, content]) => ({
-      path,
-      content,
-    }));
+    const workspaceFiles = bundledHeaders(job);
     workspaceFiles.push(...included.flatMap((library) => library.headers));
     compiler.libraryObjects = [];
     for (const { name, bytes } of included.flatMap((l) => l.objects)) {
       compiler.memfs.addFile(name, bytes);
       compiler.libraryObjects.push(name);
     }
-    if (
-      usesJSON &&
-      ![fileName, ...files.map((f) => f.path)].some((path) =>
-        ["cJSON.h", "cJSON.c"].includes(basename(path)),
-      )
-    )
+    if (usesJSON && !own.has("cJSON.h") && !own.has("cJSON.c"))
       workspaceFiles.push({ path: "clover_cjson.c", content: cjson });
-    const sources = [code, ...files.map((f) => f.content)];
     if (
       sources.some((t) => /^\s*#\s*include\s*[<"]stb_ds\.h[>"]/m.test(t)) &&
-      !sources.some((t) =>
-        /^\s*#\s*define\s+STB_DS_IMPLEMENTATION\b/m.test(t),
-      ) &&
-      ![fileName, ...files.map((f) => f.path)].some((path) =>
-        ["stb_ds.h", "clover_stb.c"].includes(basename(path)),
-      )
+      ![
+        ...sources,
+        ...added.flatMap((library) => library.files.map((f) => f.content)),
+      ].some((t) => /^\s*#\s*define\s+STB_DS_IMPLEMENTATION\b/m.test(t)) &&
+      !own.has("stb_ds.h") &&
+      !own.has("clover_stb.c")
     )
       workspaceFiles.push({
         path: "clover_stb.c",
         content: '#define STB_DS_IMPLEMENTATION\n#include "stb_ds.h"\n',
       });
+    const libraryArgs = mountUserLibraries(compiler, added);
+    try {
+      compiler.libraryObjects.push(
+        ...(await compileUserLibraries(
+          compiler,
+          added,
+          workspaceFiles.filter((f) => !f.path.endsWith(".c")),
+        )),
+      );
+    } catch (error) {
+      const { text, problems } = diagnostics(readableLog(logs, added));
+      send({ type: "compiled", problems, text: text || err(error) });
+      return;
+    }
     workspaceFiles.push(...files);
     // Keep an interactive printf prompt visible even when it lacks a newline.
     const init = `#include <stdio.h>
@@ -379,6 +431,7 @@ __attribute__((constructor)) static void __clover_stdio(void) {
           "-std=" + s.standard,
           "-O" + s.optimization,
           "-I.",
+          ...libraryArgs,
           ...(job.notebook ? ["-fbracket-depth", String(MAX_STEPS + 256)] : []),
           "-DRAYMATH_STATIC_INLINE",
           ...(s.warnings ? ["-Wall", "-Wextra"] : []),
@@ -388,7 +441,7 @@ __attribute__((constructor)) static void __clover_stdio(void) {
         failure = err(e);
         return null;
       });
-    const { text, problems } = diagnostics(logs);
+    const { text, problems } = diagnostics(readableLog(logs, added));
     const bytes = result ? new Uint8Array(result.bytes) : undefined;
     send({ type: "compiled", problems, text: text || failure, bytes });
   } catch (e) {

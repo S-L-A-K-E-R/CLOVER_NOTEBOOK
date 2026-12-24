@@ -21,6 +21,7 @@ import { updates } from "./news/updates";
 import type { Commands } from "./types";
 import "./start.css";
 import { t } from "../i18n/translate";
+import { t } from "../i18n/translate";
 
 const recentLimit = 6;
 const newsLimit = 3;
@@ -145,7 +146,7 @@ export function StartPage({
             </div>
           </section>
 
-          <nav className="start-links" aria-label={t("About Clover")}>
+          <nav className="start-links" aria-label={t("About Clover Notebook")}>
             <a href={repository} target="_blank" rel="noreferrer">
               <CodeXml />
               {t("Source on GitHub")}

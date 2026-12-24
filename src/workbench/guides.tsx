@@ -12,6 +12,7 @@ import { shortcutKey, type ShortcutName } from "./shortcuts";
 import type { Commands } from "./types";
 import { rich } from "../i18n/rich";
 import { msg, t } from "../i18n/translate";
+import { rich } from "../i18n/rich";
 
 // Short guides to Clover itself, listed on the start page. They explain the
 // tool, not the C language.
@@ -160,7 +161,7 @@ export const guides: Guide[] = [
           "Insert a header into the open file or notebook. There is nothing to install.",
         )}
       </>,
-      <>{rich("Or open one of the example programs and press <b>Run</b>.")}</>,
+      <>{rich("To add a library of your own, press <b>+</b> beside <b>Your libraries</b>. Choose a folder, a ZIP or a GitHub repository.")}</>,
     ],
     action: {
       label: msg("Open Libraries"),

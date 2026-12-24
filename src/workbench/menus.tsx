@@ -41,7 +41,9 @@ import { basename, dirname } from "../paths";
 import type { Account } from "../sync/github";
 import { isMarkdown, isRunnable } from "../workspace";
 import { ConnectedAs } from "./GitHubAccount";
+import { website } from "./links";
 import type { Action, Commands, Entry, Menus } from "./types";
+import { t } from "../i18n/translate";
 import { t } from "../i18n/translate";
 
 // The menu bar. The command palette offers these actions and paletteActions.
@@ -302,7 +304,14 @@ export function applicationMenus(
     Help: [
       { label: t("Notebook tutorial"), do: c.openTutorial },
       { label: t("Shortcuts"), do: () => c.showDialog({ type: "keys" }) },
-      { label: t("About CLOVER"), do: () => c.showDialog({ type: "about" }) },
+      {
+        label: t("Clover Notebook website"),
+        do: () => window.open(website, "_blank", "noopener"),
+      },
+      {
+        label: t("About Clover Notebook"),
+        do: () => c.showDialog({ type: "about" }),
+      },
     ],
   };
 }

@@ -5,6 +5,7 @@ import { Visualizer } from "./Visualizer";
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type RefObject,
@@ -31,16 +32,20 @@ import type { Settings, Dock, Doc } from "../model";
 import type { Notify } from "../notice";
 import type { Problem } from "../notebook";
 import { basename } from "../paths";
+import { codeFonts } from "../codeFonts";
 import { textFont } from "../runtime/graphics";
 import { Pictures, Sounds } from "./Media";
 import { Plots } from "./Plot";
 import { previewPaste, type Paste } from "../runtime/paste";
+import { longestLine } from "../terminalLife/room";
 import { PastePreview } from "./PastePreview";
+import { TerminalLife } from "./TerminalLife";
 import { viewOf } from "./childWindow";
 import { IconButton, download } from "./common";
 import { pop, terminalMotion } from "./motion";
 import { interfaceScale, rem } from "./scale";
 import { msg, t } from "../i18n/translate";
+import { t } from "../i18n/translate";
 
 export const docks: Dock[] = [
   msg("Bottom"),
@@ -201,7 +206,7 @@ type Props = {
   onProblem: (p: Problem) => void;
   notify: Notify;
 };
-function Console({ r }: { r: Runner }) {
+function Console({ r, s }: { r: Runner; s: Settings }) {
   const [line, edit] = useState("");
   const ref = useRef<HTMLInputElement>(null),
     scroll = useRef<HTMLDivElement>(null);
@@ -223,146 +228,146 @@ function Console({ r }: { r: Runner }) {
   useLayoutEffect(() => {
     if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
   }, [r.log, waiting, preview]);
+  const longest = useMemo(() => longestLine(r.log), [r.log]);
   return (
-    <div
-      className="console"
-      ref={scroll}
-      onClick={(e) => {
-        const page = e.currentTarget.ownerDocument;
-        if (!page.getSelection()?.toString()) ref.current?.focus();
-      }}
-    >
-      {!r.log.length && (
-        <div className="ready-line">
-          <span className="mint">❯</span> {r.busy ? r.status : t("Ready")}
-        </div>
-      )}
-      {r.log.map((e, i) => (
-        <span key={i} className={"chunk " + e.kind}>
-          {e.kind === "cmd" && <b className="mint">❯ </b>}
-          {e.text}
-        </span>
-      ))}
-      {waiting && preview && (
-        <PastePreview
-          paste={preview}
-          cancel={() => review(undefined)}
-          send={() => {
-            range.current = undefined;
-            edit(preview.draft);
-            r.paste(preview);
-            review(undefined);
-          }}
+    <div className="console-area">
+      {s.terminalLife && (
+        <TerminalLife
+          longest={longest}
+          hidden={waiting || (!!r.log.length && !!r.missingAction)}
+          font={s.font}
+          characterWidth={codeFonts[s.codeFont].width}
         />
       )}
-      {waiting && !preview && (
-        <form
-          className="stdin"
-          onSubmit={(e) => {
-            e.preventDefault();
-            r.input(line);
-            edit("");
-          }}
-        >
-          <span className="mint">❯</span>
-          <input
-            aria-label={t("Program input")}
-            ref={ref}
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            value={line}
-            onChange={(e) => {
-              r.draft.current = e.target.value;
-              edit(e.target.value);
-            }}
-            onPaste={(e) => {
-              const field = e.currentTarget;
-              const start = field.selectionStart ?? field.value.length,
-                end = field.selectionEnd ?? start;
-              const paste = previewPaste(
-                e.clipboardData.getData("text/plain"),
-                field.value,
-                start,
-                end,
-              );
-              if (!paste) return;
-              e.preventDefault();
-              range.current = [start, end];
-              review(paste);
-            }}
-            placeholder={t("Enter input")}
-            onKeyDown={(e) => {
-              if (e.key === "d" && e.ctrlKey) {
-                e.preventDefault();
-                r.input(null);
-                edit("");
-              }
+      <div
+        className="console"
+        ref={scroll}
+        onClick={(e) => {
+          const page = e.currentTarget.ownerDocument;
+          if (!page.getSelection()?.toString()) ref.current?.focus();
+        }}
+      >
+        {!r.log.length && (
+          <div className="ready-line">
+            <span className="mint">❯</span> {r.busy ? r.status : t("Ready")}
+          </div>
+        )}
+        {r.log.map((e, i) => (
+          <span key={i} className={"chunk " + e.kind}>
+            {e.kind === "cmd" && <b className="mint">❯ </b>}
+            {e.text}
+          </span>
+        ))}
+        {waiting && preview && (
+          <PastePreview
+            paste={preview}
+            cancel={() => review(undefined)}
+            send={() => {
+              range.current = undefined;
+              edit(preview.draft);
+              r.paste(preview);
+              review(undefined);
             }}
           />
-          <button
-            type="button"
-            onClick={() => {
-              r.input(null);
+        )}
+        {waiting && !preview && (
+          <form
+            className="stdin"
+            onSubmit={(e) => {
+              e.preventDefault();
+              r.input(line);
               edit("");
             }}
-            title={t("Send end of file (Ctrl+D)")}
           >
-            EOF
-          </button>
-        </form>
-      )}
-      {!r.busy && r.log.length > 0 && r.repeatLabel && (
-        <div className="repeat-action">
-          <button className="rerun" onClick={() => r.rerun()}>
-            {r.repeatLabel}
-          </button>
-          {r.linkReport?.automatic && (
-            <button className="rerun" onClick={() => r.show("Problems")}>
-              {t("Choose C files")}
-            </button>
-          )}
-          <small>{t("Uses the latest edits and settings")}</small>
-        </div>
-      )}
-      {!r.busy && r.log.length > 0 && r.missingAction && (
-        <div>
-          <p role="status">
-            {t(
-              "Previous target unavailable. Choose a new target for {action}.",
-              { action: t(r.missingAction) },
-            )}
-          </p>
-          {r.alternatives.length ? (
-            <form
-              className="repeat-action"
-              onSubmit={(e) => {
-                e.preventDefault();
-                r.rerun(String(new FormData(e.currentTarget).get("target")));
+            <span className="mint">❯</span>
+            <input
+              aria-label={t("Program input")}
+              ref={ref}
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              value={line}
+              onChange={(e) => {
+                r.draft.current = e.target.value;
+                edit(e.target.value);
               }}
-            >
-              <select
-                name="target"
-                aria-label={t("New target")}
-                required
-                defaultValue=""
+              onPaste={(e) => {
+                const field = e.currentTarget;
+                const start = field.selectionStart ?? field.value.length,
+                  end = field.selectionEnd ?? start;
+                const paste = previewPaste(
+                  e.clipboardData.getData("text/plain"),
+                  field.value,
+                  start,
+                  end,
+                );
+                if (!paste) return;
+                e.preventDefault();
+                range.current = [start, end];
+                review(paste);
+              }}
+              placeholder={t("Enter input")}
+              onKeyDown={(e) => {
+                if (e.key === "d" && e.ctrlKey) {
+                  e.preventDefault();
+                  r.input(null);
+                  edit("");
+                }
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                r.input(null);
+                edit("");
+              }}
+              title={t("Send end of file (Ctrl+D)")}
+            >{t("EOF")}</button>
+          </form>
+        )}
+        {!r.busy && r.log.length > 0 && r.repeatLabel && (
+          <div className="repeat-action">
+            <button className="rerun" onClick={() => r.rerun()}>
+              {r.repeatLabel}
+            </button>
+            {r.linkReport?.automatic && (
+              <button className="rerun" onClick={() => r.show("Problems")}>{t("Choose C files")}</button>
+            )}
+            <small>{t("Uses the latest edits and settings")}</small>
+          </div>
+        )}
+        {!r.busy && r.log.length > 0 && r.missingAction && (
+          <div>
+            <p role="status">{t("Previous target unavailable. Choose a new target for {missingAction}.", { missingAction: r.missingAction })}</p>
+            {r.alternatives.length ? (
+              <form
+                className="repeat-action"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  r.rerun(String(new FormData(e.currentTarget).get("target")));
+                }}
               >
-                <option value="" disabled>
-                  {t("Choose a target…")}
-                </option>
-                {r.alternatives.map(({ id, label }) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-              <button type="submit">{t(r.missingAction)}</button>
-            </form>
-          ) : (
-            <p>{t("Open a runnable file or cell first.")}</p>
-          )}
-        </div>
-      )}
+                <select
+                  name="target"
+                  aria-label={t("New target")}
+                  required
+                  defaultValue=""
+                >
+                  <option value="" disabled>{t("Choose a target…")}</option>
+                  {r.alternatives.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+                <button type="submit">{r.missingAction}</button>
+              </form>
+            ) : (
+              <p>{t("Open a runnable file or cell first.")}</p>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -660,7 +665,7 @@ export function Terminal({
           setIndex={r.setStepIndex}
         />
       )}
-      {current === "Terminal" && <Console r={r} />}
+      {current === "Terminal" && <Console r={r} s={s} />}
       {current === "Problems" && (
         <div className="problems">
           {r.selection && (

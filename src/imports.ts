@@ -29,7 +29,15 @@ const toolData = /^(.*?\/)?(\.git|__MACOSX|\.DS_Store)(?=\/|$)/i;
 
 // Stage the whole selection before touching the workspace. In particular,
 // fflate returns an object keyed by path, which would hide repeated entries.
-export async function readImport(input: File[]): Promise<ImportBatch> {
+export async function readImport(
+  input: File[],
+  {
+    // Files of a chosen folder have their path elsewhere.
+    pathOf = (file: File) => file.name,
+    // Leaves out files before they are read or counted.
+    wanted = (_path: string): boolean => true,
+  } = {},
+): Promise<ImportBatch> {
   const files: Doc[] = [];
   const folders = new Set<string>();
   const skipped: ImportBatch["skipped"] = [];
@@ -43,6 +51,7 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
       );
   }
   function supported(path: string, bytes: number) {
+    if (!wanted(path)) return false;
     const tool = path.match(toolData)?.[0];
     if (tool) {
       if (!skipped.some((s) => s.path === tool))
@@ -96,10 +105,10 @@ export async function readImport(input: File[]): Promise<ImportBatch> {
           throw Error(t("Incomplete ZIP entry: {name}", { name }));
         files.push(docFromBytes(name, bytes));
       }
-    } else if (supported(file.name, file.size)) {
+    } else if (supported(pathOf(file), file.size)) {
       reserve(file.size);
       files.push(
-        docFromBytes(file.name, new Uint8Array(await file.arrayBuffer())),
+        docFromBytes(pathOf(file), new Uint8Array(await file.arrayBuffer())),
       );
     }
   }
