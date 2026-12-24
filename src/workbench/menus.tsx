@@ -39,11 +39,12 @@ import { download } from "../ui/common";
 import { MinimapControls } from "../ui/MinimapControls";
 import { basename, dirname } from "../paths";
 import type { Account } from "../sync/github";
+import { isPrintable } from "../print/sections";
 import { isMarkdown, isRunnable } from "../workspace";
 import { ConnectedAs } from "./GitHubAccount";
 import { website } from "./links";
 import type { Action, Commands, Entry, Menus } from "./types";
-import { t } from "../i18n/translate";
+import { plural, t } from "../i18n/translate";
 
 // The menu bar. The command palette offers these actions and paletteActions.
 // View holds only display options that have no button or Settings row.
@@ -117,9 +118,11 @@ export function applicationMenus(
         disabled: !file,
         icon: <Download />,
       },
-      ...(file && isMarkdown(file)
-        ? [printAction(c, file), webPageAction(c, file)]
-        : []),
+      {
+        ...printAction(c, file ? [file] : w.files),
+        key: "Ctrl P",
+      },
+      ...(file && isMarkdown(file) ? [webPageAction(c, file)] : []),
       ...(file?.cells
         ? [
             {
@@ -488,6 +491,11 @@ export function folderActions(
       do: () => c.downloadFolder(folder),
     },
     {
+      label: t("Print or export…"),
+      icon: <Printer />,
+      do: () => c.printFolder(folder),
+    },
+    {
       label: t("Delete"),
       icon: <Trash2 />,
       do: () => c.requestDeleteFolder(folder),
@@ -495,12 +503,27 @@ export function folderActions(
   ];
 }
 
-const printAction = (c: Commands, file: Doc): Action => ({
-  label: t("Print or save as PDF…"),
-  icon: <Printer />,
-  do: () => c.printMarkdown(file),
-  disabled: !file.source.trim(),
-});
+// One Markdown file prints at once, looking like its preview. Everything else
+// opens the print window.
+const printAction = (c: Commands, files: Doc[]): Action => {
+  const [file] = files;
+  const markdown = files.length === 1 && isMarkdown(file);
+  const { length } = files.filter(isPrintable);
+  return {
+    label: markdown
+      ? t("Print or save as PDF…")
+      : length > 1
+        ? plural(
+            length,
+            "Print or export {count} file…",
+            "Print or export {count} files…",
+          )
+        : t("Print or export…"),
+    icon: <Printer />,
+    do: () => c.print(files),
+    disabled: markdown ? !file.source.trim() : !length,
+  };
+};
 const webPageAction = (c: Commands, file: Doc): Action => ({
   label: t("Download as web page"),
   icon: <Globe />,
@@ -510,7 +533,7 @@ const webPageAction = (c: Commands, file: Doc): Action => ({
 
 // The button above a Markdown file.
 export const exportActions = (c: Commands, file: Doc): Action[] => [
-  printAction(c, file),
+  printAction(c, [file]),
   {
     label: t("Download Markdown"),
     icon: <Download />,
@@ -662,7 +685,7 @@ export function fileActions(
       icon: <Download />,
       do: () => c.downloadFiles(files),
     },
-    ...(!many && isMarkdown(f) ? [printAction(c, f)] : []),
+    ...(files.some(isPrintable) ? [printAction(c, files)] : []),
     {
       label: many ? t("Save snapshots") : t("Save snapshot"),
       icon: <Camera />,

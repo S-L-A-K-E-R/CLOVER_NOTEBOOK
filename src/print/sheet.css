@@ -1,0 +1,440 @@
+/* The pages of printed code. All lengths are in points, as pages.ts plans them,
+   so a page looks the same in the preview, on paper and in a picture. */
+.sheet {
+  --paper: #ffffff;
+  --ink: #0e111a;
+  --quiet: #5d697c;
+  --edge: #d0d8e2;
+  --tint: #f5f7fa;
+  --bar: #edf1f5;
+  --accent: #00835d;
+  --stripe: #e7f5ee;
+  --hole: #e4e8ee;
+  --code: #24292f;
+  --comment: #59636e;
+  --keyword: #cf222e;
+  --constant: #0550ae;
+  --function: #6639ba;
+  --string: #0a5a33;
+  --tag: #0550ae;
+  --brand-ink: #0e111a;
+  --brand-heart: #00835d;
+  --brand-second: #475366;
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 34pt 40pt;
+  background: var(--paper);
+  color: var(--ink);
+  font: 9pt/1.5 var(--print-font);
+  text-align: left;
+  /* Without this, browsers leave out the colors behind text. */
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.sheet.colors-dark {
+  --paper: #0e111a;
+  --ink: #f1f4f8;
+  --quiet: #949fb2;
+  --edge: #303949;
+  --tint: #141925;
+  --bar: #1c2230;
+  --accent: #0ae2a2;
+  --stripe: #12241f;
+  --hole: #242b3a;
+  --code: #e3e9f2;
+  --comment: #8a96ac;
+  --keyword: #c7a2ff;
+  --constant: #f7b981;
+  --function: #84ceff;
+  --string: #9dddb1;
+  --tag: #85bdff;
+  --brand-ink: #ffffff;
+  --brand-heart: #0ae2a2;
+  --brand-second: #bac4d2;
+}
+/* For a printer without colors: weight and slope tell the words apart. */
+.sheet.colors-mono {
+  --ink: #000000;
+  --quiet: #555555;
+  --edge: #aaaaaa;
+  --tint: #ffffff;
+  --bar: #eeeeee;
+  --accent: #000000;
+  --stripe: #f0f0f0;
+  --hole: #e2e2e2;
+  --code: #000000;
+  --comment: #555555;
+  --keyword: #000000;
+  --constant: #000000;
+  --function: #000000;
+  --string: #000000;
+  --tag: #000000;
+  & .pl-k {
+    font-weight: 700;
+  }
+  & .pl-c {
+    font-style: italic;
+  }
+}
+.sheet * {
+  box-sizing: border-box;
+}
+
+/* Colors of code. The classes are the ones of src/markdown/highlight.ts. */
+.sheet {
+  & .pl-c {
+    color: var(--comment);
+  }
+  & .pl-k {
+    color: var(--keyword);
+  }
+  & :is(.pl-c1, .pl-smi) {
+    color: var(--constant);
+  }
+  & .pl-en {
+    color: var(--function);
+  }
+  & :is(.pl-s, .pl-mi1) {
+    color: var(--string);
+  }
+  & .pl-ent {
+    color: var(--tag);
+  }
+  & .pl-md {
+    color: var(--keyword);
+  }
+}
+
+.sheet > header {
+  display: flex;
+  align-items: center;
+  gap: 5pt;
+  height: 24pt;
+  padding-bottom: 12pt;
+  color: var(--quiet);
+  font-size: 7.5pt;
+  white-space: nowrap;
+  & > span:first-of-type {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & svg {
+    height: 11pt;
+  }
+}
+.sheet > footer {
+  position: absolute;
+  inset: auto 40pt 28pt;
+  color: var(--quiet);
+  font-size: 7.5pt;
+  line-height: 10pt;
+  text-align: center;
+  & b {
+    color: var(--ink);
+  }
+}
+
+/* One file, or the part of it on this page. */
+.file {
+  border: 0.75pt solid transparent;
+  overflow: hidden;
+  & + & {
+    margin-top: 16pt;
+  }
+}
+.bordered .file {
+  border-color: var(--edge);
+  border-radius: 5pt;
+}
+.name {
+  display: flex;
+  align-items: center;
+  gap: 8pt;
+  /* The border is part of the height that pages.ts knows. */
+  height: calc(var(--name) - 0.75pt);
+  font-size: 8.5pt;
+  line-height: 1.2;
+  white-space: nowrap;
+  & .path {
+    flex: 1;
+    overflow: hidden;
+    color: var(--quiet);
+    text-overflow: ellipsis;
+  }
+  & .path b {
+    color: var(--ink);
+  }
+  & .detail {
+    color: var(--quiet);
+    font-size: 7.5pt;
+  }
+}
+.code-lines {
+  padding: var(--pad);
+  font-size: var(--size);
+}
+.row {
+  display: flex;
+  height: var(--line);
+  color: var(--code);
+  line-height: var(--line);
+  white-space: pre;
+  & > code {
+    font: inherit;
+  }
+  /* The line number. */
+  & > i {
+    flex: none;
+    width: var(--numbers);
+    padding-right: 12pt;
+    color: var(--quiet);
+    font-style: normal;
+    text-align: right;
+    opacity: 0.75;
+  }
+  & > i::before {
+    content: attr(data-number);
+  }
+  &.label {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  &.note {
+    color: var(--quiet);
+  }
+  &.output {
+    padding-left: 6pt;
+    border-left: 1.5pt solid var(--edge);
+  }
+}
+
+.design-simple .name {
+  border-bottom: 0.75pt solid var(--ink);
+}
+.design-simple.bordered .name {
+  padding: 0 10pt;
+  border-bottom-color: var(--edge);
+}
+
+.design-clover {
+  & .file {
+    border-radius: 0;
+    background: var(--tint);
+    /* The small cut corners of Clover's buttons. */
+    clip-path: polygon(
+      0 0,
+      calc(100% - 7pt) 0,
+      100% 7pt,
+      100% calc(100% - 7pt),
+      calc(100% - 7pt) 100%,
+      0 100%
+    );
+  }
+  &.bordered .file {
+    border-color: transparent;
+    border-left: 2.25pt solid var(--accent);
+  }
+  & .name {
+    padding: 0 10pt;
+    background: var(--bar);
+  }
+}
+
+.design-window {
+  & .file {
+    border-radius: 7pt;
+    background: var(--tint);
+  }
+  & .name {
+    padding: 0 10pt;
+    background: var(--bar);
+  }
+  & .dots {
+    flex: none;
+    width: 28pt;
+    fill: #28c840;
+    & :nth-child(1) {
+      fill: #ff5f57;
+    }
+    & :nth-child(2) {
+      fill: #febc2e;
+    }
+  }
+  &.colors-mono .dots * {
+    fill: #999999;
+  }
+}
+
+/* The striped paper of old line printers, with holes along its sides. */
+.design-listing {
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 24pt;
+    border-right: 0.75pt dashed var(--edge);
+    background: radial-gradient(
+        circle at 12pt 12pt,
+        var(--hole) 4pt,
+        transparent 4.3pt
+      )
+      0 0 / 24pt 24pt;
+  }
+  &::after {
+    left: auto;
+    right: 0;
+    border-right: none;
+    border-left: 0.75pt dashed var(--edge);
+  }
+  & .file {
+    border-radius: 0;
+  }
+  & .name {
+    padding: 0 10pt;
+    border-bottom: 0.75pt solid var(--edge);
+    text-transform: none;
+  }
+  & .code-lines {
+    padding-inline: 0;
+  }
+  & .row {
+    padding-inline: 10pt;
+  }
+  & .row:nth-child(6n + 4),
+  & .row:nth-child(6n + 5),
+  & .row:nth-child(6n + 6) {
+    background: var(--stripe);
+  }
+}
+
+.contents-page {
+  & h2 {
+    height: 52pt;
+    margin: 0;
+    padding-top: 6pt;
+    font-size: 17pt;
+    line-height: 1.2;
+  }
+  & a {
+    display: flex;
+    align-items: baseline;
+    gap: 6pt;
+    height: 18pt;
+    color: inherit;
+    font-size: 9pt;
+    line-height: 18pt;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  & a > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & a > i {
+    flex: 1;
+    min-width: 20pt;
+    border-bottom: 0.75pt dotted var(--quiet);
+  }
+  & a > b {
+    color: var(--accent);
+  }
+}
+
+.title-page {
+  & > main {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+  }
+  & h1 {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    font-size: 30pt;
+    letter-spacing: -0.5pt;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+  & .subtitle {
+    margin: 10pt 0 0;
+    color: var(--quiet);
+    font-size: 12pt;
+    overflow-wrap: anywhere;
+  }
+  & .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3pt 14pt;
+    margin: 22pt 0 0;
+    padding-top: 12pt;
+    border-top: 0.75pt solid var(--edge);
+    color: var(--quiet);
+    font-size: 9pt;
+  }
+  & .facts b {
+    color: var(--ink);
+  }
+  &.design-listing .words {
+    padding: 26pt 24pt;
+    border: solid var(--stripe);
+    border-width: 27pt 0;
+    outline: 0.75pt solid var(--edge);
+  }
+  &.design-window {
+    & .name {
+      height: 24pt;
+    }
+    & .words {
+      padding: 44pt 32pt 32pt;
+    }
+  }
+  &.design-clover {
+    & > main {
+      justify-content: space-between;
+    }
+    & .words {
+      margin: auto 0;
+    }
+    & .ascii {
+      align-self: center;
+      margin: 0;
+      font: 700 6.6pt/7.9pt var(--print-font);
+    }
+    &.landscape .ascii {
+      font-size: 4.4pt;
+      line-height: 5.3pt;
+    }
+    & .tone-1 {
+      color: color-mix(in srgb, var(--accent) 38%, var(--paper));
+    }
+    & .tone-2 {
+      color: color-mix(in srgb, var(--accent) 70%, var(--paper));
+    }
+    & .tone-3 {
+      color: var(--accent);
+    }
+    & .logo svg {
+      display: block;
+      height: 30pt;
+    }
+  }
+}
+
+.sheet :is(.brand-mark, .brand-title) {
+  flex: none;
+  fill: var(--brand-ink);
+}
+.sheet .brand-hearts {
+  fill: var(--brand-heart);
+}
+.sheet .brand-second {
+  fill: var(--brand-second);
+}

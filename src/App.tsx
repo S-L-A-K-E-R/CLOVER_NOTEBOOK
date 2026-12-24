@@ -98,13 +98,16 @@ import { AddKeyDialog } from "./workbench/AddKeyDialog";
 import { AccountPicture } from "./workbench/GitHubAccount";
 import { GitHubPanel } from "./workbench/GitHubPanel";
 import { basename } from "./paths";
+import { NewBranchDialog } from "./workbench/NewBranchDialog";
 import { NewRepositoryDialog } from "./workbench/NewRepositoryDialog";
 import { RemoveRepositoryDialog } from "./workbench/RemoveRepositoryDialog";
 import { Palette } from "./workbench/Palette";
+import { isPrintable } from "./print/sections";
 import { NewsDialog } from "./workbench/news/NewsDialog";
 import { GuideDialog } from "./workbench/StartDialogs";
 import { StartPage } from "./workbench/StartPage";
 import { StatusBar } from "./workbench/StatusBar";
+import { SwitchBranchDialog } from "./workbench/SwitchBranchDialog";
 import { SyncDialog } from "./workbench/SyncDialog";
 import { TabBar } from "./workbench/TabBar";
 import { TopBar } from "./workbench/TopBar";
@@ -127,6 +130,10 @@ import { useMarkdownExport } from "./workbench/useMarkdownExport";
 import { useNaming } from "./workbench/useNaming";
 import { useNarrow } from "./workbench/useNarrow";
 import { useNotice } from "./workbench/useNotice";
+import { ChangesBar } from "./workbench/ChangesBar";
+import { DeletedFileDialog } from "./workbench/DeletedFileDialog";
+import { NotebookChanges } from "./workbench/NotebookChanges";
+import { useFileChanges } from "./workbench/useFileChanges";
 import { useRepository } from "./workbench/useRepository";
 import {
   useRepositoryKeys,
@@ -159,6 +166,7 @@ import {
   closeTabs,
   copyFolder,
   emptyWorkspace,
+  filesInside,
   insertFile,
   isCEditor,
   isCSource,
@@ -181,6 +189,8 @@ const AddLibraryDialog = lazy(() =>
 );
 // Few people open it, and it brings a check for every library.
 const LibraryCheck = lazy(() => import("./ui/LibraryCheck"));
+// It colors code in many languages.
+const PrintDialog = lazy(() => import("./workbench/PrintDialog"));
 
 const emptyProblems: Problem[] = [];
 const noProjects: Project[] = [];
@@ -374,12 +384,15 @@ function Workbench({
   };
 
   const fileViews = useFileViews(file);
+  // Assigned below, because showing changes needs the navigation first.
+  const hideChanges = useRef<(opened: Doc) => void>(() => {});
   const navigation = useEditorNavigation({
     workspace: w,
     setWorkspace,
     file,
     onOpen: (location) => {
       fileViews.goTo(location);
+      hideChanges.current(location.doc);
       if (s.dock === "Full screen") hideTerminal();
       hideOverlay();
     },
@@ -415,17 +428,20 @@ function Workbench({
     notify,
   });
   const markdownExport = useMarkdownExport(w.files, notify);
-  function switchTo(project: Project) {
+  function switchTo(project: Project, side?: Side) {
     if (r.busy)
       return notify(t("Finish or stop the current run first."), "hint");
-    activate({
-      ...project,
-      settings: s,
-      others: [
-        { workspace: w, versions: history.flush() },
-        ...others.filter((p) => p !== project),
-      ],
-    });
+    activate(
+      {
+        ...project,
+        settings: s,
+        others: [
+          { workspace: w, versions: history.flush() },
+          ...others.filter((p) => p !== project),
+        ],
+      },
+      side,
+    );
   }
   const repository = useRepository({
     keys: repositoryKeys,
@@ -442,6 +458,20 @@ function Workbench({
     onReceive: r.clearProblems,
     notify,
   });
+  const fileChanges = useFileChanges({
+    repository,
+    workspace: w,
+    file,
+    running: !!r.busy,
+    editors,
+    open(doc) {
+      open({ doc });
+      fileViews.showText(doc);
+    },
+    showDeleted: (file) => showDialog({ type: "deleted-file", file }),
+    notify,
+  });
+  hideChanges.current = fileChanges.leaveNotebook;
   // Deletes a repository's workspace from this browser, after the user agreed.
   function removeRepository(workspace: Workspace) {
     if (workspace === w) {
@@ -652,9 +682,20 @@ function Workbench({
     if (!r.panel) r.show("Terminal");
   }
 
+  function print(files: Doc[]) {
+    // Markdown has a look of its own, the one of its preview.
+    if (files.length === 1 && isMarkdown(files[0]))
+      return markdownExport.printMarkdown(files[0]);
+    const printable = files.filter(isPrintable);
+    if (printable.length) showDialog({ type: "print", files: printable });
+    else notify(t("There is no text or code to print here."), "hint");
+  }
+
   const commands: Commands = {
     ...fileCommands,
-    ...markdownExport,
+    downloadWebPage: markdownExport.downloadWebPage,
+    print: (files = file ? [file] : w.files) => print(files),
+    printFolder: (folder) => print(filesInside(w, folder)),
     exportFile: () => fileCommands.exportFile(),
     create: naming.create,
     openTutorial() {
@@ -836,6 +877,8 @@ function Workbench({
           ? r.coverage.lines.filter((l) => l.cell === i)
           : undefined,
       playbackLine: highlighted?.cell === i ? highlighted.line : undefined,
+      before: c ? undefined : fileChanges.shown?.before,
+      onChangeCounts: fileChanges.setCounts,
       complete: (text, pos) => r.complete(f, i, text, pos),
       completionScope: {
         file: f,
@@ -1147,7 +1190,10 @@ function Workbench({
                   const doc = w.files.find((f) => f.name === path);
                   if (doc) open({ doc, cell, line });
                 }}
+                showChange={(change) => void fileChanges.show(change)}
+                loading={fileChanges.loading}
                 chooseRepository={commands.showRepositories}
+                showDialog={showDialog}
               />
             )}
             {side === "Variables" && (
@@ -1199,7 +1245,14 @@ function Workbench({
             }}
           >
             {file ? (
-              file.cells ? (
+              file.cells && fileChanges.shown ? (
+                <NotebookChanges
+                  key={file.id}
+                  file={file}
+                  shown={fileChanges.shown}
+                  close={fileChanges.hide}
+                />
+              ) : file.cells ? (
                 <Notebook
                   key={file.id}
                   file={file}
@@ -1227,7 +1280,19 @@ function Workbench({
                     open({ doc: file, line, col });
                   }}
                   download={() => commands.exportFile()}
-                  editor={() => <Editor {...editor()} />}
+                  editor={() => (
+                    <>
+                      {fileChanges.shown && (
+                        <ChangesBar
+                          shown={fileChanges.shown}
+                          counts={fileChanges.counts}
+                          view={() => editors.current.get(file.id)}
+                          close={fileChanges.hide}
+                        />
+                      )}
+                      <Editor key="editor" {...editor()} />
+                    </>
+                  )}
                   exportMenu={
                     isMarkdown(file)
                       ? (e) =>
@@ -1459,6 +1524,19 @@ function Workbench({
           close={close}
         />
       )}
+      {dialog?.type === "deleted-file" && (
+        <DeletedFileDialog file={dialog.file} close={close} />
+      )}
+      {dialog?.type === "new-branch" && (
+        <NewBranchDialog repository={repository} close={close} />
+      )}
+      {dialog?.type === "switch-branch" && (
+        <SwitchBranchDialog
+          repository={repository}
+          branch={dialog.branch}
+          close={close}
+        />
+      )}
       {dialog?.type === "remove-repository" && (
         <RemoveRepositoryDialog
           workspace={dialog.workspace}
@@ -1472,6 +1550,18 @@ function Workbench({
       {dialog?.type === "library-check" && (
         <Suspense>
           <LibraryCheck header={dialog.header} close={close} />
+        </Suspense>
+      )}
+      {dialog?.type === "print" && (
+        <Suspense>
+          <PrintDialog
+            workspace={w}
+            chosen={dialog.files}
+            settings={s}
+            change={(print) => changeSettings({ print })}
+            notify={notify}
+            close={close}
+          />
         </Suspense>
       )}
       {dialog?.type === "add-library" && (

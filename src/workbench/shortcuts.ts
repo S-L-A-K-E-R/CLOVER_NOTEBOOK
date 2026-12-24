@@ -18,6 +18,7 @@ export const shortcuts = [
   [msg("Tabs · Move left / right"), msg("Ctrl + Shift + Left / Right")],
   [msg("Highlight autosave status"), "Ctrl + S"],
   [msg("Download active file"), "Ctrl + Shift + S"],
+  [msg("Print or export file"), "Ctrl + P"],
   [msg("Toggle terminal"), "Ctrl + `"],
   [msg("Toggle sidebar"), "Ctrl + B"],
   [msg("Find and replace"), "Ctrl + F"],

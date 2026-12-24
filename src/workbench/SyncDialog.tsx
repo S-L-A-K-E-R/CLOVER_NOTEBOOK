@@ -325,14 +325,12 @@ function Connected({ sync, signIn }: Props) {
 function explain(status: SyncStatus) {
   switch (status.state) {
     case "synced":
-      return (
-        "Up to date. Last checked at " +
-        new Date(status.at).toLocaleTimeString(locale(), {
+      return t("Up to date. Last checked at {time}.", {
+        time: new Date(status.at).toLocaleTimeString(locale(), {
           hour: "2-digit",
           minute: "2-digit",
-        }) +
-        "."
-      );
+        }),
+      });
     case "syncing":
       return t("Syncing…");
     case "offline":

@@ -349,7 +349,6 @@ export const repositoryName = (text: string) =>
   text.trim().replace(/[^\w.-]+/g, "-");
 
 const perPage = 100;
-const maxPages = 5;
 type Listed = Parameters<typeof readInfo>[0] & { pushed_at?: string | null };
 
 async function listPages<T>(
@@ -358,6 +357,7 @@ async function listPages<T>(
   read: (answer: any) => T[],
   fetcher: Fetch,
   signal?: AbortSignal,
+  maxPages = 5,
 ) {
   const result: T[] = [];
   for (let page = 1; page <= maxPages; page++) {
@@ -507,7 +507,17 @@ export class Repository {
     try {
       commit = (await this.#json("git/ref/" + this.#ref)).object.sha;
     } catch (error) {
-      if (!(await this.#isEmpty(error))) throw error;
+      if (!(await this.#isEmpty(error))) {
+        if (error instanceof GitHubError && error.failure === "missing")
+          throw new GitHubError(
+            "other",
+            t(
+              "The branch {branch} is no longer on GitHub. Your files are still here. Switch to another branch, or create a new one from them.",
+              { branch: this.connection.branch },
+            ),
+          );
+        throw error;
+      }
       if (this.#purpose === "open")
         throw new GitHubError(
           "other",
@@ -557,8 +567,36 @@ export class Repository {
     return created.commit.sha;
   }
 
-  async #readPublic(path: string) {
-    const file = `${this.connection.path}/${this.#head!.commit}/${path}`;
+  async branches() {
+    return listPages<string>(
+      this.connection.token,
+      `/repos/${encodePath(this.connection.path)}/branches`,
+      (answer) => answer.map(({ name }: { name: string }) => name),
+      this.#fetch,
+      this.#signal,
+      20,
+    );
+  }
+  async createBranch(name: string, commit: string) {
+    try {
+      await this.#json("git/refs", {
+        method: "POST",
+        body: { ref: "refs/heads/" + name, sha: commit },
+      });
+    } catch (error) {
+      if (error instanceof GitHubError && /already exists/i.test(error.message))
+        throw new GitHubError(
+          "other",
+          t("There is already a branch named {name}. Choose another name.", {
+            name,
+          }),
+        );
+      throw error;
+    }
+  }
+
+  async #readPublic(path: string, commit: string) {
+    const file = `${this.connection.path}/${commit}/${path}`;
     let response: Response;
     try {
       response = await this.#fetch(`${publicFiles}/${encodePath(file)}`, {
@@ -571,14 +609,16 @@ export class Repository {
     if (!response.ok) throw explain(response, "", noKey);
     return response;
   }
-  async read(sha: string) {
-    // Only the files of the latest commit have an address there.
-    const latest =
-      this.connection.token === noKey &&
-      this.#head?.entries.find((entry) => entry.sha === sha);
-    const response = latest
-      ? await this.#readPublic(latest.path)
-      : await this.#send("git/blobs/" + sha, { raw: true });
+  // `place` is where the file is, if it may not be in the latest commit.
+  async read(sha: string, place?: { path: string; commit: string }) {
+    // There, a file has an address by its path in a commit, not by its hash.
+    const latest = this.#head?.entries.find((entry) => entry.sha === sha);
+    const known =
+      place ?? (latest && { path: latest.path, commit: this.#head!.commit });
+    const response =
+      this.connection.token === noKey && known
+        ? await this.#readPublic(known.path, known.commit)
+        : await this.#send("git/blobs/" + sha, { raw: true });
     const bytes = new Uint8Array(
       await response.arrayBuffer().catch(() => {
         throw new GitHubError(

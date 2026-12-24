@@ -56,6 +56,7 @@ export function useShortcuts({
       else if (e.key === "F2" && inEditor(e)) commands.renameSymbol();
       else if (mod && k === "k") commands.showDialog({ type: "palette" });
       else if (mod && k === "o") commands.pickFiles();
+      else if (mod && k === "p" && !e.shiftKey && !e.altKey) commands.print();
       else if (mod && k === "b") commands.toggleSidebar();
       else if (mod && e.altKey && k === "n") commands.create();
       else if (mod && k === ",") commands.showSettings();

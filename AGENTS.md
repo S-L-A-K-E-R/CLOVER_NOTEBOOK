@@ -74,6 +74,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/minimap.ts`                     | The minimap's layout and colored words. `src/ui/Minimap.ts` draws them.                   |
 | `src/tutorial/`                      | The notebook tutorial, written as one Markdown file, and what turns it into cells         |
 | `src/workbench/news/`                | The updates under "What’s new", one file each in `entries/`, and their window             |
+| `src/matchItems.ts`                  | Which lines two versions of a text share, for merging and for showing changes             |
 | `src/paths.ts`, `src/explorer.ts`    | Paths and include lookup, the Explorer's visible rows                                     |
 | `src/App.tsx`                        | Owns the workspace, settings and history, and connects the parts below                    |
 | `src/workbench/`                     | The window around the editor: bars, menus, dialogs, shortcuts, autosave, file commands    |
@@ -89,6 +90,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `helper/sign-in.js`                  | The one part on a server: exchanges a GitHub sign-in code for a token                     |
 | `src/repositories/`                  | Opening a GitHub repository, committing to it, getting changes and merging them           |
 | `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |
+| `src/print/`                         | Printing code: options, dividing files into pages, drawing them, making the finished file |
 | `src/extensions/`                    | Sandbox for user extensions                                                               |
 | `src/headers/`                       | C headers written for Clover                                                              |
 | `src/vendor/`                        | Modified WASI libc for the C23 preview, and the licenses of color palettes                |
@@ -114,9 +116,13 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **How Markdown is printed and exported:** `standalonePage.ts` makes one HTML document with its images, styles and fonts inside. `src/ui/printPage.ts` prints it from a hidden frame, and `paper.css` fits it to pages. When you change how the preview looks, check a PDF too, in Chromium and Firefox.
 
+**How printing code works:** `sections.ts` reads files into lines and `pages.ts` divides them into pages by counting characters, without a browser. `draw.ts` turns one page at a time into HTML for `sheet.css`, so `PagePreview.tsx` only creates the visible ones, also for thousands of pages. `output.ts` uses the same HTML for the printer, the web page and the pictures. The heights in `pages.ts` and `sheet.css` must agree. To add a design, list it in `options.ts` and add its styles and its thumbnail in `PrintDialog.tsx`.
+
 **How the PDF viewer stays light:** `src/pdf/document.ts` is the only module that loads PDF.js. Import it only with `import()`, once a PDF is opened. PDF.js reads and draws in two workers, and `views/pdf.tsx` keeps only the pages near the visible one.
 
 **How function parameters are found:** `signatures.ts` combines three sources: the libraries that Clover includes (`parameters.generated.json`), lists for libraries that it cannot compile, and the headers of the project, which win. The lists come from `signatures/` in web-ide-libraries, whose README says how to add one. `librarySignatures.ts` downloads a list once a file includes its header, so they add nothing to the start.
+
+**How changes since a commit are shown:** a click in the Commit panel reaches `useFileChanges.ts`, which gets the committed version by its hash (`readCommitted` in `useRepository.ts`). `editor/changes.ts` marks the differences in the normal editor with `@codemirror/merge`, and `compareText.ts` finds them line by line first, because the library's own comparison gives up on long files. A notebook is compared as one Markdown text (`repositories/compare.ts`) that can't be edited.
 
 **How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
 
@@ -162,6 +168,7 @@ Breaking one of these can pass a quick check and still harm users.
 - **Use `signedInKey` in place of a signed-in user's token.** `src/sync/signIn.ts` swaps in the real one for each request, because it changes every few hours.
 - **Send the key only to `api.github.com`.** Each kind of key has its own record in storage and must never enter a workspace, an export or a log.
 - **A workspace with `repository` is one branch on GitHub.** It is saved by the user's commits and never synced. Its changes are its differences from `repository.files`, so update that only with what a commit really saved. Never commit on top of work the user has not seen. `pull.ts` brings that work in and moves `repository` to the new commit in the same step.
+- **Switching branch must not lose uncommitted work.** `branches.ts` replaces the files of the workspace when nothing is uncommitted. Otherwise the user decides: bring the changes, or leave them in this workspace and open the other branch in one of its own. Never open the same branch twice by switching: go to the workspace that has it.
 - **Call `sync.restart()` before adding or removing a workspace.** A running sync knows the workspaces by their position. Switching workspace does it by itself.
 - **Keep `src/sync/` and `src/repositories/` free of React.** `tests/fakeGitHub.ts` stands in for GitHub in both kinds of test.
 
