@@ -24,15 +24,18 @@ export function summary({ works, broken, unavailable }: Counts) {
     .join(" · ");
 }
 
+export const checkedLanguage = (language: Language, c23: boolean) =>
+  language === "c" && c23 ? "C23" : languageNames[language];
+
 const labels: Record<Status, string> = {
   works: "WORKS",
   broken: "NOT WORKING",
   unavailable: "NOT AVAILABLE",
 };
-export function reportText(reports: Report[], language: Language) {
+export function reportText(reports: Report[], language: Language, c23 = false) {
   const all = summary(count(reports.flatMap((r) => r.results)));
   return [
-    `Library check in ${languageNames[language]} · ${all}`,
+    `Library check in ${checkedLanguage(language, c23)} · ${all}`,
     ...reports.map(({ header, results }) =>
       [
         `${header} · ${summary(count(results))}`,

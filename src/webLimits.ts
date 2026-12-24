@@ -9,11 +9,17 @@ export type WebLimit = {
   // The affected names. Without names, the whole header is unavailable.
   names?: string[];
   reason: string;
-  // C++ programs use a newer C library, which has some of what C lacks here.
-  onlyInC?: boolean;
+  // Programs in C23 or C++ use a newer C library, which has it.
+  onlyBeforeC23?: boolean;
+  onlyInCpp?: boolean;
 };
 
-const comingSoon = msg("Coming soon with C23.");
+const needsC23 = {
+  reason: msg(
+    "Needs C23 or C++. Choose C23 at the top, or in Settings under Compiler.",
+  ),
+  onlyBeforeC23: true,
+};
 const notInLibrary = msg(
   "Not available yet. The C++ library that Clover uses does not have it.",
 );
@@ -22,22 +28,8 @@ const noThreads = msg(
 );
 
 export const webLimits: Record<string, WebLimit[]> = {
-  "setjmp.h": [
-    {
-      reason: msg(
-        "Not available on the web. This build lacks WebAssembly non-local jump support.",
-      ),
-      onlyInC: true,
-    },
-  ],
-  "signal.h": [
-    {
-      reason: msg(
-        "Not available on the web. This build does not link WASI signal emulation.",
-      ),
-      onlyInC: true,
-    },
-  ],
+  "setjmp.h": [needsC23],
+  "signal.h": [needsC23],
   "threads.h": [
     {
       reason: msg(
@@ -72,13 +64,7 @@ export const webLimits: Record<string, WebLimit[]> = {
         "Not available on the web. There is no folder for temporary files. Use fopen with a name of your own.",
       ),
     },
-    {
-      names: ["printf: %Lf", "scanf: %Lf"],
-      reason: msg(
-        "Not available on the web. The program stops at this conversion. Convert the long double to double and use %f.",
-      ),
-      onlyInC: true,
-    },
+    { names: ["printf: %Lf", "scanf: %Lf"], ...needsC23 },
   ],
   "stdlib.h": [
     {
@@ -87,32 +73,10 @@ export const webLimits: Record<string, WebLimit[]> = {
         "Not available on the web. A browser cannot start other programs.",
       ),
     },
-    {
-      names: ["strtold"],
-      reason: msg(
-        "Not available on the web. The program stops at this call. Use strtod instead.",
-      ),
-      onlyInC: true,
-    },
+    { names: ["strtold"], ...needsC23 },
   ],
-  "wchar.h": [
-    {
-      names: ["wcstold"],
-      reason: msg(
-        "Not available on the web. The program stops at this call. Use wcstod instead.",
-      ),
-      onlyInC: true,
-    },
-  ],
-  "time.h": [
-    {
-      names: ["clock"],
-      reason: msg(
-        "Not available on the web. There is no processor clock. Use timespec_get to measure time.",
-      ),
-      onlyInC: true,
-    },
-  ],
+  "wchar.h": [{ names: ["wcstold"], ...needsC23 }],
+  "time.h": [{ names: ["clock"], ...needsC23 }],
   "kann.h": [
     {
       names: ["kann_copy_mt"],
@@ -220,27 +184,39 @@ export const webLimits: Record<string, WebLimit[]> = {
   ...Object.fromEntries(
     absentCppHeaders.map((header) => [header, [{ reason: notInLibrary }]]),
   ),
-  "stdbit.h": [{ reason: comingSoon }],
-  "stdckdint.h": [{ reason: comingSoon, onlyInC: true }],
+  // Only in C++26, which the C++ library does not have yet.
+  "stdbit.h": [needsC23, { reason: notInLibrary, onlyInCpp: true }],
+  "stdckdint.h": [needsC23],
 };
 
-const limitsIn = (header: string, language: Language) =>
+const limitsIn = (header: string, language: Language, c23: boolean) =>
   (webLimits[cHeader(header) ?? header] ?? []).filter(
-    (limit) => language === "c" || !limit.onlyInC,
+    (limit) =>
+      (!limit.onlyBeforeC23 || (language === "c" && !c23)) &&
+      (!limit.onlyInCpp || language === "c++"),
   );
 
-export function headerLimit(header: string, language: Language = "c") {
-  return limitsIn(header, language).find((limit) => !limit.names)?.reason;
+export function headerLimit(
+  header: string,
+  language: Language = "c",
+  c23 = false,
+) {
+  return limitsIn(header, language, c23).find((limit) => !limit.names)?.reason;
 }
-export function partialLimits(header: string, language: Language = "c") {
-  return limitsIn(header, language).filter((limit) => limit.names);
+export function partialLimits(
+  header: string,
+  language: Language = "c",
+  c23 = false,
+) {
+  return limitsIn(header, language, c23).filter((limit) => limit.names);
 }
 export function limitOf(
   header: string,
   names: string[],
   language: Language = "c",
+  c23 = false,
 ) {
-  return limitsIn(header, language).find(
+  return limitsIn(header, language, c23).find(
     (limit) => !limit.names || names.every((n) => limit.names!.includes(n)),
   )?.reason;
 }

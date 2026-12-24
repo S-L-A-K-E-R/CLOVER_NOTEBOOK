@@ -1,4 +1,4 @@
-import { cppLanguage } from "@codemirror/lang-cpp";
+import { parseC } from "../editor/cSyntax.ts";
 import { parseCpp } from "../editor/cppSyntax.ts";
 import type { SyntaxNode } from "@lezer/common";
 import { t } from "../i18n/translate.ts";
@@ -18,7 +18,7 @@ export function probeSource(source: string, file: string, notebook: boolean) {
     throw Error(t("Analysis supports up to 128 KiB of source code."));
   const text = (node: SyntaxNode) => source.slice(node.from, node.to);
   const cpp = cppProgram(file);
-  const tree = cpp ? parseCpp(source) : cppLanguage.parser.parse(source);
+  const tree = cpp ? parseCpp(source) : parseC(source);
   // C++ has more that Clover can't read, so it skips only those functions.
   if (!cpp)
     tree.iterate({

@@ -7,8 +7,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "build:c23": "node scripts/prepare.mjs --c23 && tsc --noEmit && vite build --mode c23-preview",
-    "e2e:c23": "playwright test --config playwright.c23.config.ts",
     "pretest": "node scripts/parameters.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "e2e": "playwright test",
@@ -51,6 +49,7 @@
     "@live-codes/clang-wasm": "0.3.0",
     "@wasm-fmt/clang-format": "23.1.7",
     "@wasm-idle/llvm-core": "1.6.0",
+    "c23-compat": "https://github.com/S-L-A-K-E-R/C23_compat/releases/download/v1.1.0/c23-compat-1.1.0.tgz",
     "dompurify": "3.5.1",
     "fflate": "0.8.4",
     "github-markdown-css": "5.9.0",

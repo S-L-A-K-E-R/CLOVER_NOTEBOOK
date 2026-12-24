@@ -71,6 +71,7 @@ function DocumentationLinks({ entry }: { entry: Entry }) {
 export function Libraries({
   file,
   files,
+  c23,
   own,
   insert,
   example,
@@ -78,6 +79,8 @@ export function Libraries({
 }: {
   file?: Doc;
   files: Doc[];
+  // Whether C programs are in C23, which has more
+  c23: boolean;
   own: UserLibraryCommands;
   insert: (header: string) => void;
   example: (name: string, source: string) => void;
@@ -106,7 +109,7 @@ export function Libraries({
     .filter(Boolean);
   const openGroups = words.length ? searchExpanded : expanded;
   const setOpenGroups = words.length ? setSearchExpanded : setExpanded;
-  const matches = catalogOf(language).filter((e) => {
+  const matches = catalogOf(language, c23).filter((e) => {
     const haystack = [
       e.header,
       e.name,

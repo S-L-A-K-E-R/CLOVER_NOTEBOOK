@@ -26,4 +26,7 @@ test("quotes offer the workspace and libraries, angle brackets the C library", (
   // Headers that cannot work in the browser or in this version of C.
   assert.ok(!names(false).includes("threads.h"));
   assert.ok(!names(false).includes("stdbit.h"));
+  const inC23 = names(false, 2023);
+  assert.ok(inC23.includes("stdbit.h") && inC23.includes("setjmp.h"));
+  assert.ok(!inC23.includes("threads.h"));
 });

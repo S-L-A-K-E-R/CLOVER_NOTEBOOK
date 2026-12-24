@@ -1,0 +1,15 @@
+#include <limits.h>
+
+CHECK("BOOL_WIDTH") { return BOOL_WIDTH == 1; }
+CHECK("CHAR_WIDTH, SCHAR_WIDTH, UCHAR_WIDTH") { return CHAR_WIDTH == 8 && SCHAR_WIDTH == 8 && UCHAR_WIDTH == 8; }
+CHECK("SHRT_WIDTH, USHRT_WIDTH, INT_WIDTH, UINT_WIDTH") {
+    return SHRT_WIDTH == 16 && USHRT_WIDTH == 16 && INT_WIDTH == 32 && UINT_WIDTH == 32;
+}
+CHECK("LONG_WIDTH, ULONG_WIDTH, LLONG_WIDTH, ULLONG_WIDTH") {
+    return LONG_WIDTH == CHAR_BIT * sizeof(long) && ULONG_WIDTH == LONG_WIDTH && LLONG_WIDTH == 64 && ULLONG_WIDTH == 64;
+}
+CHECK("BITINT_MAXWIDTH") {
+    unsigned _BitInt(128) wide = (unsigned _BitInt(128))whole(1) << 100;
+    return BITINT_MAXWIDTH >= 128 && wide >> 99 == 2;
+}
+CHECK("__STDC_VERSION_LIMITS_H__") { return __STDC_VERSION_LIMITS_H__ >= 202311L; }

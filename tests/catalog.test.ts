@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { catalog, includeLine, included } from "../src/catalog.ts";
+import { catalog, catalogOf, includeLine, included } from "../src/catalog.ts";
 import { cell, newDoc } from "../src/model.ts";
 test("catalog contains unique ISO headers through C23 and flags unavailable targets", () => {
   const iso = catalog.filter((e) => e.edition);
@@ -9,6 +9,12 @@ test("catalog contains unique ISO headers through C23 and flags unavailable targ
   assert.deepEqual(
     iso.filter((e) => e.blocked).map((e) => e.header),
     ["setjmp.h", "signal.h", "stdbit.h", "stdckdint.h", "threads.h"],
+  );
+  assert.deepEqual(
+    catalogOf("c", true)
+      .filter((e) => e.blocked)
+      .map((e) => e.header),
+    ["threads.h"],
   );
   assert.equal(includeLine("SDL3/SDL.h"), "#include <SDL3/SDL.h>");
   assert.equal(includeLine("stdbool.h"), "#include <stdbool.h>");

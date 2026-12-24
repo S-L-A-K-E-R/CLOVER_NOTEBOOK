@@ -70,6 +70,7 @@ type Props = {
   userLibraries: UserLibraryCommands;
   insert: (name: string) => void;
   example: (name: string, text: string) => void;
+  c23: boolean;
   checkLibraries: (language: Language, header?: string) => void;
 };
 function Search({ w, open }: { w: Workspace; open: Props["open"] }) {
@@ -300,6 +301,7 @@ export function Sidebar(p: Props) {
         <Libraries
           file={file}
           files={w.files}
+          c23={p.c23}
           own={p.userLibraries}
           insert={p.insert}
           example={p.example}

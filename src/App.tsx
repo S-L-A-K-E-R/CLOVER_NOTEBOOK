@@ -21,7 +21,7 @@ import { onSymbol } from "./editor/symbols";
 import { historyLimit, type Cause } from "./history";
 import {
   allFolders,
-  availableStandard,
+  isC23,
   newDoc,
   unique,
   type Cell,
@@ -419,8 +419,6 @@ function Workbench({
   });
   const textOnly = s.density === "text";
   const changeSettings = (patch: Partial<Settings>) => {
-    if (patch.standard !== undefined && !availableStandard(patch.standard))
-      return;
     const apply = () => setSettings((prev) => ({ ...prev, ...patch }));
     if ("density" in patch) relayout(apply);
     else if ("zoom" in patch) resizeAll(apply);
@@ -1195,6 +1193,7 @@ function Workbench({
             side={side}
             workspace={w}
             file={file}
+            c23={isC23(s.standard)}
             narrow={narrow}
             close={() => setSide(null)}
             open={open}
@@ -1700,6 +1699,7 @@ function Workbench({
           <LibraryCheck
             header={dialog.header}
             language={dialog.language}
+            c23={isC23(s.standard)}
             close={close}
           />
         </Suspense>

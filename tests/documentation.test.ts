@@ -11,13 +11,20 @@ test("every library links to its own documentation", () => {
       assert.ok(label && URL.canParse(url), header);
       // Unknown headers fall back to the standard C reference. A new library
       // must bring its own links instead.
-      assert.equal(url.includes("cppreference.com"), !!edition, header);
+      const standard = /cppreference\.com|\/C23_compat\//.test(url);
+      assert.equal(standard, !!edition, header);
     }
   }
   assert.equal(
     documentation("stdio.h")[0].url,
     "https://en.cppreference.com/c/header/stdio",
   );
+});
+
+test("headers that C23 added to also link to our page about it", () => {
+  const url = "https://github.com/S-L-A-K-E-R/C23_compat/blob/main/docs/";
+  assert.equal(documentation("stdbit.h")[1].url, url + "stdbit.md");
+  assert.equal(documentation("ctype.h").length, 1);
 });
 
 test("Clover's partial versions link to what they support first", () => {

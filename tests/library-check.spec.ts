@@ -10,7 +10,7 @@ test("a library shows what the web cannot offer before it is used", async ({
   await expect(row.locator("small")).toHaveText(["Partial", "C90"]);
   await row.click();
   await expect(page.locator(".catalog-detail .warning")).toContainText(
-    "clock Not available on the web.",
+    "clock Needs C23 or C++.",
   );
   await expect(page.getByRole("button", { name: "Add include" })).toBeVisible();
 });
@@ -32,8 +32,17 @@ test("an unavailable library stands out in red", async ({ page }) => {
   await expect(row).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await row.click();
   await expect(page.locator(".catalog-detail .unavailable")).toContainText(
-    "Not available on the web.",
+    "Needs C23 or C++.",
   );
+
+  // The newer C library, which C23 programs use, has it.
+  await page.getByRole("button", { name: "C standard" }).click();
+  await page.getByRole("menuitem", { name: "C23" }).click();
+  await expect(row.locator("small")).toHaveText(["C90"]);
+  await expect(page.locator(".catalog-detail .unavailable")).toHaveCount(0);
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Check setjmp.h" });
+  await expect(dialog.getByRole("status")).toContainText("4 working");
 });
 
 test("check one library, read the results and save them", async ({ page }) => {
@@ -49,7 +58,7 @@ test("check one library, read the results and save them", async ({ page }) => {
     .locator("li")
     .filter({ has: page.getByText("clock", { exact: true }) });
   await expect(clock.getByLabel("Not available")).toBeVisible();
-  await expect(clock).toContainText("timespec_get");
+  await expect(clock).toContainText("Needs C23 or C++.");
   const report = await saveReport(page);
   expect(report).toContain("WORKS  strftime");
   expect(report).toContain("NOT AVAILABLE  clock");

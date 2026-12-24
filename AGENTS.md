@@ -21,7 +21,7 @@ Clover is a free, open source (MIT) IDE for C and C++ that runs entirely in the 
 | For people building real, larger C projects | Prefer features that hold up with many files and long sources.                                                                                                              |
 | **Not a learning tool**                     | Do not add lessons, exercises or tutorials, or write interface text for students. Learning will be a separate product.                                                      |
 | C and C++, to the same standard             | A feature for one is expected in the other. `cppLanguage` in the code is the parser of both. Ask `src/language.ts` which one a file is, never its extension.                |
-| C23 is on hold                              | It exists only in a developer preview build. Do not expose it in the normal build.                                                                                          |
+| C23 is a normal standard                    | It has a newer C library than C17 and older. What that library lacks comes from C23_compat.                                                                                 |
 | Everything is bundled                       | No Clover account and no CDN. The only other sites are GitHub, once the user opens or syncs with it, the helper that signs them in, and our own website, to check an example from a link. Source code goes to GitHub at most. |
 | A desktop app in Rust comes later           | Do not start it. Keep logic separate from React and browser APIs where that is natural, so it can be reused.                                                                |
 
@@ -98,7 +98,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/markdown/`                      | Markdown files as GitHub shows them: HTML, code colors, links, sanitizing                 |
 | `src/print/`                         | Printing code: options, dividing files into pages, drawing them, making the finished file |
 | `src/headers/`                       | Our small versions of raylib and SDL, which draw on a canvas                              |
-| `src/vendor/`                        | Modified WASI libc for the C23 preview, and the licenses of color palettes                |
+| `src/vendor/`                        | The licenses of color palettes                                                            |
 | `libraries/`                         | All other C libraries, downloaded by `scripts/libraries.mjs`. Never edit or commit it.    |
 | `public/sw.js`                       | Offline cache, and terminal input for browsers without JSPI                               |
 | `tests/*.test.ts`                    | Unit tests, run directly by Node                                                          |
@@ -107,11 +107,13 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **What happens on Run:** `useRunner.ts` prepares the source (`planNotebook` for a notebook) and sends it to `compiler.worker.ts`, which runs Clang and returns WebAssembly. A new `run.worker.ts` then executes it through `execute.ts`, and events come back to `useRunner.ts` for the interface. The message types are all in `runtime/protocol.ts`. When only definitions are missing, `linker.ts` names the source files that have them and `useRunner.ts` builds again with those.
 
-**How C++ works:** the compiler package has a C++ library without exceptions, so `scripts/cpp-sysroot.mjs` packs a newer one, from the npm package `wasi-sysroot-wasm32-wasip1`, into `public/toolchain/lib/cpp.zip.bin`. The compiler worker downloads it with the first C++ program. `cppToolchain.ts` then points Clang and the linker to it for **every** file of that program, also the C ones, because the two C libraries can't be mixed. C programs never see it. `scripts/cpp-support.cpp` says which exception ended a program. In the editor, `functions.ts` finds functions inside classes and namespaces, `cppSyntax.ts` rewrites the few forms that the parser doesn't know, only for parsing, and `cppWords.ts` offers names of the library with their header, from a list that `scripts/cpp-names.mjs` makes. For the analysis tools, `cppProbes.ts` has what differs from C. In Node, C++ programs need `--experimental-wasm-exnref`.
+**How C++ works:** the compiler package has a C++ library without exceptions, so `scripts/modern-sysroot.mjs` packs a newer one, from the npm package `wasi-sysroot-wasm32-wasip1`, into `public/toolchain/lib/cpp.zip.bin`, and the C library that goes with it into `c.zip.bin`. The compiler worker downloads both with the first C++ program. `modernToolchain.ts` then points Clang and the linker to it for **every** file of that program, also the C ones, because the two C libraries can't be mixed. C programs before C23 never see it. `scripts/cpp-support.cpp` says which exception ended a program. In the editor, `functions.ts` finds functions inside classes and namespaces, `cppSyntax.ts` rewrites the few forms that the parser doesn't know, only for parsing, and `cppWords.ts` offers names of the library with their header, from a list that `scripts/cpp-names.mjs` makes. For the analysis tools, `cppProbes.ts` has what differs from C. In Node, C++ programs need `--experimental-wasm-exnref`.
 
 **How the libraries work in C and C++:** `catalogOf(language)` gives the Libraries panel its list, with the examples of `src/libraries.ts` for C and of `src/cppExamples.ts` for C++. The checks in `src/checks/c/` run in both languages, so write them to be valid in both. What only C++ has goes in `src/checks/cpp/`. The compiler worker marks the bundled headers as system headers, so that people don't see warnings they can't act on.
 
 **How the C++ standard library is checked:** `src/cppHeaders.ts` lists its headers for the panel, `src/checks/cpp/std/` has one file of checks for each, and a unit test finds names that no check uses. A check that needs another standard starts with `// standard: c++26`. Headers from C, such as `<cstdio>`, use the checks of C.
+
+**How C23 works:** C23 programs use the newer C library that C++ uses, because the one in the compiler package lacks much of it. `scripts/modern-sysroot.mjs` packs it as `c.zip.bin`, with what [C23_compat](https://github.com/S-L-A-K-E-R/C23_compat) adds: its headers as they are, and its sources compiled for this library, whose `int_fast16_t` differs from the one it was made for. Fix a function of C23 there, not here, make a release and update the package. The parser of the editor is made for C++, so `cSyntax.ts` rewrites forms such as `typeof(x)` for it, only for parsing, as `cppSyntax.ts` does. `src/checks/c23/` has a check for everything that C23 added, the checks in `src/checks/c/` run in C23 too, and `// removed: c23` marks what it no longer has.
 
 **How a program ends:** `runtime/ending.ts` ends it with a trap for `exit()` and for errors of the page, because C++ would catch a JavaScript error like an exception of its own. `runtime/wasiFixes.ts` corrects mistakes of the WASI package.
 
@@ -211,7 +213,7 @@ Breaking one of these can pass a quick check and still harm users.
 - **Relative paths work in three places.** Clang resolves includes (`parentPaths.ts` adds the `..` that its file system lacks), the editor follows them with `resolveInclude`, and programs open files through `fileTree.ts`. Keep them consistent.
 - **There are no threads.** The static host does not provide what `SharedArrayBuffer` needs.
 - **Keep the limits** on output, memory, time and recordings. They stop a runaway program from freezing the page.
-- **Keep Clang flags consistent.** They appear in `compiler.worker.ts` (once for builds, once for completion), `scripts/example.mjs`, `scripts/parameters.mjs`, `scripts/native-libraries.mjs` (libraries compiled in advance), `src/runtime/userLibraries.ts` (libraries of the user) and, for C23, `scripts/prepare.mjs`.
+- **Keep Clang flags consistent.** They appear in `compiler.worker.ts` (once for builds, once for completion), `scripts/example.mjs`, `scripts/parameters.mjs`, `scripts/native-libraries.mjs` (libraries compiled in advance), `src/runtime/userLibraries.ts` (libraries of the user) and `scripts/modern-sysroot.mjs`.
 
 ### Site and modules
 
@@ -272,7 +274,6 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 - In browser tests, find elements by role and accessible name where possible, and wait for a visible result instead of a fixed delay.
 - Never weaken, skip or delete a valid test to get a pass. If a test is wrong, explain why in the pull request.
 - To check a whole area in full, as the libraries do, add a file such as `tests/checks/themes.check.ts`. `npm run checks` and CI pick it up without other changes. `npm run checks -- themes` runs only that one.
-- Tests tagged `@c23-preview` need `npm run build:c23` and `npm run e2e:c23`. CI does not run them, so run them when you touch C23 code or the compiler package.
 
 ### Add support for a file type
 

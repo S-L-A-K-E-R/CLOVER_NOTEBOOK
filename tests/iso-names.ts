@@ -1,5 +1,6 @@
 // Every name that C17 (Annex B) declares in each standard header, plus the C23
 // names of the two newest headers. The library checks must cover all of them.
+// `c23Names` has what C23 added to the older headers.
 // A bracket pattern such as "sin[|f|l]" stands for sin, sinf and sinl.
 const real = "[|f|l]";
 const widths = "[8|16|32|64]";
@@ -74,15 +75,51 @@ const patterns: Record<string, string> = {
 
 function expand(pattern: string): string[] {
   const match = /^(.*?)\[(.*?)\](.*)$/.exec(pattern);
-  if (!match) return [pattern.replace("~", " ")];
+  if (!match) return [pattern.replaceAll("~", " ")];
   const [, before, choices, after] = match;
   return choices
     .split("|")
     .flatMap((choice) => expand(before + choice + after));
 }
-export const isoNames = Object.fromEntries(
-  Object.entries(patterns).map(([header, text]) => [
-    header,
-    text.split(" ").flatMap(expand),
-  ]),
-);
+const namesOf = (lists: Record<string, string>) =>
+  Object.fromEntries(
+    Object.entries(lists).map(([header, text]) => [
+      header,
+      text.split(" ").filter(Boolean).flatMap(expand),
+    ]),
+  );
+export const isoNames = namesOf(patterns);
+
+// "strtol: 0b" is about one part of what strtol does.
+const addedInC23: Record<string, string> = {
+  "assert.h": "assert:~commas",
+  "complex.h": "",
+  "fenv.h": "femode_t FE_DFL_MODE fe[get|set]mode fesetexcept fetestexceptflag",
+  "float.h": "[FLT|DBL|LDBL]_[IS_IEC_60559|NORM_MAX|SNAN] INFINITY NAN",
+  "inttypes.h": `[PRIb|PRIB|SCNb]${kinds} strtoimax:~0b strtoumax:~0b`,
+  "limits.h":
+    "[BOOL|CHAR|SCHAR|UCHAR|SHRT|USHRT|INT|UINT|LONG|ULONG|LLONG|ULLONG]_WIDTH BITINT_MAXWIDTH",
+  "math.h":
+    "acospi[|f|l] asinpi[|f|l] atanpi[|f|l] atan2pi[|f|l] cospi[|f|l] sinpi[|f|l] tanpi[|f|l] exp10[|f|l] exp10m1[|f|l] exp2m1[|f|l] log10p1[|f|l] log2p1[|f|l] logp1[|f|l] compoundn[|f|l] pown[|f|l] powr[|f|l] rootn[|f|l] rsqrt[|f|l] roundeven[|f|l] fromfp[|f|l] fromfpx[|f|l] ufromfp[|f|l] ufromfpx[|f|l] fmaximum[|f|l] fminimum[|f|l] fmaximum_mag[|f|l] fminimum_mag[|f|l] fmaximum_num[|f|l] fminimum_num[|f|l] fmaximum_mag_num[|f|l] fminimum_mag_num[|f|l] nextup[|f|l] nextdown[|f|l] llogb[|f|l] canonicalize[|f|l] [f|d][add|sub|mul|div|fma|sqrt]l f[add|sub|mul|div|fma|sqrt] is[canonical|signaling|subnormal|zero|eqsig] FP_INT_[UPWARD|DOWNWARD|TOWARDZERO|TONEARESTFROMZERO|TONEAREST] FP_LLOGB[0|NAN]",
+  "setjmp.h": "",
+  "stdarg.h": "va_start:~one~argument",
+  "stdatomic.h": "atomic_char8_t ATOMIC_CHAR8_T_LOCK_FREE",
+  "stdbit.h": "",
+  "stdckdint.h": "",
+  "stddef.h": "nullptr_t unreachable",
+  "stdint.h": `[INT|UINT][|_LEAST|_FAST]${widths}_WIDTH [INTPTR|UINTPTR|INTMAX|UINTMAX|PTRDIFF|SIG_ATOMIC|SIZE|WCHAR|WINT]_WIDTH`,
+  "stdio.h":
+    "printf:~%b~%B printf:~%wN~%wfN scanf:~%b,~and~0b~with~%i scanf:~%wN~%wfN _PRINTF_NAN_LEN_MAX",
+  "stdlib.h":
+    "call_once once_flag ONCE_FLAG_INIT free[_sized|_aligned_sized] memalignment strfrom[d|f|l] strtol:~0b bsearch:~keeps~const",
+  "string.h":
+    "memccpy memset_explicit strdup strndup [strchr|strrchr|strpbrk|strstr|memchr]:~keeps~const",
+  "tgmath.h": "sqrt:~bit-precise~integers conj:~real~argument",
+  "time.h": "timegm gmtime_r localtime_r timespec_getres strftime:~%OB~%Ob",
+  "uchar.h": "char8_t mbrtoc8 c8rtomb",
+  "wchar.h":
+    "wcstol:~0b wprintf:~%b wscanf:~%b [wcschr|wcsrchr|wcspbrk|wcsstr|wmemchr]:~keeps~const",
+};
+export const c23Names = namesOf(addedInC23);
+for (const [header, names] of Object.entries(c23Names))
+  names.push(`__STDC_VERSION_${header.slice(0, -2).toUpperCase()}_H__`);

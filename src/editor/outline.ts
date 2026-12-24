@@ -3,6 +3,7 @@ import { markdownLanguage } from "@codemirror/lang-markdown";
 import { TreeFragment, type Parser, type SyntaxNode } from "@lezer/common";
 import { functionsIn } from "./functions.ts";
 import { readableCpp } from "./cppSyntax.ts";
+import { readableC } from "./cSyntax.ts";
 import { declaredName } from "./signatures.ts";
 
 export type OutlineFunction = { name: string; line: number };
@@ -56,7 +57,7 @@ export function outlineFunctions(
   const functions: OutlineFunction[] = [];
   let line = 1,
     counted = 0;
-  parse(source, cppLanguage.parser).iterate({
+  parse(readableC(source), cppLanguage.parser).iterate({
     enter(cursor) {
       if (cursor.name === "CompoundStatement") return false;
       if (cursor.name !== "FunctionDefinition") return;

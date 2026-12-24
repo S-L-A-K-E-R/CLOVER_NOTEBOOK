@@ -4,6 +4,7 @@ import type { Doc } from "../model.ts";
 import type { Problem } from "../notebook.ts";
 import { parameterCount, plainName, readableName } from "../cppNames.ts";
 import { isCppSource, isSource } from "../language.ts";
+import { parseC } from "./cSyntax.ts";
 import { functionsIn } from "./functions.ts";
 import { declaratorId, declaredName } from "./signatures.ts";
 import { t } from "../i18n/translate.ts";
@@ -108,7 +109,7 @@ function cppDefinitions({ source }: Doc) {
 
 function cDefinitions(doc: Doc) {
   const names = new Set<string>();
-  const tree = cppLanguage.parser.parse(doc.source);
+  const tree = parseC(doc.source);
   for (const node of tree.topNode.getChildren("FunctionDefinition")) {
     if (node.getChild("static") || !node.getChild("CompoundStatement"))
       continue;

@@ -9,9 +9,7 @@ import {
   cppStandards,
   cppStandardYears,
   restoreCppStandard,
-  availableStandard,
-  comingSoon,
-  c23Preview,
+  restoreStandard,
   type Settings,
 } from "../model";
 import {
@@ -202,40 +200,18 @@ export function Preferences({ s, change, close, start, openSetup }: Props) {
           <Row name={t("C standard")} detail={"Clang 22.1.8 · wasm32-wasi"}>
             <select
               value={s.standard}
-              aria-describedby={c23Preview ? undefined : "standard-note"}
-              onChange={(e) => {
-                const standard = e.currentTarget.value;
-                if (availableStandard(standard)) change({ standard });
-              }}
+              onChange={(e) =>
+                change({ standard: restoreStandard(e.currentTarget.value) })
+              }
             >
-              {standards.map((id) => {
-                const disabled = !availableStandard(id);
-                return (
-                  <option
-                    key={id}
-                    value={id}
-                    disabled={disabled}
-                    title={disabled ? t(comingSoon) : undefined}
-                  >
-                    {id.toUpperCase()}
-                    {standardYears[id] && ` · ${standardYears[id]}`}
-                    {disabled && " · " + t("Coming soon")}
-                  </option>
-                );
-              })}
+              {standards.map((id) => (
+                <option key={id} value={id}>
+                  {id.toUpperCase()}
+                  {standardYears[id] && ` · ${standardYears[id]}`}
+                </option>
+              ))}
             </select>
           </Row>
-          {!c23Preview && (
-            <p
-              id="standard-note"
-              className="standard-note"
-              title={t(comingSoon)}
-            >
-              {t(
-                "C23 and GNU23 are coming soon. Library support is still in development.",
-              )}
-            </p>
-          )}
           <Row name={t("C++ standard")} detail={"Clang 22.1.8 · libc++ 23.1.2"}>
             <select
               value={s.cppStandard}

@@ -8,7 +8,7 @@ function words(standard: Standard, source = "") {
     standardWords(standard, file, [], file.id, source).map((w) => [w.label, w]),
   );
 }
-test("gate later keywords and macros in ISO and GNU modes, including the public C23 fallback", () => {
+test("gate later keywords and macros in ISO and GNU modes, with the words of C23 only there", () => {
   for (const mode of [
     "c90",
     "gnu90",
@@ -22,7 +22,8 @@ test("gate later keywords and macros in ISO and GNU modes, including the public 
     "gnu23",
   ] as const) {
     const w = words(mode, '// nullptr\nint *p=nullptr; char *s="constexpr";');
-    assert.ok(!w.has("nullptr") && !w.has("constexpr"));
+    assert.equal(w.has("nullptr"), mode.endsWith("23"));
+    assert.equal(w.has("constexpr"), mode.endsWith("23"));
     assert.equal(w.has("restrict"), !mode.endsWith("90"));
     assert.equal(w.has("snprintf"), !mode.endsWith("90"));
     assert.equal(w.has("bool"), !mode.endsWith("90"));
