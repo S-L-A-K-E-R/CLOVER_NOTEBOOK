@@ -12,11 +12,11 @@ import type { Account } from "../sync/github";
 import { listChanges } from "../repositories/commit";
 import { readLink } from "../repositories/link";
 import { IconButton } from "../ui/common";
-import { DownloadBar } from "../ui/DownloadBar";
 import { Rearrange } from "../ui/Rearrange";
 import "./repository.css";
 import { AdvancedOptions } from "./AdvancedOptions";
 import { ConnectedAs } from "./GitHubAccount";
+import { Opening } from "./Opening";
 import { SignInButton } from "./SignIn";
 import type { RepositoryState } from "./useRepository";
 import type { RepositoryKeys } from "./useRepositoryKeys";
@@ -139,15 +139,7 @@ export function GitHubPanel({
           />
         )}
         {busy && <p>Finish or stop the current run to open another one.</p>}
-        {r.opening && (
-          <div className="github-opening">
-            <div>
-              <span role="status">Opening {r.opening.path}</span>
-              <button onClick={r.cancelOpening}>Cancel</button>
-            </div>
-            <DownloadBar done={r.opening.done} total={r.opening.total} />
-          </div>
-        )}
+        <Opening repository={r} />
         {[r.openError, list.error].map(
           (error) =>
             error && (
@@ -164,7 +156,7 @@ export function GitHubPanel({
             <h3 id="github-opened">In Clover</h3>
             <Rearrange order={opened.map((w) => w.name).join("\n")}>
               {opened.map((w) => {
-                const { path } = w.repository!;
+                const { path, branch } = w.repository!;
                 const count = uncommitted.get(w) ?? 0;
                 const current = w === r.current;
                 return (
@@ -185,7 +177,7 @@ export function GitHubPanel({
                       <span>
                         {w.name}
                         <small>
-                          {dirname(path)}
+                          {dirname(path)} · {branch}
                           {count > 0 && (
                             <>
                               {" · "}
@@ -352,7 +344,9 @@ function OpenLink({
           Open
         </button>
       </div>
-      {link?.hasBranch && <p>Clover opens the default branch.</p>}
+      {link?.hasBranch && (
+        <p>Clover opens the default branch. Switch to another under Commit.</p>
+      )}
     </form>
   );
 }

@@ -53,6 +53,7 @@ export type Dialog =
         | "clear"
         | "execution"
         | "keys"
+        | "new-branch"
         | "new-repository"
         | "palette"
         | "pin-terminal"
@@ -76,6 +77,7 @@ export type Dialog =
   | { type: "import"; batch: ImportBatch }
   | { type: "library-check"; header?: string }
   | { type: "remove-repository"; workspace: Workspace }
+  | { type: "switch-branch"; branch: string }
   | { type: "references"; files: Doc[]; target: Target }
   | { type: "rename-symbol"; plan: RenamePlan };
 

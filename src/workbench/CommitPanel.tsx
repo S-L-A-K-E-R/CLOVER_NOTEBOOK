@@ -4,7 +4,6 @@ import {
   ChevronRight,
   ExternalLink,
   FolderGit2,
-  GitBranch,
   RefreshCw,
 } from "lucide-react";
 import type { Change } from "../repositories/commit";
@@ -13,7 +12,10 @@ import { basename, dirname } from "../paths";
 import { FileIcon } from "../ui/common";
 import { Fold } from "../ui/Fold";
 import { Rearrange } from "../ui/Rearrange";
+import { BranchButton, BranchList } from "./BranchList";
+import { Opening } from "./Opening";
 import "./repository.css";
+import type { Dialog } from "./types";
 import type { RepositoryState } from "./useRepository";
 
 const marks: Record<Change["kind"], string> = {
@@ -27,11 +29,14 @@ export function CommitPanel({
   repository: r,
   open,
   chooseRepository,
+  showDialog,
 }: {
   repository: RepositoryState;
   open: (path: string, cell?: string, line?: number) => void;
   chooseRepository: () => void;
+  showDialog: (dialog: Dialog) => void;
 }) {
+  const [showBranches, setShowBranches] = useState(false);
   const [showSkipped, setShowSkipped] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const description = useRef<HTMLTextAreaElement>(null);
@@ -70,10 +75,11 @@ export function CommitPanel({
           </span>
         </a>
         <div>
-          <span title="Branch">
-            <GitBranch />
-            {opened.branch}
-          </span>
+          <BranchButton
+            repository={r}
+            open={showBranches}
+            toggle={() => setShowBranches(!showBranches)}
+          />
           <button
             className={r.behind ? "primary" : undefined}
             disabled={!!r.busy || r.conflicts.length > 0}
@@ -84,7 +90,15 @@ export function CommitPanel({
             {r.busy === "getting" ? "Getting changes…" : "Get changes"}
           </button>
         </div>
+        <Fold open={showBranches} className="branch-list">
+          <BranchList
+            repository={r}
+            close={() => setShowBranches(false)}
+            showDialog={showDialog}
+          />
+        </Fold>
       </header>
+      <Opening repository={r} />
       {r.conflicts.length > 0 && (
         <div role="list" aria-label="Files with conflicts">
           <p>

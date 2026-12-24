@@ -71,7 +71,7 @@ Choose **File → Sync with GitHub** or click **GitHub** in the status bar. Clov
 
 ## Open a GitHub repository
 
-Open **GitHub** in the bar on the left and sign in. The panel lists your repositories, private ones included. Click one to open it as a workspace of its own, or choose **New repository** to create one. Edit and run it like any other workspace, then open **Commit** in the bar on the left, give your changes a title and, if you like, a description, and commit them to the branch. The top of this panel links to the repository on GitHub.
+Open **GitHub** in the bar on the left and sign in. The panel lists your repositories, private ones included. Click one to open it as a workspace of its own, or choose **New repository** to create one. Edit and run it like any other workspace, then open **Commit** in the bar on the left, give your changes a title and, if you like, a description, and commit them to the branch. The top of this panel links to the repository on GitHub and names the branch you are on.
 
 - **In Clover and On GitHub** — **In Clover** holds the repositories you opened, with the number of changes you have not committed. Click one to switch to it. The Explorer only shows the workspace you are in. **On GitHub** lists the others, and nothing of them is downloaded until you open one.
 - **Removing one** — Choose **Remove from Clover** in the menu beside a repository. This deletes its workspace from this browser, with its History and notebook outputs, and changes nothing on GitHub. If you have changes that are not committed, Clover lists them first.
@@ -80,10 +80,12 @@ Open **GitHub** in the bar on the left and sign in. The panel lists your reposit
 - **Your account** — The panel shows the name and picture of the GitHub account you are connected with. The same picture appears above **Settings** in the bar on the left, with a menu to open your profile, choose repositories or sign out.
 - **Choosing repositories** — Clover lists those you let it use on GitHub. Choose **Choose repositories** to add more, also for an organization. Its owner may have to approve this.
 - **Key** — You can use a key instead of signing in. Choose **Use a key** under **Advanced options**, create one with the link in the window and choose the repositories you want to edit. A key belongs to one account or organization, chosen under **Resource owner**, so add a second key for a second organization. The key for sync also works for any repository you add to it on GitHub.
+- **Branches** — Clover opens the default branch. Click its name at the top of Commit to see the others, and choose one to switch to it. **New branch** starts one from the files you have here, on GitHub too, and takes your uncommitted changes along.
+- **Switching with uncommitted changes** — Clover asks where they go. **Leave** keeps them on their branch: the other branch opens as a second workspace, and choosing the first one again brings you back to them. **Bring** moves them to the other branch, where changes in different lines are combined.
 - **What a commit contains** — Every file you added, changed, renamed or deleted since you opened the repository or last committed. Files you did not touch stay byte for byte the same. Notebooks are saved without their outputs once you edit them.
 - **Getting changes** — Choose **Get changes** under Commit to bring in what others committed. Changes in different lines are combined, and your own stay uncommitted on top. If the branch has changes you don’t have, Clover asks you to get them before it commits.
 - **Conflicts** — If you and someone else changed the same lines, the file shows both versions. Choose **Keep yours**, **Keep GitHub’s** or **Keep both** above them. You can commit once every conflict is solved. For pictures and other files that are not text, GitHub’s version is added next to yours, as `logo-github.png`. If one side deleted a file that the other changed, the changed file stays.
-- **Limits** — Up to 1,000 files and 128 MiB. Files over 4 MiB, links, submodules and names that Clover can’t use are listed under Commit and stay on GitHub as they are. Clover opens the default branch.
+- **Limits** — Up to 1,000 files and 128 MiB. Files over 4 MiB, links, submodules and names that Clover can’t use are listed under Commit and stay on GitHub as they are.
 - **Not synced** — A repository’s workspace is not copied to `clover-workspaces`. Changes you have not committed are only in this browser.
 
 ## Workspace
