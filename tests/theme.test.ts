@@ -15,6 +15,7 @@ import {
   taskColors,
   themeIds,
   themes,
+  tutorialColors,
   type ThemeId,
 } from "../src/themes.ts";
 
@@ -69,6 +70,19 @@ test("TODO, FIXME and BUG are readable in every theme", () => {
         const word = contrast(colors.fg, tint);
         assert.ok(word >= 4.2, `${id}: text on ${name}, ${surface}: ${word}`);
       }
+  }
+});
+
+test("the blue of tutorials is readable in every theme", () => {
+  for (const id of themeIds) {
+    const { colors, scheme } = themes[id];
+    const blue = tutorialColors[scheme];
+    for (const surface of ["bg", "panel"] as const) {
+      const ratio = contrast(blue.tutorial, colors[surface]);
+      assert.ok(ratio >= 4.5, `${id}: tutorial on ${surface}: ${ratio}`);
+    }
+    for (const button of [blue.tutorial, blue["tutorial-hover"]])
+      assert.ok(contrast(blue["on-tutorial"], button) >= 4.5, id);
   }
 });
 
