@@ -1,7 +1,7 @@
 import { lineChanges } from "../editor/lineChanges";
 import { coverageMarks, displayCoverage } from "../editor/coverage";
 import type { CoverageLine } from "../runtime/coverage";
-import { parameterHints } from "../editor/hints";
+import { askClang, parameterHints } from "../editor/hints";
 import { inlineMessages } from "../editor/inline";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -369,6 +369,7 @@ export function Editor(p: EditorProps) {
     }
     const parts = [
       semanticSource.of(() => props.current),
+      askClang.of((...query) => props.current.complete(...query)),
       lineNumbers(),
       coverageMarks,
       conflictActions,

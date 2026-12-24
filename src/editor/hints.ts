@@ -1,4 +1,4 @@
-import { StateEffect, StateField } from "@codemirror/state";
+import { Facet, StateEffect, StateField } from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -10,6 +10,10 @@ import { syntaxTree } from "@codemirror/language";
 import { libraryFunctions } from "./librarySignatures";
 import { callAt, signatures, type Call } from "./signatures";
 import type { Settings, Workspace } from "../model";
+import type { Suggest } from "./completion";
+import { argumentsAt, OverloadHelp } from "./overloads";
+import { languageOf } from "../language";
+import { plural } from "../i18n/translate";
 import "./hints.css";
 
 class Hint extends WidgetType {
@@ -27,28 +31,51 @@ class Hint extends WidgetType {
   }
 }
 
+function signature(
+  { name, result, parameters }: Pick<Call, "name" | "result" | "parameters">,
+  active: number,
+  noParameters = "",
+) {
+  const row = document.createElement("div");
+  if (result) row.append(result + " ");
+  const bold = document.createElement("b");
+  bold.textContent = name;
+  row.append(bold, "(");
+  if (!parameters.length) row.append(noParameters);
+  parameters.forEach(([display], i) => {
+    if (i) row.append(", ");
+    const span = document.createElement(i === active ? "strong" : "span");
+    span.textContent = display;
+    row.append(span);
+  });
+  row.append(")");
+  return row;
+}
+// A name such as std::sort can have dozens.
+const shownOthers = 5;
+
 function tooltip(call: Call): Tooltip {
+  const { pos, active, others, result } = call;
   return {
-    pos: call.pos,
+    pos,
     above: true,
     create() {
       const dom = document.createElement("div");
       dom.className = "cm-signature";
       dom.setAttribute("role", "tooltip");
-      if (call.result) dom.append(call.result + " ");
-      const name = document.createElement("b");
-      name.textContent = call.name;
-      dom.append(name, "(");
-      if (!call.parameters.length && call.result) dom.append("void");
-      call.parameters.forEach(([display], i) => {
-        if (i) dom.append(", ");
-        const span = document.createElement(
-          i === call.active ? "strong" : "span",
+      dom.append(signature(call, active, result && !others ? "void" : ""));
+      for (const other of others?.slice(0, shownOthers) ?? [])
+        dom.append(signature(other, active));
+      const more = (others?.length ?? 0) - shownOthers;
+      if (more > 0) {
+        const note = document.createElement("small");
+        note.textContent = plural(
+          more,
+          "{count} more function with this name",
+          "{count} more functions with this name",
         );
-        span.textContent = display;
-        dom.append(span);
-      });
-      dom.append(")");
+        dom.append(note);
+      }
       return { dom };
     },
   };
@@ -81,6 +108,9 @@ export const parameterHints = StateField.define<typeof empty>({
   ],
 });
 
+// How to ask Clang about the code in an editor.
+export const askClang = Facet.define<Suggest>();
+
 // One listener set for the whole notebook. Automatic mode follows the caret.
 // Holding Ctrl also reveals inline labels and lets the pointer take priority.
 // It waits a moment first, so that shortcuts such as Ctrl+C show nothing.
@@ -104,6 +134,7 @@ export function listenForHints(
     lastFile: Workspace["files"][number] | undefined,
     lastHeaders: Workspace["files"] | undefined;
   let names: ReturnType<typeof signatures> | undefined;
+  const overloads = new OverloadHelp();
   function paint(view?: EditorView, call?: Call) {
     const key = JSON.stringify(call);
     if (
@@ -117,6 +148,59 @@ export function listenForHints(
     active = view;
     previous = key;
     view?.dispatch({ effects: show.of(call ?? null) });
+  }
+  // Clang knows methods, constructors and which of several functions fit.
+  function cppCall(
+    v: EditorView,
+    pos: number,
+    hover: boolean,
+    known: ReturnType<typeof signatures>,
+    simple?: Call,
+  ): Call | undefined {
+    const [ask] = v.state.facet(askClang);
+    const source = v.state.doc.toString();
+    const at = argumentsAt(syntaxTree(v.state), source, pos, hover);
+    if (!ask || !at) return;
+    const { starts, active, callee, plain } = at;
+    // For the labels of all arguments, the last one counts.
+    const found = overloads.at(
+      source,
+      at,
+      held || active < 0 ? starts.length - 1 : active,
+      lastFile!.id,
+      ask,
+      refresh,
+    );
+    if (!found.length) return;
+    // The headers of the C library don't name their parameters.
+    const named = plain && found.length === 1 && known.get(callee);
+    if (
+      simple &&
+      named &&
+      found[0].parameters.length &&
+      found[0].parameters.every(([, name]) => !name)
+    )
+      return simple;
+    const [first, ...others] = found.map((overload) => ({
+      ...overload,
+      name: overload.name === "operator()" ? callee : overload.name,
+    }));
+    const { parameters } = first;
+    const last = parameters.length - 1;
+    const isPack = parameters[last]?.[0].includes("...");
+    return {
+      pos,
+      ...first,
+      active: isPack ? Math.min(active, last) : active,
+      labels: starts.flatMap((start, i) => {
+        const label = parameters[i]?.[1];
+        const written = /^\s*(?=[^\s,)}])/.exec(source.slice(start));
+        return label && written
+          ? [{ at: start + written[0].length, label }]
+          : [];
+      }),
+      others,
+    };
   }
   function inspect(element: Element | null, hover: boolean) {
     const v = element instanceof HTMLElement && EditorView.findFromDOM(element);
@@ -150,14 +234,25 @@ export function listenForHints(
       lastFile = file;
       lastHeaders = added;
     }
-    const call = callAt(
+    let call: Call | undefined = callAt(
       tree,
       (a, b) => v.state.sliceDoc(a, b),
       pos,
       names,
       hover,
     );
-    if (!call) return false;
+    const cpp = languageOf(file, w.files) === "c++";
+    overloads.waiting = false;
+    if (cpp) {
+      const better = cppCall(v, pos, hover, names, call);
+      if (better) call = better;
+    }
+    if (!call) {
+      if (!cpp || !overloads.waiting) return false;
+      // Something to show can still come.
+      paint();
+      return true;
+    }
     if (!held) call.labels = [];
     paint(v, call);
     return true;

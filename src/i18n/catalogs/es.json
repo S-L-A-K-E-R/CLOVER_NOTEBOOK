@@ -96,6 +96,10 @@
     "one": "{count} línea completa más",
     "other": "{count} líneas completas más"
   },
+  "{count} more functions with this name": {
+    "one": "{count} función más con este nombre",
+    "other": "{count} funciones más con este nombre"
+  },
   "{count} not available": "{count} no disponibles",
   "{count} not working": "{count} no funcionan",
   "{count} occurrences in {files}": {

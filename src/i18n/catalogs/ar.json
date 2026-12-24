@@ -188,6 +188,14 @@
     "many": "{count} سطرًا كاملًا إضافيًا",
     "other": "{count} سطر كامل إضافي"
   },
+  "{count} more functions with this name": {
+    "few": "{count} دوال أخرى بهذا الاسم",
+    "many": "{count} دالة أخرى بهذا الاسم",
+    "one": "دالة أخرى واحدة بهذا الاسم",
+    "two": "دالتان أخريان بهذا الاسم",
+    "zero": "لا توجد دوال أخرى بهذا الاسم",
+    "other": "{count} دالة أخرى بهذا الاسم"
+  },
   "{count} not available": "غير متاح: {count}",
   "{count} not working": "لا يعمل: {count}",
   "{count} occurrences in {files}": {

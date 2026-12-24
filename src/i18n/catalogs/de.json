@@ -96,6 +96,10 @@
     "one": "{count} weitere vollständige Zeile",
     "other": "{count} weitere vollständige Zeilen"
   },
+  "{count} more functions with this name": {
+    "one": "{count} weitere Funktion mit diesem Namen",
+    "other": "{count} weitere Funktionen mit diesem Namen"
+  },
   "{count} not available": "{count} nicht verfügbar",
   "{count} not working": "{count} funktionieren nicht",
   "{count} occurrences in {files}": {

@@ -73,6 +73,9 @@
   "{count} more complete lines": {
     "other": "완성된 줄 {count}개 더"
   },
+  "{count} more functions with this name": {
+    "other": "같은 이름의 함수 {count}개 더 있음"
+  },
   "{count} not available": "{count}개 사용 불가",
   "{count} not working": "{count}개 작동 안 함",
   "{count} occurrences in {files}": {

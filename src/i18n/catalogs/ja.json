@@ -73,6 +73,9 @@
   "{count} more complete lines": {
     "other": "ほかに {count} 行"
   },
+  "{count} more functions with this name": {
+    "other": "同じ名前の関数がほかに{count}個"
+  },
   "{count} not available": "利用不可 {count}",
   "{count} not working": "動作しない {count}",
   "{count} occurrences in {files}": {

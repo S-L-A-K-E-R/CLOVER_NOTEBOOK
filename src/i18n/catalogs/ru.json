@@ -142,6 +142,12 @@
     "many": "ещё {count} полных строк",
     "other": "ещё {count} полные строки"
   },
+  "{count} more functions with this name": {
+    "few": "Ещё {count} функции с этим именем",
+    "many": "Ещё {count} функций с этим именем",
+    "one": "Ещё {count} функция с этим именем",
+    "other": "Ещё {count} функции с этим именем"
+  },
   "{count} not available": "Недоступно: {count}",
   "{count} not working": "Не работает: {count}",
   "{count} occurrences in {files}": {
