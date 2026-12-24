@@ -17,6 +17,7 @@ import {
   planNotebook,
   MAX_STEPS,
 } from "../src/notebook.ts";
+import { languageOf } from "../src/language.ts";
 import { SessionRun } from "../src/runtime/session.ts";
 test("versioned .ccnb keeps code, Markdown, numeric points and output, regenerating only UI IDs", () => {
   const text = readFileSync("src/signals.ccnb", "utf8");
@@ -234,6 +235,11 @@ test("a C++ notebook says so in its file, and one in C stays as it was", () => {
   assert.ok(!serialize(file).includes("language"));
   const text = serialize({ ...file, language: "c++" });
   assert.equal(newDoc("again.ccnb", text).language, "c++");
+  // The name decides for a .cppcnb file, which doesn't repeat it inside.
+  const named = newDoc("again.cppcnb", text);
+  assert.equal(languageOf(named), "c++");
+  assert.ok(!serialize(named).includes("language"));
+  assert.equal(languageOf(newDoc("new.cppcnb")), "c++");
   assert.equal(serialize(newDoc("again.ccnb", text)), text);
   const inC = text.replace('"c++"', '"c"');
   assert.equal(newDoc("c.ccnb", inC).language, undefined);

@@ -18,7 +18,6 @@ import { CloudCheck, LoaderCircle, Minimize } from "lucide-react";
 import { included, includeLine } from "./catalog";
 import { clangFormat } from "./editor/clangFormat";
 import { onSymbol } from "./editor/symbols";
-import type { Extension } from "./extensions/host";
 import { historyLimit, type Cause } from "./history";
 import {
   allFolders,
@@ -32,6 +31,7 @@ import {
   type Workspace,
 } from "./model";
 import { Notice } from "./workbench/Notice";
+import { viewOf } from "./ui/childWindow";
 import { rememberLook } from "./loading/look";
 import { motionScale } from "./motionSpeed";
 import { languageOf, workspaceLanguage } from "./language";
@@ -48,7 +48,6 @@ import { codeActions } from "./ui/codeMenu";
 import { rem } from "./ui/scale";
 import { FileIcon, IconButton, TextOnly } from "./ui/common";
 import { Editor, type EditorProps } from "./ui/Editor";
-import { Extensions } from "./ui/Extensions";
 import { FileContents, useFileViews } from "./ui/fileViews";
 import {
   fade,
@@ -209,7 +208,7 @@ export default function App({
   initial: Saved;
   writable: boolean;
 }) {
-  // Remount the runner, editors and extension host as one boundary. No
+  // Remount the runner and editors as one boundary. No
   // worker messages, undo stacks or captured values cross workspaces.
   const [current, activate] = useState<{
     data: Saved;
@@ -306,7 +305,6 @@ function Workbench({
       ),
     [s.parameterHelp],
   );
-  const [extensions, setExtensions] = useState<Extension[]>([]);
   const [side, setSide] = useState<Side | null>(narrow ? null : startSide);
   useEffect(() => {
     if (narrow) setSide(null);
@@ -838,13 +836,15 @@ function Workbench({
     fileActions(commands, files, explorerState);
   function contextMenu(
     e: React.MouseEvent,
-    id: "doc" | "explorer",
+    id: "doc" | "explorer" | "terminal",
     items: Action[],
   ) {
     e.preventDefault();
     e.stopPropagation();
     const bounds = e.currentTarget.getBoundingClientRect();
-    openMenu(id, items, e.clientX || bounds.left, e.clientY || bounds.bottom);
+    openMenu(id, items, e.clientX || bounds.left, e.clientY || bounds.bottom, {
+      page: viewOf(e.currentTarget),
+    });
   }
   useShortcuts({
     dialogOpen: !!dialog,
@@ -910,7 +910,9 @@ function Workbench({
         libraries: userLibraries.list,
       },
       text: c?.source ?? f.source,
-      name: c ? `cell-${i + 1}${f.language === "c++" ? ".cpp" : ".c"}` : f.name,
+      name: c
+        ? `cell-${i + 1}${languageOf(f) === "c++" ? ".cpp" : ".c"}`
+        : f.name,
       settings: s,
       md: f.name.endsWith(".md"),
       problems: !c || r.owner === f.id ? r.problems : emptyProblems,
@@ -976,10 +978,32 @@ function Workbench({
       onTop={terminalWindow.onTop}
       reattach={terminalView && terminalWindow.close}
       notify={notify}
+      openMenu={(e, items) => contextMenu(e, "terminal", items)}
+      showPlants={(terminalLife) => changeSettings({ terminalLife })}
     />
   );
   const toast = notice && (
     <Notice notice={notice} dismiss={dismissNotice} ref={rise} />
+  );
+  const menuInTerminal = !!terminalView && menu?.page === terminalView;
+  const openedMenu = menu && (
+    <Menu
+      menu={menu}
+      items={
+        menu.id === "minimap"
+          ? minimapActions(commands, s)
+          : (menus[menuButtons[menu.id] ?? (menu.id as MenuName)] ?? menu.items)
+      }
+      zoom={s.zoom}
+      changeZoom={(step) => changeSettings({ zoom: changeZoom(s.zoom, step) })}
+      close={closeMenu}
+      onDismiss={() => {
+        if (selection.selecting) selection.selectAll(false);
+      }}
+      beforeAction={() => {
+        if (menu.id === "explorer") sidebarRef.current?.focus();
+      }}
+    />
   );
   const appearance = {
     "data-density": s.density,
@@ -1229,17 +1253,6 @@ function Workbench({
                 busy={r.busy}
               />
             )}
-            {side === "Extensions" && (
-              <Extensions
-                key={currentId()}
-                extensions={extensions}
-                change={setExtensions}
-                file={file}
-                active={currentId()}
-                editor={currentEditor}
-                onApply={hideOverlay}
-              />
-            )}
           </Sidebar>
         )}
         <main>
@@ -1353,28 +1366,7 @@ function Workbench({
         repository={repository}
         commands={commands}
       />
-      {menu && (
-        <Menu
-          menu={menu}
-          items={
-            menu.id === "minimap"
-              ? minimapActions(commands, s)
-              : (menus[menuButtons[menu.id] ?? (menu.id as MenuName)] ??
-                menu.items)
-          }
-          zoom={s.zoom}
-          changeZoom={(step) =>
-            changeSettings({ zoom: changeZoom(s.zoom, step) })
-          }
-          close={closeMenu}
-          onDismiss={() => {
-            if (selection.selecting) selection.selectAll(false);
-          }}
-          beforeAction={() => {
-            if (menu.id === "explorer") sidebarRef.current?.focus();
-          }}
-        />
-      )}
+      {!menuInTerminal && openedMenu}
       {dialog?.type === "references" && (
         <ReferencesDialog
           files={dialog.files}
@@ -1446,10 +1438,7 @@ function Workbench({
           initial={dialog.name}
           folder={dialog.folder}
           folders={folders}
-          language={language}
-          submit={(name, location, notebookLanguage) =>
-            naming.submitName(dialog, name, location, notebookLanguage)
-          }
+          submit={(name, location) => naming.submitName(dialog, name, location)}
           close={close}
         />
       )}
@@ -1676,6 +1665,7 @@ function Workbench({
         createPortal(
           <div className="app" {...appearance}>
             {terminal}
+            {menuInTerminal && openedMenu}
             {toast}
           </div>,
           terminalView.document.getElementById("root")!,

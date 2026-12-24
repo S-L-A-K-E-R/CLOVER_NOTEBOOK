@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { newDoc, unique, type Doc, type Workspace } from "../model";
-import type { Language } from "../language";
+import { notebookName, type Language } from "../language";
 import { basename, dirname, join } from "../paths";
 import {
   addFolder,
@@ -22,7 +22,6 @@ import { t } from "../i18n/translate.ts";
 const initialNames: Partial<Record<NamePurpose, string>> = {
   "New file": "untitled.c",
   "New C++ file": "untitled.cpp",
-  "New notebook": "untitled.ccnb",
 };
 
 // Create, rename and move files and folders, and rename the workspace.
@@ -62,9 +61,13 @@ export function useNaming({
     folder = file ? dirname(file.name) : "",
   ) {
     const suggested =
-      initialNames[
-        purpose === "New file" && language === "c++" ? "New C++ file" : purpose
-      ];
+      purpose === "New notebook"
+        ? notebookName("untitled.ccnb", language)
+        : initialNames[
+            purpose === "New file" && language === "c++"
+              ? "New C++ file"
+              : purpose
+          ];
     const name = target
       ? basename(target.name)
       : purpose === "Rename workspace"
@@ -85,7 +88,6 @@ export function useNaming({
     { purpose, target, folder = "" }: Extract<Dialog, { type: "name" }>,
     value: string,
     location: string,
-    notebookLanguage: Language,
   ) {
     const name = value.trim();
     let created: Doc | undefined;
@@ -121,8 +123,6 @@ export function useNaming({
         onPathsChange(target);
       } else {
         const doc = newDoc(path);
-        if (doc.cells && notebookLanguage === "c++")
-          doc.language = notebookLanguage;
         setWorkspace((old) => insertFile(old, doc));
         created = doc;
       }

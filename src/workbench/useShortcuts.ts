@@ -29,7 +29,7 @@ export function useShortcuts({
   useLayoutEffect(() => {
     const handle = (e: KeyboardEvent) => {
       const inMainWindow = e.currentTarget === window;
-      if (e.key === "Escape") return inMainWindow && onEscape(e);
+      if (e.key === "Escape") return inMainWindow ? onEscape(e) : closeMenu();
       const mod = e.ctrlKey || e.metaKey,
         k = e.key.toLowerCase();
       if (mod && k === "s" && !e.altKey && !e.isComposing) {

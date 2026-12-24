@@ -87,7 +87,7 @@ dialog:has(> div > .modal-body > .setup) {
   height: 20px;
 
   & path {
-    fill: var(--line);
+    fill: color-mix(in srgb, var(--muted) 45%, transparent);
     transition: fill var(--motion);
   }
   & .grown {

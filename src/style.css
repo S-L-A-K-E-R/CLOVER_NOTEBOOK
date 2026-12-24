@@ -590,7 +590,7 @@ footer {
   font-size: 14px;
 }
 /* The plus signs of C++ share the space of one letter. */
-:is(.c-logo, .h-logo):has(small) {
+:is(.c-logo, .h-logo, .file-mark):has(small) {
   letter-spacing: -1px;
   & svg {
     height: 11px;
@@ -1356,52 +1356,6 @@ main {
 }
 .editor .cm-editor .cm-selectionMatch {
   background: var(--shade);
-}
-
-.extensions {
-  overflow-wrap: anywhere;
-  font-size: 12px;
-}
-.extensions > button {
-  width: 100%;
-  padding: 8px;
-}
-.extension-target {
-  margin: 18px 0 8px;
-  color: var(--muted);
-}
-.extension-item {
-  border-top: 1px solid var(--edge);
-  padding: 10px 0 14px;
-}
-.extension-row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: 6px;
-}
-.extension-row strong {
-  flex: 1;
-  font-weight: 550;
-  color: var(--fg);
-}
-.extension-result,
-.extensions .error {
-  margin: 10px 0;
-  white-space: pre-wrap;
-  user-select: text;
-  line-height: 1.55;
-}
-.extension-result pre {
-  font: 12px/1.5 var(--mono);
-  background: var(--field);
-  color: var(--code);
-  border: 1px solid var(--edge);
-  border-radius: 5px;
-  padding: 8px;
-  max-height: 200px;
-  overflow: auto;
-  white-space: pre-wrap;
 }
 
 .cm-inline-message {

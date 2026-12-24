@@ -1,4 +1,5 @@
 import { checkPath, newDoc, serialize, uid, type Doc } from "./model.ts";
+import { isNotebook } from "./language.ts";
 import { decodeText, encodeText, splitFormat } from "./textFormat.ts";
 
 // The way in and out for file contents. Everything that reads or writes real
@@ -9,7 +10,7 @@ export function docFromBytes(name: string, bytes: Uint8Array): Doc {
   checkPath(name);
   const text = decodeText(bytes);
   if (!text) return { id: uid(), name, source: "", bytes };
-  if (name.endsWith(".ccnb"))
+  if (isNotebook(name))
     try {
       return newDoc(name, text.source);
     } catch {
@@ -27,7 +28,7 @@ export const copyDoc = (doc: Doc, name: string): Doc =>
   doc.cells ? newDoc(name, serialize(doc)) : { ...doc, id: uid(), name };
 
 export const isDamagedNotebook = (doc: Doc) =>
-  doc.name.endsWith(".ccnb") && !doc.cells;
+  isNotebook(doc.name) && !doc.cells;
 
 // Files saved before Clover kept line endings apart from the text.
 export const upgradeDoc = (doc: Doc): Doc =>
