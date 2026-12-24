@@ -1,13 +1,13 @@
 import { msg } from "./i18n/translate.ts";
 
 // Where each library in the Libraries panel is documented. The same list, with
-// the pages about Clover's own libraries, is in web-ide-libraries under docs/.
+// the pages about our versions of raylib and SDL, is in web-ide-libraries under
+// docs/.
 export type DocumentationLink = { label: string; url: string };
 
 // Change this address if the documentation gets its own website.
 const libraries =
   "https://github.com/clover-notebook/web-ide-libraries/blob/main/";
-const clover = (page: string) => `${libraries}docs/clover/${page}.md`;
 
 // "All functions" opens the most complete list there is. Some authors document
 // their functions only in the header, so it opens the version Clover uses.
@@ -16,20 +16,29 @@ const guide = (url: string) => ({ label: msg("Guide"), url });
 // For Clover's own small versions of larger libraries
 const supported = (page: string) => ({
   label: msg("Supported functions"),
-  url: clover(page),
+  url: `${libraries}docs/clover/${page}.md`,
 });
+// The libraries made for Clover Notebook have a repository of their own, because
+// they also work in every other C and C++ program.
+function own(name: string) {
+  const page = `https://github.com/clover-notebook/clover-libraries/blob/main/${name}/README.md`;
+  return [
+    all(page + "#all-functions"),
+    { label: msg("Use it in other programs"), url: page + "#import-it" },
+  ];
+}
 const official = (url: string) => ({
   label: msg("Official documentation"),
   url,
 });
 
 const links: Record<string, DocumentationLink[]> = {
-  "plot.h": [all(clover("plot"))],
-  "stats.h": [all(clover("stats"))],
-  "picture.h": [all(clover("picture"))],
-  "sound.h": [all(clover("sound"))],
-  "soundfont.h": [all(clover("soundfont"))],
-  "microui_raylib.h": [all(clover("microui-raylib"))],
+  "plot.h": own("plot"),
+  "stats.h": own("stats"),
+  "picture.h": own("picture"),
+  "sound.h": own("sound"),
+  "soundfont.h": own("soundfont"),
+  "microui_raylib.h": own("microui_raylib"),
   "raylib.h": [
     supported("raylib"),
     official("https://www.raylib.com/cheatsheet/cheatsheet.html"),

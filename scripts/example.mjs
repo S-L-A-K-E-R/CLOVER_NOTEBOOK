@@ -4,6 +4,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { cell, serialize, emptyOutput } from "../src/model.ts";
 import { planNotebook } from "../src/notebook.ts";
 import { execute } from "../src/runtime/execute.ts";
+import { libraryFile, prepareSources } from "./libraries.mjs";
+
+await prepareSources();
 
 const cells = [
   cell("markdown", "# Signal analysis"),
@@ -27,9 +30,17 @@ const { raw, error, result } = await t.captureCompilerOutput(() =>
   t.runtime.compileArtifact(plan.source, {
     language: "C",
     fileName: "notebook.c",
-    compileArgs: ["-fgnuc-version=4.2.1", "-std=c17", "-O0"],
+    compileArgs: [
+      "-fgnuc-version=4.2.1",
+      "-DCLOVER_NOTEBOOK",
+      "-std=c17",
+      "-O0",
+    ],
     workspaceFiles: [
-      { path: "plot.h", content: readFileSync("src/headers/plot.h", "utf8") },
+      {
+        path: "plot.h",
+        content: readFileSync(libraryFile("clover/plot/plot.h"), "utf8"),
+      },
     ],
   }),
 );

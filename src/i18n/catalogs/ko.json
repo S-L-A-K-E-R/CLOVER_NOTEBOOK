@@ -1642,6 +1642,7 @@
   "Use a key instead": "대신 키 사용",
   "Use a short, read-only expression.": "짧은 읽기 전용 식을 사용하세요.",
   "Use double quotes around text": "텍스트는 큰따옴표로 감싸세요",
+  "Use it in other programs": "다른 프로그램에서 사용하기",
   "Use Libraries for the built-in headers and example programs. The Raylib adapter supports a subset of 2D calls.": "내장 헤더와 예제 프로그램은 라이브러리에 있습니다. Raylib 어댑터는 2D 호출의 일부를 지원합니다.",
   "Use names, numbers, arithmetic, comparisons or array indexes.": "이름, 숫자, 산술, 비교, 배열 인덱스를 사용하세요.",
   "Use selection": "선택 사용",

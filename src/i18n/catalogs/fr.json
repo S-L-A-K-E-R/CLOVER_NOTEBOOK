@@ -1687,6 +1687,7 @@
   "Use a key instead": "Utiliser plutôt une clé",
   "Use a short, read-only expression.": "Utilisez une expression courte, en lecture seule.",
   "Use double quotes around text": "Utilisez des guillemets doubles autour du texte",
+  "Use it in other programs": "L’utiliser dans d’autres programmes",
   "Use Libraries for the built-in headers and example programs. The Raylib adapter supports a subset of 2D calls.": "Utilisez Bibliothèques pour les en-têtes intégrés et les programmes d’exemple. L’adaptateur Raylib prend en charge une partie des appels 2D.",
   "Use names, numbers, arithmetic, comparisons or array indexes.": "Utilisez des noms, des nombres, des calculs, des comparaisons ou des indices de tableau.",
   "Use selection": "Utiliser la sélection",

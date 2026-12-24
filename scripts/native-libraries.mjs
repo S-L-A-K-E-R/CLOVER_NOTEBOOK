@@ -134,11 +134,11 @@ export const nativeLibraries = [
         "TSF_IMPLEMENTATION",
         "TSF_STATIC",
       ),
-      "soundfont.h": read("src/headers/soundfont.h"),
+      "soundfont.h": read(libraryFile("clover/soundfont/soundfont.h")),
     }),
     objects: () => ({
       "tsf.c": implement(["TSF_IMPLEMENTATION"], "tsf.h"),
-      "soundfont.c": read("src/headers/soundfont.c"),
+      "soundfont.c": read(libraryFile("clover/soundfont/soundfont.c")),
     }),
     sources: [libraryFile("tinysoundfont/tsf.h")],
     notice: () =>
@@ -199,7 +199,9 @@ export const nativeLibraries = [
     id: "microui",
     headers: () => ({
       "microui.h": cLinkage(read(libraryFile("microui/microui.h"))),
-      "microui_raylib.h": read("src/headers/microui_raylib.h"),
+      "microui_raylib.h": read(
+        libraryFile("clover/microui_raylib/microui_raylib.h"),
+      ),
     }),
     objects: () => ({ "microui.c": read(libraryFile("microui/microui.c")) }),
     sources: [libraryFile("microui/microui.h")],
@@ -226,6 +228,7 @@ export const nativeLibraries = [
 const fileName = (path) => path.slice(path.lastIndexOf("/") + 1);
 const baseArgs = (library) => [
   "-fgnuc-version=4.2.1",
+  "-DCLOVER_NOTEBOOK",
   "-std=gnu17",
   "-O" + (library.optimization ?? "2"),
   "-w",

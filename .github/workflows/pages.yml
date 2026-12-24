@@ -34,7 +34,7 @@ jobs:
           path: |
             libraries
             .cache
-          key: libraries-${{ hashFiles('scripts/*.mjs', 'src/headers/**', 'package-lock.json') }}
+          key: libraries-${{ hashFiles('scripts/*.mjs', 'package-lock.json') }}
           restore-keys: libraries-
       - run: npm ci
       - run: npm test

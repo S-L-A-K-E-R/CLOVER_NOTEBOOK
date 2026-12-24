@@ -1642,6 +1642,7 @@
   "Use a key instead": "改用密钥",
   "Use a short, read-only expression.": "请使用简短的只读表达式。",
   "Use double quotes around text": "文本请使用双引号",
+  "Use it in other programs": "在其他程序中使用",
   "Use Libraries for the built-in headers and example programs. The Raylib adapter supports a subset of 2D calls.": "在“库”中可找到内置头文件和示例程序。Raylib 适配器支持部分 2D 调用。",
   "Use names, numbers, arithmetic, comparisons or array indexes.": "请使用名称、数字、算术运算、比较或数组下标。",
   "Use selection": "使用所选文件",

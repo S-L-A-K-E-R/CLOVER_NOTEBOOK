@@ -3,15 +3,15 @@ import {
   parseRuntimeManifest,
 } from "@wasm-idle/llvm-core/clang";
 import sdl from "../headers/SDL.h?raw";
-import stats from "../headers/stats.h?raw";
+import stats from "../../libraries/clover/stats/stats.h?raw";
 import stb from "../../libraries/stb/stb_ds.h?raw";
 import cjson from "../../libraries/cjson/cJSON.c?raw";
 import jsonHeader from "../../libraries/cjson/cJSON.h?raw";
 import raymath from "../../libraries/raymath/raymath.h?raw";
 import raylib from "../headers/raylib.h?raw";
-import plot from "../headers/plot.h?raw";
-import picture from "../headers/picture.h?raw";
-import sound from "../headers/sound.h?raw";
+import plot from "../../libraries/clover/plot/plot.h?raw";
+import picture from "../../libraries/clover/picture/picture.h?raw";
+import sound from "../../libraries/clover/sound/sound.h?raw";
 import {
   availableStandard,
   c23Preview,
@@ -36,6 +36,7 @@ import type { LibraryBuild } from "../userLibraries/use.ts";
 import { supportParentPaths } from "./parentPaths.ts";
 import {
   compileUserLibraries,
+  inCloverNotebook,
   mountUserLibraries,
   readableLog,
 } from "./userLibraries.ts";
@@ -442,6 +443,7 @@ self.onmessage = ({
           ],
           compileArgs: [
             "-fgnuc-version=4.2.1",
+            inCloverNotebook,
             "-I.",
             ...libraryArgs,
             "-DRAYMATH_STATIC_INLINE",
@@ -531,6 +533,7 @@ async function build(job: Build, send = report) {
     const libraryArgs = mountUserLibraries(compiler, added);
     const options = [
       "-fgnuc-version=4.2.1",
+      inCloverNotebook,
       "-O" + s.optimization,
       "-I.",
       ...libraryArgs,
