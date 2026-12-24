@@ -125,6 +125,10 @@ pre {
 :lang(ar) * {
   letter-spacing: 0 !important;
 }
+:is(:lang(zh), :lang(ja), :lang(ko)) :is(.side-title, .outline-title) {
+  letter-spacing: 0;
+  white-space: nowrap;
+}
 /* Lists every language, also "Русский". Without the Cyrillic letters of Inter,
    which would be downloaded for everyone just for this. */
 @font-face {

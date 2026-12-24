@@ -137,7 +137,7 @@ User-facing behavior is described in [README.md](README.md), the notebook format
 
 The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add an update as described below, and correct any guide it makes wrong.
 
-The **Notebook tutorial** there opens a notebook made from `src/tutorial/getting-started.md`. It explains how notebooks work, not the C language. Blocks that start with ` ```c cell ` or ` ```c declarations ` become cells that run, and other blocks stay in the notes. `tests/tutorial.spec.ts` runs all of it, so update its expected results with it.
+The **Notebook tutorial** there opens a notebook made from `src/tutorial/getting-started.md`. It explains how notebooks work, not the C language. Blocks that start with ` ```c cell ` or ` ```c declarations ` become cells that run, and other blocks stay in the notes. `tests/tutorial.spec.ts` runs all of it, so update its expected results with it. Its translations in `src/tutorial/translations/` have only the text, with an `@` for each block of code. Change them too.
 
 **Announce an update** with one new file in `src/workbench/news/entries/`, named like `2026-12-23-0143-glass.tsx` after the date, time and feature. Copy a recent one. There is no shared list to edit, so updates in different pull requests do not conflict. Keep it clear, concise and visual:
 

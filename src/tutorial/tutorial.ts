@@ -37,3 +37,13 @@ export const newTutorial = (name: string, markdown: string): Doc => ({
   ...newDoc(name),
   cells: readTutorial(markdown),
 });
+
+/**
+ * A translation has only the text. A line with just an @ stands for the next
+ * block of code of the original, so that the code exists once.
+ */
+export function withCode(original: string, translation: string) {
+  const blocks = original.match(/^```[^\n]*\n[\s\S]*?\n```$/gm) ?? [];
+  let next = 0;
+  return translation.replace(/^@$/gm, () => blocks[next++]);
+}

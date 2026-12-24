@@ -118,7 +118,7 @@ import {
   type Dialog,
   type MenuName,
 } from "./workbench/types";
-import tutorial from "./tutorial/getting-started.md?raw";
+import { loadTutorial } from "./tutorial/load";
 import { newTutorial, tutorialName } from "./tutorial/tutorial";
 import { useAutosave } from "./workbench/useAutosave";
 import { useConnection, type ConnectionState } from "./workbench/useConnection";
@@ -698,14 +698,18 @@ function Workbench({
     printFolder: (folder) => print(filesInside(w, folder)),
     exportFile: () => fileCommands.exportFile(),
     create: naming.create,
-    openTutorial() {
+    async openTutorial() {
       const existing = w.files.find((f) => f.name === tutorialName);
       if (existing) open({ doc: existing });
-      else
-        setWorkspace((old) =>
-          insertFile(old, newTutorial(tutorialName, tutorial)),
-        );
       hideOverlay();
+      if (existing) return;
+      const text = await loadTutorial();
+      setWorkspace((old) =>
+        // A second click can come before the text has arrived.
+        old.files.some((f) => f.name === tutorialName)
+          ? old
+          : insertFile(old, newTutorial(tutorialName, text)),
+      );
     },
     renameFolder: naming.renameFolder,
     setAllFolders: tree.setAllFolders,

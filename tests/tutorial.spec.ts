@@ -82,3 +82,19 @@ test("opening the tutorial again returns to the same file", async ({
     page.locator(".file-name", { hasText: "getting-started" }),
   ).toHaveCount(1);
 });
+
+test("the tutorial is in the language of the interface", async ({ page }) => {
+  await page.goto("./?lang=ar");
+  await page.locator("[aria-labelledby=start-guides] button").first().click();
+  const notes = page.locator(".cell.md .prose");
+  await expect(notes.first()).toContainText("البدء مع الدفاتر");
+  await expect(notes.first()).toHaveCSS("direction", "rtl");
+  // The program is the same one, and its lines still start on the left.
+  await expect(page.locator(".cell").nth(1)).toContainText(
+    'printf("Hello from a cell!\\n");',
+  );
+  await expect(page.locator(".prose pre").first()).toHaveCSS(
+    "direction",
+    "ltr",
+  );
+});

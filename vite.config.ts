@@ -15,6 +15,7 @@ const onDemand = new RegExp(
     /node_modules[\\/](katex|mermaid|@mermaid-js|pdfjs-dist)[\\/]/,
     /node_modules[\\/]@fontsource[\\/](?!jetbrains-mono)/,
     /[\\/]i18n[\\/]catalogs[\\/]/,
+    /[\\/]tutorial[\\/]translations[\\/]/,
     /node_modules[\\/]@fontsource.*-cyrillic-/,
     /[\\/]libraries[\\/]signatures[\\/](?!headers\.json)/,
   ]
