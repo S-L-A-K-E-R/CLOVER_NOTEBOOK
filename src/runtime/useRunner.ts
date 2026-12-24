@@ -17,6 +17,7 @@ import {
   type NeededFile,
 } from "../editor/linker";
 import { explainFormats } from "../editor/format";
+import type { Look } from "../editor/clangSymbols";
 import { completionSource } from "../editor/completion";
 import { instrument } from "./instrument";
 import { playback, type Playback } from "./recording";
@@ -76,6 +77,8 @@ import {
   type Frame,
   type Trace,
   type TrialBuild,
+  type Looked,
+  type LookQuery,
 } from "./protocol";
 import { msg, plural, t, translateMessage } from "../i18n/translate.ts";
 
@@ -238,6 +241,7 @@ export function useRunner(
     index: number,
     source: string,
     offset: number,
+    kind: CompletionQuery["completion"]["kind"] = "names",
   ): Promise<string> {
     if (running.current) return "";
     try {
@@ -265,6 +269,7 @@ export function useRunner(
           line,
           column,
           language: languageOf(file, workspace.files),
+          kind,
           reply: port2,
         },
       };
@@ -281,6 +286,28 @@ export function useRunner(
     } catch {
       return "";
     }
+  }
+  async function understand({ language, only, ...program }: Look) {
+    if (running.current) throw Error(t("Wait for the current run to finish."));
+    const { port1, port2 } = new MessageChannel();
+    const query: LookQuery = {
+      ...withLibraries({ base: base(), settings: s, ...program }),
+      look: { language, only, reply: port2 },
+    };
+    getCompiler().postMessage(query, [port2]);
+    return new Promise<string>((resolve, reject) => {
+      const timer = window.setTimeout(
+        () => finish({ error: t("The compiler did not answer. Try again.") }),
+        60_000,
+      );
+      function finish(answer: Looked) {
+        clearTimeout(timer);
+        port1.close();
+        if ("text" in answer) resolve(answer.text);
+        else reject(Error(translateMessage(answer.error)));
+      }
+      port1.onmessage = ({ data }: MessageEvent<Looked>) => finish(data);
+    });
   }
   function append(text: string, kind: Entry["kind"] = "out") {
     setLog((prev) => {
@@ -982,6 +1009,7 @@ export function useRunner(
       run({ ...doc, executionMode: "top-to-bottom" }, index),
     stop,
     complete,
+    understand,
     tryLibrary,
     clear: () => setLog([]),
     clearProblems: () => {

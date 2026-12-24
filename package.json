@@ -49,7 +49,7 @@
     "@live-codes/clang-wasm": "0.3.0",
     "@wasm-fmt/clang-format": "23.1.7",
     "@wasm-idle/llvm-core": "1.6.0",
-    "c23-compat": "file:../../../tmp/c23-compat-1.1.0.tgz",
+    "c23-compat": "https://github.com/S-L-A-K-E-R/C23_compat/releases/download/v1.1.0/c23-compat-1.1.0.tgz",
     "dompurify": "3.5.1",
     "fflate": "0.8.4",
     "github-markdown-css": "5.9.0",

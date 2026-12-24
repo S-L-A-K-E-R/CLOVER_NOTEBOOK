@@ -31,6 +31,15 @@ import {
 import type { LibraryBuild } from "../userLibraries/use.ts";
 import { supportParentPaths } from "./parentPaths.ts";
 import {
+  headersFile,
+  headersOf,
+  headersSource,
+  questionArguments,
+  type HeaderSet,
+  type Question,
+} from "./precompiled.ts";
+import type { Language } from "../language.ts";
+import {
   compileUserLibraries,
   inCloverNotebook,
   mountUserLibraries,
@@ -40,11 +49,15 @@ import {
   err,
   type Build,
   type CompletionQuery,
+  type LookQuery,
   type Compiled,
   type TrialBuild,
 } from "./protocol.ts";
 import { t } from "../i18n/translate.ts";
 
+type ArtifactOptions = NonNullable<
+  Parameters<BrowserClangRuntime["compileArtifact"]>[1]
+>;
 class CloverRuntime extends BrowserClangRuntime {
   // Whether a file of the program is C++, which then sets how all are built.
   private cpp = false;
@@ -109,25 +122,66 @@ class CloverRuntime extends BrowserClangRuntime {
   libraryObjects: string[] = [];
 
   // Reuse the host's workspace snapshot, target and include paths. The
-  // public artifact API only exposes object builds. For a completion query
+  // public artifact API only exposes object builds. For a question of the editor
   // change the cc1 action and stop the pipeline before it tries to link.
+  question?: Question;
+  // Which headers are ready for the next question, or can't be prepared
+  private prepared = new Map<
+    HeaderSet,
+    { key: string; source: Uint8Array; ready: boolean }
+  >();
   override async run(
     module: WebAssembly.Module,
     out: boolean,
     ...args: string[]
   ) {
-    if (
-      args[0] === "clang" &&
-      args.some((arg) => arg.startsWith("-code-completion-at="))
-    ) {
-      await super.run(
-        module,
-        out,
-        ...args.map((arg) => (arg === "-emit-obj" ? "-fsyntax-only" : arg)),
-      );
-      throw completionDone;
+    if (args[0] === "clang" && this.question) {
+      const { set } = this.question;
+      if (set)
+        this.memfs.addFile(headersSource(set), this.prepared.get(set)!.source);
+      const question = questionArguments(args, this.question);
+      try {
+        await super.run(module, out, ...question);
+      } catch (error) {
+        // It also answers about a program with mistakes.
+        if (this.question.output || !/ exited with code 1\b/.test(err(error)))
+          throw error;
+      }
+      throw questionDone;
     }
     return super.run(module, out, ...args);
+  }
+
+  hasHeaders(set: HeaderSet, key: string) {
+    const known = this.prepared.get(set);
+    return !!known?.ready && known.key === key;
+  }
+  // Needs the same options as the question that comes after it.
+  async prepareHeaders(
+    set: HeaderSet,
+    key: string,
+    code: string,
+    options: ArtifactOptions,
+  ) {
+    if (!code || this.prepared.get(set)?.key === key) return;
+    const entry = { key, source: new TextEncoder().encode(code), ready: false };
+    this.prepared.set(set, entry);
+    const known = logs;
+    this.question = { action: "-emit-pch", output: headersFile(set) };
+    try {
+      await this.compileArtifact(code, {
+        ...options,
+        fileName: headersSource(set),
+      });
+    } catch (error) {
+      if (error !== questionDone) throw error;
+      // Clang writes the file only if there was no mistake.
+      this.memfs.getFileContents(headersFile(set));
+      entry.ready = true;
+    } finally {
+      this.question = undefined;
+      logs = known;
+    }
   }
 
   override runWithOptions(
@@ -152,11 +206,12 @@ class CloverRuntime extends BrowserClangRuntime {
   }
 }
 
-// Clang offers thousands of names after "std::".
+// Clang offers thousands of names after "std::", and what it understood of a
+// program is far longer than the program.
 const logLimit = 150_000,
-  completionLimit = 1_000_000;
+  questionLimit = 40_000_000;
 let limit = logLimit;
-const completionDone = new Error("Syntax-only completion finished");
+const questionDone = new Error("Clang answered without building");
 const report = (m: Compiled) => self.postMessage(m);
 let compiler: CloverRuntime | undefined,
   logs = "";
@@ -405,62 +460,60 @@ const bundledHeaders = ({ libraries = [] }: Build) => {
 };
 
 // Single-thread Clang cannot accept concurrent jobs. Only keep the newest
-// queued editor query and always give a Run request priority.
-let pending: CompletionQuery | undefined;
+// queued editor query of each kind and always give a Run request priority.
+const pending = new Map<string, CompletionQuery["completion"]>();
 let queue = Promise.resolve();
 self.onmessage = ({
   data: job,
-}: MessageEvent<Build | CompletionQuery | TrialBuild>) => {
-  pending?.completion.reply.postMessage("");
-  pending?.completion.reply.close();
-  pending = "completion" in job ? job : undefined;
+}: MessageEvent<Build | CompletionQuery | LookQuery | TrialBuild>) => {
+  const query = "completion" in job ? job.completion : undefined;
+  for (const [kind, { reply }] of pending) {
+    if (query && query.kind !== kind) continue;
+    reply.postMessage("");
+    reply.close();
+    pending.delete(kind);
+  }
+  if (query) pending.set(query.kind, query);
   queue = queue.then(async () => {
     if ("completion" in job) {
-      if (pending !== job) return;
-      pending = undefined;
-      const { reply, line, column, language } = job.completion;
-      logs = "";
+      const { kind, reply, line, column, language } = job.completion;
+      if (pending.get(kind) !== job.completion) return;
+      pending.delete(kind);
+      const place = `-code-completion-at=${job.fileName}:${line}:${column}`;
+      let later: (() => Promise<void> | undefined) | undefined;
       try {
-        compiler ??= await load(job.base);
-        const cpp = language === "c++";
-        if (needsModern(job.settings.standard, cpp))
-          await loadModern(job.base, compiler, cpp);
-        compiler.prepare(job.settings, cpp);
-        const included = await librariesFor(job);
-        const libraryArgs = mountUserLibraries(compiler, job.libraries);
-        logs = "";
-        limit = completionLimit;
-        await compiler.compileArtifact(job.code, {
-          language: cpp ? "CPP" : "C",
-          fileName: job.fileName,
-          cVersion: job.settings.standard,
-          cppVersion: job.settings.cppStandard,
-          workspaceFiles: [
-            ...bundledHeaders(job),
-            ...included.flatMap((library) => library.headers),
-            ...job.files,
-          ],
-          compileArgs: [
-            "-fgnuc-version=4.2.1",
-            inCloverNotebook,
-            "-I.",
-            ...libraryArgs,
-            "-DRAYMATH_STATIC_INLINE",
-            "-w",
-            "-fbracket-depth",
-            String(MAX_STEPS + 256),
-            `-code-completion-at=${job.fileName}:${line}:${column}`,
-          ],
-        });
-      } catch (error) {
+        const asked = await ask(job, language, "-fsyntax-only", [place]);
+        later = asked.later;
         // A partially typed expression can still yield useful results.
-        if (error !== completionDone && !logs.includes("COMPLETION:"))
-          logs = "";
+        reply.postMessage(
+          asked.answered || /^(COMPLETION|OVERLOAD):/m.test(asked.text)
+            ? asked.text
+            : "",
+        );
+      } catch {
+        reply.postMessage("");
       } finally {
-        reply.postMessage(logs);
         reply.close();
-        logs = "";
-        limit = logLimit;
+      }
+      // The next question about this program is then answered at once.
+      await later?.();
+    } else if ("look" in job) {
+      const { reply, language, only } = job.look;
+      try {
+        const { text, answered } = await ask(
+          job,
+          language,
+          only === "mistakes" ? "-fsyntax-only" : "-ast-dump",
+          ["-ferror-limit", "0", "-fno-spell-checking"],
+          true,
+        );
+        if (!answered || text.length >= questionLimit)
+          throw Error(t("Clang could not read this program."));
+        reply.postMessage({ text });
+      } catch (error) {
+        reply.postMessage({ error: err(error) });
+      } finally {
+        reply.close();
       }
     } else if ("trial" in job) {
       const { reply } = job.trial;
@@ -471,6 +524,106 @@ self.onmessage = ({
     } else await build(job);
   });
 };
+
+// Has Clang look at a program without building it.
+async function ask(
+  job: Build,
+  language: Language,
+  action: string,
+  extra: string[],
+  // For names, it does not matter how a program configures a library. Without
+  // this, headers are only prepared for the next question.
+  names = false,
+) {
+  compiler ??= await load(job.base);
+  const runtime = compiler;
+  const cpp = language === "c++";
+  if (needsModern(job.settings.standard, cpp))
+    await loadModern(job.base, runtime, cpp);
+  runtime.prepare(job.settings, cpp);
+  const included = await librariesFor(job);
+  const compileArgs = [
+    "-fgnuc-version=4.2.1",
+    inCloverNotebook,
+    "-I.",
+    ...mountUserLibraries(runtime, job.libraries),
+    "-DRAYMATH_STATIC_INLINE",
+    "-w",
+    "-fbracket-depth",
+    String(MAX_STEPS + 256),
+  ];
+  const libraryFiles = [
+    ...bundledHeaders(job),
+    ...included.flatMap((library) => library.headers),
+  ];
+  const options = {
+    language: cpp ? ("CPP" as const) : ("C" as const),
+    fileName: job.fileName,
+    cVersion: job.settings.standard,
+    cppVersion: job.settings.cppStandard,
+    workspaceFiles: [...libraryFiles, ...job.files],
+    compileArgs,
+  };
+  const own = new Set(job.files.map((file) => basename(file.path)));
+  const libraryNames = [
+    ...libraryFiles.map((file) => file.path),
+    ...(job.libraries ?? []).flatMap((library) => library.headers),
+  ].filter((path) => !own.has(basename(path)));
+  const sources = [job.code, ...job.files.map((file) => file.content)];
+  const version = cpp ? job.settings.cppStandard : job.settings.standard;
+  const standard = headersOf(sources);
+  const keyOf = (headers: string) =>
+    JSON.stringify([language, version, compileArgs, headers]);
+  const prepare = (set: HeaderSet, headers: string) =>
+    runtime
+      .prepareHeaders(set, keyOf(headers), headers, {
+        ...options,
+        workspaceFiles: libraryFiles,
+      })
+      .catch(() => {});
+
+  async function answer(set: HeaderSet, headers: string) {
+    logs = "";
+    limit = questionLimit;
+    runtime.question = {
+      action,
+      set: runtime.hasHeaders(set, keyOf(headers)) ? set : undefined,
+    };
+    let answered = false;
+    try {
+      await runtime.compileArtifact(job.code, {
+        ...options,
+        compileArgs: [...compileArgs, ...extra],
+      });
+    } catch (error) {
+      answered = error === questionDone;
+    } finally {
+      runtime.question = undefined;
+      limit = logLimit;
+    }
+    const text = logs;
+    logs = "";
+    return { text, answered };
+  }
+
+  if (!names) {
+    const answered = await answer("standard", standard);
+    const later = () => (cpp ? prepare("standard", standard) : undefined);
+    return { ...answered, later };
+  }
+  const all = headersOf(sources, libraryNames);
+  if (all !== standard) {
+    await prepare("libraries", all);
+    if (runtime.hasHeaders("libraries", keyOf(all))) {
+      const found = await answer("libraries", all);
+      // Some libraries only work with the settings that the program makes.
+      if (action !== "-ast-dump" || !/^.*: (fatal )?error: /m.test(found.text))
+        return { ...found, later: undefined };
+    }
+  }
+  await prepare("standard", standard);
+  return { ...(await answer("standard", standard)), later: undefined };
+}
 
 async function build(job: Build, send = report) {
   try {

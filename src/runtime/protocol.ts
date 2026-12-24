@@ -28,9 +28,20 @@ export type CompletionQuery = Build & {
     column: number;
     // A header can be in either, whatever its name is.
     language: Language;
+    // A newer query of the same kind replaces one that still waits.
+    kind: "names" | "parameters";
     reply: MessagePort;
   };
 };
+// What Clang understands of a program, or only its mistakes. See clangTree.ts.
+export type LookQuery = Build & {
+  look: {
+    language: Language;
+    only?: "mistakes";
+    reply: MessagePort;
+  };
+};
+export type Looked = { text: string } | { error: string };
 export type Compiled =
   | { type: "loading"; percent: number }
   | { type: "compiling" }

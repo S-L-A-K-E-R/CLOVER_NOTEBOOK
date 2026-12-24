@@ -1,3 +1,4 @@
+import type { Language } from "../language.ts";
 import type { Doc } from "../model.ts";
 import { editedCells } from "../notebook.ts";
 import type { CSymbol, SymbolKind } from "./cParser.ts";
@@ -31,6 +32,14 @@ const keywords = new Set(
     " ",
   ),
 );
+const cppKeywords = new Set(
+  "and and_eq asm bitand bitor catch char8_t char16_t char32_t class compl concept consteval constinit const_cast co_await co_return co_yield decltype delete dynamic_cast explicit export friend mutable namespace new noexcept not not_eq operator or or_eq private protected public reinterpret_cast requires static_cast template this throw try typeid typename using virtual wchar_t xor xor_eq".split(
+    " ",
+  ),
+);
+export const reserved = (name: string, language: Language) =>
+  keywords.has(name) || (language === "c++" && cppKeywords.has(name));
+
 // Library headers read these names, so a new spelling would switch off the
 // behavior they configure.
 const librarySetting =
@@ -60,7 +69,7 @@ type Found = {
   problem?: string;
 };
 
-function place(files: Doc[], at: Occurrence) {
+export function placeName(files: Doc[], at: Occurrence) {
   for (const file of files) {
     const i = file.cells?.findIndex((c) => c.id === at.id) ?? -1;
     if (file.id !== at.id && i < 0) continue;
@@ -110,22 +119,14 @@ function findParameter(doc: Doc, word: DocWord): Found {
   };
 }
 
-function find(
+function findMacro(
   doc: Doc,
-  id: string,
-  offset: number,
-  workspace: Doc[],
-  undeclared = false,
-): Found {
-  // The caller's document can be newer than the workspace's copy.
-  const files = [doc, ...workspace.filter((f) => f.id !== doc.id)].filter(isC);
-  const word = wordAt(doc, id, offset);
-  if (!word || keywords.has(word.name))
-    throw Error(t("Place the caret on a name in your C code first."));
+  word: DocWord,
+  list: Program[],
+): Found | undefined {
   const { name } = word;
   if (word.parameter) return findParameter(doc, word);
 
-  const list = programs(files);
   const near = connected(doc, name, list);
   const uses = near.files
     .flatMap(docWords)
@@ -152,6 +153,24 @@ function find(
       problem,
     };
   }
+}
+
+function find(
+  doc: Doc,
+  id: string,
+  offset: number,
+  workspace: Doc[],
+  undeclared = false,
+): Found {
+  // The caller's document can be newer than the workspace's copy.
+  const files = [doc, ...workspace.filter((f) => f.id !== doc.id)].filter(isC);
+  const word = wordAt(doc, id, offset);
+  if (!word || keywords.has(word.name))
+    throw Error(t("Place the caret on a name in your C code first."));
+  const { name } = word;
+  const list = programs(files);
+  const macro = findMacro(doc, word, list);
+  if (macro) return macro;
 
   const related = list.filter((p) => p.files.some((f) => mentions(f, name)));
   const index = new SymbolIndex(files, related);
@@ -281,7 +300,7 @@ function describe(
     problem ??= t("Cannot safely rename {name}. {why} ({files}).", {
       name,
       why,
-      files: place(files, w),
+      files: placeName(files, w),
     });
   };
   const isField = symbol.kind === "field";
@@ -332,7 +351,7 @@ function describe(
 }
 
 // Inside a block that Clover never compiles, such as #if 0.
-function disabled(files: Doc[], word: DocWord) {
+export function disabled(files: Doc[], word: DocWord) {
   const part = files
     .flatMap((f) => [f, ...(f.cells ?? [])])
     .find((p) => p.id === word.id)!;
@@ -364,7 +383,11 @@ export function symbolAt(
   return find(doc, id, offset, files, undeclared).target;
 }
 
-function replaceNames(doc: Doc, occurrences: Occurrence[], next: string): Doc {
+export function replaceNames(
+  doc: Doc,
+  occurrences: Occurrence[],
+  next: string,
+): Doc {
   const rewrite = <T extends { id: string; source: string }>(unit: T): T => {
     const edits = occurrences
       .filter((o) => o.id === unit.id)
@@ -390,39 +413,61 @@ export type RenamePlan = {
   // The documents the plan was made from, to notice later changes.
   files: Doc[];
   // Returns only the documents that change.
-  apply: (next: string) => Doc[];
+  apply: (next: string) => Doc[] | Promise<Doc[]>;
 };
+
+export function checkNewName(
+  name: string,
+  next: string,
+  uses: number,
+  language: Language,
+) {
+  if (next.length > 128 || (next.length - name.length) * uses > 3 * 1024 * 1024)
+    throw Error(t("The new name or resulting change is too long."));
+  if (
+    !/^[a-zA-Z_]\w*$/.test(next) ||
+    reserved(next, language) ||
+    /^_[_A-Z]/.test(next)
+  )
+    throw Error(t("Enter a valid, non-reserved C identifier."));
+  if (next === name) throw Error(t("Enter a different name."));
+}
+
+/** The macro at a place of a C++ program. Its rules are those of C. */
+export function macroAt(doc: Doc, word: DocWord, list: Program[]) {
+  const found = findMacro(doc, word, list);
+  return (
+    found && {
+      ...found,
+      plan: (files: Doc[], language: Language) =>
+        planRename(doc, files, found, language),
+    }
+  );
+}
 
 export function prepareRename(
   doc: Doc,
   id: string,
   offset: number,
   workspace: Doc[] = [],
-): RenamePlan {
-  const { target, scope, index, symbol, problem } = find(
-    doc,
-    id,
-    offset,
-    workspace,
-  );
-  if (problem) throw Error(problem);
-  const { name, kind, occurrences } = target;
+) {
+  const found = find(doc, id, offset, workspace);
+  if (found.problem) throw Error(found.problem);
   const files = [doc, ...workspace.filter((f) => f.id !== doc.id)].filter(isC);
+  return planRename(doc, files, found, "c");
+}
+
+function planRename(
+  doc: Doc,
+  files: Doc[],
+  { target, scope, index, symbol }: Found,
+  language: Language,
+) {
+  const { name, kind, occurrences } = target;
   const inReach = unique([doc, ...scope.flatMap((p) => p.files)]);
 
   function apply(next: string) {
-    if (
-      next.length > 128 ||
-      (next.length - name.length) * occurrences.length > 3 * 1024 * 1024
-    )
-      throw Error(t("The new name or resulting change is too long."));
-    if (
-      !/^[a-zA-Z_]\w*$/.test(next) ||
-      keywords.has(next) ||
-      /^_[_A-Z]/.test(next)
-    )
-      throw Error(t("Enter a valid, non-reserved C identifier."));
-    if (next === name) throw Error(t("Enter a different name."));
+    checkNewName(name, next, occurrences.length, language);
     const rewritten = new Map(
       files.map((f) => [f, replaceNames(f, occurrences, next)]),
     );
@@ -441,7 +486,7 @@ export function prepareRename(
       throw Error(
         t("{next} is already used ({files}). Choose another name.", {
           next,
-          files: place(files, taken),
+          files: placeName(files, taken),
         }),
       );
     if (!index || !symbol) return result;
@@ -474,7 +519,7 @@ export function prepareRename(
       throw Error(
         t(
           "{next} appears in code Clover could not read ({files}). Choose another name.",
-          { next, files: place(files, unread) },
+          { next, files: placeName(files, unread) },
         ),
       );
     const linked = index.members(symbol).some((s) => s.external);
