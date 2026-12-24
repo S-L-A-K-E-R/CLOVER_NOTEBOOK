@@ -137,7 +137,7 @@ The rename covers every file that shares the name: a header and the files that i
 
 ### C++
 
-The name of a file decides its language: `.cpp`, `.cc`, `.cxx` and `.C` are C++, and `.c` is C. The button beside Run, the icons and the status bar follow the open file. A `.h` file is read as C++ when its contents or the files around it are.
+The name of a file decides its language: `.cpp`, `.cc`, `.cxx` and `.C` are C++, and `.c` is C. The button beside Run, the icons and the status bar follow the open file. When a `.c` file has C++ in it, Clover offers to rename it to `.cpp`. A `.h` file is read as C++ when its contents or the files around it are.
 
 - **Every standard**, from C++98 to C++26, and the GNU variants. The default is C++23, the latest published one. It is a setting apart from the one of C.
 - **The C++ standard library** is libc++ 23, with exceptions, RTTI, templates such as `<ranges>` and `<format>`, coroutines and `<filesystem>`. Clover downloads it the first time a program uses C++, about 3 MB. **Standard C++** in the Libraries panel lists its headers with examples and links, and can check each of them.
