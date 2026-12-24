@@ -143,6 +143,10 @@ export const guides: Guide[] = [
       <>
         Or open one of the example programs and press <b>Run</b>.
       </>,
+      <>
+        To add a library of your own, press <b>+</b> beside{" "}
+        <b>Your libraries</b>. Choose a folder, a ZIP or a GitHub repository.
+      </>,
     ],
     action: { label: "Open Libraries", do: (c) => c.showSide("Libraries") },
   },

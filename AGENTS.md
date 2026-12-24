@@ -68,6 +68,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/imports.ts`                     | Reads imported files and ZIPs, plans name conflicts                                       |
 | `src/libraries.ts`, `src/catalog.ts` | Library examples and the library picker's data                                            |
 | `src/documentation.ts`               | Links to the documentation of every library                                               |
+| `src/userLibraries/`                 | The user's own libraries: reading, checking and describing them, and which a program uses |
 | `src/checks/`, `src/webLimits.ts`    | Checks for every library feature, and what the web build cannot offer                     |
 | `src/workspace.ts`                   | Workspace rules without React: tabs, files, folders, name checks, inserting includes      |
 | `src/minimap.ts`                     | The minimap's layout and colored words. `src/ui/Minimap.ts` draws them.                   |
@@ -78,6 +79,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/workbench/`                     | The window around the editor: bars, menus, dialogs, shortcuts, autosave, file commands    |
 | `src/loading/`                       | The loading screen: ASCII scenes, shown when loading takes over a second                  |
 | `src/downloads/`                     | The ASCII pictures that fill up while a repository downloads                              |
+| `src/terminalLife/`                  | The ASCII plants in the empty terminal, and how they keep out of the way of output        |
 | `src/ui/Brand.tsx`                   | The logos, drawn inline: icon, title and top bar signature                                |
 | `src/ui/`                            | React components, each with its own CSS file where needed                                 |
 | `src/ui/views/`                      | One module for each type of file that is not shown as text                                |
@@ -103,6 +105,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **Where the C libraries are:** in [web-ide-libraries](https://github.com/clover-notebook/web-ide-libraries), so that this repository stays small. `scripts/libraries.mjs` downloads them into `libraries/` before the tests and a build, from one fixed commit, and checks every file. Later runs use the files that are there, also offline.
 
+**How the user's own libraries work:** `read.ts` turns a folder of files into a `UserLibrary`, which says what to compile and what programs can include. Each is one record in IndexedDB, outside the workspaces. For a run, `use.ts` finds the libraries that the program reaches, and `runtime/userLibraries.ts` compiles them in a folder of their own and keeps the compiled files in the browser's cache. [docs/libraries.md](docs/libraries.md) describes the format for users, and `examples/library/` is the example that the app also offers. Keep all three in step.
+
 **How charts, pictures and sound work:** `execute.ts` provides the functions of `plot.h`, `picture.h` and `sound.h`. `chartRecorder.ts` and `mediaRecorder.ts` check and collect the data, and `Plot.tsx` and `Media.tsx` show it.
 
 **How long notebooks stay fast:** `Editor.tsx` creates the editor of a cell when the cell comes near the screen (`nearView.ts`). Until then `SleepingCode.ts` shows its code as plain text of exactly the same size, so keep `sleepingCode.css` in step with the editor's styles. `editors.current.get(id)` creates a missing editor at once, so commands work on every cell. Every key press renders the notebook, so parts with many elements, such as `CellTools`, are memoized.
@@ -123,7 +127,7 @@ Keep `src/App.tsx` for shared state and connections. Do not add new features ins
 
 User-facing behavior is described in [README.md](README.md), the notebook format in [docs/ccnb.md](docs/ccnb.md) and extensions in [docs/extensions.md](docs/extensions.md).
 
-**How the loading screen works:** `scripts/loading-screen.ts` builds `src/loading/start.ts` on its own and writes it into `index.html`, so it runs before the app is downloaded. Keep it small and never import app code there. After one second it draws a random scene from `src/loading/scenes/`, and it leaves when `#root` gets its first content. Open `?loading` to see it on purpose, or `?loading=meadow` for one scene. To add a scene, write a module there and list it in `scenes.ts`. The pictures of a download (`src/downloads/designs/`, shown by `src/ui/DownloadBar.tsx`) are drawn with the same grid and painter, and are added the same way in `designs.ts`.
+**How the loading screen works:** `scripts/loading-screen.ts` builds `src/loading/start.ts` on its own and writes it into `index.html`, so it runs before the app is downloaded. Keep it small and never import app code there. After one second it draws a random scene from `src/loading/scenes/`, and it leaves when `#root` gets its first content. Open `?loading` to see it on purpose, or `?loading=meadow` for one scene. To add a scene, write a module there and list it in `scenes.ts`. The pictures of a download (`src/downloads/designs/`, shown by `src/ui/DownloadBar.tsx`) are drawn with the same grid and painter, and are added the same way in `designs.ts`. So are the plants of the empty terminal (`src/terminalLife/scenes/`, shown by `src/ui/TerminalLife.tsx`): keep their main part near the right edge, the only side left once there is output.
 
 The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its guides are in `guides.tsx` beside it and explain Clover only, not C. When a pull request adds a feature worth announcing, add an update as described below, and correct any guide it makes wrong.
 
@@ -173,7 +177,7 @@ Breaking one of these can pass a quick check and still harm users.
 - **Relative paths work in three places.** Clang resolves includes (`parentPaths.ts` adds the `..` that its file system lacks), the editor follows them with `resolveInclude`, and programs open files through `fileTree.ts`. Keep them consistent.
 - **There are no threads.** The static host does not provide what `SharedArrayBuffer` needs.
 - **Keep the limits** on output, memory, time and recordings. They stop a runaway program from freezing the page.
-- **Keep Clang flags consistent.** They appear in `compiler.worker.ts` (once for builds, once for completion), `scripts/example.mjs`, `scripts/parameters.mjs`, `scripts/native-libraries.mjs` (libraries compiled in advance) and, for C23, `scripts/prepare.mjs`.
+- **Keep Clang flags consistent.** They appear in `compiler.worker.ts` (once for builds, once for completion), `scripts/example.mjs`, `scripts/parameters.mjs`, `scripts/native-libraries.mjs` (libraries compiled in advance), `src/runtime/userLibraries.ts` (libraries of the user) and, for C23, `scripts/prepare.mjs`.
 
 ### Site and modules
 
@@ -248,7 +252,7 @@ Decide small, reversible things yourself and mention them. Ask when the request 
 
 A release is a fixed version on GitHub that people can return to. Celeste wants one from time to time, once enough has been added.
 
-1. Set the version with `npm version <version> --no-git-tag-version` in a pull request. **About Clover** shows it. Celeste decides when Clover becomes 1.0.
+1. Set the version with `npm version <version> --no-git-tag-version` in a pull request. **About Clover Notebook** shows it. Celeste decides when Clover becomes 1.0.
 2. After the merge, wait until `main` is published. Build that commit and zip the contents of `dist/`.
 3. Create the release from that commit with a tag such as `v0.2.0`, and attach the ZIP as `clover-0.2.0-website.zip`. Say what is new for users, what is experimental and what is not confirmed yet. Link pictures by the tag, not by `main`, so that they stay the same.
 

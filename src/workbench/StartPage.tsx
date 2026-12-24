@@ -142,7 +142,7 @@ export function StartPage({
             </div>
           </section>
 
-          <nav className="start-links" aria-label="About Clover">
+          <nav className="start-links" aria-label="About Clover Notebook">
             <a href={repository} target="_blank" rel="noreferrer">
               <CodeXml />
               Source on GitHub

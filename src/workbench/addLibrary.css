@@ -1,0 +1,76 @@
+.add-library h3 {
+  margin: 18px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.add-library a svg {
+  width: 12px;
+  height: 12px;
+  margin-left: 4px;
+  vertical-align: -2px;
+}
+.add-library-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.add-library-row > :is(input, select) {
+  flex: 1;
+  min-width: 200px;
+}
+.add-library > select {
+  width: 100%;
+  margin-bottom: 8px;
+}
+/* The real control lies over its label, so it keeps the keyboard and focus. */
+.add-library-row .button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.add-library-row .button:hover {
+  background: var(--hover);
+}
+.add-library-row .button:focus-within {
+  outline: 2px solid var(--accent);
+}
+.add-library-row .button svg {
+  width: 16px;
+  height: 16px;
+}
+.add-library-row .button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.add-library-example {
+  margin-top: 18px;
+}
+.add-library-example .link {
+  display: inline;
+  padding: 0;
+}
+.add-library-name {
+  display: grid;
+  gap: 6px;
+}
+.add-library dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 14px 0;
+}
+.add-library dt {
+  color: var(--muted);
+}
+.add-library dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
