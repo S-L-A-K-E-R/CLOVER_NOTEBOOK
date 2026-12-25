@@ -1132,7 +1132,6 @@
   "Not available on the web. Links are not counted.": "No disponible en la web. Los enlaces no se cuentan.",
   "Not available on the web. Programs cannot open a sound card. Set noDevice in ma_engine_config, read the sound with ma_engine_read_pcm_frames and pass it to play_sound from sound.h.": "No disponible en la web. Los programas no pueden abrir una tarjeta de sonido. Activa noDevice en ma_engine_config, lee el sonido con ma_engine_read_pcm_frames y pásalo a play_sound de sound.h.",
   "Not available on the web. There are no symbolic links.": "No disponible en la web. No hay enlaces simbólicos.",
-  "Not available on the web. There is no database of time zones.": "No disponible en la web. No hay una base de datos de zonas horarias.",
   "Not available on the web. There is no folder for temporary files. Use a folder of your own.": "No disponible en la web. No hay una carpeta para archivos temporales. Use una carpeta propia.",
   "Not available on the web. There is no folder for temporary files. Use fopen with a name of your own.": "No disponible en la web. No hay carpeta para archivos temporales. Usa fopen con un nombre tuyo.",
   "Not available on the web. WebAssembly always rounds to the nearest value.": "No disponible en la web. WebAssembly siempre redondea al valor más cercano.",

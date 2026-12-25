@@ -11,9 +11,9 @@ import { dirname } from "node:path";
 const repositories = [
   {
     name: "web-ide-libraries",
-    commit: "3eda801b459f836e73247b061f3fff239b67f4633cd6bf55f33826d0ece5868b",
+    commit: "18328c3226e16ececb13d4ae02e130c62d0d75c5d057fae4812cb7e91fdb7b0f",
     listHash:
-      "a2eb23f0775c2728586672893513e6a5c17535c2e9d72627b21b82246ca6ece5",
+      "73820dca6ca63e4997a28ecfec554223fc26b73f2edad4fe95d34c4e43ddd85b",
     folder: "",
   },
   // plot.h and the others that people can also use outside Clover Notebook.

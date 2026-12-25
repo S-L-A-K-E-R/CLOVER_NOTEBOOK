@@ -6,7 +6,7 @@ import { cppEdition } from "../src/cppHeaders.ts";
 const folder = "node_modules/wasi-sysroot-wasm32-wasip1/share/libc++/v1/std/";
 // What our copy of the library was made without.
 const missing =
-  /_LIBCPP_HAS_TIME_ZONE_DATABASE|_LIBCPP_HAS_EXPERIMENTAL_OPTIONAL|__STDCPP_B?FLOAT|REMOVED_UNCAUGHT/;
+  /_LIBCPP_HAS_EXPERIMENTAL_OPTIONAL|__STDCPP_B?FLOAT|REMOVED_UNCAUGHT/;
 // Names that many headers offer belong to one.
 const homes = {
   hash: "functional",
@@ -28,8 +28,11 @@ const homes = {
   common_type: "type_traits",
   uses_allocator: "memory",
 };
-// What src/headers/cpp/ adds, all of it from C++23.
+// What src/headers/cpp/ adds, from C++23 where nothing else is said.
+const oursSince = { chrono: 20 };
 const ours = {
+  chrono:
+    "chrono::clock_cast chrono::clock_time_conversion chrono::from_stream chrono::local_time_format chrono::parse",
   functional: "move_only_function",
   generator: "generator ranges::elements_of pmr::generator",
   iterator:
@@ -83,7 +86,10 @@ for (const file of readdirSync(folder)) {
 }
 for (const [header, list] of Object.entries(ours)) {
   const found = (names[header] ??= {});
-  found[23] = [...(found[23]?.split(" ") ?? []), ...list.split(" ")].join(" ");
+  const year = oursSince[header] ?? 23;
+  found[year] = [...(found[year]?.split(" ") ?? []), ...list.split(" ")].join(
+    " ",
+  );
 }
 const total = Object.values(names).flatMap(Object.values).join(" ").split(" ");
 if (total.length < 2000 || !names.vector || !names.iostream[0].includes("cout"))

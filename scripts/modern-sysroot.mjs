@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createToolchain } from "@live-codes/clang-wasm/toolchain";
 import { gzipSync, zipSync } from "fflate";
+import { libraryFile } from "./libraries.mjs";
 import {
   c23Library,
   cppSupport,
@@ -12,6 +13,7 @@ import {
   modernToolArguments,
   mountModern,
   threads,
+  timeZones,
 } from "../src/runtime/modernToolchain.ts";
 
 const packageFolder = "node_modules/wasi-sysroot-wasm32-wasip1/";
@@ -31,13 +33,14 @@ function folder(from, to, files, skipped = []) {
 function replaceOnce(text, before, after) {
   if (text.split(before).length !== 2)
     throw Error(`Check the settings of the C++ library: ${before}`);
-  return text.replace(before, after);
+  return text.replace(before, () => after);
 }
 
 // Headers that the library does not have yet, and the ones of its own that offer
 // a part of them.
 const ourHeaders = "src/headers/cpp";
 const additions = {
+  chrono: ["clock_cast", "local_time_format", "chrono_parse"],
   functional: ["move_only_function"],
   iterator: ["const_iterator"],
   ranges: [
@@ -105,6 +108,12 @@ function sysroot() {
     site,
     "_LIBCPP_PSTL_BACKEND_STD_THREAD",
     "_LIBCPP_PSTL_BACKEND_SERIAL",
+  );
+  // scripts/timezones.cpp has the part that the library is built without.
+  site = replaceOnce(
+    site,
+    "_LIBCPP_HAS_TIME_ZONE_DATABASE 0",
+    "_LIBCPP_HAS_TIME_ZONE_DATABASE 1",
   );
   files[settings] = new TextEncoder().encode(site);
   addOurHeaders(files);
@@ -239,6 +248,27 @@ const compileSupport = (archives) =>
     return objects;
   });
 
+// Its database is one long text in the program.
+const zoneSource = "scripts/timezones.cpp";
+const zoneData = libraryFile("tzdata/tzdata.zi");
+const compileTimeZones = (archives) =>
+  withToolchain(archives, async ({ compile, read: result }) => {
+    await compile({
+      language: "CPP",
+      input: "timezones.cpp",
+      obj: "timezones.o",
+      code: replaceOnce(
+        read(zoneSource),
+        "= TZDATA;",
+        `= R"zones(${read(zoneData)})zones";`,
+      ),
+      compileArgs: ["-std=c++23", "-Os"],
+    });
+    return staticLibrary([
+      { name: "timezones.o", bytes: result("timezones.o") },
+    ]);
+  });
+
 // The package has a compiled library too, but for an older C library, whose
 // int_fast16_t has another size.
 const compileC23 = (archives) =>
@@ -282,6 +312,8 @@ function fingerprint() {
     packageFolder + "package.json",
     c23Package + "package.json",
     ...support,
+    zoneSource,
+    zoneData,
     ...Object.keys(headers).sort(),
     "scripts/modern-sysroot.mjs",
     "src/runtime/modernToolchain.ts",
@@ -309,6 +341,10 @@ async function build() {
   cFiles[inside(c23Library)] = await compileC23([pack(cFiles)]);
   [cFiles[inside(threads)], cppFiles[inside(cppSupport)]] =
     await compileSupport([pack(cFiles), pack(cppFiles)]);
+  cppFiles[inside(timeZones)] = await compileTimeZones([
+    pack(cFiles),
+    pack(cppFiles),
+  ]);
   const c = pack(cFiles);
   return { c, cpp: pack(cppFiles) };
 }

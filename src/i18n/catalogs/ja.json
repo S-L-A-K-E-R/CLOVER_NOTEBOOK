@@ -1091,7 +1091,6 @@
   "Not available on the web. Links are not counted.": "Web では利用できません。リンクの数は数えられません。",
   "Not available on the web. Programs cannot open a sound card. Set noDevice in ma_engine_config, read the sound with ma_engine_read_pcm_frames and pass it to play_sound from sound.h.": "Web では利用できません。プログラムはサウンドカードを開けません。ma_engine_config で noDevice を設定し、ma_engine_read_pcm_frames で音を読み取って、sound.h の play_sound に渡してください。",
   "Not available on the web. There are no symbolic links.": "Web では利用できません。シンボリックリンクはありません。",
-  "Not available on the web. There is no database of time zones.": "Web では利用できません。タイムゾーンのデータベースがありません。",
   "Not available on the web. There is no folder for temporary files. Use a folder of your own.": "Web では利用できません。一時ファイル用のフォルダーがありません。自分のフォルダーを使用してください。",
   "Not available on the web. There is no folder for temporary files. Use fopen with a name of your own.": "Web では利用できません。一時ファイル用のフォルダーがありません。自分で付けた名前で fopen を使ってください。",
   "Not available on the web. WebAssembly always rounds to the nearest value.": "Web では利用できません。WebAssembly は常に最も近い値に丸めます。",

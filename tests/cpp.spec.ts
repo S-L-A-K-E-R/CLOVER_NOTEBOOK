@@ -581,3 +581,29 @@ test("a new notebook asks for its language and offers what C++ has", async ({
     "3",
   );
 });
+
+test.describe("in Tokyo", () => {
+  test.use({ timezoneId: "Asia/Tokyo" });
+  test("a C++ program knows the time zone of the browser and all others", async ({
+    page,
+  }) => {
+    await open(page, {
+      "zones.cpp": `#include <chrono>
+#include <iostream>
+#include <sstream>
+using namespace std::chrono;
+int main() {
+  sys_seconds evening;
+  std::istringstream("24.12.2026 18:05 +0100") >> parse("%d.%m.%Y %R %z", evening);
+  std::cout << current_zone()->name() << '\\n';
+  for (auto zone : {current_zone()->name(), std::string_view("America/New_York")})
+    std::cout << zoned_time(zone, evening) << '\\n';
+}
+`,
+    });
+    await page.keyboard.press("F8");
+    await expect(console_(page)).toContainText(
+      /Asia\/Tokyo\n2026-12-25 02:05:00 JST\n2026-12-24 12:05:00 EST/,
+    );
+  });
+});
