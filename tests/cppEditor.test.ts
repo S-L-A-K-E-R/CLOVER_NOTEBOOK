@@ -145,7 +145,8 @@ test("C++ files are offered the headers of C++", () => {
     headerNames(file, [file], false, year, [], true).map(({ name }) => name);
   assert.ok(names(2023).includes("print") && names(2023).includes("cstdio"));
   assert.ok(!names(2020).includes("print"));
-  assert.ok(!names(2023).includes("generator"));
+  assert.ok(names(2023).includes("generator"));
+  assert.ok(!names(2020).includes("generator"));
   assert.ok(
     !headerNames(file, [file], false, 2017).some((h) => h.name === "vector"),
   );

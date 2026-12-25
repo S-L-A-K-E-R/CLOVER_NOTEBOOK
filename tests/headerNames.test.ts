@@ -28,5 +28,5 @@ test("quotes offer the workspace and libraries, angle brackets the C library", (
   assert.ok(!names(false).includes("stdbit.h"));
   const inC23 = names(false, 2023);
   assert.ok(inC23.includes("stdbit.h") && inC23.includes("setjmp.h"));
-  assert.ok(!inC23.includes("threads.h"));
+  assert.ok(inC23.includes("threads.h"));
 });

@@ -1,5 +1,8 @@
 #include <shared_mutex>
 #include <chrono>
+#include <mutex>
+#include <thread>
+#include <vector>
 using namespace std;
 
 CHECK("shared_mutex, shared_lock") {
@@ -15,4 +18,16 @@ CHECK("shared_timed_mutex") {
     bool held = a.try_lock_shared_for(chrono::milliseconds(whole(1)));
     a.unlock_shared();
     return held;
+}
+CHECK("shared_mutex: between threads") {
+    shared_mutex m;
+    int count = 0, wrong = 0;
+    {
+        vector<jthread> all;
+        for (int i = 0; i < whole(3); i++) {
+            all.emplace_back([&] { for (int k = 0; k < 20; k++) { unique_lock hold(m); int old = count; this_thread::yield(); count = old + 1; } });
+            all.emplace_back([&] { for (int k = 0; k < 20; k++) { shared_lock hold(m); int old = count; this_thread::yield(); wrong += count != old; } });
+        }
+    }
+    return count == 60 && !wrong;
 }

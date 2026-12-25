@@ -1200,4 +1200,137 @@ int main() {
 }
 `,
   },
+  thread: {
+    file: "workers.cpp",
+    example: `#include <mutex>
+#include <print>
+#include <string>
+#include <thread>
+#include <vector>
+
+std::mutex printing;
+
+void bake(const std::string &cake, int minutes) {
+    // One minute takes 10 ms here.
+    std::this_thread::sleep_for(std::chrono::milliseconds(minutes * 10));
+    std::lock_guard hold(printing);
+    std::println("{} is ready after {} minutes", cake, minutes);
+}
+
+int main() {
+    std::vector<std::jthread> ovens;
+    ovens.emplace_back(bake, "Cheesecake", 60);
+    ovens.emplace_back(bake, "Brownie", 25);
+    ovens.emplace_back(bake, "Muffin", 18);
+    std::println("All three are in the oven");
+    // Each jthread waits for its function when it is destroyed.
+}
+`,
+  },
+  future: {
+    file: "tasks.cpp",
+    example: `#include <future>
+#include <numeric>
+#include <print>
+#include <stdexcept>
+#include <vector>
+
+double average(const std::vector<double> &values) {
+    if (values.empty()) throw std::invalid_argument("no values");
+    return std::accumulate(values.begin(), values.end(), 0.0) / values.size();
+}
+
+int main() {
+    auto warm = std::async(std::launch::async, average, std::vector{21.5, 23.0, 24.4});
+    auto none = std::async(std::launch::async, average, std::vector<double>{});
+    std::println("{:.1f}", warm.get());
+    try {
+        std::println("{:.1f}", none.get());
+    } catch (const std::exception &error) {
+        // An exception of the task arrives where its result is asked for.
+        std::println("failed: {}", error.what());
+    }
+}
+`,
+  },
+  condition_variable: {
+    file: "queue.cpp",
+    example: `#include <condition_variable>
+#include <mutex>
+#include <print>
+#include <queue>
+#include <thread>
+
+std::queue<int> jobs;
+std::mutex queueLock;
+std::condition_variable_any arrived;
+
+void work(std::stop_token stop) {
+    for (;;) {
+        std::unique_lock hold(queueLock);
+        // Sleeps until there is a job, or until the program asks it to stop.
+        if (!arrived.wait(hold, stop, [] { return !jobs.empty(); })) return;
+        int job = jobs.front();
+        jobs.pop();
+        std::println("job {} done", job);
+    }
+}
+
+int main() {
+    std::jthread worker(work);
+    for (int job = 1; job <= 3; job++) {
+        {
+            std::lock_guard hold(queueLock);
+            jobs.push(job);
+        }
+        arrived.notify_one();
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+}
+`,
+  },
+  generator: {
+    file: "tree.cpp",
+    example: `#include <generator>
+#include <memory>
+#include <print>
+#include <ranges>
+#include <string>
+
+struct Folder {
+    std::string name;
+    std::unique_ptr<Folder> first, second;
+
+    std::generator<const std::string &> names() const {
+        co_yield name;
+        for (const Folder *inner : {first.get(), second.get()})
+            if (inner) co_yield std::ranges::elements_of(inner->names());
+    }
+};
+
+int main() {
+    Folder project{"project", std::make_unique<Folder>("src", std::make_unique<Folder>("ui")), std::make_unique<Folder>("tests")};
+    for (const std::string &name : project.names()) std::println("{}", name);
+    for (const std::string &name : project.names() | std::views::take(2)) std::print("{} ", name);
+    std::println();
+}
+`,
+  },
+  stacktrace: {
+    file: "who_called.cpp",
+    example: `#include <print>
+#include <stacktrace>
+
+void check(int level) {
+    if (level > 2) std::println("Too deep, called from:\\n{}", std::stacktrace::current(1, 4));
+}
+
+void descend(int level) {
+    check(level);
+    if (level < 3) descend(level + 1);
+}
+
+int main() { descend(1); }
+`,
+  },
 };

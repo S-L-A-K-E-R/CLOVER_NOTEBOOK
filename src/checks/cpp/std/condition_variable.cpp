@@ -1,5 +1,9 @@
 #include <condition_variable>
 #include <chrono>
+#include <mutex>
+#include <queue>
+#include <stop_token>
+#include <thread>
 using namespace std;
 
 CHECK("condition_variable, cv_status") {
@@ -21,4 +25,36 @@ CHECK("notify_all_at_thread_exit") {
     static mutex m;
     notify_all_at_thread_exit(ready, unique_lock(m));
     return whole(1);
+}
+CHECK("condition_variable: between threads") {
+    mutex m;
+    condition_variable ready;
+    queue<int> jobs;
+    int sum = 0;
+    thread worker([&] {
+        for (;;) {
+            unique_lock hold(m);
+            ready.wait(hold, [&] { return !jobs.empty(); });
+            int job = jobs.front();
+            jobs.pop();
+            if (!job) return;
+            sum += job;
+        }
+    });
+    for (int i = whole(10); i >= 0; i--) {
+        { lock_guard hold(m); jobs.push(i); }
+        ready.notify_one();
+    }
+    worker.join();
+    return sum == 55;
+}
+CHECK("condition_variable_any: with a stop_token") {
+    mutex m;
+    condition_variable_any ready;
+    bool result = true;
+    {
+        jthread worker([&](stop_token stop) { unique_lock hold(m); result = ready.wait(hold, stop, [] { return false; }); });
+        this_thread::sleep_for(chrono::milliseconds(1));
+    }
+    return !result && whole(1);
 }

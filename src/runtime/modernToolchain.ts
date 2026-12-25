@@ -8,6 +8,7 @@ import { gunzipSync, unzipSync } from "fflate";
 // Where the files are in the compiler's file system.
 export const modernRoot = "modern";
 export const cppSupport = modernRoot + "/lib/clover.o";
+export const threads = modernRoot + "/lib/threads.o";
 // What the C library still lacks of C23, from the c23-compat package.
 export const c23Headers = modernRoot + "/c23";
 export const c23Library = modernRoot + "/lib/libc23.a";
@@ -49,9 +50,14 @@ const unwinding = [
   "-wasm-use-legacy-eh=false",
   "-mllvm",
   "-wasm-enable-sjlj",
-  ...["exception-handling", "multivalue", "reference-types"].flatMap(
-    (feature) => ["-target-feature", "+" + feature],
-  ),
+  ...[
+    "exception-handling",
+    "multivalue",
+    "reference-types",
+    // Without these two, all threads would share their thread_local variables.
+    "atomics",
+    "bulk-memory",
+  ].flatMap((feature) => ["-target-feature", "+" + feature]),
 ];
 const definitions = [
   // The library asks for these, and then offers signal() and clock().
@@ -84,6 +90,22 @@ const libraries = (cpp: boolean) =>
     "wasi-emulated-process-clocks",
     "c",
   ].map((name) => "-l" + name);
+
+const forThreads = [
+  // Lets other threads go on meanwhile, see scripts/threads.cpp.
+  ...[
+    "clock_nanosleep",
+    "clock_gettime",
+    "pthread_mutex_trylock",
+    "pthread_mutex_unlock",
+    "__timedwait",
+    "__timedwait_cp",
+    // The linker overlooks what only our function needs, unless it is asked for.
+  ].flatMap((name) => ["--undefined=" + name, "--wrap=" + name]),
+  // What a thread takes up again when it goes on, see threads.ts.
+  "--export-if-defined=__stack_pointer",
+  "--export-if-defined=__tls_base",
+];
 
 // Catches what main lets through, see scripts/cpp-support.cpp.
 const wrapped = [
@@ -121,10 +143,12 @@ export function modernToolArguments(args: string[], cppProgram: boolean) {
             ? [
                 c23Library,
                 ...(cppProgram ? [cppSupport] : []),
+                threads,
                 ...libraries(cppProgram),
               ]
             : [arg],
         ),
+      ...forThreads,
       ...(cppProgram ? wrapped : []),
     ];
   return args;

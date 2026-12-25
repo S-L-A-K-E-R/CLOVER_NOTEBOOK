@@ -1,4 +1,8 @@
 #include <mutex>
+#include <chrono>
+#include <functional>
+#include <thread>
+#include <vector>
 using namespace std;
 
 CHECK("mutex, lock_guard, unique_lock, scoped_lock") {
@@ -37,4 +41,45 @@ CHECK("call_once, once_flag") {
     int count = 0;
     for (int i = 0; i < whole(3); i++) call_once(flag, [&] { count++; });
     return count == 1;
+}
+CHECK("mutex: between threads") {
+    mutex m;
+    int count = 0;
+    {
+        vector<jthread> all;
+        for (int i = 0; i < whole(8); i++)
+            all.emplace_back([&] { for (int k = 0; k < 50; k++) { lock_guard hold(m); int old = count; this_thread::yield(); count = old + 1; } });
+    }
+    return count == 400;
+}
+CHECK("recursive_mutex: between threads") {
+    recursive_mutex m;
+    int count = 0;
+    auto work = [&] { for (int k = 0; k < 20; k++) { lock_guard a(m), b(m); int old = count; this_thread::yield(); count = old + 1; } };
+    { jthread a(work), b(work); }
+    return count == whole(40);
+}
+CHECK("timed_mutex: between threads") {
+    timed_mutex m;
+    m.lock();
+    bool gaveUp = false, got = false;
+    thread a([&] { gaveUp = !m.try_lock_for(chrono::milliseconds(3)); }), b([&] { got = m.try_lock_for(chrono::seconds(9)); m.unlock(); });
+    a.join(), m.unlock(), b.join();
+    return gaveUp && got && whole(1);
+}
+CHECK("scoped_lock: in any order") {
+    mutex a, b;
+    int count = 0;
+    auto work = [&](mutex &x, mutex &y) { for (int k = 0; k < 20; k++) { scoped_lock hold(x, y); this_thread::yield(), count++; } };
+    { jthread one(work, ref(a), ref(b)), two(work, ref(b), ref(a)); }
+    return count == whole(40);
+}
+CHECK("call_once: between threads") {
+    once_flag flag;
+    int count = 0, seen = 0;
+    {
+        vector<jthread> all;
+        for (int i = 0; i < whole(4); i++) all.emplace_back([&] { call_once(flag, [&] { this_thread::sleep_for(chrono::milliseconds(1)), count++; }); seen += count; });
+    }
+    return count == 1 && seen == 4;
 }

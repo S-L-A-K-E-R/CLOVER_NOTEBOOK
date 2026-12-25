@@ -149,7 +149,9 @@ export async function compileUserLibraries(
         ? (library.cppStandard ?? "gnu++17")
         : (library.cStandard ?? "gnu17");
       const compileArgs = ["-std=" + standard, ...args];
-      const settings = (modern ? "modern\n" : "") + compileArgs.join("\n");
+      // The number changes with the settings in modernToolchain.ts, because
+      // what was compiled before does not fit then.
+      const settings = (modern ? "modern 2\n" : "") + compileArgs.join("\n");
       const input = join(root, path);
       const object = `${root}/${path.replace(/\W/g, "_")}.o`;
       if (compiled.get(object) !== settings) {

@@ -3,8 +3,7 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { cppEdition } from "../src/cppHeaders.ts";
 
-const folder =
-  "node_modules/wasi-sysroot-wasm32-wasip1/share/libc++/v1/std/";
+const folder = "node_modules/wasi-sysroot-wasm32-wasip1/share/libc++/v1/std/";
 // What our copy of the library was made without.
 const missing =
   /_LIBCPP_HAS_TIME_ZONE_DATABASE|_LIBCPP_HAS_EXPERIMENTAL_OPTIONAL|__STDCPP_B?FLOAT|REMOVED_UNCAUGHT/;
@@ -29,6 +28,19 @@ const homes = {
   common_type: "type_traits",
   uses_allocator: "memory",
 };
+// What src/headers/cpp/ adds, all of it from C++23.
+const ours = {
+  functional: "move_only_function",
+  generator: "generator ranges::elements_of pmr::generator",
+  iterator:
+    "basic_const_iterator const_iterator const_sentinel iter_const_reference_t make_const_iterator make_const_sentinel",
+  ranges:
+    "ranges::as_const_view ranges::cartesian_product_view ranges::chunk_view ranges::slide_view ranges::views::as_const ranges::views::cartesian_product ranges::views::chunk ranges::views::slide",
+  spanstream:
+    "basic_ispanstream basic_ospanstream basic_spanbuf basic_spanstream ispanstream ospanstream spanbuf spanstream wispanstream wospanstream wspanbuf wspanstream",
+  stacktrace: "basic_stacktrace pmr::stacktrace stacktrace stacktrace_entry",
+  stdfloat: "float128_t float32_t float64_t",
+};
 const names = {};
 for (const file of readdirSync(folder)) {
   const header = file.replace(/\.inc$/, "");
@@ -49,9 +61,10 @@ for (const file of readdirSync(folder)) {
       else if (kind === "else") conditions.at(-1).absent ^= true;
       continue;
     }
-    const name = /^using (?:::)?std::([\w:]+)\s*(?:_LIBCPP_USING_IF_EXISTS)?;/.exec(
-      line,
-    )?.[1];
+    const name =
+      /^using (?:::)?std::([\w:]+)\s*(?:_LIBCPP_USING_IF_EXISTS)?;/.exec(
+        line,
+      )?.[1];
     if (
       !name ||
       name.startsWith("operator") ||
@@ -67,6 +80,10 @@ for (const file of readdirSync(folder)) {
     names[header] = Object.fromEntries(
       Object.entries(found).map(([year, list]) => [year, [...list].join(" ")]),
     );
+}
+for (const [header, list] of Object.entries(ours)) {
+  const found = (names[header] ??= {});
+  found[23] = [...(found[23]?.split(" ") ?? []), ...list.split(" ")].join(" ");
 }
 const total = Object.values(names).flatMap(Object.values).join(" ").split(" ");
 if (total.length < 2000 || !names.vector || !names.iostream[0].includes("cout"))

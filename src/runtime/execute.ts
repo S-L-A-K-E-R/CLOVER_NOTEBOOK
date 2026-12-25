@@ -14,6 +14,8 @@ import { chartLimits } from "../charts.ts";
 import { chartRecorder } from "./chartRecorder.ts";
 import { mediaRecorder } from "./mediaRecorder.ts";
 import { endings } from "./ending.ts";
+import { stackTraces } from "./stackTrace.ts";
+import { threads, withOwnLocals, type StackSwitching } from "./threads.ts";
 import { SessionRun } from "./session.ts";
 import type {
   Answer,
@@ -34,11 +36,7 @@ type Host = {
 };
 const encode = new TextEncoder();
 const decode = new TextDecoder();
-type Jspi = typeof WebAssembly & {
-  Suspending: new (fn: Function) => WebAssembly.ImportValue;
-  promising: (fn: Function) => () => Promise<void>;
-};
-const wasm = WebAssembly as Jspi;
+const wasm = WebAssembly as typeof WebAssembly & StackSwitching;
 export const supportsJSPI =
   typeof wasm.Suspending === "function" && typeof wasm.promising === "function";
 
@@ -175,9 +173,22 @@ export async function execute(job: Execute, host: Host) {
     const answer = exchange({ type: "input" });
     return answer instanceof Promise ? answer.then(accept) : accept(answer);
   };
+  const recording = job.visualize ? recorder() : undefined;
+  const turns = threads(
+    () => wasi.inst.exports,
+    host.async ? wasm : undefined,
+    profile?.turn ?? recording?.turn,
+  );
   const suspend = (fn: (...args: number[]) => unknown) =>
     host.async
-      ? new wasm.Suspending(async (...args: number[]) => fn(...args))
+      ? new wasm.Suspending(async (...args: number[]) => {
+          const result = fn(...args);
+          // A notebook repeats earlier cells, and when an answer came would
+          // decide which thread goes on.
+          return result instanceof Promise && !session
+            ? turns.meanwhile(result)
+            : result;
+        })
       : fn;
   let width = 640,
     height = 360,
@@ -224,14 +235,26 @@ export async function execute(job: Execute, host: Host) {
     return present();
   };
   const coverage = job.coverage ? coverageCounters(job.coverage) : undefined;
-  const recording = job.visualize ? recorder() : undefined;
   const ending = endings();
+  const traces = stackTraces();
   const imports = {
     wasi_snapshot_preview1: ending.guard({
       ...wasi.wasiImport,
       fd_read: suspend(read),
     }),
     clover: ending.guard({
+      ...turns.imports,
+      stack_frames: (at: number, most: number) => {
+        const frames = traces.frames().slice(0, most);
+        new Uint32Array(mem(), at, frames.length).set(frames);
+        return frames.length;
+      },
+      stack_name: (frame: number, at: number, size: number) => {
+        const name = encode.encode(traces.name(frame));
+        const part = name.subarray(0, size);
+        new Uint8Array(mem(), at, part.length).set(part);
+        return name.length;
+      },
       ...recording?.imports,
       ...profile?.imports,
       ...watches?.imports,
@@ -372,14 +395,12 @@ export async function execute(job: Execute, host: Host) {
       EndDrawing: suspend(frame),
     }),
   };
-  const mod = await WebAssembly.compile(job.bytes);
+  const mod = await WebAssembly.compile(withOwnLocals(job.bytes));
   const instance = await WebAssembly.instantiate(mod, imports);
   wasi.inst = instance as unknown as WASI["inst"];
   let code = 0;
   try {
-    const start = instance.exports._start as () => void;
-    if (host.async) await wasm.promising(start)();
-    else start();
+    await turns.run(instance.exports._start as () => void);
   } catch (e) {
     const reason = ending.reason(e);
     if (reason instanceof WASIProcExit) code = reason.code;

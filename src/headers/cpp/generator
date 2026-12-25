@@ -1,0 +1,281 @@
+// <generator> of C++23, written for Clover Notebook.
+// https://en.cppreference.com/w/cpp/coroutine/generator
+#pragma once
+#include <__config>
+#include <concepts>
+#include <coroutine>
+#include <cstddef>
+#include <cstring>
+#include <exception>
+#include <iterator>
+#include <memory>
+#include <memory_resource>
+#include <new>
+#include <ranges>
+#include <type_traits>
+#include <utility>
+#include <version>
+
+#pragma GCC system_header
+
+#if _LIBCPP_STD_VER >= 23
+
+_LIBCPP_PUSH_MACROS
+#include <__undef_macros>
+
+_LIBCPP_BEGIN_NAMESPACE_STD
+
+template <class _Ref, class _Val = void, class _Allocator = void>
+class generator;
+
+template <class _Ref, class _Val>
+using __generator_reference = conditional_t<is_void_v<_Val>, _Ref&&, _Ref>;
+template <class _Reference>
+using __generator_yielded = conditional_t<is_reference_v<_Reference>, _Reference, const _Reference&>;
+
+// The memory of a coroutine, followed by what gives it back.
+template <class _Allocator>
+class __generator_memory {
+  struct alignas(__STDCPP_DEFAULT_NEW_ALIGNMENT__) __block {
+    unsigned char __bytes_[__STDCPP_DEFAULT_NEW_ALIGNMENT__];
+  };
+  using __release = void (*)(void*, size_t);
+
+  static constexpr size_t __blocks(size_t __bytes) { return (__bytes + sizeof(__block) - 1) / sizeof(__block); }
+
+  template <class _Alloc>
+  static void* __allocate(const _Alloc& __given, size_t __size) {
+    using _Rebound = allocator_traits<_Alloc>::template rebind_alloc<__block>;
+    using _Traits  = allocator_traits<_Rebound>;
+    static_assert(is_pointer_v<typename _Traits::pointer>, "The allocator of a generator needs plain pointers.");
+    static_assert(alignof(_Rebound) <= sizeof(__block));
+    _Rebound __alloc(__given);
+    const size_t __frame = __blocks(__size);
+    const size_t __all   = __frame + 1 + __blocks(sizeof(_Rebound));
+    __block* __memory    = _Traits::allocate(__alloc, __all);
+    const __release __give_back = [](void* __pointer, size_t __bytes) {
+      __block* __start    = static_cast<__block*>(__pointer);
+      const size_t __used = __blocks(__bytes);
+      _Rebound* __kept    = reinterpret_cast<_Rebound*>(__start + __used + 1);
+      _Rebound __last(std::move(*__kept));
+      __kept->~_Rebound();
+      _Traits::deallocate(__last, __start, __used + 1 + __blocks(sizeof(_Rebound)));
+    };
+    std::memcpy(__memory + __frame, &__give_back, sizeof(__give_back));
+    ::new (static_cast<void*>(__memory + __frame + 1)) _Rebound(std::move(__alloc));
+    return __memory;
+  }
+
+  using __standard = conditional_t<is_void_v<_Allocator>, allocator<byte>, _Allocator>;
+
+public:
+  static void* operator new(size_t __size)
+    requires is_void_v<_Allocator> || default_initializable<_Allocator>
+  {
+    return __allocate(__standard(), __size);
+  }
+
+  template <class _Alloc, class... _Args>
+    requires is_void_v<_Allocator> || convertible_to<const _Alloc&, _Allocator>
+  static void* operator new(size_t __size, allocator_arg_t, const _Alloc& __alloc, const _Args&...) {
+    if constexpr (is_void_v<_Allocator>)
+      return __allocate(__alloc, __size);
+    else
+      return __allocate(static_cast<_Allocator>(__alloc), __size);
+  }
+
+  template <class _This, class _Alloc, class... _Args>
+    requires is_void_v<_Allocator> || convertible_to<const _Alloc&, _Allocator>
+  static void*
+  operator new(size_t __size, const _This&, allocator_arg_t, const _Alloc& __alloc, const _Args&...) {
+    return operator new(__size, allocator_arg, __alloc);
+  }
+
+  static void operator delete(void* __pointer, size_t __size) noexcept {
+    __release __give_back;
+    std::memcpy(&__give_back, static_cast<__block*>(__pointer) + __blocks(__size), sizeof(__give_back));
+    __give_back(__pointer, __size);
+  }
+};
+
+// Everything that does not depend on the allocator, so that generators with
+// different ones can yield the elements of each other.
+template <class _Yielded>
+struct __generator_promise {
+  // Where the elements go: the promise that the program iterates over.
+  __generator_promise* __root_   = this;
+  __generator_promise* __parent_ = nullptr;
+  coroutine_handle<> __self_;
+  // Only in the root: the innermost generator that is running, and its element.
+  coroutine_handle<> __active_;
+  add_pointer_t<_Yielded> __value_ = nullptr;
+  exception_ptr __exception_;
+
+  suspend_always initial_suspend() const noexcept { return {}; }
+
+  struct __finish {
+    bool await_ready() const noexcept { return false; }
+    coroutine_handle<> await_suspend(coroutine_handle<>) const noexcept {
+      __generator_promise* __parent = __promise_->__parent_;
+      if (!__parent)
+        return noop_coroutine();
+      __promise_->__root_->__active_ = __parent->__self_;
+      return __parent->__self_;
+    }
+    void await_resume() const noexcept {}
+    __generator_promise* __promise_;
+  };
+  __finish final_suspend() noexcept { return {this}; }
+
+  suspend_always yield_value(_Yielded __value) noexcept {
+    __root_->__value_ = std::addressof(__value);
+    return {};
+  }
+
+  struct __copied {
+    using _Copy = remove_cvref_t<_Yielded>;
+    bool await_ready() const noexcept { return false; }
+    void await_suspend(coroutine_handle<>) noexcept { __root_->__value_ = std::addressof(__copy_); }
+    void await_resume() const noexcept {}
+    _Copy __copy_;
+    __generator_promise* __root_;
+  };
+  auto yield_value(const remove_reference_t<_Yielded>& __value)
+    requires is_rvalue_reference_v<_Yielded> &&
+             constructible_from<remove_cvref_t<_Yielded>, const remove_reference_t<_Yielded>&>
+  {
+    return __copied{remove_cvref_t<_Yielded>(__value), __root_};
+  }
+
+  template <class _Generator>
+  struct __nested {
+    bool await_ready() const noexcept { return !__generator_.__coroutine_; }
+    coroutine_handle<> await_suspend(coroutine_handle<>) noexcept {
+      __generator_promise& __inner = __generator_.__coroutine_.promise();
+      __inner.__root_              = __outer_->__root_;
+      __inner.__parent_            = __outer_;
+      __inner.__root_->__active_   = __inner.__self_;
+      return __inner.__self_;
+    }
+    void await_resume() const {
+      if (__generator_.__coroutine_)
+        if (const exception_ptr& __exception = __generator_.__coroutine_.promise().__exception_)
+          rethrow_exception(__exception);
+    }
+    _Generator __generator_;
+    __generator_promise* __outer_;
+  };
+
+  template <class _Ref2, class _Val2, class _Allocator2, class _Unused>
+    requires same_as<__generator_yielded<__generator_reference<_Ref2, _Val2>>, _Yielded>
+  auto yield_value(ranges::elements_of<generator<_Ref2, _Val2, _Allocator2>&&, _Unused> __elements) noexcept {
+    return __nested<generator<_Ref2, _Val2, _Allocator2>>{std::move(__elements.range), this};
+  }
+  template <class _Ref2, class _Val2, class _Allocator2, class _Unused>
+    requires same_as<__generator_yielded<__generator_reference<_Ref2, _Val2>>, _Yielded>
+  auto yield_value(ranges::elements_of<generator<_Ref2, _Val2, _Allocator2>, _Unused> __elements) noexcept {
+    return __nested<generator<_Ref2, _Val2, _Allocator2>>{std::move(__elements.range), this};
+  }
+
+  template <ranges::input_range _Range, class _Alloc>
+    requires convertible_to<ranges::range_reference_t<_Range>, _Yielded>
+  auto yield_value(ranges::elements_of<_Range, _Alloc> __elements) {
+    auto __each = [](allocator_arg_t,
+                     _Alloc,
+                     ranges::iterator_t<_Range> __at,
+                     ranges::sentinel_t<_Range> __end) -> generator<_Yielded, ranges::range_value_t<_Range>, _Alloc> {
+      for (; __at != __end; ++__at)
+        co_yield static_cast<_Yielded>(*__at);
+    };
+    return yield_value(ranges::elements_of(
+        __each(allocator_arg, __elements.allocator, ranges::begin(__elements.range), ranges::end(__elements.range))));
+  }
+
+  void await_transform() = delete;
+  void return_void() const noexcept {}
+  void unhandled_exception() {
+    if (!__parent_)
+      throw;
+    __exception_ = current_exception();
+  }
+};
+
+template <class _Ref, class _Val, class _Allocator>
+class generator : public ranges::view_interface<generator<_Ref, _Val, _Allocator>> {
+  using __value     = conditional_t<is_void_v<_Val>, remove_cvref_t<_Ref>, _Val>;
+  using __reference = __generator_reference<_Ref, _Val>;
+
+public:
+  using yielded = __generator_yielded<__reference>;
+
+  struct promise_type : __generator_promise<yielded>, __generator_memory<_Allocator> {
+    generator get_return_object() noexcept {
+      auto __coroutine = coroutine_handle<promise_type>::from_promise(*this);
+      this->__self_    = __coroutine;
+      this->__active_  = __coroutine;
+      return generator(__coroutine);
+    }
+  };
+
+  class __iterator {
+  public:
+    using value_type      = __value;
+    using difference_type = ptrdiff_t;
+
+    __iterator(__iterator&& __other) noexcept : __coroutine_(std::exchange(__other.__coroutine_, {})) {}
+    __iterator& operator=(__iterator&& __other) noexcept {
+      __coroutine_ = std::exchange(__other.__coroutine_, {});
+      return *this;
+    }
+    __reference operator*() const noexcept(is_nothrow_copy_constructible_v<__reference>) {
+      return static_cast<__reference>(static_cast<yielded>(*__coroutine_.promise().__value_));
+    }
+    __iterator& operator++() {
+      __coroutine_.promise().__active_.resume();
+      return *this;
+    }
+    void operator++(int) { ++*this; }
+    friend bool operator==(const __iterator& __it, default_sentinel_t) { return __it.__coroutine_.done(); }
+
+  private:
+    friend generator;
+    explicit __iterator(coroutine_handle<promise_type> __coroutine) noexcept : __coroutine_(__coroutine) {}
+    coroutine_handle<promise_type> __coroutine_;
+  };
+
+  generator(const generator&) = delete;
+  generator(generator&& __other) noexcept : __coroutine_(std::exchange(__other.__coroutine_, {})) {}
+  ~generator() {
+    if (__coroutine_)
+      __coroutine_.destroy();
+  }
+  generator& operator=(generator __other) noexcept {
+    std::swap(__coroutine_, __other.__coroutine_);
+    return *this;
+  }
+
+  __iterator begin() {
+    __coroutine_.promise().__active_.resume();
+    return __iterator(__coroutine_);
+  }
+  default_sentinel_t end() const noexcept { return default_sentinel; }
+
+private:
+  static_assert(is_same_v<__value, remove_cvref_t<__value>> && is_object_v<__value>);
+  template <class>
+  friend struct __generator_promise;
+
+  explicit generator(coroutine_handle<promise_type> __coroutine) noexcept : __coroutine_(__coroutine) {}
+  coroutine_handle<promise_type> __coroutine_;
+};
+
+namespace pmr {
+template <class _Ref, class _Val = void>
+using generator = std::generator<_Ref, _Val, polymorphic_allocator<>>;
+}
+
+_LIBCPP_END_NAMESPACE_STD
+
+_LIBCPP_POP_MACROS
+
+#endif

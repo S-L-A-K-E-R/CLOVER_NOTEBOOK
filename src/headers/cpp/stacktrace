@@ -1,0 +1,253 @@
+// <stacktrace> of C++23, written for Clover Notebook. The browser says which
+// functions are active, by name. It knows no files and lines, so source_file()
+// is empty and source_line() is 0, as the standard allows.
+// https://en.cppreference.com/w/cpp/header/stacktrace
+#pragma once
+#include <__config>
+#include <algorithm>
+#include <compare>
+#include <cstddef>
+#include <cstdint>
+#include <format>
+#include <functional>
+#include <initializer_list>
+#include <iterator>
+#include <memory>
+#include <memory_resource>
+#include <ostream>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
+#include <version>
+
+#pragma GCC system_header
+
+#if _LIBCPP_STD_VER >= 23
+
+_LIBCPP_PUSH_MACROS
+#include <__undef_macros>
+
+// Writes a number for each active function, the innermost first, and returns
+// how many there are.
+extern "C" __attribute__((import_module("clover"), import_name("stack_frames"))) __SIZE_TYPE__
+__clover_stack_frames(__UINTPTR_TYPE__* __frames, __SIZE_TYPE__ __capacity);
+// Writes the name of the function with this number and returns its length.
+extern "C" __attribute__((import_module("clover"), import_name("stack_name"))) __SIZE_TYPE__
+__clover_stack_name(__UINTPTR_TYPE__ __frame, char* __name, __SIZE_TYPE__ __capacity);
+
+_LIBCPP_BEGIN_NAMESPACE_STD
+
+template <class _Allocator>
+class basic_stacktrace;
+
+class stacktrace_entry {
+  template <class _Allocator>
+  friend class basic_stacktrace;
+
+public:
+  using native_handle_type = uintptr_t;
+
+  constexpr stacktrace_entry() noexcept                                   = default;
+  constexpr stacktrace_entry(const stacktrace_entry&) noexcept            = default;
+  constexpr stacktrace_entry& operator=(const stacktrace_entry&) noexcept = default;
+
+  [[nodiscard]] constexpr native_handle_type native_handle() const noexcept { return __handle_; }
+  constexpr explicit operator bool() const noexcept { return __handle_ != 0; }
+
+  [[nodiscard]] string description() const {
+    if (!__handle_)
+      return {};
+    string __name(__clover_stack_name(__handle_, nullptr, 0), '\0');
+    __clover_stack_name(__handle_, __name.data(), __name.size());
+    return __name;
+  }
+  [[nodiscard]] string source_file() const { return {}; }
+  [[nodiscard]] uint_least32_t source_line() const { return 0; }
+
+  friend constexpr bool operator==(const stacktrace_entry& __x, const stacktrace_entry& __y) noexcept {
+    return __x.__handle_ == __y.__handle_;
+  }
+  friend constexpr strong_ordering operator<=>(const stacktrace_entry& __x, const stacktrace_entry& __y) noexcept {
+    return __x.__handle_ <=> __y.__handle_;
+  }
+
+private:
+  uintptr_t __handle_ = 0;
+};
+
+template <class _Allocator>
+class basic_stacktrace {
+  static_assert(is_same_v<typename allocator_traits<_Allocator>::value_type, stacktrace_entry>,
+                "The allocator of a stack trace must be for std::stacktrace_entry.");
+  using __entries = vector<stacktrace_entry, _Allocator>;
+
+public:
+  using value_type             = stacktrace_entry;
+  using const_reference        = const value_type&;
+  using reference              = value_type&;
+  using const_iterator         = typename __entries::const_iterator;
+  using iterator               = const_iterator;
+  using reverse_iterator       = std::reverse_iterator<iterator>;
+  using const_reverse_iterator = std::reverse_iterator<const_iterator>;
+  using difference_type        = typename __entries::difference_type;
+  using size_type              = typename __entries::size_type;
+  using allocator_type         = _Allocator;
+
+  // These stay functions of their own at every optimization level, so that
+  // exactly one entry has to be left out.
+  [[nodiscard]] _LIBCPP_NOINLINE static basic_stacktrace
+  current(const allocator_type& __alloc = allocator_type()) noexcept {
+    return __read(1, size_type(-1), __alloc);
+  }
+  [[nodiscard]] _LIBCPP_NOINLINE static basic_stacktrace
+  current(size_type __skip, const allocator_type& __alloc = allocator_type()) noexcept {
+    return __read(__skip == size_type(-1) ? __skip : __skip + 1, size_type(-1), __alloc);
+  }
+  [[nodiscard]] _LIBCPP_NOINLINE static basic_stacktrace
+  current(size_type __skip, size_type __max_depth, const allocator_type& __alloc = allocator_type()) noexcept {
+    return __read(__skip == size_type(-1) ? __skip : __skip + 1, __max_depth, __alloc);
+  }
+
+  constexpr basic_stacktrace() noexcept(is_nothrow_default_constructible_v<allocator_type>) = default;
+  constexpr explicit basic_stacktrace(const allocator_type& __alloc) noexcept : __entries_(__alloc) {}
+  constexpr basic_stacktrace(const basic_stacktrace&)     = default;
+  constexpr basic_stacktrace(basic_stacktrace&&) noexcept = default;
+  constexpr basic_stacktrace(const basic_stacktrace& __other, const allocator_type& __alloc)
+      : __entries_(__other.__entries_, __alloc) {}
+  constexpr basic_stacktrace(basic_stacktrace&& __other, const allocator_type& __alloc)
+      : __entries_(std::move(__other.__entries_), __alloc) {}
+  constexpr basic_stacktrace& operator=(const basic_stacktrace&) = default;
+  constexpr basic_stacktrace&
+  operator=(basic_stacktrace&&) noexcept(is_nothrow_move_assignable_v<__entries>) = default;
+
+  constexpr void swap(basic_stacktrace& __other) noexcept(is_nothrow_swappable_v<__entries>) {
+    __entries_.swap(__other.__entries_);
+  }
+  friend constexpr void swap(basic_stacktrace& __x, basic_stacktrace& __y) noexcept(noexcept(__x.swap(__y))) {
+    __x.swap(__y);
+  }
+
+  [[nodiscard]] constexpr allocator_type get_allocator() const noexcept { return __entries_.get_allocator(); }
+
+  [[nodiscard]] constexpr const_iterator begin() const noexcept { return __entries_.begin(); }
+  [[nodiscard]] constexpr const_iterator end() const noexcept { return __entries_.end(); }
+  [[nodiscard]] constexpr const_reverse_iterator rbegin() const noexcept { return const_reverse_iterator(end()); }
+  [[nodiscard]] constexpr const_reverse_iterator rend() const noexcept { return const_reverse_iterator(begin()); }
+  [[nodiscard]] constexpr const_iterator cbegin() const noexcept { return begin(); }
+  [[nodiscard]] constexpr const_iterator cend() const noexcept { return end(); }
+  [[nodiscard]] constexpr const_reverse_iterator crbegin() const noexcept { return rbegin(); }
+  [[nodiscard]] constexpr const_reverse_iterator crend() const noexcept { return rend(); }
+
+  [[nodiscard]] constexpr bool empty() const noexcept { return __entries_.empty(); }
+  [[nodiscard]] constexpr size_type size() const noexcept { return __entries_.size(); }
+  [[nodiscard]] constexpr size_type max_size() const noexcept { return __entries_.max_size(); }
+  [[nodiscard]] constexpr const_reference operator[](size_type __index) const { return __entries_[__index]; }
+  [[nodiscard]] constexpr const_reference at(size_type __index) const { return __entries_.at(__index); }
+
+  template <class _OtherAllocator>
+  friend constexpr bool
+  operator==(const basic_stacktrace& __x, const basic_stacktrace<_OtherAllocator>& __y) noexcept {
+    return std::equal(__x.begin(), __x.end(), __y.begin(), __y.end());
+  }
+  // By size first, then by the entries.
+  template <class _OtherAllocator>
+  friend constexpr strong_ordering
+  operator<=>(const basic_stacktrace& __x, const basic_stacktrace<_OtherAllocator>& __y) noexcept {
+    if (auto __order = __x.size() <=> __y.size(); __order != 0)
+      return __order;
+    return std::lexicographical_compare_three_way(__x.begin(), __x.end(), __y.begin(), __y.end());
+  }
+
+private:
+  // Part of its caller, which leaves only the caller itself to skip.
+  _LIBCPP_ALWAYS_INLINE static basic_stacktrace
+  __read(size_type __skip, size_type __max_depth, const allocator_type& __alloc) noexcept {
+    basic_stacktrace __result(__alloc);
+    uintptr_t __found[256];
+    const size_t __all = std::min<size_t>(__clover_stack_frames(__found, 256), 256);
+    if (__skip >= __all)
+      return __result;
+    const size_t __count = std::min<size_t>(__all - __skip, __max_depth);
+    try {
+      __result.__entries_.resize(__count);
+    } catch (...) {
+      return basic_stacktrace(__alloc);
+    }
+    for (size_t __index = 0; __index < __count; ++__index)
+      __result.__entries_[__index].__handle_ = __found[__skip + __index];
+    return __result;
+  }
+
+  __entries __entries_;
+};
+
+using stacktrace = basic_stacktrace<allocator<stacktrace_entry>>;
+
+namespace pmr {
+using stacktrace = basic_stacktrace<polymorphic_allocator<stacktrace_entry>>;
+}
+
+[[nodiscard]] inline string to_string(const stacktrace_entry& __entry) { return __entry.description(); }
+
+template <class _Allocator>
+[[nodiscard]] string to_string(const basic_stacktrace<_Allocator>& __trace) {
+  string __text;
+  for (size_t __index = 0; __index < __trace.size(); ++__index)
+    __text += std::format("{:>4}# {}\n", __index, __trace[__index].description());
+  return __text;
+}
+
+inline ostream& operator<<(ostream& __out, const stacktrace_entry& __entry) { return __out << std::to_string(__entry); }
+
+template <class _Allocator>
+ostream& operator<<(ostream& __out, const basic_stacktrace<_Allocator>& __trace) {
+  return __out << std::to_string(__trace);
+}
+
+// Takes a width with a fill and an alignment, as for a text.
+template <>
+struct formatter<stacktrace_entry> {
+  constexpr auto parse(format_parse_context& __context) { return __text_.parse(__context); }
+  auto format(const stacktrace_entry& __entry, format_context& __context) const {
+    return __text_.format(std::to_string(__entry), __context);
+  }
+
+private:
+  formatter<string> __text_;
+};
+
+template <class _Allocator>
+struct formatter<basic_stacktrace<_Allocator>> {
+  constexpr auto parse(format_parse_context& __context) {
+    if (__context.begin() != __context.end() && *__context.begin() != '}')
+      throw format_error("A stack trace takes no format options.");
+    return __context.begin();
+  }
+  auto format(const basic_stacktrace<_Allocator>& __trace, format_context& __context) const {
+    return std::ranges::copy(std::to_string(__trace), __context.out()).out;
+  }
+};
+
+template <>
+struct hash<stacktrace_entry> {
+  [[nodiscard]] size_t operator()(const stacktrace_entry& __entry) const noexcept {
+    return hash<uintptr_t>()(__entry.native_handle());
+  }
+};
+
+template <class _Allocator>
+struct hash<basic_stacktrace<_Allocator>> {
+  [[nodiscard]] size_t operator()(const basic_stacktrace<_Allocator>& __trace) const noexcept {
+    size_t __result = __trace.size();
+    for (const auto& __entry : __trace)
+      __result = __result * 31 + hash<stacktrace_entry>()(__entry);
+    return __result;
+  }
+};
+
+_LIBCPP_END_NAMESPACE_STD
+
+_LIBCPP_POP_MACROS
+
+#endif // _LIBCPP_STD_VER >= 23

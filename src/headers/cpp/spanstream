@@ -1,0 +1,275 @@
+// <spanstream> of C++23, written for Clover Notebook.
+// https://en.cppreference.com/w/cpp/header/spanstream
+#pragma once
+#include <__config>
+#include <istream>
+#include <ostream>
+#include <ranges>
+#include <span>
+#include <streambuf>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <version>
+
+#pragma GCC system_header
+
+#if _LIBCPP_STD_VER >= 23
+
+_LIBCPP_PUSH_MACROS
+#include <__undef_macros>
+
+_LIBCPP_BEGIN_NAMESPACE_STD
+
+template <class _CharT, class _Traits = char_traits<_CharT>>
+class basic_spanbuf : public basic_streambuf<_CharT, _Traits> {
+  using __base = basic_streambuf<_CharT, _Traits>;
+
+public:
+  using char_type   = _CharT;
+  using int_type    = _Traits::int_type;
+  using pos_type    = _Traits::pos_type;
+  using off_type    = _Traits::off_type;
+  using traits_type = _Traits;
+
+  basic_spanbuf() : basic_spanbuf(ios_base::in | ios_base::out) {}
+  explicit basic_spanbuf(ios_base::openmode __which) : basic_spanbuf(std::span<_CharT>(), __which) {}
+  explicit basic_spanbuf(std::span<_CharT> __span, ios_base::openmode __which = ios_base::in | ios_base::out)
+      : __mode_(__which) {
+    span(__span);
+  }
+  basic_spanbuf(const basic_spanbuf&) = delete;
+  // The pointers stay valid, because the buffer belongs to the program.
+  basic_spanbuf(basic_spanbuf&& __other) : __base(__other), __mode_(__other.__mode_), __span_(__other.__span_) {
+    __other.span({});
+  }
+  basic_spanbuf& operator=(const basic_spanbuf&) = delete;
+  basic_spanbuf& operator=(basic_spanbuf&& __other) {
+    basic_spanbuf __moved(std::move(__other));
+    swap(__moved);
+    return *this;
+  }
+  void swap(basic_spanbuf& __other) {
+    __base::swap(__other);
+    std::swap(__mode_, __other.__mode_);
+    std::swap(__span_, __other.__span_);
+  }
+
+  std::span<_CharT> span() const noexcept {
+    return __mode_ & ios_base::out ? __span_.first(this->pptr() - this->pbase()) : __span_;
+  }
+  void span(std::span<_CharT> __span) noexcept {
+    __span_              = __span;
+    _CharT* const __from = __span.data();
+    _CharT* const __to   = __from + __span.size();
+    this->setg(nullptr, nullptr, nullptr);
+    this->setp(nullptr, nullptr);
+    if (__mode_ & ios_base::in)
+      this->setg(__from, __from, __to);
+    if (__mode_ & ios_base::out) {
+      this->setp(__from, __to);
+      if (__mode_ & ios_base::ate)
+        __put_at(__span.size());
+    }
+  }
+
+protected:
+  basic_streambuf<_CharT, _Traits>* setbuf(_CharT* __from, streamsize __size) override {
+    span(std::span<_CharT>(__from, static_cast<size_t>(__size)));
+    return this;
+  }
+  pos_type seekoff(off_type __off,
+                   ios_base::seekdir __way,
+                   ios_base::openmode __which = ios_base::in | ios_base::out) override {
+    const pos_type __failed(off_type(-1));
+    const bool __in  = __which & ios_base::in;
+    const bool __out = __which & ios_base::out;
+    if ((!__in && !__out) || (__in && __out && __way == ios_base::cur) || (__in && !(__mode_ & ios_base::in)) ||
+        (__out && !(__mode_ & ios_base::out)))
+      return __failed;
+    off_type __from = 0;
+    if (__way == ios_base::cur)
+      __from = __in ? this->gptr() - this->eback() : this->pptr() - this->pbase();
+    else if (__way == ios_base::end)
+      __from = __mode_ & ios_base::out && !(__mode_ & ios_base::in)
+                 ? static_cast<off_type>(this->pptr() - this->pbase())
+                 : static_cast<off_type>(__span_.size());
+    off_type __to;
+    if (__builtin_add_overflow(__from, __off, &__to) || __to < 0 || __to > static_cast<off_type>(__span_.size()))
+      return __failed;
+    if (__in)
+      this->setg(this->eback(), this->eback() + __to, this->egptr());
+    if (__out)
+      __put_at(static_cast<size_t>(__to));
+    return pos_type(__to);
+  }
+  pos_type seekpos(pos_type __at, ios_base::openmode __which = ios_base::in | ios_base::out) override {
+    return seekoff(off_type(__at), ios_base::beg, __which);
+  }
+
+private:
+  // pbump() only takes an int, which is as large as an address here.
+  void __put_at(size_t __at) {
+    this->setp(__span_.data(), __span_.data() + __span_.size());
+    this->pbump(static_cast<int>(__at));
+  }
+
+  ios_base::openmode __mode_;
+  std::span<_CharT> __span_;
+};
+
+template <class _CharT, class _Traits>
+void swap(basic_spanbuf<_CharT, _Traits>& __a, basic_spanbuf<_CharT, _Traits>& __b) {
+  __a.swap(__b);
+}
+
+template <class _CharT, class _Traits = char_traits<_CharT>>
+class basic_ispanstream : public basic_istream<_CharT, _Traits> {
+  using __base = basic_istream<_CharT, _Traits>;
+
+public:
+  using char_type   = _CharT;
+  using int_type    = _Traits::int_type;
+  using pos_type    = _Traits::pos_type;
+  using off_type    = _Traits::off_type;
+  using traits_type = _Traits;
+
+  explicit basic_ispanstream(std::span<_CharT> __span, ios_base::openmode __which = ios_base::in)
+      : __base(nullptr), __buffer_(__span, __which | ios_base::in) {
+    this->init(&__buffer_);
+  }
+  template <ranges::borrowed_range _Range>
+    requires(!convertible_to<_Range, std::span<_CharT>> && convertible_to<_Range, std::span<const _CharT>>)
+  explicit basic_ispanstream(_Range&& __range) : basic_ispanstream(__writable(std::forward<_Range>(__range))) {}
+  basic_ispanstream(const basic_ispanstream&) = delete;
+  basic_ispanstream(basic_ispanstream&& __other)
+      : __base(std::move(__other)), __buffer_(std::move(__other.__buffer_)) {
+    __base::set_rdbuf(&__buffer_);
+  }
+  basic_ispanstream& operator=(const basic_ispanstream&) = delete;
+  basic_ispanstream& operator=(basic_ispanstream&&)      = default;
+  void swap(basic_ispanstream& __other) {
+    __base::swap(__other);
+    __buffer_.swap(__other.__buffer_);
+  }
+
+  basic_spanbuf<_CharT, _Traits>* rdbuf() const noexcept {
+    return const_cast<basic_spanbuf<_CharT, _Traits>*>(&__buffer_);
+  }
+  std::span<const _CharT> span() const noexcept { return __buffer_.span(); }
+  void span(std::span<_CharT> __span) noexcept { __buffer_.span(__span); }
+  template <ranges::borrowed_range _Range>
+    requires(!convertible_to<_Range, std::span<_CharT>> && convertible_to<_Range, std::span<const _CharT>>)
+  void span(_Range&& __range) noexcept {
+    __buffer_.span(__writable(std::forward<_Range>(__range)));
+  }
+
+private:
+  // This stream only reads.
+  static std::span<_CharT> __writable(std::span<const _CharT> __span) {
+    return {const_cast<_CharT*>(__span.data()), __span.size()};
+  }
+  basic_spanbuf<_CharT, _Traits> __buffer_;
+};
+
+template <class _CharT, class _Traits = char_traits<_CharT>>
+class basic_ospanstream : public basic_ostream<_CharT, _Traits> {
+  using __base = basic_ostream<_CharT, _Traits>;
+
+public:
+  using char_type   = _CharT;
+  using int_type    = _Traits::int_type;
+  using pos_type    = _Traits::pos_type;
+  using off_type    = _Traits::off_type;
+  using traits_type = _Traits;
+
+  explicit basic_ospanstream(std::span<_CharT> __span, ios_base::openmode __which = ios_base::out)
+      : __base(nullptr), __buffer_(__span, __which | ios_base::out) {
+    this->init(&__buffer_);
+  }
+  basic_ospanstream(const basic_ospanstream&) = delete;
+  basic_ospanstream(basic_ospanstream&& __other)
+      : __base(std::move(__other)), __buffer_(std::move(__other.__buffer_)) {
+    __base::set_rdbuf(&__buffer_);
+  }
+  basic_ospanstream& operator=(const basic_ospanstream&) = delete;
+  basic_ospanstream& operator=(basic_ospanstream&&)      = default;
+  void swap(basic_ospanstream& __other) {
+    __base::swap(__other);
+    __buffer_.swap(__other.__buffer_);
+  }
+
+  basic_spanbuf<_CharT, _Traits>* rdbuf() const noexcept {
+    return const_cast<basic_spanbuf<_CharT, _Traits>*>(&__buffer_);
+  }
+  std::span<_CharT> span() const noexcept { return __buffer_.span(); }
+  void span(std::span<_CharT> __span) noexcept { __buffer_.span(__span); }
+
+private:
+  basic_spanbuf<_CharT, _Traits> __buffer_;
+};
+
+template <class _CharT, class _Traits = char_traits<_CharT>>
+class basic_spanstream : public basic_iostream<_CharT, _Traits> {
+  using __base = basic_iostream<_CharT, _Traits>;
+
+public:
+  using char_type   = _CharT;
+  using int_type    = _Traits::int_type;
+  using pos_type    = _Traits::pos_type;
+  using off_type    = _Traits::off_type;
+  using traits_type = _Traits;
+
+  explicit basic_spanstream(std::span<_CharT> __span, ios_base::openmode __which = ios_base::out | ios_base::in)
+      : __base(nullptr), __buffer_(__span, __which) {
+    this->init(&__buffer_);
+  }
+  basic_spanstream(const basic_spanstream&) = delete;
+  basic_spanstream(basic_spanstream&& __other)
+      : __base(std::move(__other)), __buffer_(std::move(__other.__buffer_)) {
+    __base::set_rdbuf(&__buffer_);
+  }
+  basic_spanstream& operator=(const basic_spanstream&) = delete;
+  basic_spanstream& operator=(basic_spanstream&&)      = default;
+  void swap(basic_spanstream& __other) {
+    __base::swap(__other);
+    __buffer_.swap(__other.__buffer_);
+  }
+
+  basic_spanbuf<_CharT, _Traits>* rdbuf() const noexcept {
+    return const_cast<basic_spanbuf<_CharT, _Traits>*>(&__buffer_);
+  }
+  std::span<_CharT> span() const noexcept { return __buffer_.span(); }
+  void span(std::span<_CharT> __span) noexcept { __buffer_.span(__span); }
+
+private:
+  basic_spanbuf<_CharT, _Traits> __buffer_;
+};
+
+template <class _CharT, class _Traits>
+void swap(basic_ispanstream<_CharT, _Traits>& __a, basic_ispanstream<_CharT, _Traits>& __b) {
+  __a.swap(__b);
+}
+template <class _CharT, class _Traits>
+void swap(basic_ospanstream<_CharT, _Traits>& __a, basic_ospanstream<_CharT, _Traits>& __b) {
+  __a.swap(__b);
+}
+template <class _CharT, class _Traits>
+void swap(basic_spanstream<_CharT, _Traits>& __a, basic_spanstream<_CharT, _Traits>& __b) {
+  __a.swap(__b);
+}
+
+using spanbuf      = basic_spanbuf<char>;
+using ispanstream  = basic_ispanstream<char>;
+using ospanstream  = basic_ospanstream<char>;
+using spanstream   = basic_spanstream<char>;
+using wspanbuf     = basic_spanbuf<wchar_t>;
+using wispanstream = basic_ispanstream<wchar_t>;
+using wospanstream = basic_ospanstream<wchar_t>;
+using wspanstream  = basic_spanstream<wchar_t>;
+
+_LIBCPP_END_NAMESPACE_STD
+
+_LIBCPP_POP_MACROS
+
+#endif

@@ -11,6 +11,7 @@ import {
   modernRoot,
   modernToolArguments,
   mountModern,
+  threads,
 } from "../src/runtime/modernToolchain.ts";
 
 const packageFolder = "node_modules/wasi-sysroot-wasm32-wasip1/";
@@ -33,6 +34,58 @@ function replaceOnce(text, before, after) {
   return text.replace(before, after);
 }
 
+// Headers that the library does not have yet, and the ones of its own that offer
+// a part of them.
+const ourHeaders = "src/headers/cpp";
+const additions = {
+  functional: ["move_only_function"],
+  iterator: ["const_iterator"],
+  ranges: [
+    "as_const_view",
+    "cartesian_product_view",
+    "chunk_view",
+    "slide_view",
+  ],
+  version: ["version"],
+};
+// A loop that reads an atomic variable until another thread changes it must let
+// that thread go on, see scripts/threads.cpp.
+const reads = {
+  "support/c11.h":
+    /(?<!= )\b__c11_atomic_(load|exchange|compare_exchange_(strong|weak))\(/g,
+  "atomic_ref.h":
+    /(?<!= )\b__atomic_(load|exchange|compare_exchange)\((?=__ptr)/g,
+};
+function addOurHeaders(files) {
+  const library = "include/c++/v1/";
+  const encoder = new TextEncoder();
+  const change = (path, edit) => {
+    files[path] = encoder.encode(edit(new TextDecoder().decode(files[path])));
+  };
+  const own = {};
+  folder(ourHeaders, "include/c++/v1", own);
+  for (const [path, bytes] of Object.entries(own)) {
+    if (files[path]) throw Error(`The C++ library has its own ${path} now.`);
+    files[path] = bytes;
+  }
+  for (const [header, parts] of Object.entries(additions))
+    change(
+      library + header,
+      (text) =>
+        text +
+        parts.map((part) => `\n#include <__clover/${part}.h>`).join("") +
+        "\n",
+    );
+  for (const [header, read] of Object.entries(reads))
+    change(library + "__atomic/" + header, (text) => {
+      if (!read.test(text)) throw Error(`Check the reads in ${header}.`);
+      return (
+        "#include <__clover/spin.h>\n" +
+        text.replace(read, (name) => `__clover_spinning(), ${name}`)
+      );
+    });
+}
+
 function sysroot() {
   const files = {};
   const include = `${packageFolder}include/${target}`;
@@ -47,14 +100,14 @@ function sysroot() {
     "_LIBCPP_ASSERTION_SEMANTIC_DEFAULT 2",
     "_LIBCPP_ASSERTION_SEMANTIC_DEFAULT (1 << 5)",
   );
-  // A web page can't start threads, so parallel algorithms take one step at a
-  // time.
+  // Threads take turns, so parallel algorithms are faster without them.
   site = replaceOnce(
     site,
     "_LIBCPP_PSTL_BACKEND_STD_THREAD",
     "_LIBCPP_PSTL_BACKEND_SERIAL",
   );
   files[settings] = new TextEncoder().encode(site);
+  addOurHeaders(files);
   // int_fast16_t is an int here, but the compiler's own names say short, so
   // SCNdFAST16 would fill only half of the variable.
   const formats = "include/__header_inttypes.h";
@@ -63,6 +116,30 @@ function sysroot() {
     throw Error(`Check the formats of int_fast16_t in ${formats}.`);
   files[formats] = new TextEncoder().encode(
     text.replaceAll("INT_FAST16_FMT", "INT32_FMT"),
+  );
+  // The C library is built for one thread. There, errno is an ordinary variable,
+  // of which scripts/threads.cpp keeps a value for each thread. That file
+  // also has pthread_exit.
+  const adapt = (path, before, after) => {
+    const text = new TextDecoder().decode(files[path]);
+    files[path] = new TextEncoder().encode(replaceOnce(text, before, after));
+  };
+  adapt(
+    "include/errno.h",
+    "extern _Thread_local int errno;",
+    "extern int errno;",
+  );
+  adapt(
+    "include/pthread.h",
+    "int pthread_join(pthread_t, void **);\n#else\n#define pthread_create",
+    "int pthread_join(pthread_t, void **);\n_Noreturn void pthread_exit(void *);\n#else\n#define pthread_create",
+  );
+  // Waits forever for a semaphore when exactly no time is left, because it takes
+  // 0 for no limit. That is likely where clocks are coarse, as in Firefox.
+  adapt(
+    "include/c++/v1/__atomic/atomic_sync_timed.h",
+    "(__rel_time_) - __elapsed).count());",
+    "(__rel_time_) - __elapsed).count()) + 1;",
   );
   const library = `${packageFolder}lib/${target}/`;
   for (const name of [
@@ -145,16 +222,21 @@ async function withToolchain(archives, work) {
   }
 }
 
-const compileCppSupport = (archives) =>
+const support = ["scripts/threads.cpp", "scripts/cpp-support.cpp"];
+const compileSupport = (archives) =>
   withToolchain(archives, async ({ compile, read: result }) => {
-    await compile({
-      language: "CPP",
-      input: "clover.cpp",
-      obj: "clover.o",
-      code: read("scripts/cpp-support.cpp"),
-      compileArgs: ["-std=c++20", "-Os"],
-    });
-    return result("clover.o");
+    const objects = [];
+    for (const source of support) {
+      await compile({
+        language: "CPP",
+        input: source.split("/")[1],
+        obj: "clover.o",
+        code: read(source),
+        compileArgs: ["-std=c++20", "-Os"],
+      });
+      objects.push(result("clover.o"));
+    }
+    return objects;
   });
 
 // The package has a compiled library too, but for an older C library, whose
@@ -192,12 +274,15 @@ const compileC23 = (archives) =>
   });
 
 function fingerprint() {
+  const headers = {};
+  folder(ourHeaders, ourHeaders, headers);
   const hash = createHash("sha256");
   for (const path of [
     "node_modules/@live-codes/clang-wasm/package.json",
     packageFolder + "package.json",
     c23Package + "package.json",
-    "scripts/cpp-support.cpp",
+    ...support,
+    ...Object.keys(headers).sort(),
     "scripts/modern-sysroot.mjs",
     "src/runtime/modernToolchain.ts",
   ])
@@ -222,8 +307,9 @@ async function build() {
   const cppFiles = part(true);
   const inside = (path) => path.slice(modernRoot.length + 1);
   cFiles[inside(c23Library)] = await compileC23([pack(cFiles)]);
+  [cFiles[inside(threads)], cppFiles[inside(cppSupport)]] =
+    await compileSupport([pack(cFiles), pack(cppFiles)]);
   const c = pack(cFiles);
-  cppFiles[inside(cppSupport)] = await compileCppSupport([c, pack(cppFiles)]);
   return { c, cpp: pack(cppFiles) };
 }
 
