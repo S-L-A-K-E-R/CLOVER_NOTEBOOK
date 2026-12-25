@@ -1,7 +1,7 @@
 {
   "name": "CLOVER NOTEBOOK",
   "short_name": "Clover",
-  "description": "Write and run C programs and notebooks in your browser.",
+  "description": "Write and run C and C++ programs and notebooks in your browser.",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",
