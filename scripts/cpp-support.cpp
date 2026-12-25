@@ -20,7 +20,7 @@ extern "C" int __wrap___main_void() {
 }
 
 // The same for the other threads, see scripts/threads.cpp.
-extern "C" void *cloverCall(void *(*function)(void *), void *argument) {
+extern "C" void *__clover_call(void *(*function)(void *), void *argument) {
   try {
     return function(argument);
   } catch (...) {
