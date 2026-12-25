@@ -11,7 +11,6 @@ export type WebLimit = {
   reason: string;
   // Programs in C23 or C++ use a newer C library, which has it.
   onlyBeforeC23?: boolean;
-  onlyInCpp?: boolean;
 };
 
 const needsC23 = {
@@ -20,9 +19,6 @@ const needsC23 = {
   ),
   onlyBeforeC23: true,
 };
-const notInLibrary = msg(
-  "Not available yet. The C++ library that Clover uses does not have it.",
-);
 
 export const webLimits: Record<string, WebLimit[]> = {
   "setjmp.h": [needsC23],
@@ -51,9 +47,7 @@ export const webLimits: Record<string, WebLimit[]> = {
   "stdio.h": [
     {
       names: ["tmpfile", "tmpnam", "L_tmpnam", "TMP_MAX"],
-      reason: msg(
-        "Not available on the web. There is no folder for temporary files. Use fopen with a name of your own.",
-      ),
+      ...needsC23,
     },
     { names: ["printf: %Lf", "scanf: %Lf"], ...needsC23 },
   ],
@@ -129,16 +123,13 @@ export const webLimits: Record<string, WebLimit[]> = {
       ),
     },
   ],
-  // Only in C++26, which the C++ library does not have yet.
-  "stdbit.h": [needsC23, { reason: notInLibrary, onlyInCpp: true }],
+  "stdbit.h": [needsC23],
   "stdckdint.h": [needsC23],
 };
 
 const limitsIn = (header: string, language: Language, c23: boolean) =>
   (webLimits[cHeader(header) ?? header] ?? []).filter(
-    (limit) =>
-      (!limit.onlyBeforeC23 || (language === "c" && !c23)) &&
-      (!limit.onlyInCpp || language === "c++"),
+    (limit) => !limit.onlyBeforeC23 || (language === "c" && !c23),
   );
 
 export function headerLimit(

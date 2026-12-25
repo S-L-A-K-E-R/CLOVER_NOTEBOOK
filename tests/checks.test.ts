@@ -88,7 +88,8 @@ test("check titles are unique and every web limit names real checks", () => {
   assert.match(limitOf("time.h", ["clock"])!, /^Needs C23 or C\+\+/);
   assert.equal(limitOf("time.h", ["clock"], "c", true), undefined);
   assert.equal(limitOf("time.h", ["clock"], "c++"), undefined);
-  assert.match(limitOf("stdbit.h", ["any"], "c++")!, /^Not available yet/);
+  assert.match(limitOf("stdbit.h", ["any"])!, /^Needs C23 or C\+\+/);
+  assert.equal(limitOf("stdbit.h", ["any"], "c++"), undefined);
   assert.equal(limitOf("time.h", ["time"]), undefined);
 });
 

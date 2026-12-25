@@ -143,6 +143,11 @@ function sysroot() {
     "int pthread_join(pthread_t, void **);\n#else\n#define pthread_create",
     "int pthread_join(pthread_t, void **);\n_Noreturn void pthread_exit(void *);\n#else\n#define pthread_create",
   );
+  // scripts/temporary-files.c has these.
+  const guard =
+    "#ifdef __wasilibc_unmodified_upstream /* WASI has no temp directories */\n";
+  for (const first of ["#define TMP_MAX", "char *tmpnam"])
+    adapt("include/stdio.h", guard + first, "#if 1\n" + first);
   // Waits forever for a semaphore when exactly no time is left, because it takes
   // 0 for no limit. That is likely where clocks are coarse, as in Firefox.
   adapt(
@@ -269,6 +274,7 @@ const compileTimeZones = (archives) =>
     ]);
   });
 
+const temporaryFiles = "scripts/temporary-files.c";
 // The package has a compiled library too, but for an older C library, whose
 // int_fast16_t has another size.
 const compileC23 = (archives) =>
@@ -300,6 +306,17 @@ const compileC23 = (archives) =>
         objects.push({ name: obj, bytes: result(obj) });
       }
     }
+    await compile({
+      language: "C",
+      input: "temporary-files.c",
+      obj: "temporary-files.o",
+      code: read(temporaryFiles),
+      compileArgs: ["-std=gnu23", "-Os"],
+    });
+    objects.push({
+      name: "temporary-files.o",
+      bytes: result("temporary-files.o"),
+    });
     return staticLibrary(objects);
   });
 
@@ -312,6 +329,7 @@ function fingerprint() {
     packageFolder + "package.json",
     c23Package + "package.json",
     ...support,
+    temporaryFiles,
     zoneSource,
     zoneData,
     ...Object.keys(headers).sort(),
