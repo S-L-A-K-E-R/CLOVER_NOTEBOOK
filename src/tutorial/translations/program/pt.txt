@@ -1,0 +1,37 @@
+Primeiros passos com um arquivo-fonte
+
+Este arquivo é um programa C completo, pronto para executar.
+Pressione "Executar" no canto superior direito, ou F8 no teclado.
+A primeira execução baixa o compilador, por isso demora mais.
+@
+Suas próprias funções ficam aqui, acima de main.
+@
+1. O programa começa aqui, no início de main.
+Esta linha mostra seu texto no terminal.
+Mude o texto e execute o programa de novo.
+@
+2. Agora o programa espera por você.
+Digite um número no terminal e pressione Enter.
+@
+3. A resposta passa pela função acima.
+@
+Se algo der errado
+
+- Remova um ponto e vírgula e execute. O erro é marcado na
+  linha dele, e "Problemas" lista todos. Coloque-o de volta
+  e execute.
+- Se um programa nunca termina, pressione "Parar", no lugar
+  de "Executar".
+
+Para continuar
+
+- "Visualizar a execução", no menu ao lado de "Executar",
+  mostra o programa passo a passo.
+- Cada arquivo com seu próprio main é um programa separado.
+  Execute o que está aberto.
+- Um programa pode usar vários arquivos. Execute o que tem
+  main, e os outros necessários são encontrados para você.
+
+Este arquivo é seu, mude o que quiser. Para ter uma cópia
+nova, exclua-o e abra o tutorial de novo em "Primeiros passos",
+na página inicial.

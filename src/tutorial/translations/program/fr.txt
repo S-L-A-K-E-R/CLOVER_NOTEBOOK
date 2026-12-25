@@ -1,0 +1,39 @@
+Découvrir les fichiers source
+
+Ce fichier est un programme C complet, prêt à être exécuté.
+Appuyez sur "Exécuter" en haut à droite, ou sur F8 au clavier.
+La première exécution télécharge le compilateur, elle prend
+donc plus de temps.
+@
+Vos propres fonctions vont ici, au-dessus de main.
+@
+1. Le programme commence ici, au début de main.
+Cette ligne affiche son texte dans le terminal.
+Changez le texte et exécutez de nouveau le programme.
+@
+2. Maintenant, le programme vous attend.
+Tapez un nombre dans le terminal et appuyez sur Entrée.
+@
+3. La réponse passe par la fonction ci-dessus.
+@
+En cas de problème
+
+- Supprimez un point-virgule et exécutez. L’erreur est
+  signalée sur sa ligne, et "Problèmes" les liste toutes.
+  Remettez-le et exécutez de nouveau.
+- Si un programme ne se termine jamais, appuyez sur
+  "Arrêter", à la place de "Exécuter".
+
+Pour aller plus loin
+
+- "Visualiser l’exécution", dans le menu à côté de
+  "Exécuter", montre le programme étape par étape.
+- Chaque fichier avec son propre main est un programme à part.
+  Exécutez celui qui est ouvert.
+- Un programme peut utiliser plusieurs fichiers. Exécutez
+  celui qui contient main, et les autres fichiers nécessaires
+  sont trouvés pour vous.
+
+Ce fichier est à vous, changez-y ce que vous voulez. Pour en
+obtenir une nouvelle copie, supprimez-le et rouvrez le tutoriel
+depuis "Pour commencer" sur la page d’accueil.

@@ -1,0 +1,38 @@
+Primi passi con un file sorgente
+
+Questo file è un programma C completo, pronto da eseguire.
+Premi "Esegui" in alto a destra, o F8 sulla tastiera.
+La prima esecuzione scarica il compilatore, quindi richiede
+più tempo.
+@
+Le tue funzioni vanno qui, sopra main.
+@
+1. Il programma comincia qui, all’inizio di main.
+Questa riga mostra il suo testo nel terminale.
+Cambia il testo ed esegui di nuovo il programma.
+@
+2. Ora il programma ti aspetta.
+Scrivi un numero nel terminale e premi Invio.
+@
+3. La risposta passa per la funzione qui sopra.
+@
+Se qualcosa va storto
+
+- Togli un punto e virgola ed esegui. L’errore è segnato
+  sulla sua riga, e "Problemi" li elenca tutti. Rimettilo
+  ed esegui.
+- Se un programma non finisce mai, premi "Interrompi", al posto
+  di "Esegui".
+
+Come proseguire
+
+- "Visualizza l’esecuzione", nel menu accanto a "Esegui",
+  mostra il programma passo per passo.
+- Ogni file con un proprio main è un programma a sé.
+  Esegui quello aperto.
+- Un programma può usare più file. Esegui quello con main,
+  e gli altri che servono vengono trovati per te.
+
+Questo file è tuo, cambia quello che vuoi. Per averne una
+copia nuova, eliminalo e riapri il tutorial da
+"Per iniziare" nella pagina iniziale.

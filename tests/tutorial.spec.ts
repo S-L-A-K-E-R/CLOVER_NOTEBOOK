@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const start = (page: Page) => page.locator(".start-page");
+const section = (page: Page) =>
+  start(page).getByRole("region", { name: "Get started" });
 const tab = (page: Page) =>
   page.locator(".tab").filter({ hasText: "getting-started.ccnb" });
 const outputs = (page: Page) =>
@@ -9,8 +11,7 @@ const outputs = (page: Page) =>
 async function openFromStartPage(page: Page) {
   const close = page.locator(".tab").getByRole("button", { name: /^Close / });
   while (await close.count()) await close.first().click();
-  await start(page)
-    .getByRole("region", { name: "Get started" })
+  await section(page)
     .getByRole("button", { name: /Notebook tutorial/ })
     .click();
   await expect(tab(page)).toHaveClass(/current/);
@@ -81,6 +82,46 @@ test("opening the tutorial again returns to the same file", async ({
   await expect(
     page.locator(".file-name", { hasText: "getting-started" }),
   ).toHaveCount(1);
+});
+
+test("the source file tutorial runs as its text says", async ({ page }) => {
+  await page.goto("./");
+  await section(page)
+    .getByRole("button", { name: /Source file tutorial/ })
+    .click();
+  await expect(page.locator(".tab.current")).toContainText("getting-started.c");
+  await expect(page.locator(".cm-content")).toContainText(
+    "Getting started with a source file",
+  );
+  await page.getByTitle("Run (F8)", { exact: true }).click();
+  const input = page.getByLabel("Program input");
+  await expect(input).toBeVisible({ timeout: 60_000 });
+  await input.fill("100");
+  await input.press("Enter");
+  const terminal = page.locator(".terminal");
+  await expect(terminal).toContainText("Hello from Clover Notebook!");
+  await expect(terminal).toContainText("That is 212.0 degrees Fahrenheit.");
+  // Its first program must not greet anyone with warnings.
+  await expect(page.getByTitle("Problems", { exact: true })).toHaveText("00");
+
+  // Choosing it again returns to the same file.
+  await page.getByRole("button", { name: /^Close getting-started/ }).click();
+  await page.getByRole("button", { name: "Help", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Source file tutorial" }).click();
+  await expect(page.locator(".tab.current")).toContainText("getting-started.c");
+  await expect(
+    page.locator(".file-name", { hasText: "getting-started" }),
+  ).toHaveCount(1);
+});
+
+test("the source file tutorial is in the language of the interface", async ({
+  page,
+}) => {
+  await page.goto("./?lang=fr");
+  await page.locator("[aria-labelledby=start-guides] button").nth(1).click();
+  const code = page.locator(".cm-content");
+  await expect(code).toContainText("Découvrir les fichiers source");
+  await expect(code).toContainText('printf("Hello from Clover Notebook!\\n");');
 });
 
 test("the tutorial is in the language of the interface", async ({ page }) => {

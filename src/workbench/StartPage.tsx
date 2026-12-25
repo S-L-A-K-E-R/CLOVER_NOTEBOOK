@@ -100,14 +100,21 @@ export function StartPage({
                 <p>{t("The files you open will be listed here.")}</p>
               )}
             </section>
-            <section className="tutorial" aria-labelledby="start-guides">
+            <section aria-labelledby="start-guides">
               <h3 id="start-guides">{t("Get started")}</h3>
               <ul>
-                <li>
-                  <button onClick={c.openTutorial}>
+                <li className="tutorial">
+                  <button onClick={() => c.openTutorial("notebook")}>
                     <GraduationCap />
                     <span>{t("Notebook tutorial")}</span>
                     <small>{t("Small examples to run and change")}</small>
+                  </button>
+                </li>
+                <li className="tutorial">
+                  <button onClick={() => c.openTutorial("program")}>
+                    <GraduationCap />
+                    <span>{t("Source file tutorial")}</span>
+                    <small>{t("A small program to run and change")}</small>
                   </button>
                 </li>
                 {guides.map((guide) => (

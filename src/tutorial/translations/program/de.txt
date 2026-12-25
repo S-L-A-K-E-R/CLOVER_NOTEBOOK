@@ -1,0 +1,38 @@
+Erste Schritte mit einer Quelldatei
+
+Diese Datei ist ein vollständiges C-Programm.
+Drücken Sie oben rechts auf "Ausführen" oder die Taste F8.
+Beim ersten Mal wird der Compiler heruntergeladen, deshalb
+dauert es länger.
+@
+Ihre eigenen Funktionen kommen hierher, über main.
+@
+1. Das Programm beginnt hier, am Anfang von main.
+Diese Zeile zeigt ihren Text im Terminal.
+Ändern Sie den Text und führen Sie das Programm erneut aus.
+@
+2. Jetzt wartet das Programm auf Sie.
+Tippen Sie im Terminal eine Zahl und drücken Sie Enter.
+@
+3. Die Antwort geht durch die Funktion oben.
+@
+Wenn etwas schiefgeht
+
+- Entfernen Sie ein Semikolon und führen Sie das Programm aus.
+  Der Fehler wird in seiner Zeile markiert, und "Probleme"
+  listet alle auf. Setzen Sie es wieder ein.
+- Wenn ein Programm nie endet, drücken Sie "Stoppen", an der
+  Stelle von "Ausführen".
+
+Wie es weitergeht
+
+- "Ausführung visualisieren" im Menü neben "Ausführen" zeigt
+  das Programm Schritt für Schritt.
+- Jede Datei mit eigenem main ist ein eigenes Programm.
+  Führen Sie die aus, die geöffnet ist.
+- Ein Programm kann mehrere Dateien verwenden. Führen Sie die
+  mit main aus, die anderen nötigen werden für Sie gefunden.
+
+Diese Datei gehört Ihnen, ändern Sie alles, was Sie möchten.
+Für eine neue Kopie löschen Sie sie und öffnen die Einführung
+wieder unter "Erste Schritte" auf der Startseite.

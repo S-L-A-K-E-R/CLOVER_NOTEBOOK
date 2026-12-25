@@ -6,8 +6,8 @@ import { decodeNotebook, serialize } from "../src/model.ts";
 import {
   newTutorial,
   readTutorial,
-  tutorialName,
   withCode,
+  withComments,
 } from "../src/tutorial/tutorial.ts";
 
 const short = (markdown: string) =>
@@ -45,7 +45,7 @@ test("marked blocks become cells and other blocks stay in the notes", () => {
 
 test("the tutorial starts with a normal cell and can be saved", () => {
   const text = readFileSync("src/tutorial/getting-started.md", "utf8");
-  const file = newTutorial(tutorialName, text);
+  const file = newTutorial("notebook", text);
   const kinds = file.cells!.map(({ kind }) => kind);
   assert.deepEqual(kinds.slice(0, 2), ["markdown", "code"]);
   assert.ok(kinds.includes("declarations"));
@@ -83,5 +83,47 @@ test("the tutorial names buttons as the interface does", () => {
     const catalog = JSON.parse(read(`src/i18n/catalogs/${language}.json`));
     for (const name of names)
       assert.ok(text.includes(`**${catalog[name]}**`), `${language}: ${name}`);
+  }
+});
+
+const program = readFileSync("src/tutorial/getting-started.c", "utf8");
+const translatedProgram = (language: string) =>
+  readFileSync(`src/tutorial/translations/program/${language}.txt`, "utf8");
+
+test("a translated program keeps its code and the place of its comments", () => {
+  const code = "/*\n  One\n*/\nint a;\n    /*\n      Two\n    */\n    b();\n";
+  assert.equal(
+    withComments(code, "Un\n\nligne\n@\nDeux\n"),
+    "/*\n  Un\n\n  ligne\n*/\nint a;\n    /*\n      Deux\n    */\n    b();\n",
+  );
+});
+
+test("every translation of the program has the same code and comments", () => {
+  const comment = /\/\*[^]*?\*\//g;
+  const comments = program.match(comment)!.length;
+  assert.equal(newTutorial("program", program).source, program);
+  for (const language of translatedLanguages) {
+    const translation = translatedProgram(language);
+    assert.equal(translation.split(/^@$/m).length, comments, language);
+    assert.doesNotMatch(translation, /\*\/|\/\*/, language);
+    const text = withComments(program, translation);
+    assert.equal(text.replace(comment, ""), program.replace(comment, ""));
+    const items = (text: string) => text.match(/^ *(-|\d\.) /gm);
+    assert.deepEqual(items(text), items(program), language);
+  }
+});
+
+test("the program tutorial names buttons as the interface does", () => {
+  const names = ["Run", "Stop", "Problems", "Visualize execution"];
+  names.push("Get started");
+  for (const name of names) assert.ok(program.includes(`"${name}"`), name);
+  for (const language of translatedLanguages) {
+    const file = `src/i18n/catalogs/${language}.json`;
+    const catalog = JSON.parse(readFileSync(file, "utf8"));
+    for (const name of names)
+      assert.ok(
+        translatedProgram(language).includes(`"${catalog[name]}"`),
+        `${language}: ${name}`,
+      );
   }
 });

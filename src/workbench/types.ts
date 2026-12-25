@@ -5,6 +5,7 @@ import type { ImportBatch } from "../imports";
 import type { Language } from "../language";
 import type { RepositoryLink } from "../links/link";
 import type { Doc, Settings, Workspace } from "../model";
+import type { TutorialKind } from "../tutorial/tutorial";
 import type { Location, Side } from "../ui/Sidebar";
 import type { UserLibrary } from "../userLibraries/library";
 import type { Panel, WantedRun } from "../runtime/useRunner";
@@ -108,8 +109,8 @@ export type Dialog =
 // What menus, shortcuts and toolbar buttons can ask the workbench to do.
 export type Commands = {
   create: (purpose?: NamePurpose, target?: Doc, folder?: string) => void;
-  // Opens the notebook tutorial, or returns to the one in the workspace.
-  openTutorial: () => void;
+  // Opens a tutorial as a file, or returns to the one in the workspace.
+  openTutorial: (kind: TutorialKind) => void;
   pickFiles: () => void;
   open: (location: Location, docs?: Doc[]) => void;
   closeTabs: (files: Doc[]) => void;

@@ -590,18 +590,14 @@ export const changeColors = {
   },
 } satisfies Record<Scheme, Record<string, string>>;
 
-// Whatever teaches Clover is blue in every theme, apart from the accent that
-// marks actions. The class .tutorial in tutorial.css applies these.
+// The tutorials that open as a file are blue in every theme, apart from the
+// accent of everything else. The class .tutorial in tutorial.css applies these.
 export const tutorialColors = {
   dark: {
     tutorial: "#6cb8ff",
-    "tutorial-hover": "#93cbff",
-    "on-tutorial": "#0e111a",
   },
   light: {
     tutorial: "#0b62d6",
-    "tutorial-hover": "#0a52b4",
-    "on-tutorial": "#ffffff",
   },
 } satisfies Record<Scheme, Record<string, string>>;
 

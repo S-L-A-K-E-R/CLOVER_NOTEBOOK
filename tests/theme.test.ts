@@ -76,13 +76,11 @@ test("TODO, FIXME and BUG are readable in every theme", () => {
 test("the blue of tutorials is readable in every theme", () => {
   for (const id of themeIds) {
     const { colors, scheme } = themes[id];
-    const blue = tutorialColors[scheme];
+    const { tutorial } = tutorialColors[scheme];
     for (const surface of ["bg", "panel"] as const) {
-      const ratio = contrast(blue.tutorial, colors[surface]);
+      const ratio = contrast(tutorial, colors[surface]);
       assert.ok(ratio >= 4.5, `${id}: tutorial on ${surface}: ${ratio}`);
     }
-    for (const button of [blue.tutorial, blue["tutorial-hover"]])
-      assert.ok(contrast(blue["on-tutorial"], button) >= 4.5, id);
   }
 });
 
