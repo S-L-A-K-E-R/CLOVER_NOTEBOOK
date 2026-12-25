@@ -318,12 +318,18 @@ CHECK("size_t, NULL, FILENAME_MAX, FOPEN_MAX") {
     return sizeof(size_t) == sizeof(sizeof 1) && fopen("no-such-file.txt", "r") == NULL && FILENAME_MAX >= 100 && FOPEN_MAX >= 8;
 }
 CHECK("tmpfile") {
-    FILE *file = tmpfile();
-    return file && fputs("x", file) >= 0 && !fclose(file);
+    FILE *file = tmpfile(), *other = tmpfile();
+    char text[4] = "";
+    bool works = file && other && fputs("abc", file) >= 0 && fputs("x", other) >= 0;
+    if (!works) return false;
+    rewind(file);
+    return fgets(text, 4, file) && !strcmp(text, "abc") && !fclose(file) && !fclose(other);
 }
 CHECK("tmpnam, L_tmpnam, TMP_MAX") {
-    char name[L_tmpnam];
-    return tmpnam(name) && TMP_MAX >= 25;
+    char name[L_tmpnam], other[L_tmpnam];
+    if (tmpnam(name) != name || !tmpnam(other) || !strcmp(name, other) || TMP_MAX < 25) return false;
+    FILE *file = fopen(name, "w");
+    return file && !fclose(file) && !remove(name);
 }
 CHECK("getchar: end of input") {
     // input: last

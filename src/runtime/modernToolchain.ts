@@ -11,7 +11,8 @@ export const cppSupport = modernRoot + "/lib/clover.o";
 export const threads = modernRoot + "/lib/threads.o";
 // A program gets it only if it uses time zones.
 export const timeZones = modernRoot + "/lib/libtimezones.a";
-// What the C library still lacks of C23, from the c23-compat package.
+// What the C library still lacks of C23, from the c23-compat package, and
+// temporary files, from scripts/temporary-files.c.
 export const c23Headers = modernRoot + "/c23";
 export const c23Library = modernRoot + "/lib/libc23.a";
 
