@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-CLOVER is a local-first C and C++ workspace for the browser. Edit a C or C++ program or a notebook (`.ccnb` for C, `.cppcnb` for C++), compile it with Clang 22, and run it with interactive standard input. The site serves static files. Source, input, and build results stay in your browser, unless you connect your GitHub account to [sync your workspaces](#sync-between-devices) or [commit to a repository](#open-a-github-repository).
+CLOVER is a local-first C and C++ workspace for the browser. Edit a C or C++ program or a notebook (`.ccnb` for C, `.cppcnb` for C++), compile it with Clang 22, and run it with interactive standard input. Every version of both languages is included: C90, C99, C11, C17 and C23, and C++98 to C++26. The site serves static files. Source, input, and build results stay in your browser, unless you connect your GitHub account to [sync your workspaces](#sync-between-devices) or [commit to a repository](#open-a-github-repository).
 
 [Open Clover](https://ide.clover-notebook.net/) · [Build and deployment](https://github.com/clover-notebook/website-ide/actions/workflows/pages.yml) · [Notebook format](docs/ccnb.md) · [Releases](https://github.com/clover-notebook/website-ide/releases)
 
@@ -176,7 +176,7 @@ Not available on the web: symbolic links, permissions and free space in `<filesy
 
 ### Compiler settings
 
-**Compiler settings** offer C90, C99, C11, C17, C23 and their GNU variants. The default is C17. Workspaces share the same compiler and interface settings. The C menu shows the ISO publication year beside each standard. In Compiler settings, select an optimization level to see how it affects build time, speed or file size. You can also set arguments and a run timeout. **Strictness** decides how many warnings you see. The first C or C++ file or notebook that you create opens a small window that asks for the standard and the strictness, with an example. **Guided setup** opens it again.
+**Compiler settings** offer every version of C: C90 (also called C89), C99, C11, C17 (also called C18), C23 and their GNU variants. The default is C17. Workspaces share the same compiler and interface settings. The C menu shows the ISO publication year beside each standard. In Compiler settings, select an optimization level to see how it affects build time, speed or file size. You can also set arguments and a run timeout. **Strictness** decides how many warnings you see. The first C or C++ file or notebook that you create opens a small window that asks for the standard and the strictness, with an example. **Guided setup** opens it again.
 
 | Strictness | Clang options |
 | --- | --- |
