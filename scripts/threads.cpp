@@ -4,6 +4,9 @@
 // next one goes on. src/runtime/threads.ts keeps where each of them stopped.
 // This is C++, but uses nothing of its library, which C programs do not have.
 //
+// What is not static here must be named __clover_…, because every program is
+// linked with this file and may have a variable or a function called count.
+//
 // The C library is built for a single thread, but its locks, conditions and
 // semaphores are complete. All of them wait with one function, which is here.
 // What it keeps for "the" thread is exchanged at each turn.
@@ -46,13 +49,13 @@ int __real___timedwait(volatile int *, int, clockid_t, const timespec *, int);
 
 // What the compiler puts into thread_local variables, from the first variable
 // up to this one, which is linked after all others.
-thread_local char lastLocal __attribute__((aligned(16))) = 1;
-extern "C" char *firstLocal();
+thread_local char __clover_last_local __attribute__((aligned(16))) = 1;
+extern "C" char *__clover_first_local();
 __asm__(".globaltype __tls_base, i32\n"
         ".text\n"
-        ".type firstLocal,@function\n"
-        "firstLocal:\n"
-        ".functype firstLocal () -> (i32)\n"
+        ".type __clover_first_local,@function\n"
+        "__clover_first_local:\n"
+        ".functype __clover_first_local () -> (i32)\n"
         "global.get __tls_base\n"
         "end_function\n");
 
@@ -120,7 +123,7 @@ static void checkStack(Thread *thread) {
 }
 
 extern "C" int __clover_spins;
-extern "C" void stuck();
+extern "C" void __clover_stuck();
 
 // Set with the first other thread. So a program without threads does not need
 // the functions of the page, and runs outside of Clover Notebook as well.
@@ -131,7 +134,7 @@ static void (*volatile waitForTurn)(Thread *);
 static void takeTurns() {
   __clover_spins = 0;
   checkStack(current);
-  if (!waitForTurn) stuck();
+  if (!waitForTurn) __clover_stuck();
   waitForTurn(current);
 }
 
@@ -158,7 +161,7 @@ static void release(Thread *thread) {
 // -1 - milliseconds, or -infinity when nothing here can end the waiting.
 // A browser that can't leave a thread in the middle names the one that asks,
 // which can only go on itself or start another one.
-EXPORTED(clover_thread_next) double next(Thread *asking) {
+EXPORTED(clover_thread_next) double __clover_next(Thread *asking) {
   Thread *chosen = nullptr, *timed;
   double time = 0, rest = __builtin_huge_val();
   do {
@@ -203,7 +206,7 @@ EXPORTED(clover_thread_next) double next(Thread *asking) {
 }
 
 // When nobody can go on: the program is over, or stuck.
-EXPORTED(clover_thread_stuck) void stuck() {
+EXPORTED(clover_thread_stuck) void __clover_stuck() {
   if (threads == 0) std::exit(0);
   say(threads == 1
           ? "The program waits forever. No other thread is left to wake it.\n"
@@ -213,16 +216,16 @@ EXPORTED(clover_thread_stuck) void stuck() {
 }
 
 // The page waits for something, such as input, and lets others run meanwhile.
-EXPORTED(clover_thread_pause) Thread *pause() {
+EXPORTED(clover_thread_pause) Thread *__clover_pause() {
   current->state = Thread::waiting;
   current->address = nullptr;
   current->until = 0;
   return current;
 }
-EXPORTED(clover_thread_continue) void resume(Thread *thread) {
+EXPORTED(clover_thread_continue) void __clover_resume(Thread *thread) {
   makeReady(thread);
 }
-EXPORTED(clover_thread_count) unsigned count() { return threads; }
+EXPORTED(clover_thread_count) unsigned __clover_count() { return threads; }
 
 static void runDestructors(Thread *thread) {
   while (Destructor *last = thread->destructors) {
@@ -265,7 +268,7 @@ int __wasilibc_futex_wait(volatile int *address, int value, clockid_t clock,
   if (*address != value) return -EWOULDBLOCK;
   const bool absolute = flags & __WASILIBC_FUTEX_TIMESPEC_ABSOLUTE;
   if (threads == 1) {
-    if (!time) stuck();
+    if (!time) __clover_stuck();
     __real_clock_nanosleep(clock, absolute ? TIMER_ABSTIME : 0, time, nullptr);
     return -ETIMEDOUT;
   }
@@ -512,13 +515,13 @@ int __cxa_thread_atexit_impl(void (*run)(void *), void *object, void *) {
 }
 
 // scripts/cpp-support.cpp has another one, which says what was not caught.
-extern "C" __attribute__((weak)) void *cloverCall(void *(*function)(void *),
+extern "C" __attribute__((weak)) void *__clover_call(void *(*function)(void *),
                                                   void *argument) {
   return function(argument);
 }
 
-EXPORTED(clover_thread_run) void run(Thread *thread) {
-  finish(cloverCall(thread->function, thread->argument));
+EXPORTED(clover_thread_run) void __clover_run(Thread *thread) {
+  finish(__clover_call(thread->function, thread->argument));
 }
 
 // Before anything of the program can change them.
@@ -532,7 +535,7 @@ __attribute__((constructor(101))) static void remember() {
   void *none = __wasilibc_pthread_self + recordLocks;
   std::memcpy(none, &none, sizeof none);
   std::memcpy(freshRecord, __wasilibc_pthread_self, recordSize);
-  localSize = &lastLocal + 1 - firstLocal();
+  localSize = &__clover_last_local + 1 - __clover_first_local();
   freshLocals = static_cast<char *>(std::malloc(localSize));
-  std::memcpy(freshLocals, firstLocal(), localSize);
+  std::memcpy(freshLocals, __clover_first_local(), localSize);
 }

@@ -160,6 +160,33 @@ int main(void) {
   await expect(console_(page)).toContainText("total 30, sum 10");
 });
 
+test("programs can use the names that the support for threads would like to have", async ({
+  page,
+}) => {
+  const names = `#include <stdio.h>
+int count = 3;
+int lastLocal = 4;
+unsigned stuck;
+int next(int number) { return number + 1; }
+void run(void) { stuck += 5; }
+int pause(void) { return 6; }
+int resume(void) { return 7; }
+int main(void) {
+  run();
+  printf("%d %d %u %d %d %d\\n", next(count), lastLocal, stuck, pause(), resume(), count);
+}
+`;
+  for (const name of ["names.cpp", "names.c"]) {
+    await open(page, name, names);
+    if (name === "names.c") {
+      await page.getByRole("button", { name: "C standard" }).click();
+      await page.getByRole("menuitem", { name: "C23" }).click();
+    }
+    await page.keyboard.press("F8");
+    await expect(console_(page)).toContainText("4 4 5 6 7 3");
+  }
+});
+
 test("a notebook repeats earlier cells with threads the same way", async ({
   page,
 }) => {
