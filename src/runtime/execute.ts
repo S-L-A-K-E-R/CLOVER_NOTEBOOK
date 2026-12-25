@@ -3,6 +3,7 @@ import { profiler } from "./profiler.ts";
 import { coverageCounters } from "./coverage.ts";
 import { recorder } from "./recording.ts";
 import { fileTree, writtenFiles } from "./fileTree.ts";
+import { keepFileFacts } from "./fileFacts.ts";
 import { fixWasi } from "./wasiFixes.ts";
 import {
   ConsoleStdout,
@@ -34,6 +35,9 @@ type Host = {
   // Width of DrawText output. Only a browser can measure its own fonts.
   measureText?: (text: string, size: number) => number;
 };
+// Outside of the workspace, so its files disappear with the program. A folder of
+// the workspace with the same name could not be reached.
+const temporaryFolder = "/.clover-tmp";
 const encode = new TextEncoder();
 const decode = new TextDecoder();
 const wasm = WebAssembly as typeof WebAssembly & StackSwitching;
@@ -86,16 +90,22 @@ export async function execute(job: Execute, host: Host) {
   const args = [job.fileName, ...job.args];
   // The place for current_zone() in C++, see scripts/timezones.cpp.
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const wasi = new WASI(args, zone ? ["TZ=" + zone] : [], [
+  const environment = ["TMPDIR=" + temporaryFolder];
+  if (zone) environment.push("TZ=" + zone);
+  const wasi = new WASI(args, environment, [
     new ConsoleStdout(() => {}),
     stream(false),
     stream(true),
     root,
+    new PreopenDirectory(temporaryFolder, new Map()),
   ]);
   fixWasi(wasi);
   const mem = () => wasi.inst.exports.memory.buffer;
   const view = () => new DataView(mem());
   const media = mediaRecorder(mem);
+  // A notebook replays what cells saw, so that they give the same results.
+  let settle = (_at: number, _size: number, write: () => number): unknown =>
+    write();
   if (session) {
     // Both WASI imports write their result into guest memory. Preserve those
     // bytes so a time-based seed or random draw keeps its original value.
@@ -124,7 +134,9 @@ export async function execute(job: Execute, host: Host) {
       sample("clock", ptr, 8, () => clock_time_get(id, precision, ptr));
     wasi.wasiImport.random_get = (ptr, size) =>
       sample("random", ptr, size, () => random_get(ptr, size));
+    settle = (at, size, write) => sample("clock", at, size, write);
   }
+  keepFileFacts(wasi, settle);
   const str = (ptr: number, n = 512) => {
     const b = new Uint8Array(mem(), ptr, Math.min(n, mem().byteLength - ptr));
     const end = b.indexOf(0);

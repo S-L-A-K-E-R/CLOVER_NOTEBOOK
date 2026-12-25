@@ -170,7 +170,7 @@ The name of a file decides its language: `.cpp`, `.cc`, `.cxx` and `.C` are C++,
 - `std::stacktrace` names the functions, but not their lines.
 - **Time zones** of `<chrono>` come with the official database, so `zoned_time`, `locate_zone` and the leap seconds work without a connection. `current_zone()` is the one of the browser. Dates can also be read from text with `chrono::parse`.
 
-Not available on the web: links, permissions and times of files in `<filesystem>`. Running C++ needs a browser with WebAssembly exceptions: Chrome or Edge 137, Firefox 131, Safari 18.4 or later.
+Not available on the web: symbolic links, permissions and free space in `<filesystem>`. Files that a program puts in `temp_directory_path()` disappear when it ends. Running C++ needs a browser with WebAssembly exceptions: Chrome or Edge 137, Firefox 131, Safari 18.4 or later.
 
 ### Compiler settings
 

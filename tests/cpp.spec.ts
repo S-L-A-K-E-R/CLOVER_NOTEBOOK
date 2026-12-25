@@ -607,3 +607,71 @@ int main() {
     );
   });
 });
+
+test("files remember when they changed, also when a notebook replays its cells", async ({
+  page,
+}) => {
+  const program = `#define _GNU_SOURCE
+#include <sys/stat.h>
+#include <stdio.h>
+#include <time.h>
+int main(void) {
+  struct stat before, after;
+  FILE *file = fopen("note.txt", "w");
+  fputs("first", file);
+  fclose(file);
+  stat("note.txt", &before);
+  time_t now = time(NULL);
+  struct timespec wait = {0, 20000000};
+  nanosleep(&wait, NULL);
+  file = fopen("note.txt", "a");
+  fputs(" second", file);
+  fclose(file);
+  stat("note.txt", &after);
+  int later = after.st_mtim.tv_sec > before.st_mtim.tv_sec || after.st_mtim.tv_nsec > before.st_mtim.tv_nsec;
+  printf("%s %s %d\\n", now - before.st_mtim.tv_sec <= 1 ? "just now" : "wrong", later ? "later" : "wrong", (int)after.st_nlink);
+}
+`;
+  await open(page, { "times.c": program });
+  await page.keyboard.press("F8");
+  await expect(console_(page)).toContainText("just now later 1");
+
+  await add(page, {
+    "times.cppcnb": JSON.stringify({
+      format: "clover-c-notebook",
+      version: 1,
+      cells: [
+        {
+          kind: "code",
+          source: `#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <thread>
+namespace fs = std::filesystem;
+fs::path place = fs::temp_directory_path() / "note.txt";
+std::ofstream(place) << "first";
+auto before = fs::last_write_time(place);`,
+        },
+        {
+          kind: "code",
+          source: `std::this_thread::sleep_for(std::chrono::milliseconds(20));
+std::cout << (fs::last_write_time(place) == before ? "the same" : "wrong");`,
+        },
+        {
+          kind: "code",
+          source: `std::ofstream(place) << "second";
+std::cout << (fs::last_write_time(place) > before ? "changed" : "wrong");`,
+        },
+      ],
+    }),
+  });
+  const cells = page.locator(".cell");
+  for (const [index, text] of ["", "the same", "changed"].entries()) {
+    await cells.nth(index).locator(".cm-content").click();
+    await page.keyboard.press("Control+Enter");
+    await expect(cells.nth(index).locator(".cell-gutter")).toContainText(
+      String(index + 1),
+    );
+    await expect(cells.nth(index)).toContainText(text);
+  }
+});
