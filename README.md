@@ -189,7 +189,7 @@ Notebooks leave out warnings about unused and repeated names, because a later ce
 
 Clang targets wasm32-wasi. Language mode and library availability are separate. Native system SDKs, arbitrary binaries, OS process creation, and hardware access are outside the target.
 
-**C23 and GNU23** use a newer C library, which Clover Notebook downloads with the first such program, about 0.6 MB. [C23_compat](https://github.com/S-L-A-K-E-R/C23_compat) adds what that library still lacks, and its [documentation](https://github.com/S-L-A-K-E-R/C23_compat/blob/main/docs/README.md) explains what C23 added to each header, with examples. This library also has `setjmp`, `signal`, `clock` and `long double` in `printf`, which C17 and older lack here. Some things of C23 do not work:
+**C23 and GNU23** use a newer C library, which Clover Notebook downloads with the first such program, about 0.6 MB. [C23_compat](https://github.com/S-L-A-K-E-R/C23_compat) adds what that library still lacks, and its [documentation](https://github.com/S-L-A-K-E-R/C23_compat/blob/main/docs/README.md) explains what C23 added to each header, with examples. Besides our own checks, the C23 tests of [glibc](https://sourceware.org/glibc/) and [GCC](https://gcc.gnu.org/) run on it, and [their results](https://github.com/S-L-A-K-E-R/C23_compat/blob/main/INDEPENDENT.md) are public. This library also has `setjmp`, `signal`, `clock` and `long double` in `printf`, which C17 and older lack here. Some things of C23 do not work:
 
 - WebAssembly has no rounding modes and does not record floating-point exceptions. The functions of `<fenv.h>` are there and say so.
 - The threads of `<threads.h>` take turns, [as in C++](#c), so they do not make a program faster.
