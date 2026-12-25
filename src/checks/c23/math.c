@@ -47,8 +47,15 @@ CHECK("FP_INT_UPWARD, FP_INT_DOWNWARD, FP_INT_TOWARDZERO, FP_INT_TONEARESTFROMZE
 }
 CHECK("fmaximum, fmaximumf, fmaximuml") { return TWO(fmaximum, 1, 2, 2) && isnan(fmaximum(num(NAN), 1)); }
 CHECK("fminimum, fminimumf, fminimuml") { return TWO(fminimum, 1, 2, 1) && isnan(fminimum(1, num(NAN))); }
-CHECK("fmaximum_num, fmaximum_numf, fmaximum_numl") { return TWO(fmaximum_num, NAN, 1, 1); }
-CHECK("fminimum_num, fminimum_numf, fminimum_numl") { return TWO(fminimum_num, 1, NAN, 1); }
+// Clang has code of its own for these, which was wrong for two NaNs.
+CHECK("fmaximum_num, fmaximum_numf, fmaximum_numl") {
+    return TWO(fmaximum_num, NAN, 1, 1) && !issignaling(fmaximum_num(num(NAN), num(DBL_SNAN))) &&
+           !issignaling(fmaximum_numf(numf(NAN), numf(FLT_SNAN))) && !issignaling(fmaximum_numl(numl(NAN), numl(LDBL_SNAN)));
+}
+CHECK("fminimum_num, fminimum_numf, fminimum_numl") {
+    return TWO(fminimum_num, 1, NAN, 1) && !issignaling(fminimum_num(num(NAN), num(DBL_SNAN))) &&
+           !issignaling(fminimum_numf(numf(NAN), numf(FLT_SNAN))) && !issignaling(fminimum_numl(numl(NAN), numl(LDBL_SNAN)));
+}
 CHECK("fmaximum_mag, fmaximum_magf, fmaximum_magl") { return TWO(fmaximum_mag, -3, 2, -3); }
 CHECK("fminimum_mag, fminimum_magf, fminimum_magl") { return TWO(fminimum_mag, -3, 2, 2); }
 CHECK("fmaximum_mag_num, fmaximum_mag_numf, fmaximum_mag_numl") { return TWO(fmaximum_mag_num, NAN, -3, -3); }
