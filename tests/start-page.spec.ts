@@ -167,7 +167,7 @@ test("the start page buttons share one shape and the new ones share a color", as
   expect(files).not.toBe(file);
 });
 
-test("tutorials and guides are blue, and what creates files keeps the accent", async ({
+test("the two tutorials are blue, and guides keep the accent", async ({
   page,
 }) => {
   await page.goto("./");
@@ -181,22 +181,27 @@ test("tutorials and guides are blue, and what creates files keeps the accent", a
       return color;
     }, name);
   const blue = await root("--tutorial");
-  const accent = await root("--solid");
+  const accent = await root("--accent");
   expect(blue).not.toBe(accent);
 
-  const guides = section(page, "Get started").getByRole("button");
-  const icons = section(page, "Get started").locator("li svg");
-  await expect(icons).toHaveCount(await guides.count());
-  for (const icon of await icons.all())
-    await expect(icon).toHaveCSS("color", blue);
-  await expect(
-    start(page).getByRole("button", { name: "New notebook" }),
-  ).toHaveCSS("background-color", accent);
+  const entries = section(page, "Get started").getByRole("listitem");
+  await expect(entries).toHaveCount(8);
+  for (const entry of await entries.all()) {
+    const isTutorial = (await entry.innerText()).includes("tutorial");
+    await expect(entry.locator("svg")).toHaveCSS(
+      "color",
+      isTutorial ? blue : accent,
+    );
+  }
+  const tutorials = entries.filter({ hasText: "tutorial" });
+  await expect(tutorials).toHaveCount(2);
+  for (const name of await tutorials.locator("span").all())
+    await expect(name).toHaveCSS("color", blue);
 
-  await guides.filter({ hasText: "Run a program" }).click();
+  await entries.filter({ hasText: "Run a program" }).click();
   await expect(
     page.getByRole("dialog").getByRole("button", { name: "New C file" }),
-  ).toHaveCSS("background-color", blue);
+  ).toHaveCSS("background-color", await root("--solid"));
 });
 
 test("the start page fits small windows and scrolls to both ends", async ({

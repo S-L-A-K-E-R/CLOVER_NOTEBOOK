@@ -1,9 +1,9 @@
-/* Tutorials, guides and other instructions. Everything inside that uses the
-   theme's accent, such as icons and buttons, becomes blue by itself. */
+/* The tutorials that open as a file. Whatever uses the theme's accent inside,
+   such as the icon, becomes blue by itself. */
 .tutorial {
   --accent: var(--tutorial);
   --focus: var(--tutorial);
-  --solid: var(--tutorial);
-  --solid-hover: var(--tutorial-hover);
-  --on-solid: var(--on-tutorial);
+}
+.tutorial span {
+  color: var(--tutorial);
 }

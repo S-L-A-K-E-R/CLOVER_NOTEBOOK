@@ -309,7 +309,14 @@ export function applicationMenus(
       },
     ],
     Help: [
-      { label: t("Notebook tutorial"), do: c.openTutorial },
+      {
+        label: t("Notebook tutorial"),
+        do: () => c.openTutorial("notebook"),
+      },
+      {
+        label: t("Source file tutorial"),
+        do: () => c.openTutorial("program"),
+      },
       { label: t("Shortcuts"), do: () => c.showDialog({ type: "keys" }) },
       {
         label: t("Clover Notebook website"),

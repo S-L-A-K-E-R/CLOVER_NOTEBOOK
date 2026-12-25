@@ -122,7 +122,7 @@ import {
   type MenuName,
 } from "./workbench/types";
 import { loadTutorial } from "./tutorial/load";
-import { newTutorial, tutorialName } from "./tutorial/tutorial";
+import { tutorialNames } from "./tutorial/tutorial";
 import { useAutosave } from "./workbench/useAutosave";
 import { useConnection, type ConnectionState } from "./workbench/useConnection";
 import { useEditorNavigation } from "./workbench/useEditorNavigation";
@@ -792,17 +792,18 @@ function Workbench({
     printFolder: (folder) => print(filesInside(w, folder)),
     exportFile: () => fileCommands.exportFile(),
     create: naming.create,
-    async openTutorial() {
-      const existing = w.files.find((f) => f.name === tutorialName);
+    async openTutorial(kind) {
+      const name = tutorialNames[kind];
+      const existing = w.files.find((f) => f.name === name);
       if (existing) open({ doc: existing });
       hideOverlay();
       if (existing) return;
-      const text = await loadTutorial();
+      const tutorial = await loadTutorial(kind);
       setWorkspace((old) =>
         // A second click can come before the text has arrived.
-        old.files.some((f) => f.name === tutorialName)
+        old.files.some((f) => f.name === name)
           ? old
-          : insertFile(old, newTutorial(tutorialName, text)),
+          : insertFile(old, tutorial),
       );
     },
     renameFolder: naming.renameFolder,

@@ -77,7 +77,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/checks/`, `src/webLimits.ts`    | Checks for every library feature, and what the web build cannot offer                     |
 | `src/workspace.ts`                   | Workspace rules without React: tabs, files, folders, name checks, inserting includes      |
 | `src/minimap.ts`                     | The minimap's layout and colored words. `src/ui/Minimap.ts` draws them.                   |
-| `src/tutorial/`                      | The notebook tutorial, written as one Markdown file, and what turns it into cells         |
+| `src/tutorial/`                      | The two tutorials: a notebook written as one Markdown file, and a C file                  |
 | `src/workbench/news/`                | The updates under "What’s new", one file each in `entries/`, and their window             |
 | `src/matchItems.ts`                  | Which lines two versions of a text share, for merging and for showing changes             |
 | `src/paths.ts`, `src/explorer.ts`    | Paths and include lookup, the Explorer's visible rows                                     |
@@ -165,9 +165,11 @@ The start page, shown when no tab is open, is `src/workbench/StartPage.tsx`. Its
 
 The **Notebook tutorial** there opens a notebook made from `src/tutorial/getting-started.md`. It explains how notebooks work, not the C language. Blocks that start with ` ```c cell ` or ` ```c declarations ` become cells that run, and other blocks stay in the notes. `tests/tutorial.spec.ts` runs all of it, so update its expected results with it. Its translations in `src/tutorial/translations/` have only the text, with an `@` for each block of code. Change them too.
 
+The **Source file tutorial** beside it opens `src/tutorial/getting-started.c`, a program whose comments show how to run it. `translations/program/` has only the texts of its comments, with an `@` between them.
+
 The **setup window** in `src/workbench/setup/` opens after the first new program or notebook. The warnings in its example are Clang’s own words, and `tests/strictness.test.ts` compiles it at every level, so change `sample.ts` with it. In a browser test that creates a program, call `skipSetup(page)` from `tests/examples.ts`.
 
-Everything that teaches Clover is blue in every theme, not the accent color. Give a new tutorial, guide or set of instructions the class `tutorial` (`src/workbench/tutorial.css`), and the accents inside it turn blue.
+Only these two are blue in every theme, because they open a new file for people who are lost. The class `tutorial` (`src/workbench/tutorial.css`) does that. The guides keep the accent color.
 
 **Announce an update** with one new file in `src/workbench/news/entries/`, named like `2026-12-23-0143-glass.tsx` after the date, time and feature. Copy a recent one. There is no shared list to edit, so updates in different pull requests do not conflict. Keep it clear, concise and visual:
 
