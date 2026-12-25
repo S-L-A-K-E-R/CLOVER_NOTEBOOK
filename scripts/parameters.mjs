@@ -5,6 +5,11 @@ import "./cpp-names.mjs";
 import { createToolchain } from "@live-codes/clang-wasm/toolchain";
 import { libraryFile, prepareSources } from "./libraries.mjs";
 import { nativeLibraries } from "./native-libraries.mjs";
+import {
+  c23Headers,
+  modernRoot,
+  modernToolArguments,
+} from "../src/runtime/modernToolchain.ts";
 
 const standard =
   "assert complex ctype errno fenv float inttypes iso646 limits locale math stdalign stdarg stdatomic stdbool stddef stdint stdio stdlib stdnoreturn string tgmath time uchar wchar wctype"
@@ -36,41 +41,68 @@ for (const { headers } of nativeLibraries)
     if (!workspaceFiles.some((file) => file.path === path))
       workspaceFiles.push({ path, content });
   }
-const includes = standard.concat(workspaceFiles.map((f) => f.path));
-const code =
-  includes.map((name) => `#include <${name}>`).join("\n") +
-  "\nvoid __clover_query(void){\n\n}";
-const toolchain = await createToolchain();
-let output;
-try {
-  const { runtime } = toolchain;
-  // The host exposes object compilation. A completion cursor needs the
-  // syntax-only cc1 action instead. This toolchain is local to this script.
-  const run = runtime.run.bind(runtime);
-  runtime.run = (...args) =>
-    run(...args.map((a) => (a === "-emit-obj" ? "-fsyntax-only" : a)));
-  const { raw, error } = await toolchain.captureCompilerOutput(() =>
-    runtime.compile({
-      language: "C",
-      input: "headers.c",
-      code,
-      obj: "headers.o",
-      workspaceFiles,
-      compileArgs: [
-        "-fgnuc-version=4.2.1",
-        "-DCLOVER_NOTEBOOK",
-        "-std=gnu17",
-        "-I.",
-        "-DRAYMATH_STATIC_INLINE",
-        "-code-completion-macros",
-        `-code-completion-at=headers.c:${includes.length + 2}:1`,
-      ],
-    }),
-  );
-  if (error) throw Error(raw, { cause: error });
-  output = raw;
-} finally {
-  toolchain.dispose();
+// Lists all functions and macros that these headers declare. A C23 program has
+// another C library, see src/runtime/modernToolchain.ts.
+async function completions(includes, { files = [], args, modern = false }) {
+  const code =
+    includes.map((name) => `#include <${name}>`).join("\n") +
+    "\nvoid __clover_query(void){\n\n}";
+  const toolchain = await createToolchain();
+  try {
+    const { runtime } = toolchain;
+    if (modern) {
+      const { memfs } = runtime;
+      memfs.addDirectory(modernRoot);
+      addFolder(memfs, `${modernRoot}/include`, modernHeaders);
+      addFolder(memfs, c23Headers, addedHeaders);
+    }
+    // The host exposes object compilation. A completion cursor needs the
+    // syntax-only cc1 action instead. This toolchain is local to this script.
+    const run = runtime.run.bind(runtime);
+    runtime.run = (module, out, ...toolArguments) => {
+      const own = modern
+        ? modernToolArguments(toolArguments, false)
+        : toolArguments;
+      return run(
+        module,
+        out,
+        ...own.map((a) => (a === "-emit-obj" ? "-fsyntax-only" : a)),
+      );
+    };
+    const { raw, error } = await toolchain.captureCompilerOutput(() =>
+      runtime.compile({
+        language: "C",
+        input: "headers.c",
+        code,
+        obj: "headers.o",
+        workspaceFiles: files,
+        compileArgs: [
+          "-fgnuc-version=4.2.1",
+          ...args,
+          "-code-completion-macros",
+          `-code-completion-at=headers.c:${includes.length + 2}:1`,
+        ],
+      }),
+    );
+    if (error) throw Error(raw, { cause: error });
+    return raw;
+  } finally {
+    toolchain.dispose();
+  }
+}
+const modernHeaders =
+  "node_modules/wasi-sysroot-wasm32-wasip1/include/wasm32-wasip1";
+const addedHeaders = "node_modules/c23-compat/dist/c23-compat/include";
+function addFolder(memfs, to, from) {
+  memfs.addDirectory(to);
+  for (const entry of readdirSync(from, { withFileTypes: true })) {
+    const path = `${from}/${entry.name}`;
+    // These two have the C++ library.
+    if (entry.name === "eh" || entry.name === "noeh") continue;
+    if (entry.isDirectory()) addFolder(memfs, `${to}/${entry.name}`, path);
+    else
+      memfs.addFile(`${to}/${entry.name}`, new Uint8Array(readFileSync(path)));
+  }
 }
 
 // libc may omit names in its declarations. Keep the compiler's types and
@@ -176,6 +208,33 @@ for (const [functions, names] of [
   ["strftime wcsftime", "buffer size format time"],
   ["timespec_get", "time base"],
   ["setlocale", "category locale"],
+  ["strfromd strfromf strfroml", "buffer size format value"],
+  ["memset_explicit", "dest value count"],
+  ["memccpy", "dest src stop count"],
+  ["strndup", "text count"],
+  ["free_sized", "ptr size"],
+  ["free_aligned_sized", "ptr alignment size"],
+  ["memalignment", "ptr"],
+  ["call_once", "flag callback"],
+  ["mbrtoc8", "dest src count state"],
+  ["c8rtomb", "dest ch state"],
+  ["timegm", "time"],
+  ["timespec_getres", "resolution base"],
+  ["fegetmode fesetmode", "mode"],
+  ["fesetexcept", "exceptions"],
+  ["fetestexceptflag", "flags exceptions"],
+  ["canonicalize", "result value"],
+  ["compoundn pown rootn", "x n"],
+  ["fromfp fromfpx ufromfp ufromfpx", "x rounding width"],
+  ["atan2pi", "y x"],
+  ["powr", "base exponent"],
+  ["setjmp _setjmp", "environment"],
+  ["longjmp _longjmp siglongjmp", "environment value"],
+  ["sigsetjmp", "environment saveMask"],
+  ["raise", "signal"],
+  ["signal", "signal handler"],
+  ["psignal", "signal prefix"],
+  ["flockfile ftrylockfile funlockfile", "stream"],
   ["DrawText", "text x y fontSize color"],
   ["DrawRectangle", "x y width height color"],
   ["DrawCircle", "x y radius color"],
@@ -191,61 +250,86 @@ const normalize = (s) =>
     .replace(/\s+_(?:Nonnull|Nullable|Null_unspecified)\b/g, "")
     .replace(/\b__size_t\b/g, "size_t")
     .replace(/\b__isoc_va_list\b/g, "va_list")
+    .replace(/\bstruct __jmp_buf_tag \*/g, "jmp_buf")
     .replace(/\s+/g, " ")
     .trim();
-const table = new Map();
-for (const row of output.split("\n")) {
-  const match =
-    /^COMPLETION: ([A-Za-z_]\w*) : (?:\[#(.+?)#\])?\1\((.*)\)$/.exec(row);
-  if (!match) continue;
-  const [, name, ret, params] = match;
-  if (
-    name.startsWith("__") ||
-    name.startsWith("cl_") ||
-    // Internals behind Unity's TEST_ macros
-    /^unity/i.test(name) ||
-    (table.has(name) && !ret)
-  )
-    continue;
-  const args = [...params.matchAll(/<#(.*?)#>/g)].flatMap(([, arg]) =>
-    normalize(arg).split(/, (?=\.\.\.$)/),
-  );
-  const names =
-    roles.get(name) ?? roles.get(name.replace(/(_unlocked|[fl])$/, ""));
-  const slots = args.map((type, i) => {
-    if (type === "...") return ["...", ""];
-    const declared =
-      type.match(/\(\*(\w+)\)/)?.[1] ??
-      type.match(/(?:^|[\s*])([a-zA-Z_]\w*)(?:\[.*\])?$/)?.[1];
-    const named =
-      declared &&
-      !/^(?:char|short|long|unsigned|signed|int|void|bool|double|float|restrict|const|volatile|_Complex|\w+_t|FILE)$/.test(
-        declared,
-      );
-    const role =
-      names?.[i] ??
-      (named
-        ? declared
-        : /^(?:_Complex )?(?:long )?(?:double|float)$/.test(type)
-          ? ["x", "y", "z"][i]
-          : /^(?:is|to)w?[a-z]+$/.test(name)
-            ? "ch"
-            : undefined);
-    let shown = type;
-    if (role && role !== declared) {
-      if (named)
-        shown = type.replace(
-          new RegExp("\\b" + declared + "\\b(?=\\s*(?:\\[|$))"),
-          role,
+// `known` has the names to leave out.
+function tableOf(output, known = new Map()) {
+  const table = new Map();
+  for (const row of output.split("\n")) {
+    const match =
+      /^COMPLETION: ([A-Za-z_]\w*) : (?:\[#(.+?)#\])?\1\((.*)\)$/.exec(row);
+    if (!match) continue;
+    const [, name, ret, params] = match;
+    if (
+      name.startsWith("__") ||
+      name.startsWith("cl_") ||
+      // Internals behind Unity's TEST_ macros
+      /^unity/i.test(name) ||
+      known.has(name) ||
+      (table.has(name) && !ret)
+    )
+      continue;
+    const args = [...params.matchAll(/<#(.*?)#>/g)].flatMap(([, arg]) =>
+      normalize(arg).split(/, (?=\.\.\.$)/),
+    );
+    const names =
+      (name.startsWith("stdc_") ? ["value"] : roles.get(name)) ??
+      roles.get(name.replace(/(_unlocked|[fl])$/, ""));
+    const slots = args.map((arg, i) => {
+      let type = arg;
+      if (type === "...") return ["...", ""];
+      // The parameters of a macro have no types.
+      if (/^__\w+$/.test(type)) type = type.slice(2);
+      const declared =
+        type.match(/\(\*(\w+)\)/)?.[1] ??
+        type.match(/(?:^|[\s*])([a-zA-Z_]\w*)(?:\[.*\])?$/)?.[1];
+      const named =
+        declared &&
+        !/^(?:char|short|long|unsigned|signed|int|void|bool|double|float|restrict|const|volatile|_Complex|\w+_t|FILE|jmp_buf)$/.test(
+          declared,
         );
-      else if (type.includes("(*)"))
-        shown = type.replace("(*)", "(*" + role + ")");
-      else shown = type + (type.endsWith("*") ? "" : " ") + role;
-    }
-    return [shown, role ?? ""];
-  });
-  table.set(name, [ret ? normalize(ret) : "", slots]);
+      const role =
+        names?.[i] ??
+        (named
+          ? declared
+          : /^(?:_Complex )?(?:long )?(?:double|float)$/.test(type)
+            ? ["x", "y", "z"][i]
+            : /^(?:is|to)w?[a-z]+$/.test(name)
+              ? "ch"
+              : undefined);
+      let shown = type;
+      if (role && role !== declared) {
+        if (named)
+          shown = type.replace(
+            new RegExp("\\b" + declared + "\\b(?=\\s*(?:\\[|$))"),
+            role,
+          );
+        else if (type.includes("(*)"))
+          shown = type.replace("(*)", "(*" + role + ")");
+        else shown = type + (type.endsWith("*") ? "" : " ") + role;
+      }
+      return [shown, role ?? ""];
+    });
+    table.set(name, [ret ? normalize(ret) : "", slots]);
+  }
+  return table;
 }
+
+const table = tableOf(
+  await completions(standard.concat(workspaceFiles.map((f) => f.path)), {
+    files: workspaceFiles,
+    args: ["-DCLOVER_NOTEBOOK", "-std=gnu17", "-I.", "-DRAYMATH_STATIC_INLINE"],
+  }),
+);
+// What only programs in C23 have.
+const c23 = tableOf(
+  await completions(
+    [...standard, "setjmp.h", "signal.h", "stdbit.h", "stdckdint.h"],
+    { args: ["-std=gnu23"], modern: true },
+  ),
+  table,
+);
 // stb_ds exports short aliases as object-like macros.
 for (const { content } of workspaceFiles)
   for (const [, alias, target] of content.matchAll(
@@ -265,8 +349,23 @@ for (const fn of [
   "TEST_ASSERT_EQUAL_INT",
 ])
   if (!table.has(fn)) throw Error("Missing Clang signature for " + fn);
+// These are macros, whose parameters say nothing about the pointer.
+for (const operation of ["add", "sub", "mul"])
+  c23.set("ckd_" + operation, [
+    "bool",
+    [
+      ["type1 *result", "result"],
+      ["type2 a", "a"],
+      ["type3 b", "b"],
+    ],
+  ]);
+for (const fn of ["roundeven", "strfromd", "stdc_count_ones"])
+  if (!c23.has(fn)) throw Error("Missing C23 signature for " + fn);
 writeFileSync(
   "src/editor/parameters.generated.json",
-  JSON.stringify(Object.fromEntries(table)),
+  JSON.stringify({
+    functions: Object.fromEntries(table),
+    c23: Object.fromEntries(c23),
+  }),
 );
-console.log(`Prepared ${table.size} offline C signatures`);
+console.log(`Prepared ${table.size + c23.size} offline C signatures`);

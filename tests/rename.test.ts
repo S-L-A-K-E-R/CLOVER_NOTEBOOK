@@ -331,3 +331,17 @@ test("definition and references work for types and fields across files", () => {
   assert.deepEqual([hit?.doc, hit?.line, hit?.col], [header, 2, 7]);
   assert.equal(symbolAt(main, main.id, at, files).occurrences.length, 2);
 });
+
+test("a function that C23 added can be the user's own", () => {
+  assert.equal(
+    one(
+      "int po|wn(int a, int n){return a*n;} int b(void){return pown(1,2);}",
+      "times",
+    ),
+    "int times(int a, int n){return a*n;} int b(void){return times(1,2);}",
+  );
+  assert.equal(
+    one("int a|b(void){return 1;}", "pown"),
+    "int pown(void){return 1;}",
+  );
+});

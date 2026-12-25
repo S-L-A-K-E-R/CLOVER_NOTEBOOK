@@ -139,7 +139,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **How the PDF viewer stays light:** `src/pdf/document.ts` is the only module that loads PDF.js. Import it only with `import()`, once a PDF is opened. PDF.js reads and draws in two workers, and `views/pdf.tsx` keeps only the pages near the visible one.
 
-**How function parameters are found:** `signatures.ts` combines three sources: the libraries that Clover includes (`parameters.generated.json`), lists for libraries that it cannot compile, and the headers of the project, which win. The lists come from `signatures/` in web-ide-libraries, whose README says how to add one. `librarySignatures.ts` downloads a list once a file includes its header, so they add nothing to the start. In C++, `overloads.ts` asks Clang at the start of each argument, because only Clang knows which functions of a name fit.
+**How function parameters are found:** `signatures.ts` combines three sources: the libraries that Clover includes (`parameters.generated.json`, where names that only C23 has are apart, because older programs can use them), lists for libraries that it cannot compile, and the headers of the project, which win. The lists come from `signatures/` in web-ide-libraries, whose README says how to add one. `librarySignatures.ts` downloads a list once a file includes its header, so they add nothing to the start. In C++, `overloads.ts` asks Clang at the start of each argument, because only Clang knows which functions of a name fit.
 
 **How Clang answers the editor:** `ask` in `compiler.worker.ts` has it look at a program without building it. `precompiled.ts` lets it read the headers of the C++ library only once, which is most of the time.
 

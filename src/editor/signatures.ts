@@ -15,11 +15,16 @@ export type Signature = [result: string, parameters: Slot[]];
 // The functions of the C library. They are a third of Clover's own code, so
 // they load after it started. main.tsx asks for them then.
 let standard: Map<string, Signature> | undefined;
+// What only C23 has. Older programs can use these names for their own functions.
+let addedInC23: Map<string, Signature> | undefined;
 export async function loadLibraryFunctions() {
-  const { default: functions } = await import("./parameters.generated.json", {
+  const { default: lists } = await import("./parameters.generated.json", {
     with: { type: "json" },
   });
-  standard ??= new Map(Object.entries(functions) as [string, Signature][]);
+  const read = (list: object) =>
+    new Map(Object.entries(list) as [string, Signature][]);
+  standard ??= read(lists.functions);
+  addedInC23 ??= read(lists.c23);
 }
 // Until they are here, any name could be one of them, so refuse to rename it.
 export const isLibraryFunction = (name: string) =>
@@ -127,7 +132,7 @@ export function signatures(
     header: string,
   ) => Iterable<ReadonlyMap<string, Signature>> = () => [],
 ) {
-  const result = new Map(standard);
+  const result = new Map([...(standard ?? []), ...(addedInC23 ?? [])]);
   const own = new Map<string, Signature>();
   const visited = new Set<Source>();
   const headers = new Map(
