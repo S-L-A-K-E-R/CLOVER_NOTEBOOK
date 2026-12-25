@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
 const console_ = (page: Page) => page.locator(".console");
 
@@ -208,4 +209,29 @@ auto later = std::async(std::launch::async, [] { return 42; });`,
   await expect(cells.nth(2)).toContainText("end");
   await expect(cells.nth(2)).not.toContainText(/thread|later/);
   await expect(cells.nth(0)).toContainText(/thread 1\s*thread 2\s*thread 3/);
+});
+
+test("an exported program without threads needs nothing of the page", async ({
+  page,
+}) => {
+  await open(
+    page,
+    "main.cpp",
+    `#include <iostream>
+int main() { std::cout << "hello"; }
+`,
+  );
+  await page.getByRole("button", { name: "Run options" }).click();
+  const saved = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Export WebAssembly" }).click();
+  const bytes = readFileSync(await (await saved).path());
+  // Only a browser of the test knows the exceptions that C++ uses.
+  const modules = await page.evaluate(
+    async (all) => {
+      const program = await WebAssembly.compile(new Uint8Array(all));
+      return WebAssembly.Module.imports(program).map(({ module }) => module);
+    },
+    [...bytes],
+  );
+  expect([...new Set(modules)]).toEqual(["wasi_snapshot_preview1"]);
 });

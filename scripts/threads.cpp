@@ -120,12 +120,19 @@ static void checkStack(Thread *thread) {
 }
 
 extern "C" int __clover_spins;
+extern "C" void stuck();
+
+// Set with the first other thread. So a program without threads does not need
+// the functions of the page, and runs outside of Clover Notebook as well.
+// Volatile, because the compiler would otherwise call the only one directly.
+static void (*volatile waitForTurn)(Thread *);
 
 // Lets others go on until this thread is ready and has its turn.
 static void takeTurns() {
   __clover_spins = 0;
   checkStack(current);
-  waitInPage(current);
+  if (!waitForTurn) stuck();
+  waitForTurn(current);
 }
 
 static void setCurrent(Thread *thread) {
@@ -371,6 +378,7 @@ int pthread_create(pthread_t *handle, const pthread_attr_t *attributes,
   ++threads;
   makeReady(thread);
   *handle = reinterpret_cast<pthread_t>(thread);
+  waitForTurn = waitInPage;
   startInPage(thread, thread->stack + size, thread->local);
   return 0;
 }
