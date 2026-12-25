@@ -194,7 +194,10 @@ test("the two tutorials are blue, and guides keep the accent", async ({
     );
   }
   const tutorials = entries.filter({ hasText: "tutorial" });
-  await expect(tutorials).toHaveCount(2);
+  await expect(tutorials.locator("span")).toHaveText([
+    "Source file tutorial",
+    "Notebook tutorial",
+  ]);
   for (const name of await tutorials.locator("span").all())
     await expect(name).toHaveCSS("color", blue);
 
