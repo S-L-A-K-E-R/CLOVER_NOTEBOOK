@@ -132,3 +132,49 @@ test("completion offers what C23 has, and includes its header", async ({
   await page.keyboard.press("Control+Space");
   await expect(list).toContainText("strfromd");
 });
+
+test("parameter hints know the functions that C23 added, in files and notebooks", async ({
+  page,
+}) => {
+  const code =
+    '#include <stdckdint.h>\n#include <stdlib.h>\nvoid f(void) {\n  char text[20];\n  int sum;\n  ckd_add(&sum, 1, 2);\n  strfromd(text, sizeof text, "%g", 0.5);\n}\n';
+  const tip = page.locator(".cm-signature");
+  const check = async () => {
+    const at = async (word: string) => {
+      const box = await page
+        .locator(".cm-line", { hasText: word })
+        .boundingBox();
+      await page.mouse.move(box!.x + 45, box!.y + box!.height / 2);
+      await page.keyboard.down("Control");
+    };
+    await at("strfromd(");
+    await expect(tip).toHaveText(
+      "int strfromd(char *restrict buffer, size_t size, const char *restrict format, double value)",
+    );
+    await expect(page.locator(".cm-parameter-hint")).toHaveText([
+      "buffer:",
+      "size:",
+      "format:",
+      "value:",
+    ]);
+    await page.keyboard.up("Control");
+    await expect(tip).toHaveCount(0);
+    await at("ckd_add(");
+    await expect(tip).toHaveText(
+      "bool ckd_add(type1 *result, type2 a, type3 b)",
+    );
+    await page.keyboard.up("Control");
+  };
+  await open(page, { "hints.c": code });
+  await chooseC23(page);
+  await check();
+  const cells = [{ kind: "declarations", source: code }];
+  await open(page, {
+    "hints.ccnb": JSON.stringify({
+      format: "clover-c-notebook",
+      version: 1,
+      cells,
+    }),
+  });
+  await check();
+});
