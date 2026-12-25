@@ -118,7 +118,7 @@ test("the source file tutorial is in the language of the interface", async ({
   page,
 }) => {
   await page.goto("./?lang=fr");
-  await page.locator("[aria-labelledby=start-guides] button").nth(1).click();
+  await page.locator("[aria-labelledby=start-guides] button").first().click();
   const code = page.locator(".cm-content");
   await expect(code).toContainText("Découvrir les fichiers source");
   await expect(code).toContainText('printf("Hello from Clover Notebook!\\n");');
@@ -126,7 +126,7 @@ test("the source file tutorial is in the language of the interface", async ({
 
 test("the tutorial is in the language of the interface", async ({ page }) => {
   await page.goto("./?lang=ar");
-  await page.locator("[aria-labelledby=start-guides] button").first().click();
+  await page.locator("[aria-labelledby=start-guides] button").nth(1).click();
   const notes = page.locator(".cell.md .prose");
   await expect(notes.first()).toContainText("البدء مع الدفاتر");
   await expect(notes.first()).toHaveCSS("direction", "rtl");

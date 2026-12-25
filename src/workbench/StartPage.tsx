@@ -104,17 +104,17 @@ export function StartPage({
               <h3 id="start-guides">{t("Get started")}</h3>
               <ul>
                 <li className="tutorial">
-                  <button onClick={() => c.openTutorial("notebook")}>
-                    <GraduationCap />
-                    <span>{t("Notebook tutorial")}</span>
-                    <small>{t("Small examples to run and change")}</small>
-                  </button>
-                </li>
-                <li className="tutorial">
                   <button onClick={() => c.openTutorial("program")}>
                     <GraduationCap />
                     <span>{t("Source file tutorial")}</span>
                     <small>{t("A small program to run and change")}</small>
+                  </button>
+                </li>
+                <li className="tutorial">
+                  <button onClick={() => c.openTutorial("notebook")}>
+                    <GraduationCap />
+                    <span>{t("Notebook tutorial")}</span>
+                    <small>{t("Small examples to run and change")}</small>
                   </button>
                 </li>
                 {guides.map((guide) => (
