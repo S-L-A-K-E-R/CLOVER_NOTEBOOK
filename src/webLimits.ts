@@ -1,5 +1,5 @@
 import { msg } from "./i18n/translate.ts";
-import { absentCppHeaders, cHeader } from "./cppHeaders.ts";
+import { cHeader } from "./cppHeaders.ts";
 import type { Language } from "./language.ts";
 
 // What a browser cannot offer to programs. The Libraries panel warns about
@@ -23,20 +23,11 @@ const needsC23 = {
 const notInLibrary = msg(
   "Not available yet. The C++ library that Clover uses does not have it.",
 );
-const noThreads = msg(
-  "Not available on the web. Programs run on a single thread and cannot start another one.",
-);
 
 export const webLimits: Record<string, WebLimit[]> = {
   "setjmp.h": [needsC23],
   "signal.h": [needsC23],
-  "threads.h": [
-    {
-      reason: msg(
-        "Not available on the web. The header declares thread APIs, but this runtime is single-threaded.",
-      ),
-    },
-  ],
+  "threads.h": [needsC23],
   "fenv.h": [
     {
       names: ["FE_DOWNWARD", "FE_TOWARDZERO", "FE_UPWARD"],
@@ -117,11 +108,6 @@ export const webLimits: Record<string, WebLimit[]> = {
       ),
     },
   ],
-  thread: [
-    { names: ["thread"], reason: noThreads },
-    { names: ["jthread"], reason: noThreads },
-  ],
-  future: [{ names: ["async, launch: async"], reason: noThreads }],
   chrono: [
     {
       names: ["time zones"],
@@ -131,17 +117,6 @@ export const webLimits: Record<string, WebLimit[]> = {
     },
     { names: ["chrono: parse"], reason: notInLibrary },
     { names: ["utc_clock", "tai_clock", "gps_clock"], reason: notInLibrary },
-  ],
-  ranges: [
-    {
-      names: [
-        "views::as_const",
-        "views::cartesian_product",
-        "views::chunk",
-        "views::slide",
-      ],
-      reason: notInLibrary,
-    },
   ],
   filesystem: [
     {
@@ -180,10 +155,6 @@ export const webLimits: Record<string, WebLimit[]> = {
       ),
     },
   ],
-  functional: [{ names: ["move_only_function"], reason: notInLibrary }],
-  ...Object.fromEntries(
-    absentCppHeaders.map((header) => [header, [{ reason: notInLibrary }]]),
-  ),
   // Only in C++26, which the C++ library does not have yet.
   "stdbit.h": [needsC23, { reason: notInLibrary, onlyInCpp: true }],
   "stdckdint.h": [needsC23],

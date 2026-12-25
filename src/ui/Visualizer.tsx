@@ -135,6 +135,8 @@ export function Visualizer({
             {step.cell >= 0 &&
               " · " + t("Cell {number}", { number: step.cell + 1 })}
             {step.line && " · L" + step.line}
+            {view.threads > 1 &&
+              " · " + t("Thread {number}", { number: step.thread })}
           </span>
           <b>{t(kinds[step.kind])}</b>
           <code>

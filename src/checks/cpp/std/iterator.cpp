@@ -128,3 +128,10 @@ CHECK("ranges::iter_move, ranges::iter_swap") {
     string moved = ranges::iter_move(a.begin() + 1);
     return a[0] == "b" && moved.size() == 37 && a[1].empty();
 }
+CHECK("const_iterator, const_sentinel, basic_const_iterator, make_const_iterator, make_const_sentinel, iter_const_reference_t") {
+    Ints a = {1, 2, (int)whole(3)};
+    auto fixed = make_const_iterator(a.begin());
+    static_assert(is_same_v<decltype(*fixed), const int &> && is_same_v<const_iterator<int *>, const int *> || is_same_v<const_iterator<int *>, basic_const_iterator<int *>>);
+    static_assert(is_same_v<iter_const_reference_t<At>, const int &> && is_same_v<const_sentinel<At>, const_iterator<At>>);
+    return *fixed == 1 && fixed[2] == 3 && make_const_sentinel(a.end()) - fixed == 3 && basic_const_iterator(a.begin()) == a.begin();
+}

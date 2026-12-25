@@ -41,6 +41,31 @@ test("exit without unwinding retains partial timings and marks the report", () =
     timings: [{ calls: 1, total: 2, self: 2 }],
   });
 });
+test("each thread has calls of its own, which take no time while others run", () => {
+  let t = 0;
+  const p = profiler(2, () => t);
+  const { profile_enter: enter, profile_leave: leave } = p.imports;
+  enter(0);
+  t = 3;
+  p.turn(7);
+  enter(1);
+  t = 5;
+  p.turn(0);
+  t = 6;
+  p.turn(7);
+  t = 10;
+  leave(1);
+  p.turn(0);
+  t = 11;
+  leave(0);
+  assert.deepEqual(p.finish(), {
+    incomplete: false,
+    timings: [
+      { calls: 1, total: 5, self: 5 },
+      { calls: 1, total: 6, self: 6 },
+    ],
+  });
+});
 test("profile notebook functions retain physical cell and line positions", () => {
   const { source } = planNotebook([
     cell("markdown", "test"),

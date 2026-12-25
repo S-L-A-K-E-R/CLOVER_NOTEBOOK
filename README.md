@@ -166,7 +166,10 @@ The name of a file decides its language: `.cpp`, `.cc`, `.cxx` and `.C` are C++,
 - **Exceptions** that nobody catches end the program with their type, their message and the line.
 - Completion, the outline, formatting, coverage, the profiler, variables and the visualizer all work. Functions are named with their class, such as `Circle::area`. Functions that the compiler can run by itself (`constexpr`) are not measured, and coroutines only have coverage. The names and namespaces that a standard does not have yet are not offered.
 
-Not available on the web: starting threads (`std::thread`, `std::async`), time zones, links, permissions and times of files in `<filesystem>`, `<generator>`, `<stacktrace>`, `<spanstream>` and `<stdfloat>`. Running C++ needs a browser with WebAssembly exceptions: Chrome or Edge 137, Firefox 131, Safari 18.4 or later.
+- **Threads** work, with everything around them: `std::jthread`, `std::async`, locks, semaphores, `thread_local` and atomics. They take turns, because a web page has one processor core for a program: whenever a thread waits, sleeps, yields or reads an atomic variable again and again, another one goes on. So threads do not make a calculation faster here, and `hardware_concurrency()` is 1. A deadlock ends the program with a message. Threads that wait for each other need Chrome or Edge 137, Firefox 153, Safari 27 or later.
+- `std::stacktrace` names the functions, but not their lines.
+
+Not available on the web: time zones, and links, permissions and times of files in `<filesystem>`. Running C++ needs a browser with WebAssembly exceptions: Chrome or Edge 137, Firefox 131, Safari 18.4 or later.
 
 ### Compiler settings
 
@@ -186,7 +189,7 @@ Clang targets wasm32-wasi. Language mode and library availability are separate. 
 **C23 and GNU23** use a newer C library, which Clover Notebook downloads with the first such program, about 0.6 MB. [C23_compat](https://github.com/S-L-A-K-E-R/C23_compat) adds what that library still lacks, and its [documentation](https://github.com/S-L-A-K-E-R/C23_compat/blob/main/docs/README.md) explains what C23 added to each header, with examples. This library also has `setjmp`, `signal`, `clock` and `long double` in `printf`, which C17 and older lack here. Some things of C23 do not work:
 
 - WebAssembly has no rounding modes and does not record floating-point exceptions. The functions of `<fenv.h>` are there and say so.
-- Programs run on a single thread, so `<threads.h>` cannot start another one.
+- The threads of `<threads.h>` take turns, [as in C++](#c), so they do not make a program faster.
 - Decimal floating-point types, types such as `_Float32`, `[[unsequenced]]` and `[[reproducible]]`, and storage classes in compound literals are not in Clang 22.
 - The functions that C23 makes optional are left out: `totalorder`, `totalordermag`, `getpayload`, `setpayload` and `setpayloadsig`, and the time bases beyond `TIME_UTC`.
 - Clang does not know `%w32d` yet. It works, but Clang warns about it.
@@ -267,7 +270,7 @@ All of them work from C and from C++. **C | C++** at the top of the panel choose
 
 | Header | Available functionality |
 | --- | --- |
-| Standard C | WASI SDK and libm. C23 adds its new headers and functions, and has signals and non-local jumps, which older C lacks here. There are no native threads. |
+| Standard C | WASI SDK and libm. C23 adds its new headers and functions, and has signals and non-local jumps, which older C lacks here. Threads work in C23 and take turns. |
 | [SDL3/SDL.h](src/headers/SDL.h) | Independent Canvas subset for single-file video examples. One window, default flags and renderer, lines, points, rectangles, frame presentation, ticks and Escape as SDL_EVENT_QUIT. No audio, textures or general input events. |
 | [stats.h](https://github.com/clover-notebook/clover-libraries/tree/main/stats) | Clover Stats computes a streaming mean, range, population variance and standard deviation. |
 | [stb_ds.h](https://github.com/clover-notebook/web-ide-libraries/blob/main/stb/stb_ds.h) | Dynamic arrays and hash tables. Clover links the implementation automatically unless your source already defines STB_DS_IMPLEMENTATION. |

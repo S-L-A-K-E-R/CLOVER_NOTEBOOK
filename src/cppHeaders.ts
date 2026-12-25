@@ -306,14 +306,6 @@ export function cHeader(header: string) {
     : undefined;
 }
 
-// Not part of the library that Clover builds C++ with.
-export const absentCppHeaders = [
-  "generator",
-  "spanstream",
-  "stacktrace",
-  "stdfloat",
-];
-
 /** 98, 11 and so on, in an order that can be compared: C++98 is 1998. */
 export function cppYear(edition: string) {
   const suffix = edition.slice(-2);
@@ -322,8 +314,6 @@ export function cppYear(edition: string) {
 
 /** The headers that programs can include. */
 export const cppEdition = new Map([
-  ...cppHeaders
-    .filter(([header]) => !absentCppHeaders.includes(header))
-    .map(([header, edition]) => [header, edition] as const),
+  ...cppHeaders.map(([header, edition]) => [header, edition] as const),
   ...cppFromC.map(([stem, edition]) => ["c" + stem, edition] as const),
 ]);

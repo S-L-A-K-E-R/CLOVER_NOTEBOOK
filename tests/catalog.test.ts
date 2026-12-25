@@ -14,7 +14,7 @@ test("catalog contains unique ISO headers through C23 and flags unavailable targ
     catalogOf("c", true)
       .filter((e) => e.blocked)
       .map((e) => e.header),
-    ["threads.h"],
+    [],
   );
   assert.equal(includeLine("SDL3/SDL.h"), "#include <SDL3/SDL.h>");
   assert.equal(includeLine("stdbool.h"), "#include <stdbool.h>");

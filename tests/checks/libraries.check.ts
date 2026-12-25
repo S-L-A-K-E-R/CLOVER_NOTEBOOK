@@ -51,8 +51,8 @@ for (const [language, name, c23] of [
       if (!checks.length) wrong.push(`${header} has no checks.`);
       for (const { title, names } of checks) {
         const limited = !!limitOf(header, names, language, c23);
-        // Threads and headers of a later standard work in part, but stay
-        // blocked as a whole.
+        // A header of a later standard works in part, but stays blocked as a
+        // whole. So does <threads.h>, whose locks work without threads.
         const mayWork =
           !limited || ["threads.h", "stdckdint.h"].includes(header);
         const works = results.includes(`WORKS  ${title}`);

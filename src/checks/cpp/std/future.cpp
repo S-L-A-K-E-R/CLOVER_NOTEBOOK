@@ -1,6 +1,7 @@
 #include <future>
 #include <chrono>
 #include <stdexcept>
+#include <thread>
 using namespace std;
 
 CHECK("promise, future, future_status") {
@@ -35,7 +36,19 @@ CHECK("async, launch: deferred") {
     return waits && later.get() == 5 && runs == 1;
 }
 CHECK("async, launch: async") {
-    return async(launch::async, [] { return (int)whole(4); }).get() == 4;
+    auto work = [](int x) { return x < 3 ? x : throw runtime_error("too large"); };
+    future<int> a = async(launch::async, work, (int)whole(2)), b = async(work, 1), c = async(launch::async, work, 4);
+    bool sum = a.get() + b.get() == 3;
+    try { c.get(); } catch (const runtime_error &e) { return sum && same(e.what(), "too large"); }
+    return 0;
+}
+CHECK("promise: between threads") {
+    promise<int> give;
+    future<int> take = give.get_future();
+    jthread other([&] { this_thread::sleep_for(chrono::milliseconds(3)), give.set_value((int)whole(6)); });
+    int asked = 0;
+    while (take.wait_for(chrono::seconds(0)) != future_status::ready) asked++;
+    return asked && take.get() == 6;
 }
 CHECK("future_error, future_errc, future_category, make_error_code, make_error_condition, is_error_code_enum") {
     promise<int> give;

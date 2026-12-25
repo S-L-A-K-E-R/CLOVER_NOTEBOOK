@@ -181,7 +181,7 @@ In `sources` and `examples`, `*` stands for any part of a file name, and `**/` f
 
 - **A header is missing.** It may belong to another library: add that one too.
 - **Too many files are compiled**, such as tools or code for other systems. List the right ones in `sources`.
-- **It needs something that browsers do not have**, such as threads, `setjmp`, network connections or a graphics card.
+- **It needs something that browsers do not have**, such as network connections or a graphics card. Threads and `setjmp` work in programs in C23 and C++ only.
 
 **"undefined symbol" when you run.** The header declares a function, but the file with its code is not part of the library. Check `sources`.
 

@@ -93,26 +93,37 @@ CHECK("views::chunk_by, views::stride, views::enumerate, chunk_by_view, stride_v
     return r::distance(a | views::chunk_by(less_equal())) == 2 && is(a | views::stride(2), {1, 2, 5}) && weighted == 2 + 4 + 3 + 20 &&
            r::distance(r::chunk_by_view(a, less())) == 3 && r::stride_view(a, 4).size() == 2 && r::enumerate_view(a).size() == 5;
 }
-CHECK("views::chunk") {
-    Ints a = numbers();
-    return r::distance(a | views::chunk(4)) == 2;
+CHECK("views::chunk, chunk_view") {
+    Ints a = {1, 2, 3, 4, 5, (int)whole(6)};
+    vector<int> sums;
+    for (auto part : a | views::chunk(4)) sums.push_back(r::fold_left(part, 0, plus()));
+    istringstream in(str("1 2 3"));
+    for (auto part : views::istream<int>(in) | views::chunk(2)) { int sum = 0; for (int x : part) sum += x; sums.push_back(sum); }
+    return sums == vector{10, 11, 3, 3} && (a | views::chunk(4)).size() == 2 && r::distance(r::chunk_view(a, 5)) == 2 && r::equal(*(a | views::chunk(4) | views::reverse).begin(), Ints{5, 6});
 }
-CHECK("views::slide") {
-    Ints a = numbers();
-    return r::distance(a | views::slide(3)) == 4;
+CHECK("views::slide, slide_view") {
+    Ints a = {1, 2, 3, 4, 5, (int)whole(6)};
+    vector<int> sums;
+    for (auto part : a | views::slide(3)) sums.push_back(r::fold_left(part, 0, plus()));
+    return sums == vector{6, 9, 12, 15} && r::slide_view(a, 7).empty() && (a | views::slide(2)).size() == 5;
 }
-CHECK("views::cartesian_product") {
-    Ints a = numbers();
-    return r::distance(views::cartesian_product(a, a)) == 36;
+CHECK("views::cartesian_product, cartesian_product_view") {
+    Ints a = {1, 2, (int)whole(3)};
+    string all, letters = "xy";
+    for (auto [number, letter] : views::cartesian_product(a, letters)) all += to_string(number) + letter;
+    auto [last, one] = *(views::cartesian_product(a, a) | views::reverse).begin();
+    return all == "1x1y2x2y3x3y" && last == 3 && one == 3 && r::cartesian_product_view(a, a, a).size() == 27 && r::distance(views::cartesian_product()) == 1;
 }
 CHECK("views::as_rvalue, as_rvalue_view") {
     vector<string> a = {str("a long text that is moved out of its place")};
     auto b = a | views::as_rvalue | r::to<vector>();
     return b[0].size() == 42 && a[0].empty() && r::as_rvalue_view(b).size() == 1;
 }
-CHECK("views::as_const") {
-    Ints a = numbers();
-    return r::size(a | views::as_const) == 6;
+CHECK("views::as_const, as_const_view") {
+    Ints a = {1, 2, (int)whole(3)};
+    auto fixed = a | views::transform([&](int &x) -> int & { return x; }) | views::as_const;
+    static_assert(is_same_v<r::range_reference_t<decltype(fixed)>, const int &> && r::constant_range<decltype(a | views::as_const)>);
+    return r::equal(fixed, a) && r::as_const_view(views::all(a)).size() == 3;
 }
 CHECK("views::istream, istream_view, basic_istream_view, wistream_view") {
     istringstream in(str("1 2 3 4"));

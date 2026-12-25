@@ -1,4 +1,5 @@
 #include <functional>
+#include <cstring>
 #include <memory>
 #include <string>
 #include <vector>
@@ -18,8 +19,13 @@ CHECK("function, bad_function_call") {
     return 0;
 }
 CHECK("move_only_function") {
-    move_only_function<int()> a = [p = make_unique<int>(3)] { return *p; };
-    return a() == 3;
+    move_only_function<int()> a = [p = make_unique<int>(3)] { return *p; }, b = move(a), none;
+    move_only_function<int(int) const> add = [by = (int)whole(2)](int x) { return x + by; };
+    move_only_function<int(int, int, int) noexcept> less = [](int x, int y, int z) noexcept { return minus_all(x, y, z); };
+    move_only_function<int() &&> once = [text = str("clover")] { return (int)strlen(text); };
+    static_assert(!is_copy_constructible_v<move_only_function<int()>> && !is_invocable_v<decltype(once) &> && is_nothrow_invocable_v<decltype(less) &, int, int, int>);
+    a = nullptr;
+    return b() == 3 && !a && !none && none == nullptr && add(3) == 5 && less(9, 1, 2) == 6 && move(once)() == 6;
 }
 CHECK("bind, placeholders::_1, placeholders::_2, placeholders::_3, is_bind_expression, is_placeholder") {
     using namespace placeholders;

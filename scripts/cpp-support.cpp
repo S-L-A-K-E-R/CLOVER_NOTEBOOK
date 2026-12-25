@@ -1,16 +1,14 @@
 // Linked into every C++ program. The C++ library ends a program without a word
 // when nothing catches an exception. This says which one it was, like the
 // libraries of GCC and Clang on a desktop.
-#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cxxabi.h>
-#include <ctime>
 #include <exception>
 #include <filesystem>
 #include <system_error>
 #include <typeinfo>
-#include <wasi/libc.h>
+#include <unwind.h>
 
 extern "C" int __real___main_void();
 extern "C" int __wrap___main_void() {
@@ -21,25 +19,59 @@ extern "C" int __wrap___main_void() {
   }
 }
 
-// Waits for a change by another thread, but there is only this one. The C library
-// would stop the program at this instruction. A wait with a limit, such as
-// std::condition_variable::wait_for, now takes its time instead.
-int __wasilibc_futex_wait(volatile int *address, int value, clockid_t clock,
-                          const timespec *time, unsigned flags) {
-  if (*address != value) return -EWOULDBLOCK;
-  if (!time) {
-    std::fflush(nullptr);
-    std::fputs("The program waits for another thread forever. "
-               "Programs on the web have only one.\n",
-               stderr);
-    std::abort();
+// The same for the other threads, see scripts/threads.cpp.
+extern "C" void *cloverCall(void *(*function)(void *), void *argument) {
+  try {
+    return function(argument);
+  } catch (...) {
+    std::terminate();
   }
-  const bool absolute = flags & __WASILIBC_FUTEX_TIMESPEC_ABSOLUTE;
-  clock_nanosleep(clock, absolute ? TIMER_ABSTIME : 0, time, nullptr);
-  return -ETIMEDOUT;
 }
 
-int __wasilibc_futex_wake(volatile int *, int, unsigned) { return 0; }
+// What the C++ library has in Unwind-wasm.c, for one thread: how an exception
+// finds the function that catches it. The compiler writes into this variable
+// and reads the answer from it, and expects one for each thread.
+struct LandingPad {
+  uintptr_t index, table, selector;
+};
+__asm__(".globl __cpp_exception\n"
+        ".tagtype __cpp_exception i32\n"
+        "__cpp_exception:\n");
+extern "C" {
+thread_local LandingPad __wasm_lpad_context;
+_Unwind_Reason_Code __gxx_personality_wasm0(int, _Unwind_Action,
+                                            _Unwind_Exception_Class,
+                                            _Unwind_Exception *,
+                                            _Unwind_Context *);
+_Unwind_Reason_Code _Unwind_CallPersonality(void *pointer) {
+  auto *exception = static_cast<_Unwind_Exception *>(pointer);
+  __wasm_lpad_context.selector = 0;
+  return __gxx_personality_wasm0(
+      1, _UA_SEARCH_PHASE, exception->exception_class, exception,
+      reinterpret_cast<_Unwind_Context *>(&__wasm_lpad_context));
+}
+_Unwind_Reason_Code _Unwind_RaiseException(_Unwind_Exception *exception) {
+  __builtin_wasm_throw(0, exception);
+}
+void _Unwind_DeleteException(_Unwind_Exception *exception) {
+  if (exception->exception_cleanup)
+    exception->exception_cleanup(_URC_FOREIGN_EXCEPTION_CAUGHT, exception);
+}
+static LandingPad *pad(_Unwind_Context *context) {
+  return reinterpret_cast<LandingPad *>(context);
+}
+void _Unwind_SetGR(_Unwind_Context *context, int index, _Unwind_Word value) {
+  if (index == 1) pad(context)->selector = value;
+}
+_Unwind_Word _Unwind_GetIP(_Unwind_Context *context) {
+  return pad(context)->index + 2;
+}
+void _Unwind_SetIP(_Unwind_Context *, _Unwind_Word) {}
+void *_Unwind_GetLanguageSpecificData(_Unwind_Context *context) {
+  return reinterpret_cast<void *>(pad(context)->table);
+}
+uintptr_t _Unwind_GetRegionStart(_Unwind_Context *) { return 0; }
+}
 
 // The C library has no realpath, so std::filesystem::canonical and all that is
 // built on it only report an error. There are no links here, which leaves

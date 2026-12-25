@@ -1,9 +1,10 @@
+import { newDoc } from "../src/model.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cell } from "../src/model.ts";
 import { planNotebook } from "../src/notebook.ts";
 import { instrument } from "../src/runtime/instrument.ts";
-import { recorder } from "../src/runtime/recording.ts";
+import { playback, recorder } from "../src/runtime/recording.ts";
 
 test("probes only read supported initialized values and respect block shadowing", () => {
   const { code, variables } = instrument(
@@ -85,4 +86,57 @@ test("recording preserves unsigned precision and stops on a complete step", () =
   for (let i = 0; i < 64001; i++) limit.imports.real(1, 0.5);
   assert.equal(limit.data.truncated, true);
   assert.equal(limit.data.samples.length, 1);
+});
+
+test("each thread has calls and values of its own", () => {
+  const site = (kind: "Call" | "After" | "Return", fn: string) => ({
+    kind,
+    fn,
+    line: 1,
+    cell: -1,
+    snippet: "",
+  });
+  const sites = [
+    site("Call", "main"),
+    site("Call", "work"),
+    site("After", "work"),
+    site("Return", "work"),
+    site("Return", "main"),
+  ];
+  const { imports, data, turn } = recorder();
+  const steps: [number, number][] = [
+    [0, 0],
+    [0, 1],
+    [41, 1],
+    [0, 2],
+    [41, 2],
+    [0, 3],
+    [41, 3],
+    [0, 4],
+  ];
+  for (const [thread, step] of steps) {
+    turn(thread);
+    imports.step(step);
+    imports.integer(0, BigInt(thread));
+  }
+  const view = playback(
+    newDoc("a.cpp"),
+    { sites, variables: [] } as never,
+    data,
+  );
+  assert.equal(view.threads, 2);
+  assert.deepEqual(
+    view.steps.map(({ thread, caller }) => [thread, caller?.fn]),
+    [
+      [1, undefined],
+      [1, "main"],
+      [2, undefined],
+      [1, "main"],
+      [2, undefined],
+      [1, "main"],
+      [2, undefined],
+      [1, undefined],
+    ],
+  );
+  assert.deepEqual(view.steps[4].previous?.get(0), ["41"]);
 });
