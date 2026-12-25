@@ -84,11 +84,14 @@ export async function execute(job: Execute, host: Host) {
     });
   };
   const args = [job.fileName, ...job.args];
-  const wasi = new WASI(
-    args,
-    [],
-    [new ConsoleStdout(() => {}), stream(false), stream(true), root],
-  );
+  // The place for current_zone() in C++, see scripts/timezones.cpp.
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const wasi = new WASI(args, zone ? ["TZ=" + zone] : [], [
+    new ConsoleStdout(() => {}),
+    stream(false),
+    stream(true),
+    root,
+  ]);
   fixWasi(wasi);
   const mem = () => wasi.inst.exports.memory.buffer;
   const view = () => new DataView(mem());

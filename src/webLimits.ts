@@ -108,16 +108,6 @@ export const webLimits: Record<string, WebLimit[]> = {
       ),
     },
   ],
-  chrono: [
-    {
-      names: ["time zones"],
-      reason: msg(
-        "Not available on the web. There is no database of time zones.",
-      ),
-    },
-    { names: ["chrono: parse"], reason: notInLibrary },
-    { names: ["utc_clock", "tai_clock", "gps_clock"], reason: notInLibrary },
-  ],
   filesystem: [
     {
       names: ["last_write_time", "file_time_type"],

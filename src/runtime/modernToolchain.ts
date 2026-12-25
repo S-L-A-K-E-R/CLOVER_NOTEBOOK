@@ -9,6 +9,8 @@ import { gunzipSync, unzipSync } from "fflate";
 export const modernRoot = "modern";
 export const cppSupport = modernRoot + "/lib/clover.o";
 export const threads = modernRoot + "/lib/threads.o";
+// A program gets it only if it uses time zones.
+export const timeZones = modernRoot + "/lib/libtimezones.a";
 // What the C library still lacks of C23, from the c23-compat package.
 export const c23Headers = modernRoot + "/c23";
 export const c23Library = modernRoot + "/lib/libc23.a";
@@ -142,7 +144,7 @@ export function modernToolArguments(args: string[], cppProgram: boolean) {
           arg === "-lc"
             ? [
                 c23Library,
-                ...(cppProgram ? [cppSupport] : []),
+                ...(cppProgram ? [cppSupport, timeZones] : []),
                 threads,
                 ...libraries(cppProgram),
               ]

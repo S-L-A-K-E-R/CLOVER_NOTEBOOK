@@ -168,8 +168,9 @@ The name of a file decides its language: `.cpp`, `.cc`, `.cxx` and `.C` are C++,
 
 - **Threads** work, with everything around them: `std::jthread`, `std::async`, locks, semaphores, `thread_local` and atomics. They take turns, because a web page has one processor core for a program: whenever a thread waits, sleeps, yields or reads an atomic variable again and again, another one goes on. So threads do not make a calculation faster here, and `hardware_concurrency()` is 1. A deadlock ends the program with a message. Threads that wait for each other need Chrome or Edge 137, Firefox 153, Safari 27 or later.
 - `std::stacktrace` names the functions, but not their lines.
+- **Time zones** of `<chrono>` come with the official database, so `zoned_time`, `locate_zone` and the leap seconds work without a connection. `current_zone()` is the one of the browser. Dates can also be read from text with `chrono::parse`.
 
-Not available on the web: time zones, and links, permissions and times of files in `<filesystem>`. Running C++ needs a browser with WebAssembly exceptions: Chrome or Edge 137, Firefox 131, Safari 18.4 or later.
+Not available on the web: links, permissions and times of files in `<filesystem>`. Running C++ needs a browser with WebAssembly exceptions: Chrome or Edge 137, Firefox 131, Safari 18.4 or later.
 
 ### Compiler settings
 

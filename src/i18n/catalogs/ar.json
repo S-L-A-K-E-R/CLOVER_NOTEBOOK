@@ -1296,7 +1296,6 @@
   "Not available on the web. Links are not counted.": "غير متاح على الويب. لا يتم عدّ الروابط.",
   "Not available on the web. Programs cannot open a sound card. Set noDevice in ma_engine_config, read the sound with ma_engine_read_pcm_frames and pass it to play_sound from sound.h.": "غير متاح على الويب. لا تستطيع البرامج فتح بطاقة صوت. اضبط noDevice في ma_engine_config، واقرأ الصوت باستخدام ma_engine_read_pcm_frames ومرّره إلى play_sound من sound.h.",
   "Not available on the web. There are no symbolic links.": "غير متاح على الويب. لا توجد روابط رمزية.",
-  "Not available on the web. There is no database of time zones.": "غير متاح على الويب. لا توجد قاعدة بيانات للمناطق الزمنية.",
   "Not available on the web. There is no folder for temporary files. Use a folder of your own.": "غير متاح على الويب. لا يوجد مجلد للملفات المؤقتة. استخدم مجلدًا خاصًا بك.",
   "Not available on the web. There is no folder for temporary files. Use fopen with a name of your own.": "غير متاح على الويب. لا يوجد مجلد للملفات المؤقتة. استخدم fopen باسم من اختيارك.",
   "Not available on the web. WebAssembly always rounds to the nearest value.": "غير متاح على الويب. يقرّب WebAssembly دائمًا إلى أقرب قيمة.",

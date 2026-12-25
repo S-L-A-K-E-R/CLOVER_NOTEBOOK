@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <chrono>
 #include <format>
 #include <sstream>
@@ -89,16 +90,75 @@ CHECK("local_info, sys_info, nonexistent_local_time, ambiguous_local_time") {
     static_assert(is_base_of_v<runtime_error, nonexistent_local_time> && is_base_of_v<runtime_error, ambiguous_local_time>);
     return both.first.offset == 1h && both.result == local_info::unique;
 }
-CHECK("time zones") {
+CHECK("time zones: zoned_time, zoned_traits, zoned_seconds, choose") {
     zoned_time paris("Europe/Paris", sys_days(2026y / 7 / 1));
-    return paris.get_local_time() == local_days(2026y / 7 / 1) + 2h && locate_zone("UTC") && current_zone();
+    zoned_seconds tokyo("Asia/Tokyo", sys_seconds(paris.get_sys_time()));
+    zoned_time twice("Europe/Paris", local_days(2026y / 10 / 25) + 2h + minutes(whole(30)), choose::latest);
+    static_assert(is_same_v<decltype(zoned_traits<const time_zone *>::default_zone()), const time_zone *>);
+    return paris.get_local_time() == local_days(2026y / 7 / 1) + 2h && format("{:%F %T %Z}", tokyo) == "2026-07-01 09:00:00 JST" && twice.get_info().abbrev == "CET" && twice.get_sys_time() == sys_days(2026y / 10 / 25) + 1h + 30min;
 }
-CHECK("chrono: parse") {
-    istringstream in(str("2026-12-24"));
+CHECK("time zones: time_zone, locate_zone, current_zone, time_zone_link") {
+    const time_zone *paris = locate_zone(str("Europe/Paris"));
+    sys_info summer = paris->get_info(sys_days(2026y / July / 1));
+    // Kolkata was called Calcutta.
+    const time_zone *old = locate_zone("Asia/Calcutta");
+    bool unknown = false;
+    try { (void)locate_zone(str("Nowhere/Town")); } catch (const runtime_error &) { unknown = true; }
+    return summer.offset == 2h && summer.save == 1h && summer.abbrev == "CEST" && summer.begin == sys_days(2026y / 3 / 29) + 1h && old->name() == "Asia/Kolkata" && current_zone() && unknown && is_same_v<time_zone_link, remove_cvref_t<decltype(get_tzdb().links[0])>>;
+}
+CHECK("time zones: the past, rules for the future and the southern half") {
+    auto hours_at = [](const char *zone, sys_days day) { return format("{:%z %Z}", zoned_time(zone, day)); };
+    return hours_at("America/New_York", 1974y / 1 / 15) == "-0400 EDT" && hours_at("Europe/London", 1970y / 1 / 1) == "+0100 BST" && hours_at("Australia/Sydney", 2026y / 1 / 1) == "+1100 AEDT" && hours_at("Europe/Paris", 2500y / 7 / 1) == "+0200 CEST" && hours_at("Asia/Kathmandu", 2026y / 1 / 1) == "+0545 +0545" && hours_at("Europe/Dublin", 2026y / 7 / 1) == "+0100 IST";
+}
+CHECK("time zones: tzdb, tzdb_list, get_tzdb, get_tzdb_list, reload_tzdb, remote_version, leap_second") {
+    const tzdb &all = get_tzdb();
+    const leap_second &last = all.leap_seconds.back();
+    return !all.version.empty() && remote_version() == all.version && &reload_tzdb() == &all && &get_tzdb_list().front() == &all && all.zones.size() > 300 && is_sorted(all.zones.begin(), all.zones.end()) && all.leap_seconds.size() == 27 && last == sys_days(2017y / 1 / 1) && last.value() == 1s;
+}
+CHECK("time zones: a time that is skipped or comes twice") {
+    const time_zone *paris = locate_zone("Europe/Paris");
+    local_seconds gap = local_days(2026y / 3 / 29) + 2h + minutes(whole(30)), both = local_days(2026y / 10 / 25) + 2h + 30min;
+    bool skipped = false, twice = false;
+    try { (void)paris->to_sys(gap); } catch (const nonexistent_local_time &e) { skipped = string(e.what()).contains("CEST"); }
+    try { (void)paris->to_sys(both); } catch (const ambiguous_local_time &e) { twice = string(e.what()).contains("CEST"); }
+    return skipped && twice && paris->get_info(gap).result == local_info::nonexistent && paris->get_info(both).result == local_info::ambiguous && paris->to_sys(both, choose::earliest) + 1h == paris->to_sys(both, choose::latest);
+}
+CHECK("chrono: parse, from_stream") {
+    istringstream in(str("2026-12-24 18:05:09.250 +0100 CET rest"));
+    sys_time<milliseconds> moment;
+    string zone, after;
+    minutes offset;
+    in >> parse("%F %T %z %Z", moment, zone, offset) >> after;
+    istringstream wrong(str("2026-02-30"));
     sys_days day;
-    in >> parse("%F", day);
-    return day == sys_days(2026y / 12 / 24);
+    from_stream(wrong, "%F", day);
+    return moment == sys_days(2026y / 12 / 24) + 17h + 5min + 9s + 250ms && zone == "CET" && offset == 60min && after == "rest" && wrong.fail();
 }
-CHECK("utc_clock, tai_clock, gps_clock") {
-    return utc_clock::now() > utc_clock::time_point() && tai_clock::now() > tai_clock::time_point() && gps_clock::now() > gps_clock::time_point();
+CHECK("chrono: parse every kind of value") {
+    auto read = [](const char *text, const char *format, auto value) {
+        istringstream in(str(text));
+        in >> parse(format, value);
+        return in.fail() ? decltype(value){} : value;
+    };
+    return read("1:30", "%H:%M", 0min) == 90min && read("Thu 24 dec 26", "%a %d %b %y", sys_days()) == sys_days(2026y / 12 / 24) && read("2026-W52-4", "%G-W%V-%u", year_month_day()) == 2026y / 12 / 24 && read("2024 366", "%Y %j", local_days()) == local_days(2024y / 12 / 31) && read("11:15 PM", "%I:%M %p", 0min) == 1395min && read("Friday", "%A", weekday()) == Friday && read("March", "%B", month()) == March && read("7", "%d", day()) == day(7) && read("1999", "%Y", year()) == 1999y && read("02/29", "%m/%d", month_day()) == February / 29 && read("2026-12", "%Y-%m", year_month()) == 2026y / 12;
+}
+CHECK("utc_clock, utc_time, utc_seconds, leap_second_info, get_leap_second_info") {
+    istringstream in(str("2016-12-31 23:59:60"));
+    utc_seconds extra;
+    in >> parse("%F %T", extra);
+    leap_second_info info = get_leap_second_info(extra);
+    return utc_clock::now() > extra && info.is_leap_second && info.elapsed == 27s && format("{:%F %T}", extra) == "2016-12-31 23:59:60" && utc_clock::to_sys(extra + 1s) == sys_days(2017y / 1 / 1);
+}
+CHECK("tai_clock, tai_time, tai_seconds, gps_clock, gps_time, gps_seconds, clock_cast, clock_time_conversion") {
+    sys_seconds noon = sys_days(2026y / 12 / 24) + hours(whole(12));
+    tai_seconds tai = clock_cast<tai_clock>(noon);
+    gps_seconds gps = clock_cast<gps_clock>(tai);
+    static_assert(is_same_v<decltype(clock_time_conversion<utc_clock, system_clock>{}(noon)), utc_seconds>);
+    return tai_clock::now() > tai && gps_clock::now() > gps_seconds() && format("{:%T} {:%T}", tai, gps) == "12:00:37 12:00:18" && clock_cast<system_clock>(gps) == noon && clock_cast<file_clock>(gps) == clock_cast<file_clock>(noon);
+}
+CHECK("local_time_format") {
+    string name = str("XYZ");
+    seconds offset = 5h + 30min;
+    local_seconds evening = local_days(2026y / 12 / 24) + 18h;
+    return format("{:%F %R %Z %z}", local_time_format(evening, &name, &offset)) == "2026-12-24 18:00 XYZ +0530";
 }
