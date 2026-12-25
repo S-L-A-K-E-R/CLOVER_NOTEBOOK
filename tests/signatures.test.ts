@@ -9,6 +9,7 @@ import {
   type Signature,
 } from "../src/editor/signatures.ts";
 import { newDoc, cell, restoreParameterHelp } from "../src/model.ts";
+import { c23Names, isoNames } from "./iso-names.ts";
 
 await loadLibraryFunctions();
 test("hint only the innermost call, including complex arguments and unnamed parameters", () => {
@@ -82,6 +83,36 @@ test("standard, callback, macro and bundled signatures include types before an a
     assert.equal(at?.name, fn);
     assert.equal(at?.active, active);
   }
+});
+
+test("every function and macro that C23 added names all its parameters", () => {
+  const names = signatures(newDoc("app.c", ""), []);
+  const added = [
+    ...Object.values(c23Names).flat(),
+    ...isoNames["stdbit.h"],
+    ...isoNames["stdckdint.h"],
+  ].filter((name) => /^[a-z]\w*$/.test(name) && !/_t$|^once_flag$/.test(name));
+  assert.ok(added.length > 200);
+  const missing = added.filter((name) => {
+    const parameters = names.get(name)?.[1];
+    if (name === "unreachable") return parameters?.length !== 0;
+    return !parameters?.length || parameters.some(([, label]) => !label);
+  });
+  assert.deepEqual(missing, []);
+  assert.equal(
+    shown(names, "strfromd"),
+    "int | char *restrict buffer, size_t size, const char *restrict format, double value",
+  );
+  assert.equal(
+    shown(names, "ckd_add"),
+    "bool | type1 *result, type2 a, type3 b",
+  );
+  // An older program can have a function of that name.
+  const own = newDoc("own.c", "int pown(int number, int times);");
+  assert.equal(
+    shown(signatures(own, []), "pown"),
+    "int | int number, int times",
+  );
 });
 
 test("use included workspace headers, resolve pointer return types and ignore unrelated prototypes", () => {
