@@ -110,12 +110,6 @@ export const webLimits: Record<string, WebLimit[]> = {
   ],
   filesystem: [
     {
-      names: ["last_write_time", "file_time_type"],
-      reason: msg(
-        "Not available on the web. Files do not remember when they changed.",
-      ),
-    },
-    {
       names: [
         "create_symlink",
         "create_directory_symlink",
@@ -125,10 +119,6 @@ export const webLimits: Record<string, WebLimit[]> = {
       reason: msg("Not available on the web. There are no symbolic links."),
     },
     {
-      names: ["hard_link_count"],
-      reason: msg("Not available on the web. Links are not counted."),
-    },
-    {
       names: ["permissions", "perms", "perm_options"],
       reason: msg("Not available on the web. Files have no permissions."),
     },
@@ -136,12 +126,6 @@ export const webLimits: Record<string, WebLimit[]> = {
       names: ["space", "space_info"],
       reason: msg(
         "Not available on the web. Files are in memory, not on a disk.",
-      ),
-    },
-    {
-      names: ["temp_directory_path"],
-      reason: msg(
-        "Not available on the web. There is no folder for temporary files. Use a folder of your own.",
       ),
     },
   ],

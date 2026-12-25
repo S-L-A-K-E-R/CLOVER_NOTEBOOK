@@ -80,7 +80,10 @@ CHECK("last_write_time, file_time_type") {
     auto file = folder.file("a");
     fs::file_time_type before = fs::last_write_time(file);
     fs::last_write_time(file, before - chrono::hours(1));
-    return before - fs::last_write_time(file) == chrono::hours(1);
+    bool set = before - fs::last_write_time(file) == chrono::hours(1);
+    ofstream(file, ios::app) << "more";
+    auto age = chrono::file_clock::now() - fs::last_write_time(file);
+    return set && fs::last_write_time(file) >= before && age >= chrono::seconds(0) && age < chrono::minutes(1);
 }
 CHECK("create_symlink, create_directory_symlink, read_symlink, copy_symlink") {
     Folder folder("clover_fs9");
@@ -99,8 +102,11 @@ CHECK("create_hard_link") {
 CHECK("hard_link_count") {
     Folder folder("clover_fs12");
     auto file = folder.file("a");
+    bool alone = fs::hard_link_count(file) == 1;
     fs::create_hard_link(file, folder.path / "b");
-    return fs::hard_link_count(file) == 2;
+    bool both = fs::hard_link_count(file) == 2 && fs::hard_link_count(folder.path / "b") == 2;
+    fs::remove(file);
+    return alone && both && fs::hard_link_count(folder.path / "b") == 1;
 }
 CHECK("permissions, perms, perm_options") {
     Folder folder("clover_fs11");
@@ -113,7 +119,10 @@ CHECK("space, space_info") {
     return room.capacity > 0;
 }
 CHECK("temp_directory_path") {
-    return fs::is_directory(fs::temp_directory_path());
+    fs::path file = fs::temp_directory_path() / "clover_fs13";
+    ofstream(file) << "temporary";
+    bool there = fs::is_directory(fs::temp_directory_path()) && fs::file_size(file) == 9;
+    return there && fs::remove(file) && !fs::exists(file);
 }
 CHECK("filesystem_error") {
     try { fs::file_size("clover_nothing"); } catch (const fs::filesystem_error &e) {
