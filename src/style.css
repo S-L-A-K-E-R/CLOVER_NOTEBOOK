@@ -254,6 +254,10 @@ footer {
   width: 18px;
   height: 18px;
 }
+.top > .checks svg {
+  width: 18px;
+  height: 18px;
+}
 .std {
   font-weight: 520;
   color: var(--soft);
@@ -1360,6 +1364,8 @@ main {
 
 .cm-inline-message {
   display: inline-block;
+  /* A translated message keeps its own direction beside the code. */
+  unicode-bidi: plaintext;
   max-width: min(45vw, 64ch);
   overflow: hidden;
   white-space: nowrap;

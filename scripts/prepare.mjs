@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import { createHash } from "node:crypto";
 import { modernNotice, prepareModern } from "./modern-sysroot.mjs";
+import { prepareChecks } from "./checks-object.mjs";
 import { libraryFile } from "./libraries.mjs";
 import { nativeLibraries, prepareLibraries } from "./native-libraries.mjs";
 
@@ -35,6 +36,7 @@ writeFileSync(
   JSON.stringify(await prepareLibraries(dest)),
 );
 writeFileSync(dest + "modern.json", JSON.stringify(await prepareModern(dest)));
+writeFileSync(dest + "checks.json", JSON.stringify(await prepareChecks(dest)));
 mkdirSync(root + "third-party", { recursive: true });
 const records = [];
 const packages = JSON.parse(readFileSync("package-lock.json")).packages;

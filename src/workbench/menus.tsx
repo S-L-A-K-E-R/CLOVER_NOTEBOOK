@@ -270,6 +270,12 @@ export function applicationMenus(
           ]
         : []),
       {
+        label: t("Run with checks"),
+        checked: s.runChecks,
+        keepOpen: true,
+        do: () => c.changeSettings({ runChecks: !s.runChecks }),
+      },
+      {
         label: file?.cells
           ? t("Visualize all cells")
           : t("Visualize execution"),

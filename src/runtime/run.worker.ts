@@ -1,6 +1,7 @@
 import { execute, supportsJSPI } from "./execute.ts";
 import type { Answer, Event, Execute } from "./protocol.ts";
 import { explainCrash } from "./crash.ts";
+import { ProgramMistake } from "./mistakes.ts";
 import { textFont } from "./graphics.ts";
 import { t } from "../i18n/translate.ts";
 const send = (event: Event) => self.postMessage(event);
@@ -45,6 +46,8 @@ self.onmessage = async ({ data: job }: MessageEvent<Execute>) => {
       },
     });
   } catch (e) {
-    send({ type: "failed", message: explainCrash(e, !!job.notebook) });
+    if (e instanceof ProgramMistake)
+      send({ type: "failed", message: e.message, problems: e.problems });
+    else send({ type: "failed", message: explainCrash(e, !!job.notebook) });
   }
 };

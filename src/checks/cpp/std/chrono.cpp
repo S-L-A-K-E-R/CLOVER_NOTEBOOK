@@ -27,7 +27,7 @@ CHECK("system_clock, time_point, time_point_cast, sys_time, sys_seconds, sys_day
 CHECK("steady_clock, high_resolution_clock, is_clock, is_clock_v") {
     auto start = steady_clock::now();
     auto other = high_resolution_clock::now();
-    volatile int work = 0;
+    volatile unsigned work = 0;
     for (int i = 0; i < 100000; i++) work = work + i;
     static_assert(steady_clock::is_steady && is_clock<system_clock>::value && !is_clock_v<int>);
     return steady_clock::now() >= start && high_resolution_clock::now() >= other;

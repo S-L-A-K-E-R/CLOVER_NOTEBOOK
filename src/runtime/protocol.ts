@@ -23,6 +23,8 @@ export type Build = {
   // its macros. See project/projectOptions.ts.
   include?: string[];
   defines?: string[];
+  // Finds mistakes with memory and arithmetic while the program runs.
+  checked?: boolean;
 };
 // A build whose answer goes to `reply` instead, so that it can't be taken for a run.
 export type TrialBuild = Build & { trial: { reply: MessagePort } };
@@ -76,6 +78,7 @@ export type Execute = {
   coverage?: number;
   profile?: number;
   watches?: number;
+  checked?: boolean;
   notebook?: {
     count: number;
     previous: Trace[];
@@ -128,7 +131,10 @@ export type Event =
       files: { name: string; data: Uint8Array }[];
       traces?: Trace[];
       captures?: Captures;
+      // Memory that a run with checks never freed.
+      leaks?: Problem[];
     }
-  | { type: "failed"; message: string };
+  // `problems` say where it happened, in a run with checks.
+  | { type: "failed"; message: string; problems?: Problem[] };
 export type Answer = { input?: string | null; controls?: Controls };
 export const err = (e: unknown) => (e instanceof Error ? e.message : String(e));

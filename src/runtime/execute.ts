@@ -26,6 +26,9 @@ import type {
   Execute,
   Frame,
 } from "./protocol.ts";
+import { checks } from "./mistakes.ts";
+import { explainCrash } from "./crash.ts";
+import { cellIndex } from "../notebook.ts";
 import { t } from "../i18n/translate.ts";
 
 type Host = {
@@ -87,6 +90,11 @@ export async function execute(job: Execute, host: Host) {
       if (text.length >= 8192 || performance.now() - last > 32) flush();
     });
   };
+  const ownFiles = new Set([
+    job.fileName,
+    ...job.files.map((file) => file.path),
+  ]);
+  const isCell = (file: string) => cellIndex(file) !== undefined;
   const args = [job.fileName, ...job.args];
   // The place for current_zone() in C++, see scripts/timezones.cpp.
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -250,6 +258,9 @@ export async function execute(job: Execute, host: Host) {
     return present();
   };
   const coverage = job.coverage ? coverageCounters(job.coverage) : undefined;
+  const checked = job.checked
+    ? checks(job.bytes, mem, (file) => ownFiles.has(file) || isCell(file))
+    : undefined;
   const ending = endings();
   const traces = stackTraces();
   const imports = {
@@ -270,6 +281,7 @@ export async function execute(job: Execute, host: Host) {
         new Uint8Array(mem(), at, part.length).set(part);
         return name.length;
       },
+      ...checked?.imports,
       ...recording?.imports,
       ...profile?.imports,
       ...watches?.imports,
@@ -419,6 +431,8 @@ export async function execute(job: Execute, host: Host) {
   } catch (e) {
     const reason = ending.reason(e);
     if (reason instanceof WASIProcExit) code = reason.code;
+    else if (checked && reason instanceof Error)
+      throw checked.explain(reason, explainCrash(reason, !!job.notebook));
     else throw reason;
   } finally {
     finishCell();
@@ -427,11 +441,13 @@ export async function execute(job: Execute, host: Host) {
   if (profile) send({ type: "profile", ...profile.finish() });
   if (coverage) send({ type: "coverage", hits: coverage.hits });
   const files = writtenFiles(root.dir, job.files);
+  const leaks = session ? undefined : checked?.leaks(instance.exports);
   send({
     type: "exit",
     code,
     files,
     traces: session?.result,
     captures: watches?.values,
+    leaks,
   });
 }
