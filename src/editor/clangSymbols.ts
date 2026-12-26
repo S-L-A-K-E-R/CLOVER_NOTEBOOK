@@ -8,6 +8,7 @@ import type { Language } from "../language.ts";
 import type { Doc } from "../model.ts";
 import { cellIndex, planNotebook } from "../notebook.ts";
 import { resolveInclude, resolvePath } from "../paths.ts";
+import { includeFolders, setsOptions } from "../project/projectOptions.ts";
 import type { Source } from "../runtime/protocol.ts";
 import { includesOf } from "../userLibraries/library.ts";
 import { t } from "../i18n/translate.ts";
@@ -44,6 +45,7 @@ export type Understand = (look: Look) => Promise<string>;
 
 const isCode = (file: Doc) =>
   !!file.cells || (!file.bytes && isCodeFile(file.name));
+const isRead = (file: Doc) => isCode(file) || setsOptions(file.name);
 const partsOf = (doc: Doc): { id: string; source: string }[] =>
   doc.cells?.filter((cell) => cell.kind !== "markdown") ?? [doc];
 
@@ -53,10 +55,11 @@ function codePrograms(files: Doc[]): Program[] {
   );
   const reach = (root: Doc) => {
     const found = [root];
+    const folders = includeFolders(files, root.name);
     for (const doc of found)
       for (const { source } of partsOf(doc))
         for (const { name } of includesOf(source)) {
-          const header = resolveInclude(headers, doc.name, name);
+          const header = resolveInclude(headers, doc.name, name, folders);
           if (header && !found.includes(header)) found.push(header);
         }
     return { root, files: found };
@@ -72,7 +75,7 @@ function codePrograms(files: Doc[]): Program[] {
 /** Whether this name is used in C++, so that only Clang can explain it. */
 export function needsClang(doc: Doc, files: Doc[]) {
   if (languageOf(doc, files) === "c++") return true;
-  const code = [doc, ...files.filter((f) => f.id !== doc.id)].filter(isCode);
+  const code = [doc, ...files.filter((f) => f.id !== doc.id)].filter(isRead);
   return codePrograms(code).some(
     (program) =>
       program.files.includes(doc) && languageOf(program.root, files) === "c++",
@@ -749,7 +752,7 @@ function linkedAs(declaration: Declaration, name: string, isC: boolean) {
 function search(doc: Doc, id: string, offset: number, workspace: Doc[]) {
   // The caller's document can be newer than the workspace's copy.
   const files = [doc, ...workspace.filter((f) => f.id !== doc.id)].filter(
-    isCode,
+    isRead,
   );
   const word = docWords(doc).find(
     (w) => w.id === id && w.from <= offset && offset <= w.to && !w.header,

@@ -51,16 +51,21 @@ export function relativePath(folder: string, path: string) {
   return [...from.slice(shared).map(() => ".."), ...to.slice(shared)].join("/");
 }
 
-// Find a header like Clang does here: next to the including file first, then
-// from the workspace root (-I.) and in its include folder, which Clang searches
+// Find a header like Clang does here: next to the including file first, then in
+// the folders of the project (see project/projectOptions.ts), then from the
+// workspace root (-I.) and in its include folder, which Clang searches
 // too (see runtime/projectHeaders.ts).
 export function resolveInclude<T>(
   headers: Map<string, T>,
   from: string,
   header: string,
+  folders: string[] = [],
 ) {
   return (
     headers.get(resolvePath(join(dirname(from), header))) ??
+    folders
+      .map((folder) => headers.get(resolvePath(join(folder, header))))
+      .find((found) => found !== undefined) ??
     headers.get(resolvePath(header)) ??
     headers.get(join("include", resolvePath(header)))
   );

@@ -167,6 +167,8 @@ export type Problem = {
   severity: "warning" | "error" | "note";
   message: string;
   hint?: string;
+  // Folders of the project where a missing header is.
+  folders?: string[];
 };
 export function diagnostics(raw: string) {
   const text = raw

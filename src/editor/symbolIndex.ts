@@ -8,6 +8,7 @@ import {
   Preprocessor,
   type Token,
 } from "./expand.ts";
+import { includeFolders } from "../project/projectOptions.ts";
 import { t } from "../i18n/translate.ts";
 
 // A program is one .c file or notebook with every workspace header it reaches.
@@ -25,9 +26,10 @@ export function mentions(doc: Doc, name: string) {
 export function programs(files: Doc[]): Program[] {
   const reach = (root: Doc) => {
     const found = [root];
+    const folders = includeFolders(files, root.name);
     for (const doc of found)
       for (const name of parts(doc).flatMap(includedNames)) {
-        const header = findHeader(files, doc.name, name);
+        const header = findHeader(files, doc.name, name, folders);
         if (header && !found.includes(header)) found.push(header);
       }
     return { root, files: found };
@@ -96,7 +98,11 @@ export class SymbolIndex {
   private unknown: Place[] = [];
   private read(files: Doc[], root: Doc, pass: number) {
     this.unknown = [];
-    const preprocessor = new Preprocessor(files, pass);
+    const preprocessor = new Preprocessor(
+      files,
+      pass,
+      includeFolders(files, root.name),
+    );
     const parser = new CParser(
       {
         use: (token, meaning) => this.use(token, meaning),

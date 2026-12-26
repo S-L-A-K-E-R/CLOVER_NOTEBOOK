@@ -45,6 +45,8 @@ export function librariesFor(
   libraries: UserLibrary[],
   files: Source[],
   roots: string[],
+  // Where the program finds its own headers.
+  folders: string[] = [],
 ): LibraryBuild[] {
   if (!libraries.length) return [];
   const local = new Map(files.map((file) => [file.path, file]));
@@ -96,7 +98,7 @@ export function librariesFor(
 
   for (const file of queue)
     for (const { name } of includesOf(file.content)) {
-      const header = resolveInclude(local, file.path, name);
+      const header = resolveInclude(local, file.path, name, folders);
       if (!header) libraries.some((library) => reach(library, name));
       else if (!program.has(header)) {
         program.add(header);

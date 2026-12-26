@@ -68,6 +68,7 @@ type Props = {
   close: () => void;
   start: number;
   openSetup: () => void;
+  openProject: () => void;
   startTour: () => void;
 };
 function Row({
@@ -95,6 +96,7 @@ export function Preferences({
   close,
   start,
   openSetup,
+  openProject,
   startTour,
 }: Props) {
   const [tab, go] = useState(start);
@@ -268,6 +270,14 @@ export function Preferences({
             detail={t("Choose the standards and the strictness with examples.")}
           >
             <button type="button" className="pref-button" onClick={openSetup}>
+              {t("Open")}
+            </button>
+          </Row>
+          <Row
+            name={t("Project settings")}
+            detail={t("Header folders and defines of this workspace.")}
+          >
+            <button type="button" className="pref-button" onClick={openProject}>
               {t("Open")}
             </button>
           </Row>

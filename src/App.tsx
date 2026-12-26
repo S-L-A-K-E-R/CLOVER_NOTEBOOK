@@ -99,6 +99,9 @@ import { AddKeyDialog } from "./workbench/AddKeyDialog";
 import { AccountPicture } from "./workbench/GitHubAccount";
 import { GitHubPanel } from "./workbench/GitHubPanel";
 import { basename } from "./paths";
+import { ProjectDialog } from "./workbench/ProjectDialog";
+import { changeProject } from "./project/changeProject";
+import { projectOptions } from "./project/projectOptions";
 import { NewBranchDialog } from "./workbench/NewBranchDialog";
 import { NewRepositoryDialog } from "./workbench/NewRepositoryDialog";
 import { RemoveRepositoryDialog } from "./workbench/RemoveRepositoryDialog";
@@ -647,6 +650,9 @@ function Workbench({
       col: p.col,
     });
   }
+  // The program whose project settings are on show.
+  const program =
+    (isRunnable(file) ? file : w.files.find((f) => isRunnable(f)))?.name ?? "";
   // Bars, menus and new files follow the language of the open file.
   const language = file
     ? languageOf(file, w.files)
@@ -1052,6 +1058,25 @@ function Workbench({
       r={r}
       s={s}
       onProblem={onProblem}
+      addHeaderFolder={(folder) => {
+        setWorkspace((old) => {
+          const built = old.files.find((f) => f.id === r.owner)?.name ?? "";
+          const { include, defines } = projectOptions(old.files, built);
+          return changeProject(old, built, {
+            include: [...include.filter((other) => other !== folder), folder],
+            defines,
+          });
+        });
+        r.clearProblems();
+        notify(
+          t(
+            "Added {folder} to the header folders of this project. Run again.",
+            {
+              folder,
+            },
+          ),
+        );
+      }}
       openSource={(doc) => openFromTerminal({ doc })}
       jumpToAnalysis={(cell, line) => {
         const source = r.coverage?.file ?? r.profile?.file;
@@ -1603,7 +1628,22 @@ function Workbench({
           close={close}
           start={dialog.tab}
           openSetup={() => showDialog({ type: "setup", language })}
+          openProject={() => showDialog({ type: "project" })}
           startTour={commands.startTour}
+        />
+      )}
+      {dialog?.type === "project" && (
+        <ProjectDialog
+          workspace={w}
+          program={program}
+          save={(options) =>
+            setWorkspace((old) => changeProject(old, program, options))
+          }
+          openFile={(path) => {
+            const doc = w.files.find((f) => f.name === path);
+            if (doc) open({ doc });
+          }}
+          close={close}
         />
       )}
       {dialog?.type === "setup" && (

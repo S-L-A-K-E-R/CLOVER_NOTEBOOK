@@ -14,6 +14,7 @@ import {
   EyeOff,
   FilePlus2,
   ExternalLink,
+  FolderCog,
   FolderGit2,
   FolderInput,
   FolderOpen,
@@ -301,6 +302,11 @@ export function applicationMenus(
         label: t("Compiler settings"),
         do: () => c.showSettings(1),
         icon: <SlidersHorizontal />,
+      },
+      {
+        label: t("Project settings…"),
+        do: () => c.showDialog({ type: "project" }),
+        icon: <FolderCog />,
       },
       {
         label: t("Terminal settings"),

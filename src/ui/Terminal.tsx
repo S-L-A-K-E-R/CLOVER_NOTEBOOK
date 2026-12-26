@@ -4,6 +4,7 @@ import { Coverage } from "./Coverage";
 import { isReversed } from "./direction";
 import { Visualizer } from "./Visualizer";
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -206,6 +207,8 @@ type Props = {
   reattach?: () => void;
   jumpToAnalysis: (cell: number, line: number) => void;
   onProblem: (p: Problem) => void;
+  // Has the compiler find headers in this folder of the project.
+  addHeaderFolder: (folder: string) => void;
   notify: Notify;
   // Opens a right-click menu, in the window that the terminal is in.
   openMenu: (e: React.MouseEvent, items: Action[]) => void;
@@ -498,6 +501,7 @@ export function Terminal({
   onTop,
   reattach,
   onProblem,
+  addHeaderFolder,
   notify,
   jumpToAnalysis,
   openMenu,
@@ -778,14 +782,30 @@ export function Terminal({
           {r.problems.length === 0
             ? t("No problems reported.")
             : r.problems.map((p, i) => (
-                <button key={i} onClick={() => onProblem(p)}>
-                  <span className={p.severity}>
-                    {t(severities[p.severity])}
-                  </span>
-                  <b>{p.file && `${p.file}:${p.line}:${p.col}`}</b>
-                  {p.message}
-                  {p.hint && <span className="format-hint">{p.hint}</span>}
-                </button>
+                <Fragment key={i}>
+                  <button onClick={() => onProblem(p)}>
+                    <span className={p.severity}>
+                      {t(severities[p.severity])}
+                    </span>
+                    <b>{p.file && `${p.file}:${p.line}:${p.col}`}</b>
+                    {p.message}
+                    {p.hint && <span className="format-hint">{p.hint}</span>}
+                  </button>
+                  {p.folders && (
+                    <div className="problem-fixes">
+                      {p.folders.slice(0, 4).map((folder) => (
+                        <button
+                          key={folder}
+                          className="link"
+                          disabled={r.busy}
+                          onClick={() => addHeaderFolder(folder)}
+                        >
+                          {t("Look for headers in {folder}", { folder })}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </Fragment>
               ))}
           {r.linkReport && (
             <LinkerHelp runner={r} report={r.linkReport} open={openSource} />
