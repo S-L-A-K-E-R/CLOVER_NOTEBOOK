@@ -11,12 +11,12 @@ import {
 import { execute } from "../src/runtime/execute.ts";
 import { ProgramMistake } from "../src/runtime/mistakes.ts";
 import type { Event } from "../src/runtime/protocol.ts";
-import { compileChecks } from "../scripts/checks-object.mjs";
+import { compileObject } from "../scripts/run-objects.mjs";
 
 // Runs C programs with checks, as the compiler worker builds them.
 let toolchain: Awaited<ReturnType<typeof createToolchain>>;
 before(async () => {
-  const object = await compileChecks();
+  const object = await compileObject("checks");
   toolchain = await createToolchain();
   const { runtime } = toolchain;
   const run = runtime.run.bind(runtime);
