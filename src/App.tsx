@@ -99,6 +99,7 @@ import { AddKeyDialog } from "./workbench/AddKeyDialog";
 import { AccountPicture } from "./workbench/GitHubAccount";
 import { GitHubPanel } from "./workbench/GitHubPanel";
 import { basename } from "./paths";
+import { useLiveCheck } from "./runtime/useLiveCheck";
 import { ProjectDialog } from "./workbench/ProjectDialog";
 import { changeProject } from "./project/changeProject";
 import { projectOptions } from "./project/projectOptions";
@@ -639,7 +640,7 @@ function Workbench({
     }
     const index = cellIndex(p.file);
     const doc = w.files.find((f) =>
-      index === undefined ? f.name === p.file : f.id === r.owner,
+      index === undefined ? f.name === p.file : f.id === shownProblems.owner,
     );
     if (!doc) return r.show("Terminal");
     if (s.dock === "Full screen" || narrow) hideTerminal();
@@ -650,6 +651,7 @@ function Workbench({
       col: p.col,
     });
   }
+  const shownProblems = useLiveCheck(w, file, s, r);
   // The program whose project settings are on show.
   const program =
     (isRunnable(file) ? file : w.files.find((f) => isRunnable(f)))?.name ?? "";
@@ -1007,7 +1009,10 @@ function Workbench({
         : f.name,
       settings: s,
       md: f.name.endsWith(".md"),
-      problems: !c || r.owner === f.id ? r.problems : emptyProblems,
+      problems:
+        !c || shownProblems.owner === f.id
+          ? shownProblems.problems
+          : emptyProblems,
       onSleep: (wake) => editors.current.sleeps(id, wake),
       onReady: (v) => {
         if (v) editors.current.ready(id, v);
@@ -1056,11 +1061,13 @@ function Workbench({
   const terminal = (
     <Terminal
       r={r}
+      problems={shownProblems.problems}
       s={s}
       onProblem={onProblem}
       addHeaderFolder={(folder) => {
         setWorkspace((old) => {
-          const built = old.files.find((f) => f.id === r.owner)?.name ?? "";
+          const built =
+            old.files.find((f) => f.id === shownProblems.owner)?.name ?? "";
           const { include, defines } = projectOptions(old.files, built);
           return changeProject(old, built, {
             include: [...include.filter((other) => other !== folder), folder],
@@ -1488,6 +1495,7 @@ function Workbench({
         editing={!fileViews.View}
         settings={s}
         runner={r}
+        problems={shownProblems.problems}
         position={navigation.position}
         sync={sync.status}
         repository={repository}

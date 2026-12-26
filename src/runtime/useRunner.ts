@@ -17,6 +17,7 @@ import {
   type NeededFile,
 } from "../editor/linker";
 import { explainFormats } from "../editor/format";
+import { liveCheck, type LiveCheck } from "../editor/liveCheck";
 import type { Look } from "../editor/clangSymbols";
 import { completionSource } from "../editor/completion";
 import { instrument } from "./instrument";
@@ -79,6 +80,7 @@ import {
   type Trace,
   type TrialBuild,
   type Looked,
+  type CheckQuery,
   type LookQuery,
 } from "./protocol";
 import { msg, plural, t, translateMessage } from "../i18n/translate.ts";
@@ -297,6 +299,53 @@ export function useRunner(
       return "";
     }
   }
+  // The mistakes in a file, or in the program that a header belongs to. Returns
+  // nothing if something more important came first.
+  async function check(file: Doc): Promise<Problem[] | undefined> {
+    if (running.current) return;
+    let program: LiveCheck | undefined;
+    try {
+      program = liveCheck(file, workspace.files, sessions.get(file.id)?.steps);
+    } catch {
+      return;
+    }
+    if (!program) return [];
+    const { root, code, fileName, language, alone, place } = program;
+    const { port1, port2 } = new MessageChannel();
+    const query: CheckQuery = {
+      ...inProject({
+        base: base(),
+        settings: s,
+        code,
+        fileName,
+        notebook: !!root.cells,
+        files: workspace.files
+          .filter(
+            (f) =>
+              f.id !== root.id &&
+              (isHeader(f.name) || (s.project && isSource(f.name))),
+          )
+          .map((f) => ({ path: f.name, content: f.source })),
+      }),
+      check: { language, header: alone, reply: port2 },
+    };
+    getCompiler().postMessage(query, [port2]);
+    const found = await new Promise<Problem[] | undefined>((resolve) => {
+      const timer = window.setTimeout(() => finish(), 120_000);
+      function finish(problems?: Problem[]) {
+        clearTimeout(timer);
+        port1.close();
+        resolve(problems);
+      }
+      port1.onmessage = ({ data }) => finish(data || undefined);
+    });
+    return found && explained(place(found), root);
+  }
+  const explained = (problems: Problem[], root: Doc) =>
+    explainMissingHeaders(
+      explainCells(explainFormats(problems, root, workspace.files)),
+      workspace,
+    );
   async function understand({ language, only, ...program }: Look) {
     if (running.current) throw Error(t("Wait for the current run to finish."));
     const { port1, port2 } = new MessageChannel();
@@ -903,20 +952,13 @@ export function useRunner(
         return;
       }
       const current = revision.current === builtRevision;
-      const explained =
+      const linkable =
         current && !notebook && !e.bytes
           ? explainLinks(e.problems, e.text, [file, ...linked], sources)
           : { problems: e.problems, report: undefined };
       if (current) {
-        setLinkReport(explained.report);
-        setProblems(
-          explainMissingHeaders(
-            explainCells(
-              explainFormats(explained.problems, file, workspace.files),
-            ),
-            workspace,
-          ),
-        );
+        setLinkReport(linkable.report);
+        setProblems(explained(linkable.problems, file));
       }
       if (e.bytes && automatic) {
         neededFiles.current.set(file.id, needed);
@@ -933,7 +975,7 @@ export function useRunner(
       }
       if (e.text) append(e.text, e.bytes ? "info" : "error");
       if (!e.bytes) {
-        const issue = explained.problems.find((p) => p.severity === "error");
+        const issue = linkable.problems.find((p) => p.severity === "error");
         if (notebook && issue) {
           const origin = cellIndex(issue.file) ?? -1;
           const i = ordered && notebook[origin] ? origin : (selected ?? origin);
@@ -1022,6 +1064,7 @@ export function useRunner(
       run({ ...doc, executionMode: "top-to-bottom" }, index),
     stop,
     complete,
+    check,
     understand,
     tryLibrary,
     clear: () => setLog([]),

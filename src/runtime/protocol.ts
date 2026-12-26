@@ -45,6 +45,15 @@ export type LookQuery = Build & {
     reply: MessagePort;
   };
 };
+// The mistakes in a program, while the user types. A newer one replaces it.
+export type CheckQuery = Build & {
+  check: {
+    language: Language;
+    // A header by itself, whose functions nothing uses.
+    header: boolean;
+    reply: MessagePort;
+  };
+};
 export type Looked = { text: string } | { error: string };
 export type Compiled =
   | { type: "loading"; percent: number }

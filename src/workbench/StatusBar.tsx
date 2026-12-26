@@ -18,6 +18,7 @@ import { languageNames, type Language } from "../language";
 import type { Doc, Settings } from "../model";
 import { basename } from "../paths";
 import type { Runner } from "../runtime/useRunner";
+import type { Problem } from "../notebook";
 import { encodingName } from "../textFormat";
 import { IconButton, TextOnly } from "../ui/common";
 import { isRunnable } from "../workspace";
@@ -58,6 +59,7 @@ export function StatusBar({
   editing,
   settings: s,
   runner: r,
+  problems,
   position,
   sync,
   repository,
@@ -68,6 +70,7 @@ export function StatusBar({
   editing: boolean;
   settings: Settings;
   runner: Runner;
+  problems: Problem[];
   position: number[];
   sync: SyncStatus;
   repository: RepositoryState;
@@ -85,9 +88,9 @@ export function StatusBar({
       </button>
       <button title={t("Problems")} onClick={() => c.togglePanel("Problems")}>
         {textOnly ? <span>{t("Errors")}</span> : <CircleX />}
-        {r.problems.filter((d) => d.severity === "error").length}
+        {problems.filter((d) => d.severity === "error").length}
         {textOnly ? <span>{t("Warnings")}</span> : <TriangleAlert />}
-        {r.problems.filter((d) => d.severity === "warning").length}
+        {problems.filter((d) => d.severity === "warning").length}
       </button>
       <button
         className={r.busy ? "busy" : ""}

@@ -190,6 +190,8 @@ export type Settings = ThemeSettings & {
   reveal: "On run" | "On input or error" | "Manual";
   clear: boolean;
   inlineErrors: boolean;
+  // Whether Clang looks for mistakes while the user types.
+  liveCheck: boolean;
   autoComplete: boolean;
   print: PrintOptions;
 };
@@ -223,6 +225,7 @@ export const defaults: Settings = {
   reveal: "On run",
   clear: true,
   inlineErrors: true,
+  liveCheck: true,
   autoComplete: true,
   print: defaultPrintOptions,
 };
