@@ -192,6 +192,8 @@ export type Settings = ThemeSettings & {
   inlineErrors: boolean;
   // Whether Clang looks for mistakes while the user types.
   liveCheck: boolean;
+  // Programs stop at the first mistake with memory or arithmetic.
+  runChecks: boolean;
   autoComplete: boolean;
   print: PrintOptions;
 };
@@ -226,6 +228,7 @@ export const defaults: Settings = {
   clear: true,
   inlineErrors: true,
   liveCheck: true,
+  runChecks: false,
   autoComplete: true,
   print: defaultPrintOptions,
 };

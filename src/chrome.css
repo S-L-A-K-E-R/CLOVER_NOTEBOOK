@@ -902,6 +902,7 @@ dialog h2 {
   }
   .std,
   .layout-btns,
+  .top > .checks,
   .minor,
   .term-tools .icon:nth-child(2) {
     display: none;

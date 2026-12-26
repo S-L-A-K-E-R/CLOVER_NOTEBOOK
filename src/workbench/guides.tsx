@@ -143,6 +143,11 @@ export const guides: Guide[] = [
       </>,
       <>
         {rich(
+          "<b>Run with checks</b>, also the shield beside Run, stops at the first mistake with memory or numbers and shows its line.",
+        )}
+      </>,
+      <>
+        {rich(
           "<b>Run with coverage</b> colors the lines that ran and the ones that never did.",
         )}
       </>,

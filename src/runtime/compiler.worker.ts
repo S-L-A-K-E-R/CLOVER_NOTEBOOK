@@ -29,6 +29,12 @@ import {
   mountModern,
   type ModernManifest,
 } from "./modernToolchain.ts";
+import {
+  checkedCompile,
+  checkedLink,
+  checkedMemory,
+  checksObject,
+} from "./checkedBuild.ts";
 import type { LibraryBuild } from "../userLibraries/use.ts";
 import { supportParentPaths } from "./parentPaths.ts";
 import {
@@ -72,15 +78,25 @@ class CloverRuntime extends BrowserClangRuntime {
     string,
     { code: string; object: Uint8Array; log: string }
   >();
+  // Whether the program looks for its own mistakes while it runs.
+  private checked = false;
   private shared = "";
   private compiledFor = "";
 
-  prepare({ standard, cppStandard }: Settings, cpp: boolean, shared?: string) {
+  prepare(
+    { standard, cppStandard }: Settings,
+    cpp: boolean,
+    shared?: string,
+    checked = false,
+  ) {
+    this.checked = checked;
     this.cpp = cpp;
     this.modern = needsModern(standard, cpp);
     this.standards = { C: "-std=" + standard, CPP: "-std=" + cppStandard };
     // Without it nothing is kept, as for the queries of the editor.
-    this.shared = shared ? JSON.stringify(this.standards) + shared : "";
+    this.shared = shared
+      ? JSON.stringify([this.standards, checked]) + shared
+      : "";
     this.cacheTranslationUnits = false;
   }
 
@@ -94,11 +110,17 @@ class CloverRuntime extends BrowserClangRuntime {
   }) {
     const { compileArgs, language, input, code } = options;
     const own = compileArgs.some((arg) => arg.startsWith("-std="));
+    // What comes with Clover has no mistakes that the user could correct.
+    const checks = this.checked && !ourUnit.test(input) ? checkedCompile : [];
     const complete = {
       ...options,
       compileArgs: own
         ? compileArgs
-        : [this.standards[language === "C" ? "C" : "CPP"], ...compileArgs],
+        : [
+            this.standards[language === "C" ? "C" : "CPP"],
+            ...compileArgs,
+            ...checks,
+          ],
     };
     if (own || language === "C" || !this.shared) return super.compile(complete);
     if (this.compiledFor !== this.shared) this.compiledUnits.clear();
@@ -194,7 +216,10 @@ class CloverRuntime extends BrowserClangRuntime {
     return super.runWithOptions(
       module,
       out,
-      this.modern ? modernToolArguments(args, this.cpp) : args,
+      [
+        ...(this.modern ? modernToolArguments(args, this.cpp) : args),
+        ...(this.checked && args[0] === "wasm-ld" ? checkedLink : []),
+      ],
       ...rest,
     );
   }
@@ -204,9 +229,13 @@ class CloverRuntime extends BrowserClangRuntime {
   ) {
     const inputs = typeof objects === "string" ? [objects] : [...objects];
     inputs.push(...this.libraryObjects);
+    if (this.checked) inputs.push(checksObject);
     return super.link(inputs, ...options);
   }
 }
+
+// Source files that Clover adds to a program.
+const ourUnit = /^(__)?clover_\w+\.c$/;
 
 // Clang offers thousands of names after "std::", and what it understood of a
 // program is far longer than the program.
@@ -391,6 +420,21 @@ async function loadModern(base: string, runtime: CloverRuntime, cpp: boolean) {
     ready.catch(() => modernParts.delete(name));
   }
   await Promise.all(needed.map((name) => modernParts.get(name)));
+}
+
+// Downloads what finds mistakes with the first program that wants it.
+const checksReady = new WeakMap<CloverRuntime, Promise<void>>();
+function loadChecks(base: string, runtime: CloverRuntime) {
+  let ready = checksReady.get(runtime);
+  if (!ready) {
+    ready = fetchAsset(base + "checks.json")
+      .then((response) => response.json())
+      .then((info) => loadAsset(base, info.file, info))
+      .then((object) => runtime.memfs.addFile(checksObject, object));
+    checksReady.set(runtime, ready);
+    ready.catch(() => checksReady.delete(runtime));
+  }
+  return ready;
 }
 
 const languageOption = (path: string) => (isCppSource(path) ? "CPP" : "C");
@@ -684,6 +728,7 @@ async function build(job: Build, send = report) {
     const cpp = usesCpp(job);
     const modern = needsModern(job.settings.standard, cpp);
     if (modern) await loadModern(job.base, compiler, cpp);
+    if (job.checked) await loadChecks(job.base, compiler);
     const included = await librariesFor(job);
     logs = "";
     send({ type: "compiling" });
@@ -750,6 +795,7 @@ async function build(job: Build, send = report) {
         options,
         [...workspaceFiles, ...files].filter(({ path }) => !isSource(path)),
       ]),
+      job.checked,
     );
     try {
       compiler.libraryObjects.push(
@@ -783,7 +829,7 @@ __attribute__((constructor)) static void __clover_stdio(void) {
         cVersion: s.standard,
         cppVersion: s.cppStandard,
         workspaceFiles,
-        maxWasmMemoryBytes: 128 * 1024 * 1024,
+        maxWasmMemoryBytes: job.checked ? checkedMemory : 128 * 1024 * 1024,
         compileArgs: options,
       })
       .catch((e) => {

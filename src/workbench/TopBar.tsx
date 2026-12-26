@@ -5,6 +5,7 @@ import {
   PanelLeft,
   Play,
   Search,
+  ShieldCheck,
   Square,
   SquareTerminal,
 } from "lucide-react";
@@ -140,6 +141,20 @@ export function TopBar({
         {(cpp ? s.cppStandard : s.standard).toUpperCase()}
         <ChevronDown />
       </button>
+      <IconButton
+        label={t("Run with checks")}
+        textLabel={t("Checks")}
+        title={
+          s.runChecks
+            ? t("Checks are on: a run stops at mistakes with memory or numbers")
+            : t("Run with checks: stop at mistakes with memory or numbers")
+        }
+        className={"checks" + (s.runChecks ? " mint" : "")}
+        aria-pressed={s.runChecks}
+        onClick={() => c.changeSettings({ runChecks: !s.runChecks })}
+      >
+        <ShieldCheck />
+      </IconButton>
       <div className={"run " + (r.busy ? "stop" : "")}>
         <button
           disabled={!r.busy && !canRun}

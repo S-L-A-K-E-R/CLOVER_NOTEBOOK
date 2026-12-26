@@ -272,6 +272,14 @@ export function Preferences({
             )}
           </Row>
           <Row
+            name={t("Run with checks")}
+            detail={t(
+              "Stop at the first mistake with memory or numbers and show its line. Programs run slower with it.",
+            )}
+          >
+            {check("runChecks")}
+          </Row>
+          <Row
             name={t("Guided setup")}
             detail={t("Choose the standards and the strictness with examples.")}
           >

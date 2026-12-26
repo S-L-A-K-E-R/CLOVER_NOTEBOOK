@@ -111,6 +111,12 @@ const phases: Record<Exclude<Phase, "Loading">, string> = {
   "Waiting for input": msg("Waiting for input"),
 };
 
+const inUserLanguage = (problems: Problem[]) =>
+  problems.map((problem) => ({
+    ...problem,
+    message: translateMessage(problem.message),
+  }));
+
 export function useRunner(
   workspace: Workspace,
   setWorkspace: Update,
@@ -652,6 +658,7 @@ export function useRunner(
       notebook: !!plan,
       fileName,
       files: buildFiles(),
+      checked: action === "run" && s.runChecks,
     });
     setPhase(ready ? "Compiling" : "Loading");
     arm(120);
@@ -693,7 +700,7 @@ export function useRunner(
     };
     const fail = (message: string) => {
       append(message, "error");
-      notify(message.slice(0, 130), "error");
+      notify(message.split("\n")[0].slice(0, 130), "error");
       if (s.reveal !== "Manual") show("Terminal");
       finish();
     };
@@ -848,6 +855,23 @@ export function useRunner(
                 "error",
               );
             }
+            if (e.leaks?.length) {
+              const lost = inUserLanguage(e.leaks);
+              append(
+                lost
+                  .map(
+                    ({ file, line, message }) => `${file}:${line}: ${message}`,
+                  )
+                  .join("\n"),
+                "info",
+              );
+              if (builtRevision === revision.current)
+                setProblems((found) => [...found, ...lost]);
+              notify(
+                t("Some memory was never freed. Problems shows where."),
+                "hint",
+              );
+            }
             if (e.files.length)
               notify(
                 plural(
@@ -864,7 +888,20 @@ export function useRunner(
               out.text += "\n" + translateMessage(e.message);
             }
             update(outputs);
-            fail(translateMessage(e.message));
+            if (e.problems?.length) {
+              const found = inUserLanguage(e.problems);
+              fail(
+                found
+                  .map(
+                    ({ file, line, message }) => `${file}:${line}: ${message}`,
+                  )
+                  .join("\n"),
+              );
+              if (builtRevision === revision.current) {
+                setProblems(explained(found, file));
+                if (s.reveal !== "Manual") show("Problems");
+              }
+            } else fail(translateMessage(e.message));
             break;
         }
       };
@@ -876,6 +913,7 @@ export function useRunner(
           bytes,
           visualize,
           watches: watched?.variables.length,
+          checked: build.checked,
           profile: timing?.sites.length,
           coverage: measurement?.sites.length,
           fileName,

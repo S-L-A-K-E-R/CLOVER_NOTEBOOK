@@ -220,6 +220,22 @@ Click the eye in the left rail. Enable **Capture on Run**, then run a file or a 
 - Expressions read captured values only. Decimal numbers, parentheses, arithmetic, comparisons and array subscripts are supported. Integer operations use arbitrary precision with division toward zero. Mixed arithmetic uses floating point. The evaluator does not model C casts or fixed-width overflow. Calls and assignments are rejected.
 - Capture uses a private instrumented build with the same source-size limit as coverage. For unsupported sources, including local macro definitions and `goto`, Clover skips capture and runs the original source. Disabling capture leaves ordinary runs unchanged.
 
+## Run with checks
+
+The shield beside **Run** turns checks on. A program then stops at its first mistake with memory or numbers, and Problems shows the line, the calls that led there, and where the memory was allocated or freed. Without checks, such a program often seems to work.
+
+It finds:
+
+- reads and writes outside of arrays, variables and memory from `malloc` or `new`, also in functions such as `strcpy`, `sprintf`, `scanf` and `fgets`
+- memory that is used after `free`, freed twice, or freed with an address that `malloc` did not return
+- variables that are used after the end of their block, and elements that a `std::vector` does not have
+- null pointers
+- signed integers that overflow, division by zero, shifts by too many bits, and conversions from `double` that don't fit
+- functions that end without the value they should return, in C++
+- memory that was never freed, once a program has ended. A notebook keeps its memory for the next cell, so it doesn't tell.
+
+It works in C, C++ and notebooks. Programs calculate somewhat slower with checks and are built without optimization. Those that allocate very often are much slower. It does not find variables that are read before they have a value, although memory from `malloc` is filled with `0xBE` so that this shows. Your own libraries and the ones of Clover Notebook run without checks, except for what they do with memory from `malloc` through the C library.
+
 ## Code coverage
 
 Choose **Run → Run with coverage** for a C file or notebook. The report measures the active source only. It counts function entries, declarations and executable statements, and true/false outcomes for `if`, `while`, `do` and conditional `for` loops. Switch arms count through their statements. Short-circuit operands and ternaries have no separate outcome counters.

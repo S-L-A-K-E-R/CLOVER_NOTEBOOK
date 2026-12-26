@@ -59,7 +59,8 @@ CHECK("formatter, format_context, basic_format_context, format_parse_context, ba
 }
 CHECK("wformat_context, wformat_parse_context, make_wformat_args, wformat_args, wformat_string") {
     int x = whole(5);
-    wformat_args args = make_wformat_args(x);
+    auto store = make_wformat_args(x);
+    wformat_args args = store;
     wformat_string<int> pattern = L"{}";
     return format(L"{} {}", Wide{3}, L"z") == L"<3> z" && vformat(L"{:3}", args) == L"  5" && pattern.get() == L"{}";
 }
@@ -73,7 +74,8 @@ CHECK("format_to, format_to_n, format_to_n_result, formatted_size") {
 CHECK("vformat, vformat_to, make_format_args, format_args, basic_format_args, format_error") {
     int x = whole(7);
     string text;
-    format_args args = make_format_args(x);
+    auto store = make_format_args(x);
+    format_args args = store;
     static_assert(is_same_v<format_args, basic_format_args<format_context>>);
     vformat_to(back_inserter(text), "{}", args);
     try { text += vformat("{:d", args); } catch (const format_error &) { return text == "7" && vformat("{:02}", args) == "07"; }
