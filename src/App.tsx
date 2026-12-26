@@ -3,6 +3,13 @@
 import { BrandMark } from "./ui/Brand";
 import { ImportPreview } from "./ui/ImportPreview";
 import { Variables } from "./ui/Variables";
+import { DebuggerPanel } from "./ui/Debugger";
+import { DebugBar } from "./workbench/DebugBar";
+import {
+  useBreakpoints,
+  useDebugger,
+  type Mark,
+} from "./workbench/useDebugger";
 import { listenForHints } from "./editor/hints";
 import "./ui/focus.css";
 import {
@@ -34,7 +41,12 @@ import { Notice } from "./workbench/Notice";
 import { viewOf } from "./ui/childWindow";
 import { rememberLook } from "./loading/look";
 import { motionScale } from "./motionSpeed";
-import { languageOf, workspaceLanguage, type Language } from "./language";
+import {
+  isCodeFile,
+  languageOf,
+  workspaceLanguage,
+  type Language,
+} from "./language";
 import { cellIndex, type Problem } from "./notebook";
 import { err } from "./runtime/protocol";
 import { useRunner, type WantedRun } from "./runtime/useRunner";
@@ -224,6 +236,7 @@ type Arrival = {
 
 const emptyProblems: Problem[] = [];
 const noProjects: Project[] = [];
+const noMarks: Mark[] = [];
 
 export default function App({
   initial,
@@ -368,6 +381,7 @@ function Workbench({
   const addCell = useRef<(kind: Kind) => void>(() => {});
   const tree = useFileTree(w);
   const selection = useFileSelection(w, tree.rows);
+  const breakpoints = useBreakpoints(w.files);
   const r = useRunner(
     w,
     setWorkspace,
@@ -375,6 +389,7 @@ function Workbench({
     notify,
     userLibraries.list,
     (wanted) => showDialog({ type: "trust", run: wanted }),
+    breakpoints.start,
   );
   // Continues with what the user wanted to run, once they trust the code.
   const wantedRun = useRef<WantedRun>(undefined);
@@ -466,6 +481,18 @@ function Workbench({
     navigation,
     showDialog,
     notify,
+  });
+  // The breakpoint whose condition is being written, as "id:line".
+  const [condition, setCondition] = useState<string>();
+  const debug = useDebugger({
+    kept: breakpoints,
+    runner: r,
+    workspace: w,
+    file,
+    notify,
+    // On a narrow screen it would cover the code.
+    show: () => !narrow && setSide("Debugger"),
+    openFile: (doc) => open({ doc }),
   });
   const fileCommands = useFileCommands({
     workspace: w,
@@ -797,6 +824,8 @@ function Workbench({
     else notify(t("There is no text or code to print here."), "hint");
   }
 
+  // Any C or C++ file, also a header with functions in it.
+  const canStop = !!file && !file.cells && isCodeFile(file.name);
   const commands: Commands = {
     ...fileCommands,
     downloadWebPage: markdownExport.downloadWebPage,
@@ -842,6 +871,19 @@ function Workbench({
     format: () => void format(),
     run,
     runCurrent,
+    debug: () => {
+      if (file && !r.busy && isRunnable(file))
+        void r.run(file, undefined, "debug");
+    },
+    step: debug.stopped ? debug.go : undefined,
+    toggleBreakpoint() {
+      const view = file && editors.current.get(file.id);
+      if (view && canStop)
+        debug.toggle(
+          file.id,
+          view.state.doc.lineAt(view.state.selection.main.head).number,
+        );
+    },
     stop: () => r.stop(),
     showDialog,
     showSettings: (tab = 0) => showDialog({ type: "settings", tab }),
@@ -994,7 +1036,40 @@ function Workbench({
         r.panel === "Coverage" && r.coverage?.file.id === f.id
           ? r.coverage.lines.filter((l) => l.cell === i)
           : undefined,
-      playbackLine: highlighted?.cell === i ? highlighted.line : undefined,
+      playbackLine:
+        !c && debug.line
+          ? debug.line
+          : highlighted?.cell === i
+            ? highlighted.line
+            : undefined,
+      breakpoints: canStop ? (debug.marks[f.id] ?? noMarks) : undefined,
+      onBreakpoint: (line) => debug.toggle(f.id, line),
+      onMoveBreakpoints: (marks) => debug.change(f.id, marks),
+      onBreakpointMenu: (line, x, y) => {
+        const mark = debug.marks[f.id]?.find((mark) => mark.line === line);
+        openMenu(
+          "breakpoint",
+          [
+            {
+              label: mark ? t("Remove breakpoint") : t("Add breakpoint"),
+              key: "F9",
+              do: () => debug.toggle(f.id, line),
+            },
+            {
+              label: mark?.condition
+                ? t("Change the condition…")
+                : t("Stop only if…"),
+              do: () => {
+                if (!mark) debug.toggle(f.id, line);
+                setCondition(`${f.id}:${line}`);
+                setSide("Debugger");
+              },
+            },
+          ],
+          x,
+          y,
+        );
+      },
       before: c ? undefined : fileChanges.shown?.before,
       onChangeCounts: fileChanges.setCounts,
       complete: (text, pos, kind) => r.complete(f, i, text, pos, kind),
@@ -1369,6 +1444,20 @@ function Workbench({
                 showDialog={showDialog}
               />
             )}
+            {side === "Debugger" && (
+              <DebuggerPanel
+                debug={debug}
+                files={w.files}
+                start={
+                  r.busy || !isRunnable(file) || file?.cells
+                    ? undefined
+                    : commands.debug
+                }
+                open={(doc, line) => open({ doc, line })}
+                editing={condition}
+                edit={setCondition}
+              />
+            )}
             {side === "Variables" && (
               <Variables
                 key={file?.id}
@@ -1393,6 +1482,18 @@ function Workbench({
           />
           {w.untrusted && (
             <TrustBar ask={() => showDialog({ type: "trust" })} />
+          )}
+          {debug.active && (
+            <DebugBar
+              debug={debug}
+              stop={() => r.stop()}
+              showPlace={() => {
+                const doc = w.files.find(
+                  ({ name }) => name === debug.frame?.file,
+                );
+                if (doc) open({ doc, line: debug.frame?.line });
+              }}
+            />
           )}
           <div
             className={"content " + (s.dock === "Right" ? "split" : "")}
@@ -1845,7 +1946,7 @@ function Workbench({
           {t("Drop files to open")}
         </div>
       )}
-      {r.busy && (
+      {r.busy && !debug.stopped && (
         <button
           className="progress"
           ref={rise}

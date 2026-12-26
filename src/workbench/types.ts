@@ -1,3 +1,4 @@
+import type { Go } from "../runtime/debugger/protocol";
 import type { ReactNode } from "react";
 import type { EditorView } from "@codemirror/view";
 import type { RenamePlan, Target } from "../editor/symbols";
@@ -155,6 +156,11 @@ export type Commands = {
 
   run: () => void;
   runCurrent: () => void;
+  // Starts the debugger, or does nothing while a program runs.
+  debug: () => void;
+  // Missing unless a program is stopped in it.
+  step?: (go: Go) => void;
+  toggleBreakpoint: () => void;
   stop: () => void;
 
   showDialog: (dialog: Dialog) => void;

@@ -68,6 +68,7 @@ import type { UserLibrary } from "../userLibraries/library";
 import { librariesFor, trialName, trialProgram } from "../userLibraries/use";
 import { explainMissingHeaders } from "../userLibraries/missing";
 import type { Paste } from "./paste";
+import type { DebugCommand, DebugStart, Stopped } from "./debugger/protocol";
 import {
   err,
   type Build,
@@ -101,13 +102,22 @@ export type Entry = {
   text: string;
 };
 export type WantedRun = [file: Doc, selected?: number, action?: Action];
-type Phase = "Idle" | "Loading" | "Compiling" | "Running" | "Waiting for input";
+type Phase =
+  "Idle" | "Loading" | "Compiling" | "Running" | "Paused" | "Waiting for input";
+/** A program in the debugger. */
+export type Debugging = {
+  // The text of each file when it was built, by path.
+  sources: Map<string, string>;
+  // Missing while the program runs.
+  stopped?: Stopped;
+};
 type Update = Dispatch<SetStateAction<Workspace>>;
 type Session = { steps: Step[]; traces: Trace[]; language: Language };
 const phases: Record<Exclude<Phase, "Loading">, string> = {
   Idle: msg("Idle"),
   Compiling: msg("Compiling"),
   Running: msg("Running"),
+  Paused: msg("Paused"),
   "Waiting for input": msg("Waiting for input"),
 };
 
@@ -126,6 +136,8 @@ export function useRunner(
   libraries: UserLibrary[],
   // Asked before untrusted code would run, with what the user wanted to run.
   askTrust: (wanted: WantedRun) => void,
+  // What the debugger starts with.
+  debugStart: () => DebugStart,
 ) {
   // Object spread preserves this runner's marker across stale edits.
   // Structured clones, exports and a fresh runner all start a new session.
@@ -152,6 +164,7 @@ export function useRunner(
   const [coverage, setCoverage] = useState<Coverage>();
   const [visualization, setVisualization] = useState<Playback>();
   const [ready, setReady] = useState(false);
+  const [debugging, setDebugging] = useState<Debugging>();
   const [linkReport, setLinkReport] = useState<LinkReport>();
   const [selection, selectSources] = useState<{
     target: string;
@@ -396,6 +409,7 @@ export function useRunner(
     running.current = false;
     setPhase("Idle");
     setFocus("");
+    setDebugging(undefined);
     ticket.current = undefined;
   }
   function stop(reason = t("Stopped"), kind: NoticeKind = "hint") {
@@ -432,6 +446,19 @@ export function useRunner(
         answer: value,
       });
     else executor.current?.postMessage(value);
+  }
+  /** Tells the program in the debugger what to do or to show. */
+  function debug(command: DebugCommand) {
+    if (!debugging) return;
+    if (command.go) {
+      setDebugging({ ...debugging, stopped: undefined });
+      setPhase("Running");
+      arm(pendingLimit.current);
+    }
+    // While the program runs, the ticket belongs to a question of its own.
+    if (!debugging.stopped) return answer({ debug: command });
+    answer({ debug: command }, ticket.current);
+    ticket.current = undefined;
   }
   function sendLine(line: string | null, id?: string) {
     append(line === null ? "^D\n" : line + "\n", "in");
@@ -524,6 +551,11 @@ export function useRunner(
         "error",
       );
     }
+    if (action === "debug" && notebook)
+      return notify(
+        t("The debugger works with C and C++ files. A notebook has none yet."),
+        "hint",
+      );
     const { problem } = projectOptions(workspace.files, file.name);
     if (problem) return notify(problem, "error");
     const session = sessions.get(file.id);
@@ -593,7 +625,7 @@ export function useRunner(
     setLinkReport(undefined);
     setPercent(0);
     if (s.clear) setLog([]);
-    if (action === "run" || analyze) {
+    if (action === "run" || action === "debug" || analyze) {
       setProfile(undefined);
       setCoverage(undefined);
       setVisualization(undefined);
@@ -612,7 +644,10 @@ export function useRunner(
       ].join(" · "),
       "cmd",
     );
-    if ((!notebook && s.reveal === "On run") || action !== "run")
+    if (
+      (!notebook && s.reveal === "On run") ||
+      (action !== "run" && action !== "debug")
+    )
       show("Terminal");
     const siblings = workspace.files.filter(
       (f) => f.id !== file.id && !f.cells,
@@ -659,6 +694,7 @@ export function useRunner(
       fileName,
       files: buildFiles(),
       checked: action === "run" && s.runChecks,
+      debug: action === "debug",
     });
     setPhase(ready ? "Compiling" : "Loading");
     arm(120);
@@ -707,6 +743,15 @@ export function useRunner(
     const launch = (bytes: Uint8Array<ArrayBuffer>) => {
       setPhase("Running");
       arm(pendingLimit.current);
+      if (build.debug)
+        setDebugging({
+          sources: new Map([
+            [fileName, build.code],
+            ...build.files.map(
+              ({ path, content }) => [path, content] as [string, string],
+            ),
+          ]),
+        });
       const outputs = new Map<number, Output>();
       let index = -1,
         hasFrame = false;
@@ -805,6 +850,12 @@ export function useRunner(
             setPhase("Waiting for input");
             update(outputs);
             if (analyze || s.reveal !== "Manual") show("Terminal");
+            break;
+          case "stopped":
+            clearTimeout(timeout.current);
+            ticket.current = e.ticket;
+            setPhase("Paused");
+            setDebugging((now) => now && { ...now, stopped: e.stopped });
             break;
           case "frame":
             setFrame(e);
@@ -914,6 +965,7 @@ export function useRunner(
           visualize,
           watches: watched?.variables.length,
           checked: build.checked,
+          debug: build.debug ? debugStart() : undefined,
           profile: timing?.sites.length,
           coverage: measurement?.sites.length,
           fileName,
@@ -1026,7 +1078,7 @@ export function useRunner(
           show(current && e.problems.length ? "Problems" : "Terminal");
         notify(issue?.message || t("Build failed. See terminal."), "error");
         finish();
-      } else if (action !== "run" && !analyze) {
+      } else if (action === "check" || action === "wasm") {
         if (action === "wasm")
           download(basename(file.name).replace(/\.[^.]+$/, ".wasm"), e.bytes);
         append(t("Build succeeded"), "ok");
@@ -1057,6 +1109,8 @@ export function useRunner(
     watches,
     profile,
     coverage,
+    debugging,
+    debug,
     visualization,
     stepIndex,
     setStepIndex,

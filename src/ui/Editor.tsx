@@ -1,3 +1,5 @@
+import { breakpointGutter, showBreakpoints } from "../editor/breakpoints";
+import type { Mark } from "../workbench/useDebugger";
 import { lineChanges } from "../editor/lineChanges";
 import { coverageMarks, displayCoverage } from "../editor/coverage";
 import type { CoverageLine } from "../runtime/coverage";
@@ -329,6 +331,11 @@ export type EditorProps = {
   mini?: boolean;
   coverage?: CoverageLine[];
   playbackLine?: number;
+  // Where the debugger stops. Missing where it can't.
+  breakpoints?: Mark[];
+  onBreakpoint?: (line: number) => void;
+  onMoveBreakpoints?: (marks: Mark[]) => void;
+  onBreakpointMenu?: (line: number, x: number, y: number) => void;
   // An earlier version, to mark what changed since. Undefined marks nothing,
   // and null is for a file that is new as a whole.
   before?: string | null;
@@ -370,6 +377,13 @@ export function Editor(p: EditorProps) {
     const parts = [
       semanticSource.of(() => props.current),
       askClang.of((...query) => props.current.complete(...query)),
+      p.breakpoints
+        ? breakpointGutter({
+            toggle: (line) => props.current.onBreakpoint?.(line),
+            move: (marks) => props.current.onMoveBreakpoints?.(marks),
+            menu: (line, x, y) => props.current.onBreakpointMenu?.(line, x, y),
+          })
+        : [],
       lineNumbers(),
       coverageMarks,
       conflictActions,
@@ -586,6 +600,10 @@ export function Editor(p: EditorProps) {
   useEffect(() => {
     view.current?.dispatch({ effects: displayCoverage.of(p.coverage ?? []) });
   }, [p.coverage, p.identity, p.name, created]);
+  useEffect(() => {
+    if (view.current && p.breakpoints)
+      showBreakpoints(view.current, p.breakpoints);
+  }, [p.breakpoints, p.identity, p.name, created]);
   useEffect(() => {
     const v = view.current;
     if (!v || p.before === undefined) return;

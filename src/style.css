@@ -254,7 +254,8 @@ footer {
   width: 18px;
   height: 18px;
 }
-.top > .checks svg {
+.top > .checks svg,
+.top > .debug svg {
   width: 18px;
   height: 18px;
 }

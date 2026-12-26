@@ -30,8 +30,23 @@ const encodedConstant = (value: number) => {
   return [...bytes, value];
 };
 
+/** Skips where blocks and loops begin. */
+function insideOf(wasm: Uint8Array, start: number) {
+  const read = reader(wasm, start);
+  let at = start;
+  while (wasm[at] === 2 || wasm[at] === 3) {
+    // Their results: none, one type, or the number of a type.
+    read.at = at + 1;
+    read.signed();
+    at = read.at;
+  }
+  return at;
+}
+
 /** Where a program can stop: at the start of each line that does something. */
 function pointsOf(
+  // The instructions, which the addresses count from.
+  code: Uint8Array,
   rows: Row[],
   functions: Map<number, CodeFunction>,
   bodies: { start: number; end: number }[],
@@ -43,7 +58,6 @@ function pointsOf(
     const found = functions.get(start);
     while (next < rows.length && rows[next].address < start) next++;
     if (!found || found.implicit) continue;
-    let last = "";
     let began = false;
     for (; next < rows.length && rows[next].address < end; next++) {
       const { address, file, line, body, end: over } = rows[next];
@@ -52,16 +66,15 @@ function pointsOf(
       if (!began || over || !line) continue;
       // Of several at one place, the last says what comes.
       const after = rows[next + 1];
-      if (after?.address === address && !after.end && after.line) {
+      // A stop before a loop would only happen once.
+      const at = insideOf(code, address);
+      if (after?.address <= at && !after.end && after.line) {
         after.body ||= body;
         continue;
       }
-      const place = file + ":" + line;
-      if (place === last) continue;
-      last = place;
       if (!isOwn(file)) continue;
       const entry = points.at(-1)?.function !== found;
-      points.push({ file, line, function: found, address, entry });
+      points.push({ file, line, function: found, address: at, entry });
     }
   }
   return points;
@@ -96,7 +109,13 @@ export function withStops(
     bodies.push({ start: read.at - code.start, end: end - code.start });
     read.at = end;
   }
-  const points = pointsOf(rows, functions, bodies, isOwn);
+  const points = pointsOf(
+    wasm.subarray(code.start, code.end),
+    rows,
+    functions,
+    bodies,
+    isOwn,
+  );
 
   const call = [0x10, ...encoded(hook)];
   const parts: Uint8Array[] = [Uint8Array.from(encoded(count))];

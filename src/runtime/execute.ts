@@ -106,7 +106,7 @@ export async function execute(job: Execute, host: Host) {
     debugSession(
       job.bytes,
       (file) => ownFiles.has(file),
-      job.debug.breakpoints,
+      job.debug,
       () => wasi.inst.exports,
       (stopped) => {
         flush();
@@ -283,6 +283,7 @@ export async function execute(job: Execute, host: Host) {
   const checked = job.checked
     ? checks(job.bytes, mem, (file) => ownFiles.has(file) || isCell(file))
     : undefined;
+  let nextBreath = 0;
   const ending = endings();
   const traces = stackTraces();
   const imports = {
@@ -308,11 +309,11 @@ export async function execute(job: Execute, host: Host) {
         debug_check: debug.check,
         debug_wait: holdAll(debug.stop),
         // Messages of the page only arrive while nothing runs.
-        debug_breathe: holdAll(() =>
-          host.async
-            ? new Promise((resolve) => setTimeout(resolve))
-            : undefined,
-        ),
+        debug_breathe: holdAll(() => {
+          if (!host.async || performance.now() < nextBreath) return undefined;
+          nextBreath = performance.now() + 50;
+          return new Promise((resolve) => setTimeout(resolve));
+        }),
       }),
       ...recording?.imports,
       ...profile?.imports,

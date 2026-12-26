@@ -1,6 +1,7 @@
 // Works out watches and the conditions of breakpoints, such as `list->size > 3`,
 // with the types and rules of C. It never changes the program and calls none of
 // its functions.
+import { msg } from "../../i18n/translate.ts";
 import type { Type } from "./debugInfo.ts";
 import type { Item, Tools } from "./values.ts";
 import { libraryView } from "./libraryTypes.ts";
@@ -61,8 +62,8 @@ function tokens(text: string) {
     if (!match)
       throw new Unsupported(
         /["{}]/.test(text.slice(at))
-          ? "Texts and braces don't work here"
-          : "This is not a complete expression",
+          ? msg("Texts and braces don't work here")
+          : msg("This is not a complete expression"),
       );
     const [, number, ending, name, character, mark] = match;
     if (number !== undefined)
@@ -121,14 +122,16 @@ export function evaluate(
     all[next].kind === "mark" && all[next].text === mark;
   const take = (mark: string) => is(mark) && !!++next;
   function need(mark: string) {
-    if (!take(mark)) throw new Unsupported("This is not a complete expression");
+    if (!take(mark))
+      throw new Unsupported(msg("This is not a complete expression"));
   }
   const isFloat = (type: Type) => type.kind === "number" && type.of === "float";
   // Small types become int, as C does before it calculates.
   function promoted(type: Type): Numeric {
     if (type.kind === "choice")
       return type.signed || type.size < 4 ? int : plainTypes["unsigned int"];
-    if (type.kind !== "number") throw new Unsupported("This needs a number");
+    if (type.kind !== "number")
+      throw new Unsupported(msg("This needs a number"));
     if (type.of === "float") return type;
     if (type.size < 4) return int;
     return type.of === "signed" || type.of === "unsigned"
@@ -181,7 +184,7 @@ export function evaluate(
         value: BigInt(item.at!),
       };
     if (item.type.kind === "record")
-      throw new Unsupported("This needs a number");
+      throw new Unsupported(msg("This needs a number"));
     return { type: item.type, value: tools.scalar(item) };
   }
   const truth = (item: Item) => {
@@ -224,7 +227,7 @@ export function evaluate(
       const { type } = pointer;
       const size = BigInt((type.kind === "pointer" && type.to.size) || 1);
       if (left.type.kind === "pointer" && right.type.kind === "pointer") {
-        if (mark !== "-") throw new Unsupported("This needs a number");
+        if (mark !== "-") throw new Unsupported(msg("This needs a number"));
         return {
           type: int,
           value: (BigInt(one) - BigInt(two)) / size,
@@ -235,7 +238,7 @@ export function evaluate(
         isFloat(other.type) ||
         (mark !== "+" && !(mark === "-" && pointer === left))
       )
-        throw new Unsupported("This needs a number");
+        throw new Unsupported(msg("This needs a number"));
       const step = BigInt(other.value!) * size;
       const from = BigInt(pointer.value!);
       return {
@@ -246,7 +249,7 @@ export function evaluate(
     if (mark === "<<" || mark === ">>") {
       const type = promoted(left.type);
       if (isFloat(type) || isFloat(right.type))
-        throw new Unsupported("This needs a whole number");
+        throw new Unsupported(msg("This needs a whole number"));
       const value = BigInt(converted(type, one).value!);
       const by = BigInt.asUintN(6, BigInt(two));
       return converted(type, mark === "<<" ? value << by : value >> by);
@@ -259,12 +262,12 @@ export function evaluate(
       if (mark === "-") return converted(type, a - b);
       if (mark === "*") return converted(type, a * b);
       if (mark === "/") return converted(type, a / b);
-      throw new Unsupported("This needs a whole number");
+      throw new Unsupported(msg("This needs a whole number"));
     }
     const a = BigInt(converted(type, one).value!);
     const b = BigInt(converted(type, two).value!);
     if ((mark === "/" || mark === "%") && !b)
-      throw new Unsupported("Division by zero");
+      throw new Unsupported(msg("Division by zero"));
     const results: Record<string, () => bigint> = {
       "+": () => a + b,
       "-": () => a - b,
@@ -284,21 +287,23 @@ export function evaluate(
     if (from.type.kind === "record") {
       const view = libraryView(tools, from);
       const inner = view?.single && view.items(0, 1)[0]?.item;
-      if (!inner) throw new Unsupported("This is not a pointer");
+      if (!inner) throw new Unsupported(msg("This is not a pointer"));
       return inner.type.kind === "pointer" ? tools.target(inner) : inner;
     }
     if (from.type.kind !== "pointer")
-      throw new Unsupported("This is not a pointer");
+      throw new Unsupported(msg("This is not a pointer"));
     if (from.type.to.kind === "nothing")
-      throw new Unsupported("A void pointer does not say what it points to");
+      throw new Unsupported(
+        msg("A void pointer does not say what it points to"),
+      );
     return tools.target(from);
   }
   function member(item: Item, name: string): Item {
     const from = tools.direct(item);
     if (from.type.kind !== "record")
-      throw new Unsupported("This is not a structure");
+      throw new Unsupported(msg("This is not a structure"));
     const found = tools.field(from, name);
-    if (!found) throw new Unsupported("It has no part with this name");
+    if (!found) throw new Unsupported(msg("It has no part with this name"));
     return found;
   }
   function indexed(item: Item, index: Item): Item {
@@ -306,11 +311,11 @@ export function evaluate(
     if (from.type.kind === "record") {
       const view = libraryView(tools, from);
       if (!view || view.text !== undefined || view.named)
-        throw new Unsupported("This has no numbered elements");
+        throw new Unsupported(msg("This has no numbered elements"));
       const at = Number(used(index).value);
       const found =
         at >= 0 && at < view.size ? view.items(at, at + 1)[0] : undefined;
-      if (!found) throw new Unsupported("There is no such element");
+      if (!found) throw new Unsupported(msg("There is no such element"));
       return found.item;
     }
     return pointed(calculate("+", from, index));
@@ -344,11 +349,11 @@ export function evaluate(
       if (type.kind === "pointer")
         return { type, value: BigInt.asUintN(32, BigInt(used(item).value!)) };
       if (type.kind === "record")
-        throw new Unsupported("This conversion does not work here");
+        throw new Unsupported(msg("This conversion does not work here"));
       return converted(type, used(item).value!);
     }
     if (is("++") || is("--"))
-      throw new Unsupported("This would change a value");
+      throw new Unsupported(msg("This would change a value"));
     if (take("-")) {
       const { type, value } = used(single());
       const of = promoted(type);
@@ -362,14 +367,14 @@ export function evaluate(
     if (take("~")) {
       const { type, value } = used(single());
       if (typeof value !== "bigint")
-        throw new Unsupported("This needs a whole number");
+        throw new Unsupported(msg("This needs a whole number"));
       return converted(promoted(type), ~value);
     }
     if (take("*")) return pointed(single());
     if (take("&")) {
       const item = tools.direct(single());
       if (item.at === undefined || item.bits)
-        throw new Unsupported("This has no address");
+        throw new Unsupported(msg("This has no address"));
       const { type, at } = item;
       return {
         type: { kind: "pointer", name: type.name + " *", size: 4, to: type },
@@ -393,7 +398,7 @@ export function evaluate(
         );
       const octal = /^0\d/.test(part.text);
       if (octal && /[89]/.test(part.text))
-        throw new Unsupported("This is not a complete expression");
+        throw new Unsupported(msg("This is not a complete expression"));
       const value = BigInt(octal ? "0o" + part.text.slice(1) : part.text);
       const large = part.ending.includes("ll") || value > 0xffffffffn;
       const unsigned =
@@ -418,20 +423,20 @@ export function evaluate(
     }
     if (part.kind === "name") {
       const found = names.find(part.text);
-      if (is("(")) throw new Unsupported("Watches can't call functions");
+      if (is("(")) throw new Unsupported(msg("Watches can't call functions"));
       if (found) return found;
       if (part.text === "true" || part.text === "false")
         return answer(part.text === "true");
       if (part.text === "NULL" || part.text === "nullptr")
         return converted(int, 0n);
-      throw new Unsupported("There is no variable with this name here");
+      throw new Unsupported(msg("There is no variable with this name here"));
     }
     if (part.kind === "mark" && part.text === "(") {
       const inner = whole();
       need(")");
       return inner;
     }
-    throw new Unsupported("This is not a complete expression");
+    throw new Unsupported(msg("This is not a complete expression"));
   }
   function after(item: Item): Item {
     for (;;) {
@@ -441,16 +446,17 @@ export function evaluate(
         const index = whole();
         need("]");
         item = indexed(item, index);
-      } else if (is("(")) throw new Unsupported("Watches can't call functions");
+      } else if (is("("))
+        throw new Unsupported(msg("Watches can't call functions"));
       else if (is("++") || is("--"))
-        throw new Unsupported("This would change a value");
+        throw new Unsupported(msg("This would change a value"));
       else return item;
     }
   }
   function partName() {
     const part = all[next++];
     if (part.kind !== "name")
-      throw new Unsupported("This is not a complete expression");
+      throw new Unsupported(msg("This is not a complete expression"));
     return part.text;
   }
   function binary(least: number): Item {
@@ -497,12 +503,12 @@ export function evaluate(
       return whole();
     }
     if (is("=") || /^[-+*/%&|^]=$/.test(all[next].text))
-      throw new Unsupported("This would change a value. Compare with ==");
+      throw new Unsupported(msg("This would change a value. Compare with =="));
     return condition;
   }
   const result = whole();
   if (all[next].kind !== "end")
-    throw new Unsupported("This is not a complete expression");
+    throw new Unsupported(msg("This is not a complete expression"));
   return result;
 }
 
@@ -510,6 +516,6 @@ export function evaluate(
 export function holds(item: Item, tools: Tools) {
   const { type, value, at } = tools.direct(item);
   if (type.kind === "array") return !!at;
-  if (type.kind === "record") throw new Unsupported("This needs a number");
+  if (type.kind === "record") throw new Unsupported(msg("This needs a number"));
   return !!(value ?? tools.scalar({ type, at }));
 }

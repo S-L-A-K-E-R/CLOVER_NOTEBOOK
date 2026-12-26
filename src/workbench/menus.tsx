@@ -1,6 +1,7 @@
 import { redo, toggleComment, undo } from "@codemirror/commands";
 import { gotoLine } from "@codemirror/search";
 import {
+  Bug,
   BookOpen,
   Camera,
   ChevronsDownUp,
@@ -269,6 +270,23 @@ export function applicationMenus(
                 ]),
           ]
         : []),
+      ...(file?.cells
+        ? []
+        : [
+            {
+              label: t("Debug program"),
+              icon: <Bug />,
+              key: "Ctrl F8",
+              do: c.debug,
+              disabled: r.busy || !canRun,
+            },
+            {
+              label: t("Add or remove a breakpoint"),
+              key: "F9",
+              do: c.toggleBreakpoint,
+              disabled: !hasCode,
+            },
+          ]),
       {
         label: t("Run with checks"),
         checked: s.runChecks,
@@ -367,6 +385,7 @@ export function paletteActions(c: Commands, s: Settings): Action[] {
     { label: "GitHub", do: c.showRepositories },
     { label: t("Commit"), do: () => c.showSide("Commit") },
     { label: t("Variables"), do: () => c.showSide("Variables") },
+    { label: t("Debugger"), do: () => c.showSide("Debugger") },
     { label: t("TODO Explorer"), do: () => c.showSide("TODO Explorer") },
     { label: t("Libraries"), do: () => c.showSide("Libraries") },
     { label: t("History"), do: () => c.showSide("History") },

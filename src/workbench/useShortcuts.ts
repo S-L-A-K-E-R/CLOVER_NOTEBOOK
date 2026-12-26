@@ -49,7 +49,22 @@ export function useShortcuts({
       if (dialogOpen) return;
       if (e.key === "F8" && !mod && !e.altKey) {
         if (e.shiftKey) commands.stop();
+        else if (commands.step) commands.step("on");
         else commands.run();
+      } else if (e.key === "F8" && mod && !e.altKey && !e.shiftKey)
+        commands.debug();
+      else if (commands.step && !mod && !e.altKey && e.key === "F7")
+        commands.step(e.shiftKey ? "out" : "into");
+      else if (
+        commands.step &&
+        !mod &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.key === "F10"
+      )
+        commands.step("over");
+      else if (e.key === "F9" && !mod && !e.altKey && inEditor(e)) {
+        commands.toggleBreakpoint();
       } else if (mod && k === "enter" && !inEditor(e)) commands.runCurrent();
       // The rest acts on the main window, which may be out of sight.
       else if (!inMainWindow) return;

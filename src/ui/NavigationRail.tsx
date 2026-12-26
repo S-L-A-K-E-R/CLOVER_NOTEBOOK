@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import {
+  Bug,
   Boxes,
   Eye,
   Files,
@@ -31,6 +32,7 @@ const panels: [Side, LucideIcon][] = [
   [msg("History"), History],
   [msg("TODO Explorer"), ListTodo],
   [msg("Variables"), Eye],
+  [msg("Debugger"), Bug],
 ];
 
 const captions: Record<Side, string> = {
@@ -42,6 +44,7 @@ const captions: Record<Side, string> = {
   History: msg("History"),
   "TODO Explorer": msg("TODO"),
   Variables: msg("Vars"),
+  Debugger: msg("Debug"),
 };
 
 // Widths here are design sizes. The interface scale is applied on display.

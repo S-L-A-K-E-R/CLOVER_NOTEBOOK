@@ -4,6 +4,7 @@ import { msg, t } from "../i18n/translate.ts";
 
 export const actions = {
   run: msg("Run"),
+  debug: msg("Debug"),
   check: msg("Build"),
   wasm: msg("Export"),
   visualize: msg("Visualize"),

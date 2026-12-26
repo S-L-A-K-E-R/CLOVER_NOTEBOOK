@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import {
+  Bug,
   ChevronDown,
   MoreHorizontal,
   PanelLeft,
@@ -30,7 +31,7 @@ import {
   type MenuName,
   type Menus,
 } from "./types";
-import { t } from "../i18n/translate";
+import { keyNames, t } from "../i18n/translate";
 
 export function TopBar({
   file,
@@ -155,6 +156,20 @@ export function TopBar({
       >
         <ShieldCheck />
       </IconButton>
+      {!file?.cells && (
+        <IconButton
+          label={t("Debug program")}
+          textLabel={t("Debug")}
+          title={t("Debug: stop at breakpoints and look at values ({key})", {
+            key: keyNames("Ctrl + F8"),
+          })}
+          className="debug"
+          disabled={r.busy || !canRun}
+          onClick={c.debug}
+        >
+          <Bug />
+        </IconButton>
+      )}
       <div className={"run " + (r.busy ? "stop" : "")}>
         <button
           disabled={!r.busy && !canRun}

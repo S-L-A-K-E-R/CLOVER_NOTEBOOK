@@ -7,7 +7,7 @@ import type { Chart } from "../charts.ts";
 import type { Picture, Sound } from "../media.ts";
 import type { Problem } from "../notebook.ts";
 import type { LibraryBuild } from "../userLibraries/use.ts";
-import type { Breakpoint, DebugCommand, Stopped } from "./debugger/protocol.ts";
+import type { DebugCommand, DebugStart, Stopped } from "./debugger/protocol.ts";
 export type Source = { path: string; content: string };
 // A program reads the exact bytes of a file.
 export type RunFile = { path: string; data: Uint8Array };
@@ -82,7 +82,7 @@ export type Execute = {
   profile?: number;
   watches?: number;
   checked?: boolean;
-  debug?: { breakpoints: Breakpoint[] };
+  debug?: DebugStart;
   notebook?: {
     count: number;
     previous: Trace[];

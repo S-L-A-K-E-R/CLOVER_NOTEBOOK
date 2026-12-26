@@ -10,6 +10,7 @@ export type Look = {
   opened: string[];
   watches: string[];
 };
+export type DebugStart = { breakpoints: Breakpoint[]; look: Look };
 export type DebugCommand = {
   breakpoints?: Breakpoint[];
   look?: Look;
@@ -30,10 +31,10 @@ export type Row = {
 };
 export type StackFrame = { name: string; file: string; line: number };
 export type Stopped = {
-  reason: "breakpoint" | "step" | "pause" | "crash";
+  reason: "start" | "breakpoint" | "step" | "pause" | "crash";
   // Why it crashed, or what is wrong with the condition of the breakpoint.
   message?: string;
-  threads: { id: number; frames: StackFrame[] }[];
+  threads: { id: number; frames: StackFrame[]; hidden: number }[];
   // The thread that stopped, and what is on show.
   current: number;
   thread: number;

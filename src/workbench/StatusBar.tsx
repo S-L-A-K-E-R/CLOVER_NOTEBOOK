@@ -96,7 +96,11 @@ export function StatusBar({
         className={r.busy ? "busy" : ""}
         onClick={() => (r.busy ? c.togglePanel("Terminal") : c.showSettings(1))}
       >
-        {r.busy ? <LoaderCircle className="spin" /> : <i className="dot" />}
+        {r.busy && !r.debugging?.stopped ? (
+          <LoaderCircle className="spin" />
+        ) : (
+          <i className="dot" />
+        )}
         {r.busy ? r.status : "Clang 22"}
         <span className="platform">{!r.busy && "· WebAssembly"}</span>
       </button>

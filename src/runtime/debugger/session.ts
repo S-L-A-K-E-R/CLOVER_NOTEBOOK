@@ -1,5 +1,6 @@
 // Runs a program in the debugger. It decides where the program stops, and tells
 // the page what is there: the functions that are running and their variables.
+import { msg } from "../../i18n/translate.ts";
 import { reader, wasmSections } from "../bytes.ts";
 import { lineTable } from "../debugLines.ts";
 import type { Answer } from "../protocol.ts";
@@ -10,14 +11,7 @@ import {
   type Variable,
 } from "./debugInfo.ts";
 import { evaluate, holds, Unsupported } from "./expression.ts";
-import type {
-  Breakpoint,
-  DebugCommand,
-  Go,
-  Look,
-  Row,
-  Stopped,
-} from "./protocol.ts";
+import type { DebugCommand, DebugStart, Go, Row, Stopped } from "./protocol.ts";
 import { stackSize, withStops } from "./stops.ts";
 import { Unreadable, values, type Item, type Part } from "./values.ts";
 
@@ -36,6 +30,7 @@ const state = {
   functions: 5,
 };
 const mostFrames = 65536;
+const mostShown = 200;
 const everywhere = 0xffffffff;
 const pageSize = 65536;
 
@@ -127,7 +122,7 @@ export type DebugSession = ReturnType<typeof debugSession>;
 export function debugSession(
   program: Uint8Array,
   isOwn: (file: string) => boolean,
-  given: Breakpoint[],
+  given: DebugStart,
   exports: () => WebAssembly.Exports,
   /** Shows the page where the program is and waits for what to do. */
   ask: (stopped: Stopped) => Promise<Answer> | Answer,
@@ -161,7 +156,7 @@ export function debugSession(
     memory,
     word: (at) => {
       if (at <= 0 || at + 4 > memory().byteLength)
-        throw new Unreadable("Outside of the memory of the program");
+        throw new Unreadable(msg("Outside of the memory of the program"));
       return word(at);
     },
     global,
@@ -172,7 +167,7 @@ export function debugSession(
     },
   });
 
-  let breakpoints = given;
+  let { breakpoints, look } = given;
   // By the number of the point.
   let conditions = new Map<number, string>();
   function arm() {
@@ -201,11 +196,16 @@ export function debugSession(
   const framesNow = () =>
     new Uint32Array(memory(), get("frames"), get("depth") * 2).slice();
 
-  type Step = { go: Go; depth: number; function?: number; thread: number };
+  type Step = {
+    go: Go;
+    depth: number;
+    function?: number;
+    thread: number;
+  };
   let step: Step | undefined;
+  let asked = false;
   let reason: Stopped["reason"] = "step";
   let message: string | undefined;
-  let look: Look = { frame: 0, opened: [], watches: [] };
 
   function stackOf(id: number) {
     const frames = id === thread ? framesNow() : waiting.get(id)?.frames;
@@ -251,7 +251,7 @@ export function debugSession(
   };
   function itemOf(variable: Variable, base: number): Item {
     const at = variable.place(base, machine);
-    if (at === undefined) throw new Unreadable("Its place is not known");
+    if (at === undefined) throw new Unreadable(msg("Its place is not known"));
     return { type: variable.type, at };
   }
 
@@ -286,7 +286,7 @@ export function debugSession(
   const said = (error: unknown) =>
     error instanceof Unreadable || error instanceof Unsupported
       ? error.message
-      : "This can't be shown";
+      : msg("This can't be shown");
   function rowOf(part: Part, path: string, opened: Set<string>): Row {
     const row: Row = {
       name: part.name,
@@ -339,6 +339,12 @@ export function debugSession(
           file: points[point].file,
           line: points[point].line,
         })),
+      }))
+      .map(({ id, frames }) => ({
+        id,
+        // An endless recursion would be too long to show.
+        frames: frames.slice(0, mostShown),
+        hidden: Math.max(0, frames.length - mostShown),
       }))
       .filter(({ frames }) => frames.length);
     const shown = threads.some(({ id }) => id === look.thread)
@@ -417,6 +423,7 @@ export function debugSession(
     }
     if (command.look) look = command.look;
     if (command.pause) {
+      asked = true;
       step = undefined;
       set("limit", everywhere);
       for (const other of waiting.values()) other.limit = everywhere;
@@ -444,27 +451,35 @@ export function debugSession(
     /** Prepares the program, before its first instruction. */
     start() {
       about = wasm().clover_debug_state();
-      const size = mostFrames * 8 + points.length * 9;
+      const size = mostFrames * 8 + points.length * 13;
       const at = wasm().memory.grow(Math.ceil(size / pageSize)) * pageSize;
       set("frames", at);
       set("most", mostFrames);
       set("functions", at + mostFrames * 8);
-      set("armed", at + mostFrames * 8 + points.length * 8);
-      new Uint32Array(memory(), get("functions"), points.length * 2).set(
-        points.flatMap(({ function: around }) => [
-          numbers.get(around)!,
-          stackSize(program, code + around.start),
-        ]),
+      set("armed", at + mostFrames * 8 + points.length * 12);
+      const lines = new Map<string, number>();
+      new Uint32Array(memory(), get("functions"), points.length * 3).set(
+        points.flatMap(({ function: around, file, line, entry }) => {
+          const place = file + ":" + line;
+          if (!lines.has(place)) lines.set(place, lines.size);
+          return [
+            numbers.get(around)!,
+            stackSize(program, code + around.start),
+            lines.get(place)! * 2 + Number(entry),
+          ];
+        }),
       );
       arm();
+      // Without a breakpoint, the first line is as good a place as any.
+      if (!breakpoints.length) set("limit", everywhere);
     },
     /** Whether to stop at this point. */
-    check(number: number) {
+    check(number: number, again: number) {
       const point = points[number];
       const depth = get("depth");
       message = undefined;
       const armed = new Uint8Array(memory(), get("armed") + number, 1)[0];
-      if (armed) {
+      if (armed && !again) {
         const condition = conditions.get(number);
         reason = "breakpoint";
         if (!condition) return 1;
@@ -478,7 +493,10 @@ export function debugSession(
         }
       }
       if (depth > get("limit")) return 0;
-      reason = step ? "step" : "pause";
+      // Only a pause stops in the middle of a line.
+      if (again && !asked) return 0;
+      reason = step ? "step" : asked ? "pause" : "start";
+      asked = false;
       // Another call on the same line, after the one that just ended.
       if (
         step?.go === "over" &&

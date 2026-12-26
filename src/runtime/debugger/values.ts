@@ -1,5 +1,6 @@
 // Reads the variables of a stopped program: what a value is in one line, and
 // what is inside of it.
+import { msg } from "../../i18n/translate.ts";
 import type { DebugInfo, Field, Machine, Type } from "./debugInfo.ts";
 import { libraryView } from "./libraryTypes.ts";
 
@@ -37,7 +38,7 @@ export function values(machine: Reader) {
   const view = () => new DataView(machine.memory());
   function check(at: number, size: number) {
     if (at <= 0 || at + size > machine.memory().byteLength)
-      throw new Unreadable("Outside of the memory of the program");
+      throw new Unreadable(msg("Outside of the memory of the program"));
   }
 
   /** A number, a character, a pointer or an enumeration. */
@@ -225,7 +226,8 @@ export function values(machine: Reader) {
           );
           return special.single ? (size ? shown.slice(1, -1) : "empty") : shown;
         }
-        if (type.declared) throw new Unreadable("Its type is not known here");
+        if (type.declared)
+          throw new Unreadable(msg("Its type is not known here"));
         if (depth > 1) return "{…}";
         const fields = plainFields(item);
         return joined(
