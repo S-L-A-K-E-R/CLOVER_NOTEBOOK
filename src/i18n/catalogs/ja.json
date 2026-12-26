@@ -279,6 +279,7 @@
   "and {count} other headers": {
     "other": "ほか {count} 個のヘッダー"
   },
+  "And {number} more": "ほか {number} 件",
   "Animation speed": "アニメーションの速さ",
   "Another Clover tab is syncing. Close it, then reload this one.": "別の Clover のタブが同期しています。それを閉じて、このタブを再読み込みしてください。",
   "Another tab synced newer work. Reload this one to continue.": "別のタブが新しい作業を同期しました。続けるには、このタブを再読み込みしてください。",
@@ -389,6 +390,7 @@
   "Check the conversion and argument order. This {name} conversion expects {type}.": "変換指定と引数の順序を確認してください。{name} のこの変換指定には {type} が必要です。",
   "Check the destination type.": "格納先の型を確認してください。",
   "Check the path. If {header} belongs to a library, add that library under Libraries, with + beside Your libraries.": "パスを確認してください。{header} がライブラリのものなら、「ライブラリ」の「自分のライブラリ」の横にある + で追加してください。",
+  "Check these yourself, because they could mean another file:": "別のファイルを指している可能性があるため、次の箇所はご自身で確認してください:",
   "Check your connection, then close the file and open it again.": "接続を確認し、ファイルを閉じて開き直してください。",
   "Checked integer arithmetic": "検査付き整数演算",
   "Checking {current}…": "{current} をチェック中…",
@@ -728,6 +730,7 @@
   "Files": "ファイル",
   "Files downloaded": "ダウンロードしたファイル",
   "Files that Git leaves out, such as compiled ones": "ビルドの生成物など、Git が無視するファイル",
+  "Files that use it": "これを使っているファイル",
   "Files with conflicts": "競合のあるファイル",
   "Files, folders and paths": "ファイル、フォルダー、パス",
   "Filter by text or file": "テキストまたはファイルで絞り込む",
@@ -1029,7 +1032,6 @@
   "Move to": "移動先",
   "Move to…": "移動先を選ぶ…",
   "Moved <b>{file}</b>": "<b>{file}</b> を移動",
-  "Moving does not edit your code. Check the #include lines that use the old location.": "移動してもコードは変わりません。以前の場所を使っている #include 行を確認してください。",
   "Multiple definitions of {symbol}.": "{symbol} の定義が複数あります。",
   "Multiple main functions in this build.": "このビルドに main 関数が複数あります。",
   "Multiple matches for {name}. Use Search to choose a file.": "{name} に一致するものが複数あります。検索からファイルを選んでください。",
@@ -1761,8 +1763,15 @@
   "Up": "上へ移動",
   "Up to date. Last checked at {time}.": "最新の状態です。最終確認: {time}。",
   "Update": "更新",
+  "Update {count} paths": {
+    "other": "{count} 件のパスを更新する"
+  },
   "Update {name}": "{name} を更新",
   "Update library": "ライブラリを更新",
+  "Updated {count} paths in {files}": {
+    "other": "{files}の {count} 件のパスを更新しました"
+  },
+  "Updated paths in <b>{file}</b>": "<b>{file}</b> のパスを更新",
   "Updates": "新機能",
   "US Letter": "US レター",
   "Use": "使う",

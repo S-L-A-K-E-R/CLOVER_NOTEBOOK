@@ -76,6 +76,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/userLibraries/`                 | The user's own libraries: reading, checking and describing them, and which a program uses |
 | `src/checks/`, `src/webLimits.ts`    | Checks for every library feature, and what the web build cannot offer                     |
 | `src/workspace.ts`                   | Workspace rules without React: tabs, files, folders, name checks, inserting includes      |
+| `src/references/`                    | What names a renamed or moved file in other files, and the new paths to write there       |
 | `src/minimap.ts`                     | The minimap's layout and colored words. `src/ui/Minimap.ts` draws them.                   |
 | `src/tutorial/`                      | The two tutorials: a notebook written as one Markdown file, and a C file                  |
 | `src/workbench/news/`                | The updates under "What’s new", one file each in `entries/`, and their window             |
@@ -151,7 +152,9 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 
 **How Rename, Go to definition and Find references work:** `symbols.ts` is the entry point. `symbolIndex.ts` reads each program, meaning a `.c` file or notebook with the workspace headers it includes. `expand.ts` expands macros while keeping where each token was written, and `cParser.ts` works out what every name refers to, including the structure a field belongs to. When a name's meaning is unclear, refuse the rename instead of guessing.
 
-**How they work in C++:** `clangSymbols.ts` asks Clang instead, for every program that has C++ or shares a header with it. `clangTree.ts` reads what Clang prints about a program. Where that leaves a name open, Clang reads the program again with other names in it, and its complaints tell what the name belongs to. A rename is only offered if the program means the same afterwards, which comparing both trees shows. To test a change, rename every name of real programs.
+**How other files follow a rename or a move:** `references/mentions.ts` finds the paths written in a file, by its type, and `references/update.ts` works out which file each one means, before and after, and how to write it now. It takes two workspaces, so every way to rename or move can use it through `changePaths` in `useNaming.ts`. An `#include` must reach the same file afterwards, which a unit test checks with random moves. When several files could be meant, the user decides.
+
+**How rename and references work in C++:** `clangSymbols.ts` asks Clang instead, for every program that has C++ or shares a header with it. `clangTree.ts` reads what Clang prints about a program. Where that leaves a name open, Clang reads the program again with other names in it, and its complaints tell what the name belongs to. A rename is only offered if the program means the same afterwards, which comparing both trees shows. To test a change, rename every name of real programs.
 
 **How the languages work:** the English text in the code is also the key of its translations, `src/i18n/catalogs/*.json`. `load.ts` downloads the catalog of the language in use, and a text without a translation shows in English. `scripts/two-way-css.ts` turns left and right around in our stylesheets for languages written from right to left, and `src/ui/direction.css` keeps code, charts and the brand as they are.
 

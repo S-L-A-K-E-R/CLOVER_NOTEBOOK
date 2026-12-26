@@ -316,6 +316,7 @@
     "one": "und {count} weiterer Header",
     "other": "und {count} weitere Header"
   },
+  "And {number} more": "Und {number} weitere",
   "Animation speed": "Animationstempo",
   "Another Clover tab is syncing. Close it, then reload this one.": "Ein anderer Clover-Tab synchronisiert. Schließen Sie ihn und laden Sie diesen neu.",
   "Another tab synced newer work. Reload this one to continue.": "Ein anderer Tab hat neuere Arbeit synchronisiert. Laden Sie diesen neu, um fortzufahren.",
@@ -426,6 +427,7 @@
   "Check the conversion and argument order. This {name} conversion expects {type}.": "Prüfen Sie die Umwandlung und die Reihenfolge der Argumente. Diese Umwandlung von {name} erwartet {type}.",
   "Check the destination type.": "Prüfen Sie den Typ des Ziels.",
   "Check the path. If {header} belongs to a library, add that library under Libraries, with + beside Your libraries.": "Prüfen Sie den Pfad. Wenn {header} zu einer Bibliothek gehört, fügen Sie sie unter Bibliotheken hinzu, mit dem + neben Ihre Bibliotheken.",
+  "Check these yourself, because they could mean another file:": "Prüfen Sie diese Stellen selbst, denn sie könnten eine andere Datei meinen:",
   "Check your connection, then close the file and open it again.": "Prüfen Sie Ihre Verbindung, schließen Sie die Datei und öffnen Sie sie erneut.",
   "Checked integer arithmetic": "Geprüfte Ganzzahlarithmetik",
   "Checking {current}…": "{current} wird geprüft…",
@@ -769,6 +771,7 @@
   "Files": "Dateien",
   "Files downloaded": "Heruntergeladene Dateien",
   "Files that Git leaves out, such as compiled ones": "Dateien, die Git auslässt, etwa kompilierte",
+  "Files that use it": "Dateien, die darauf verweisen",
   "Files with conflicts": "Dateien mit Konflikten",
   "Files, folders and paths": "Dateien, Ordner und Pfade",
   "Filter by text or file": "Nach Text oder Datei filtern",
@@ -1070,7 +1073,6 @@
   "Move to": "Verschieben nach",
   "Move to…": "Verschieben nach…",
   "Moved <b>{file}</b>": "<b>{file}</b> verschoben",
-  "Moving does not edit your code. Check the #include lines that use the old location.": "Das Verschieben ändert Ihren Code nicht. Prüfen Sie #include-Zeilen, die den alten Ort verwenden.",
   "Multiple definitions of {symbol}.": "Mehrere Definitionen von {symbol}.",
   "Multiple main functions in this build.": "Mehrere main-Funktionen in diesem Build.",
   "Multiple matches for {name}. Use Search to choose a file.": "Mehrere Treffer für {name}. Wählen Sie über die Suche eine Datei aus.",
@@ -1808,8 +1810,17 @@
   "Up": "Nach oben",
   "Up to date. Last checked at {time}.": "Aktuell. Zuletzt geprüft um {time}.",
   "Update": "Aktualisieren",
+  "Update {count} paths": {
+    "one": "{count} Pfad anpassen",
+    "other": "{count} Pfade anpassen"
+  },
   "Update {name}": "{name} aktualisieren",
   "Update library": "Bibliothek aktualisieren",
+  "Updated {count} paths in {files}": {
+    "one": "{count} Pfad in {files} angepasst",
+    "other": "{count} Pfade in {files} angepasst"
+  },
+  "Updated paths in <b>{file}</b>": "Pfade in <b>{file}</b> angepasst",
   "Updates": "Neuigkeiten",
   "US Letter": "US Letter",
   "Use": "Verwenden",

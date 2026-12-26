@@ -1,0 +1,45 @@
+.path-updates {
+  min-width: 0;
+  margin: 12px 0;
+  padding: 0;
+  border: 0;
+}
+.path-updates legend {
+  padding: 0;
+  font-weight: 600;
+}
+.path-updates .check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 6px 0;
+}
+.path-updates .check input {
+  flex: none;
+  margin-top: 2px;
+}
+.path-updates ul {
+  max-height: 32vh;
+  margin: 6px 0;
+  padding: 4px 10px;
+  overflow: auto;
+  list-style: none;
+  background: var(--field);
+  border-radius: 6px;
+}
+.path-updates .place {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.path-updates small {
+  color: var(--muted);
+}
+.path-updates code {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.path-updates b {
+  color: var(--accent);
+  background: var(--shade);
+}

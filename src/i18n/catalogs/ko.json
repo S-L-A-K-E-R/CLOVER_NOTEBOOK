@@ -279,6 +279,7 @@
   "and {count} other headers": {
     "other": "외 헤더 {count}개"
   },
+  "And {number} more": "외 {number}개",
   "Animation speed": "애니메이션 속도",
   "Another Clover tab is syncing. Close it, then reload this one.": "다른 Clover 탭이 동기화하고 있습니다. 그 탭을 닫고 이 탭을 새로 고치세요.",
   "Another tab synced newer work. Reload this one to continue.": "다른 탭이 더 새로운 작업을 동기화했습니다. 계속하려면 이 탭을 새로 고치세요.",
@@ -389,6 +390,7 @@
   "Check the conversion and argument order. This {name} conversion expects {type}.": "변환 지정자와 인수의 순서를 확인하세요. {name}의 이 변환에는 {type}이(가) 필요합니다.",
   "Check the destination type.": "대상의 타입을 확인하세요.",
   "Check the path. If {header} belongs to a library, add that library under Libraries, with + beside Your libraries.": "경로를 확인하세요. {header}이(가) 라이브러리에 속한다면 라이브러리에서 내 라이브러리 옆의 +를 눌러 추가하세요.",
+  "Check these yourself, because they could mean another file:": "다른 파일을 가리킬 수 있으니 다음 위치는 직접 확인하세요:",
   "Check your connection, then close the file and open it again.": "연결을 확인한 다음 파일을 닫았다가 다시 여세요.",
   "Checked integer arithmetic": "오버플로를 검사하는 정수 연산",
   "Checking {current}…": "{current} 검사 중…",
@@ -728,6 +730,7 @@
   "Files": "파일",
   "Files downloaded": "다운로드한 파일",
   "Files that Git leaves out, such as compiled ones": "컴파일된 파일처럼 Git이 제외하는 파일",
+  "Files that use it": "이 항목을 사용하는 파일",
   "Files with conflicts": "충돌이 있는 파일",
   "Files, folders and paths": "파일, 폴더, 경로",
   "Filter by text or file": "텍스트나 파일로 필터링",
@@ -1029,7 +1032,6 @@
   "Move to": "이동할 위치",
   "Move to…": "이동할 위치…",
   "Moved <b>{file}</b>": "<b>{file}</b> 이동함",
-  "Moving does not edit your code. Check the #include lines that use the old location.": "이동해도 코드는 바뀌지 않습니다. 이전 위치를 사용하는 #include 줄을 확인하세요.",
   "Multiple definitions of {symbol}.": "{symbol}의 정의가 여러 개입니다.",
   "Multiple main functions in this build.": "이 빌드에 main 함수가 여러 개 있습니다.",
   "Multiple matches for {name}. Use Search to choose a file.": "{name}과(와) 일치하는 항목이 여러 개입니다. 검색에서 파일을 선택하세요.",
@@ -1761,8 +1763,15 @@
   "Up": "위로",
   "Up to date. Last checked at {time}.": "최신 상태입니다. 마지막 확인: {time}.",
   "Update": "업데이트",
+  "Update {count} paths": {
+    "other": "경로 {count}개 업데이트"
+  },
   "Update {name}": "{name} 업데이트",
   "Update library": "라이브러리 업데이트",
+  "Updated {count} paths in {files}": {
+    "other": "{files}에서 경로 {count}개를 업데이트했습니다"
+  },
+  "Updated paths in <b>{file}</b>": "<b>{file}</b>의 경로 업데이트함",
   "Updates": "업데이트",
   "US Letter": "US 레터",
   "Use": "사용",

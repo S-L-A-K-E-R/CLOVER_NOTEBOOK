@@ -655,16 +655,16 @@ function Workbench({
     language,
     workspace: w,
     setWorkspace,
+    because: history.because,
+    notify,
     others: others.map((p) => p.workspace),
     file,
     reveal: tree.reveal,
     moveFolder: tree.moveFolder,
-    onPathsChange: (renamed) => {
-      if (renamed && r.watches.enabled(renamed.id))
-        r.watches.message(
-          renamed.id,
-          t("Source changed. Run to refresh values."),
-        );
+    onPathsChange: (changed) => {
+      for (const { id } of changed)
+        if (r.watches.enabled(id))
+          r.watches.message(id, t("Source changed. Run to refresh values."));
       if (r.busy || r.profile || r.coverage || r.problems.length)
         r.clearProblems();
     },
@@ -1225,6 +1225,9 @@ function Workbench({
               renameFile: (f) => naming.create("Rename file", f),
               renameFolder: naming.renameFolder,
               move: (entry, folder) => {
+                // Dropping is quick, so show first what it changes elsewhere.
+                if (naming.moveUpdates(entry, folder).length)
+                  return showDialog({ type: "move", entry, to: folder });
                 const problem = naming.moveEntry(entry, folder);
                 if (problem) notify(problem, "error");
               },
@@ -1537,16 +1540,26 @@ function Workbench({
           initial={dialog.name}
           folder={dialog.folder}
           folders={folders}
-          submit={(name, location) => naming.submitName(dialog, name, location)}
+          updates={
+            dialog.purpose === "Rename file" ||
+            dialog.purpose === "Rename folder"
+              ? (name) => naming.nameUpdates(dialog, name)
+              : undefined
+          }
+          submit={(name, location, skipped) =>
+            naming.submitName(dialog, name, location, skipped)
+          }
           close={close}
         />
       )}
       {dialog?.type === "move" && (
         <MoveDialog
           entry={dialog.entry}
+          to={dialog.to}
           folders={folders}
-          submit={(folder) => {
-            const problem = naming.moveEntry(dialog.entry, folder);
+          updates={(folder) => naming.moveUpdates(dialog.entry, folder)}
+          submit={(folder, skipped) => {
+            const problem = naming.moveEntry(dialog.entry, folder, skipped);
             if (!problem) close();
             return problem;
           }}

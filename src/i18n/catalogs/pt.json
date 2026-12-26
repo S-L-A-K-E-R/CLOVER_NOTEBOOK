@@ -316,6 +316,7 @@
     "one": "e mais {count} cabeçalho",
     "other": "e mais {count} cabeçalhos"
   },
+  "And {number} more": "E mais {number}",
   "Animation speed": "Velocidade das animações",
   "Another Clover tab is syncing. Close it, then reload this one.": "Outra aba do Clover está sincronizando. Feche-a e recarregue esta.",
   "Another tab synced newer work. Reload this one to continue.": "Outra aba sincronizou um trabalho mais recente. Recarregue esta para continuar.",
@@ -426,6 +427,7 @@
   "Check the conversion and argument order. This {name} conversion expects {type}.": "Confira a conversão e a ordem dos argumentos. Esta conversão de {name} espera {type}.",
   "Check the destination type.": "Confira o tipo do destino.",
   "Check the path. If {header} belongs to a library, add that library under Libraries, with + beside Your libraries.": "Verifique o caminho. Se {header} pertence a uma biblioteca, adicione-a em Bibliotecas, com o + ao lado de Suas bibliotecas.",
+  "Check these yourself, because they could mean another file:": "Confira estes lugares, porque eles podem indicar outro arquivo:",
   "Check your connection, then close the file and open it again.": "Verifique sua conexão, feche o arquivo e abra-o novamente.",
   "Checked integer arithmetic": "Aritmética inteira verificada",
   "Checking {current}…": "Verificando {current}…",
@@ -769,6 +771,7 @@
   "Files": "Arquivos",
   "Files downloaded": "Arquivos baixados",
   "Files that Git leaves out, such as compiled ones": "Arquivos que o Git deixa de fora, como os compilados",
+  "Files that use it": "Arquivos que o usam",
   "Files with conflicts": "Arquivos com conflitos",
   "Files, folders and paths": "Arquivos, pastas e caminhos",
   "Filter by text or file": "Filtrar por texto ou arquivo",
@@ -1070,7 +1073,6 @@
   "Move to": "Mover para",
   "Move to…": "Mover para…",
   "Moved <b>{file}</b>": "Movimentação de <b>{file}</b>",
-  "Moving does not edit your code. Check the #include lines that use the old location.": "Mover não altera seu código. Confira as linhas #include que usam o local antigo.",
   "Multiple definitions of {symbol}.": "Várias definições de {symbol}.",
   "Multiple main functions in this build.": "Várias funções main nesta compilação.",
   "Multiple matches for {name}. Use Search to choose a file.": "Vários resultados para {name}. Use a busca para escolher um arquivo.",
@@ -1808,8 +1810,17 @@
   "Up": "Mover para cima",
   "Up to date. Last checked at {time}.": "Atualizado. Última verificação às {time}.",
   "Update": "Atualizar",
+  "Update {count} paths": {
+    "one": "Atualizar {count} caminho",
+    "other": "Atualizar {count} caminhos"
+  },
   "Update {name}": "Atualizar {name}",
   "Update library": "Atualizar a biblioteca",
+  "Updated {count} paths in {files}": {
+    "one": "{count} caminho atualizado em {files}",
+    "other": "{count} caminhos atualizados em {files}"
+  },
+  "Updated paths in <b>{file}</b>": "Atualização de caminhos em <b>{file}</b>",
   "Updates": "Novidades",
   "US Letter": "Carta (EUA)",
   "Use": "Usar",
