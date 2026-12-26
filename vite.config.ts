@@ -4,6 +4,7 @@ import { writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { loadingScreen } from "./scripts/loading-screen.ts";
+import { newsList } from "./scripts/news-list.ts";
 import { onlyWoff2 } from "./scripts/only-woff2.ts";
 import { scalableCss } from "./scripts/scalable-css.ts";
 import { twoWayCss } from "./scripts/two-way-css.ts";
@@ -72,6 +73,7 @@ export default defineConfig({
   plugins: [
     react(),
     loadingScreen(),
+    newsList(),
     {
       name: "offline-shell",
       apply: "build",
