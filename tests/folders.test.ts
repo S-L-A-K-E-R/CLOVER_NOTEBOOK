@@ -236,11 +236,11 @@ test("the tree sorts files by name, ignoring case and counting numbers", () => {
   assert.equal(w.files[0].name, "b10.c");
 });
 
-test("includes resolve beside the file, then from the root, without escaping", () => {
+test("includes resolve beside the file, then from the root and include, without escaping", () => {
   assert.equal(resolvePath("src/../include/./a.h"), "include/a.h");
   assert.equal(resolvePath("../a.h"), "../a.h");
   const headers = new Map(
-    ["a.h", "src/a.h", "include/b.h"].map((path) => [path, path]),
+    ["a.h", "src/a.h", "include/b.h", "lib/c.h"].map((path) => [path, path]),
   );
   assert.equal(resolveInclude(headers, "src/main.c", "a.h"), "src/a.h");
   assert.equal(resolveInclude(headers, "main.c", "a.h"), "a.h");
@@ -252,7 +252,10 @@ test("includes resolve beside the file, then from the root, without escaping", (
     resolveInclude(headers, "src/main.c", "include/b.h"),
     "include/b.h",
   );
-  assert.equal(resolveInclude(headers, "main.c", "b.h"), undefined);
+  // Clang searches this folder too, but no other one.
+  assert.equal(resolveInclude(headers, "src/main.c", "b.h"), "include/b.h");
+  assert.equal(resolveInclude(headers, "src/main.c", "c.h"), undefined);
+  assert.equal(resolveInclude(headers, "main.c", "../a.h"), undefined);
 });
 
 test("parameter hints follow includes from header to header", () => {
