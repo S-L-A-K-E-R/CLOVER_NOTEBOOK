@@ -55,6 +55,8 @@ export type CodeFunction = Scope & {
   line: number;
   // Where WebAssembly keeps the place of its variables.
   base: { kind: "local" | "global"; index: number } | undefined;
+  // Made by Clang, so that there is nothing to see in it.
+  implicit: boolean;
 };
 export type Machine = {
   word: (at: number) => number;
@@ -131,6 +133,8 @@ const names = {
   ranges: 0x55,
   origin: 0x31,
   linkName: 0x6e,
+  implicit: 0x34,
+  external: 0x3f,
   firstBit: 0x6b,
 };
 
@@ -454,7 +458,10 @@ export function debugInfo(
           if (child.tag !== tags.member && child.tag !== tags.inheritance)
             continue;
           // Static members are not part of an object.
-          if (child.values.has(names.declaration) || child.values.has(0x3f))
+          if (
+            child.values.has(names.declaration) ||
+            child.values.has(names.external)
+          )
             continue;
           const count = number(child, names.bitSize);
           const first = number(child, names.firstBit);
@@ -595,6 +602,20 @@ export function debugInfo(
     return found;
   }
 
+  // Clang makes two of a constructor or destructor, where the first only calls
+  // the second.
+  const linkNames = new Set<Value | undefined>();
+  for (const entry of entries.values())
+    if (entry.tag === tags.function && entry.values.has(names.low))
+      linkNames.add(entry.values.get(names.linkName));
+  function isImplicit(entry: Entry) {
+    if ((declared(entry) ?? entry).values.has(names.implicit)) return true;
+    const name = entry.values.get(names.linkName);
+    if (typeof name !== "string") return false;
+    const second = name.replace(/([CD])[01](?=E)/, "$12");
+    return second !== name && linkNames.has(second);
+  }
+
   const functions = new Map<number, CodeFunction>();
   const globals: Variable[] = [];
   for (const entry of entries.values()) {
@@ -617,6 +638,7 @@ export function debugInfo(
         file: fileOf(entry),
         line: lineOf(entry),
         base: kept,
+        implicit: isImplicit(entry),
         ranges: rangesOf(entry),
         get variables() {
           return whole().variables;
