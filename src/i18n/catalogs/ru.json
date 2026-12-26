@@ -388,6 +388,7 @@
     "many": "и ещё {count} заголовков",
     "other": "и ещё {count} заголовка"
   },
+  "And {number} more": "И ещё {number}",
   "Animation speed": "Скорость анимации",
   "Another Clover tab is syncing. Close it, then reload this one.": "Синхронизацию выполняет другая вкладка Clover. Закройте её и перезагрузите эту.",
   "Another tab synced newer work. Reload this one to continue.": "Другая вкладка синхронизировала более новую работу. Перезагрузите эту, чтобы продолжить.",
@@ -497,6 +498,7 @@
   "Check the conversion and argument order. This {name} conversion expects {type}.": "Проверьте преобразование и порядок аргументов. Это преобразование {name} ожидает {type}.",
   "Check the destination type.": "Проверьте тип приёмника.",
   "Check the path. If {header} belongs to a library, add that library under Libraries, with + beside Your libraries.": "Проверьте путь. Если {header} принадлежит библиотеке, добавьте её в разделе «Библиотеки» кнопкой + рядом с «Ваши библиотеки».",
+  "Check these yourself, because they could mean another file:": "Проверьте эти места сами: они могут относиться к другому файлу:",
   "Check your connection, then close the file and open it again.": "Проверьте соединение, закройте файл и откройте его снова.",
   "Checked integer arithmetic": "Целочисленная арифметика с проверкой",
   "Checking {current}…": "Проверка {current}…",
@@ -845,6 +847,7 @@
   "Files": "Файлы",
   "Files downloaded": "Скачанные файлы",
   "Files that Git leaves out, such as compiled ones": "Файлы, которые Git пропускает, например результаты сборки",
+  "Files that use it": "Где используется",
   "Files with conflicts": "Файлы с конфликтами",
   "Files, folders and paths": "Файлы, папки и пути",
   "Filter by text or file": "Фильтр по тексту или файлу",
@@ -1143,7 +1146,6 @@
   "Move to": "Переместить в",
   "Move to…": "Переместить в…",
   "Moved <b>{file}</b>": "Перемещён <b>{file}</b>",
-  "Moving does not edit your code. Check the #include lines that use the old location.": "Перемещение не меняет код. Проверьте строки #include, где указано старое расположение.",
   "Multiple definitions of {symbol}.": "Несколько определений {symbol}.",
   "Multiple main functions in this build.": "В этой сборке несколько функций main.",
   "Multiple matches for {name}. Use Search to choose a file.": "Найдено несколько {name}. Выберите файл с помощью поиска.",
@@ -1878,8 +1880,21 @@
   "Up": "Вверх",
   "Up to date. Last checked at {time}.": "Всё актуально. Последняя проверка в {time}.",
   "Update": "Обновить",
+  "Update {count} paths": {
+    "one": "Обновить {count} путь",
+    "few": "Обновить {count} пути",
+    "many": "Обновить {count} путей",
+    "other": "Обновить {count} пути"
+  },
   "Update {name}": "Обновить {name}",
   "Update library": "Обновить библиотеку",
+  "Updated {count} paths in {files}": {
+    "one": "Обновлён {count} путь · {files}",
+    "few": "Обновлено {count} пути · {files}",
+    "many": "Обновлено {count} путей · {files}",
+    "other": "Обновлено {count} пути · {files}"
+  },
+  "Updated paths in <b>{file}</b>": "Обновлены пути в <b>{file}</b>",
   "Updates": "Что нового",
   "US Letter": "US Letter",
   "Use": "Использовать",
