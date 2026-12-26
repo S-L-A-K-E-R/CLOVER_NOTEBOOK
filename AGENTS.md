@@ -182,6 +182,8 @@ Only the two tutorials are blue in every theme, because they open a new file for
 - Its own small banner, drawn with `<Banner>` and `<Lines>` in one color of the theme. Make it unlike the recent ones.
 - If it helps, a screenshot of the published look: a WebP file of 1200 × 750 pixels and at most 80 KB beside the entry. It loads only when someone scrolls to it, and is left out of the offline cache.
 
+The home page, [clover-notebook.net](https://clover-notebook.net/), shows the same updates: `scripts/news-list.ts` writes them into `updates.json` in every build, and the page reads that file from the published IDE. So an update needs nothing else there. The home page has its own copy of `banner.css` and of the styles for `a`, `b`, `code` and `kbd`: when a banner needs a new class or color, or the text another tag, add it to `site/news.css` in [website-homepage](https://github.com/clover-notebook/website-homepage) too.
+
 ## Rules the code depends on
 
 Breaking one of these can pass a quick check and still harm users.
