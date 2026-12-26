@@ -91,7 +91,8 @@ export type Dialog =
       // Where a new item goes, or the folder being renamed.
       folder?: string;
     }
-  | { type: "move"; entry: Entry }
+  // With the folder to start from, if the user chose one already.
+  | { type: "move"; entry: Entry; to?: string }
   | { type: "delete"; files: Doc[]; folder?: string }
   | { type: "import"; batch: ImportBatch }
   | { type: "library-check"; language: Language; header?: string }

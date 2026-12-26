@@ -314,6 +314,7 @@
     "one": "e {count} altro header",
     "other": "e altri {count} header"
   },
+  "And {number} more": "E altri {number}",
   "Animation speed": "Velocità delle animazioni",
   "Another Clover tab is syncing. Close it, then reload this one.": "Un’altra scheda di Clover sta sincronizzando. Chiudila, poi ricarica questa.",
   "Another tab synced newer work. Reload this one to continue.": "Un’altra scheda ha sincronizzato un lavoro più recente. Ricarica questa per continuare.",
@@ -423,6 +424,7 @@
   "Check the conversion and argument order. This {name} conversion expects {type}.": "Controlla la conversione e l’ordine degli argomenti. Questa conversione di {name} richiede {type}.",
   "Check the destination type.": "Controlla il tipo della destinazione.",
   "Check the path. If {header} belongs to a library, add that library under Libraries, with + beside Your libraries.": "Controlla il percorso. Se {header} appartiene a una libreria, aggiungila in Librerie, con il + accanto a Le tue librerie.",
+  "Check these yourself, because they could mean another file:": "Controlla tu questi punti, perché potrebbero indicare un altro file:",
   "Check your connection, then close the file and open it again.": "Controlla la connessione, poi chiudi il file e riaprilo.",
   "Checked integer arithmetic": "Aritmetica intera controllata",
   "Checking {current}…": "Controllo di {current}…",
@@ -763,6 +765,7 @@
   "Files": "File",
   "Files downloaded": "File scaricati",
   "Files that Git leaves out, such as compiled ones": "I file che Git tralascia, come quelli compilati",
+  "Files that use it": "File che lo usano",
   "Files with conflicts": "File in conflitto",
   "Files, folders and paths": "File, cartelle e percorsi",
   "Filter by text or file": "Filtra per testo o file",
@@ -1061,7 +1064,6 @@
   "Move to": "Sposta in",
   "Move to…": "Sposta in…",
   "Moved <b>{file}</b>": "Spostamento di <b>{file}</b>",
-  "Moving does not edit your code. Check the #include lines that use the old location.": "Lo spostamento non modifica il tuo codice. Controlla le righe #include che usano la vecchia posizione.",
   "Multiple definitions of {symbol}.": "Più definizioni di {symbol}.",
   "Multiple main functions in this build.": "Più funzioni main in questa compilazione.",
   "Multiple matches for {name}. Use Search to choose a file.": "Più risultati per {name}. Usa la ricerca per scegliere un file.",
@@ -1784,8 +1786,17 @@
   "Up": "Sposta su",
   "Up to date. Last checked at {time}.": "Aggiornato. Ultimo controllo alle {time}.",
   "Update": "Aggiorna",
+  "Update {count} paths": {
+    "one": "Aggiorna {count} percorso",
+    "other": "Aggiorna {count} percorsi"
+  },
   "Update {name}": "Aggiorna {name}",
   "Update library": "Aggiorna la libreria",
+  "Updated {count} paths in {files}": {
+    "one": "{count} percorso aggiornato in {files}",
+    "other": "{count} percorsi aggiornati in {files}"
+  },
+  "Updated paths in <b>{file}</b>": "Aggiornamento dei percorsi in <b>{file}</b>",
   "Updates": "Novità",
   "US Letter": "Lettera US",
   "Use": "Usa",

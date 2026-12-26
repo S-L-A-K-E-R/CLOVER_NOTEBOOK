@@ -277,6 +277,7 @@
   "and {count} other headers": {
     "other": "以及另外 {count} 个头文件"
   },
+  "And {number} more": "还有 {number} 处",
   "Animation speed": "动画速度",
   "Another Clover tab is syncing. Close it, then reload this one.": "另一个 Clover 标签页正在同步。请将其关闭，然后重新加载此标签页。",
   "Another tab synced newer work. Reload this one to continue.": "另一个标签页同步了较新的工作。请重新加载此标签页以继续。",
@@ -386,6 +387,7 @@
   "Check the conversion and argument order. This {name} conversion expects {type}.": "请检查转换说明和参数顺序。{name} 的这个转换说明需要 {type}。",
   "Check the destination type.": "请检查目标的类型。",
   "Check the path. If {header} belongs to a library, add that library under Libraries, with + beside Your libraries.": "请检查路径。如果 {header} 属于某个库，请在“库”中点击“您的库”旁的 + 添加该库。",
+  "Check these yourself, because they could mean another file:": "请自行检查以下位置，因为它们可能指向其他文件：",
   "Check your connection, then close the file and open it again.": "请检查网络连接，然后关闭并重新打开文件。",
   "Checked integer arithmetic": "带检查的整数运算",
   "Checking {current}…": "正在检查 {current}…",
@@ -722,6 +724,7 @@
   "Files": "文件",
   "Files downloaded": "已下载的文件",
   "Files that Git leaves out, such as compiled ones": "Git 忽略的文件，例如构建产物",
+  "Files that use it": "使用它的文件",
   "Files with conflicts": "有冲突的文件",
   "Files, folders and paths": "文件、文件夹和路径",
   "Filter by text or file": "按文本或文件筛选",
@@ -1020,7 +1023,6 @@
   "Move to": "移动到",
   "Move to…": "移动到…",
   "Moved <b>{file}</b>": "移动了 <b>{file}</b>",
-  "Moving does not edit your code. Check the #include lines that use the old location.": "移动不会更改您的代码。请检查使用旧位置的 #include 行。",
   "Multiple definitions of {symbol}.": "{symbol} 有多个定义。",
   "Multiple main functions in this build.": "此次构建中有多个 main 函数。",
   "Multiple matches for {name}. Use Search to choose a file.": "{name} 有多个匹配项。请通过搜索选择文件。",
@@ -1737,8 +1739,15 @@
   "Up": "上移",
   "Up to date. Last checked at {time}.": "已是最新。上次检查时间：{time}。",
   "Update": "更新",
+  "Update {count} paths": {
+    "other": "更新 {count} 个路径"
+  },
   "Update {name}": "更新 {name}",
   "Update library": "更新库",
+  "Updated {count} paths in {files}": {
+    "other": "已更新 {files}中的 {count} 个路径"
+  },
+  "Updated paths in <b>{file}</b>": "更新了 <b>{file}</b> 中的路径",
   "Updates": "新功能",
   "US Letter": "美国信纸",
   "Use": "使用",

@@ -314,6 +314,7 @@
     "one": "y {count} cabecera más",
     "other": "y {count} cabeceras más"
   },
+  "And {number} more": "Y {number} más",
   "Animation speed": "Velocidad de las animaciones",
   "Another Clover tab is syncing. Close it, then reload this one.": "Otra pestaña de Clover está sincronizando. Ciérrala y recarga esta.",
   "Another tab synced newer work. Reload this one to continue.": "Otra pestaña sincronizó un trabajo más reciente. Recarga esta para continuar.",
@@ -423,6 +424,7 @@
   "Check the conversion and argument order. This {name} conversion expects {type}.": "Comprueba la conversión y el orden de los argumentos. Esta conversión de {name} espera {type}.",
   "Check the destination type.": "Comprueba el tipo del destino.",
   "Check the path. If {header} belongs to a library, add that library under Libraries, with + beside Your libraries.": "Comprueba la ruta. Si {header} pertenece a una biblioteca, añádela en Bibliotecas, con el + junto a Tus bibliotecas.",
+  "Check these yourself, because they could mean another file:": "Revisa estos lugares, porque podrían referirse a otro archivo:",
   "Check your connection, then close the file and open it again.": "Comprueba tu conexión, cierra el archivo y vuelve a abrirlo.",
   "Checked integer arithmetic": "Aritmética entera comprobada",
   "Checking {current}…": "Comprobando {current}…",
@@ -763,6 +765,7 @@
   "Files": "Archivos",
   "Files downloaded": "Archivos descargados",
   "Files that Git leaves out, such as compiled ones": "Archivos que Git deja fuera, como los que se compilan",
+  "Files that use it": "Archivos que lo usan",
   "Files with conflicts": "Archivos con conflictos",
   "Files, folders and paths": "Archivos, carpetas y rutas",
   "Filter by text or file": "Filtrar por texto o archivo",
@@ -1061,7 +1064,6 @@
   "Move to": "Mover a",
   "Move to…": "Mover a…",
   "Moved <b>{file}</b>": "Traslado de <b>{file}</b>",
-  "Moving does not edit your code. Check the #include lines that use the old location.": "Mover no cambia tu código. Revisa las líneas #include que usan la ubicación anterior.",
   "Multiple definitions of {symbol}.": "Hay varias definiciones de {symbol}.",
   "Multiple main functions in this build.": "Hay varias funciones main en esta compilación.",
   "Multiple matches for {name}. Use Search to choose a file.": "Hay varios resultados para {name}. Usa la búsqueda para elegir un archivo.",
@@ -1784,8 +1786,17 @@
   "Up": "Subir",
   "Up to date. Last checked at {time}.": "Al día. Última comprobación a las {time}.",
   "Update": "Actualizar",
+  "Update {count} paths": {
+    "one": "Actualizar {count} ruta",
+    "other": "Actualizar {count} rutas"
+  },
   "Update {name}": "Actualizar {name}",
   "Update library": "Actualizar la biblioteca",
+  "Updated {count} paths in {files}": {
+    "one": "{count} ruta actualizada en {files}",
+    "other": "{count} rutas actualizadas en {files}"
+  },
+  "Updated paths in <b>{file}</b>": "Actualización de rutas en <b>{file}</b>",
   "Updates": "Novedades",
   "US Letter": "Carta (EE. UU.)",
   "Use": "Usar",

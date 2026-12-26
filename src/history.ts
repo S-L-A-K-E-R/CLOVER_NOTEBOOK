@@ -14,6 +14,8 @@ export type StepKind =
   | "edited"
   | "formatted"
   | "symbol"
+  // The paths of other files in it, after those were renamed or moved.
+  | "paths"
   | "renamed"
   | "moved"
   | "deleted"
@@ -229,7 +231,7 @@ export function record(
         keep: undefined,
         ...lineCounts(previous, file),
       });
-      if (kind === "received") add(next);
+      if (kind === "received" || kind === "paths") add(next);
       else steps = [next, ...steps];
     }
   }
@@ -299,6 +301,7 @@ const titles: Record<StepKind, string> = {
   edited: msg("Edited <b>{file}</b>"),
   formatted: msg("Formatted <b>{file}</b>"),
   symbol: msg("Renamed symbol in <b>{file}</b>"),
+  paths: msg("Updated paths in <b>{file}</b>"),
   renamed: msg("Renamed <b>{file}</b>"),
   moved: msg("Moved <b>{file}</b>"),
   deleted: msg("Deleted <b>{file}</b>"),
