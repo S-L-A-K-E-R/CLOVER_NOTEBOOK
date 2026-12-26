@@ -9,6 +9,7 @@ import {
   resolvePath,
   splitExtension,
 } from "../paths.ts";
+import { includeFolders } from "../project/projectOptions.ts";
 import { withCells } from "../workspace.ts";
 import { parts, type Mention } from "./mentions.ts";
 
@@ -69,6 +70,8 @@ export function pathUpdates(
   folder?: MovedFolder,
 ): PathUpdate[] {
   const old = new Paths(before);
+  // Where the build of the project looks for headers.
+  const foldersFor = (path: string) => includeFolders(before.files, path);
   const next = new Paths(after);
   const names = new Map(after.files.map((f) => [f.id, f.name]));
   const moved = before.files.filter((f) => {
@@ -205,7 +208,13 @@ export function pathUpdates(
       if (old.files.has(target)) return { target, rest: "", base };
     }
     const included = kind === "quoted" || kind === "angled";
-    if (!included)
+    if (included)
+      for (const through of foldersFor(from)) {
+        const target = resolvePath(join(through, path));
+        if (old.files.has(target))
+          return { target, rest: "", base: { through } };
+      }
+    else
       for (const [base, full] of bases) {
         const target = resolvePath(full);
         if (old.folders.has(target)) {

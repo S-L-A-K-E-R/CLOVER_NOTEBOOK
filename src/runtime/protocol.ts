@@ -19,6 +19,10 @@ export type Build = {
   // Those that the user added and this program includes.
   libraries?: LibraryBuild[];
   settings: Settings;
+  // Where the project keeps its headers, and "NAME" or "NAME=value" for each of
+  // its macros. See project/projectOptions.ts.
+  include?: string[];
+  defines?: string[];
 };
 // A build whose answer goes to `reply` instead, so that it can't be taken for a run.
 export type TrialBuild = Build & { trial: { reply: MessagePort } };

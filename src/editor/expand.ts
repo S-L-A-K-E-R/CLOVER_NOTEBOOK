@@ -59,9 +59,19 @@ function lines(part: Part): Token[][] {
 const isDirective = (line: Token[]) => line[0].text === "#";
 const sameLine = (a: Token, b: Token) => a.from + a.text.length === b.from;
 
-export function findHeader(files: Doc[], from: string, name: string) {
+export function findHeader(
+  files: Doc[],
+  from: string,
+  name: string,
+  folders: string[],
+) {
   const headers = files.filter((f) => f.name.endsWith(".h"));
-  return resolveInclude(new Map(headers.map((f) => [f.name, f])), from, name);
+  return resolveInclude(
+    new Map(headers.map((f) => [f.name, f])),
+    from,
+    name,
+    folders,
+  );
 }
 
 export function includedNames(part: Part) {
@@ -97,15 +107,18 @@ export function passes(parts: Part[]) {
 export class Preprocessor {
   readonly files: Doc[];
   readonly pass: number;
+  // Where the program finds headers, apart from its own folder.
+  readonly folders: string[];
   readonly macros = new Map<string, Macro>();
   // Names joined by ## produce another name, so they cannot simply change.
   readonly pasted = new Set<string>();
   readonly included = new Map<string, number>();
   count = 0;
 
-  constructor(files: Doc[], pass: number) {
+  constructor(files: Doc[], pass: number, folders: string[] = []) {
     this.files = files;
     this.pass = pass;
+    this.folders = folders;
   }
 
   // `hoist` receives a header's tokens when the include sits inside a function,
@@ -162,7 +175,7 @@ export class Preprocessor {
       else if (keyword === "undef" && rest[0]) this.macros.delete(rest[0].text);
       else if (keyword === "include") {
         const name = includeName(line, part.source);
-        const header = name && findHeader(this.files, path, name);
+        const header = name && findHeader(this.files, path, name, this.folders);
         if (header) {
           const target = hoist ?? out;
           for (const t of this.include(header)) target.push(t);

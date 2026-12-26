@@ -5,6 +5,7 @@ import { cppEdition, cppYear } from "../cppHeaders.ts";
 import { isHeader } from "../language.ts";
 import type { CppStandard, Doc } from "../model.ts";
 import { resolveInclude } from "../paths.ts";
+import { includeFolders } from "../project/projectOptions.ts";
 import type { Word } from "./standardWords.ts";
 
 const keywords = [
@@ -117,6 +118,7 @@ export function cppWords(
   const local = new Map(
     files.filter((f) => isHeader(f.name)).map((f) => [f.name, f]),
   );
+  const folders = includeFolders(files, file.name);
   const visited = new Set<string>();
   function visit(part: { id: string; source: string }, path = file.name) {
     if (visited.has(part.id)) return;
@@ -127,7 +129,7 @@ export function cppWords(
     for (const name of data.headers) {
       headers.add(name);
       for (const other of brings[name] ?? []) headers.add(other);
-      const header = resolveInclude(local, path, name);
+      const header = resolveInclude(local, path, name, folders);
       if (header) visit(header, header.name);
     }
   }

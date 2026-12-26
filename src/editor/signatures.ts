@@ -3,6 +3,7 @@ import type { SyntaxNode, Tree } from "@lezer/common";
 import { isHeader } from "../language.ts";
 import type { Doc } from "../model.ts";
 import { basename, resolveInclude } from "../paths.ts";
+import { includeFolders } from "../project/projectOptions.ts";
 
 export function declaratorId(node: SyntaxNode | null): SyntaxNode | null {
   while (node?.name.endsWith("Declarator")) node = node.firstChild;
@@ -134,6 +135,7 @@ export function signatures(
 ) {
   const result = new Map([...(standard ?? []), ...(addedInC23 ?? [])]);
   const own = new Map<string, Signature>();
+  const folders = includeFolders(files, file.name);
   const visited = new Set<Source>();
   const headers = new Map(
     files.filter((f) => isHeader(f.name)).map((f) => [f.name, f]),
@@ -162,7 +164,8 @@ export function signatures(
     for (const name of entry.includes) {
       for (const functions of library(name))
         for (const [fn, signature] of functions) result.set(fn, signature);
-      const header = resolveInclude(headers, path, name) ?? elsewhere(name);
+      const header =
+        resolveInclude(headers, path, name, folders) ?? elsewhere(name);
       if (header) visit(header, header.name);
     }
     for (const [name, signature] of entry.functions) own.set(name, signature);

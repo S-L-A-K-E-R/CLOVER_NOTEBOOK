@@ -76,6 +76,7 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 | `src/userLibraries/`                 | The user's own libraries: reading, checking and describing them, and which a program uses |
 | `src/checks/`, `src/webLimits.ts`    | Checks for every library feature, and what the web build cannot offer                     |
 | `src/workspace.ts`                   | Workspace rules without React: tabs, files, folders, name checks, inserting includes      |
+| `src/project/`                       | Header folders and defines of a project, from its build file or the user                  |
 | `src/references/`                    | What names a renamed or moved file in other files, and the new paths to write there       |
 | `src/minimap.ts`                     | The minimap's layout and colored words. `src/ui/Minimap.ts` draws them.                   |
 | `src/tutorial/`                      | The two tutorials: a notebook written as one Markdown file, and a C file                  |
@@ -127,6 +128,8 @@ Do not edit or commit generated files. `scripts/prepare.mjs` and `scripts/parame
 **Where the C libraries are:** in [web-ide-libraries](https://github.com/clover-notebook/web-ide-libraries), so that this repository stays small. `scripts/libraries.mjs` downloads them into `libraries/` before the tests and a build, from one fixed commit, and checks every file. Later runs use the files that are there, also offline.
 
 **Where the libraries made for Clover Notebook are:** `plot.h`, `picture.h`, `sound.h`, `stats.h`, `soundfont.h` and `microui_raylib.h` are in [clover-libraries](https://github.com/clover-notebook/clover-libraries), with their documentation, and are downloaded in the same way into `libraries/clover/`. People use the same files in every other C and C++ program, so never change or replace them here. Programs built in Clover Notebook define `CLOVER_NOTEBOOK`, and only then do these headers call the functions of `execute.ts`. Elsewhere they save a web page.
+
+**How project settings work:** `projectOptions.ts` is the entry point. It says for a program where its headers are and which macros it gets: `makefile.ts` and `cmake.ts` read the build files without running anything, and the user's own settings in `clover-project.json` win. [docs/project.md](docs/project.md) describes both. Anything that looks up a header of the workspace passes `includeFolders` to `resolveInclude`, so that the editor finds the same file as Clang. A build file that can't be read for certain must add nothing: leave a define out rather than guess.
 
 **How the user's own libraries work:** `read.ts` turns a folder of files into a `UserLibrary`, which says what to compile and what programs can include. Each is one record in IndexedDB, outside the workspaces. For a run, `use.ts` finds the libraries that the program reaches, and `runtime/userLibraries.ts` compiles them in a folder of their own and keeps the compiled files in the browser's cache. [docs/libraries.md](docs/libraries.md) describes the format for users, and `examples/library/` and `examples/library-cpp/` are the examples that the app also offers. Keep them all in step. A C++ file of a library is compiled in the standard that its files need (`neededCpp` in `read.ts`), not in the one of the program.
 

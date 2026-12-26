@@ -63,7 +63,7 @@ function reader(path: string): ((source: string) => Mention[]) | undefined {
   if (build === "Makefile") return inMakefile;
   if (build === "CMake") return inCMake;
   if (!listsFiles.test(name)) return;
-  if (/^clover-library\.json$|\.(cbp|vcxproj|dev)$/i.test(name))
+  if (/^clover-(library|project)\.json$|\.(cbp|vcxproj|dev)$/i.test(name))
     return (source) => words(source, () => true);
   return (source) =>
     words(/\.(jsonc?|xml|filters)$/i.test(name) ? source : noComments(source));

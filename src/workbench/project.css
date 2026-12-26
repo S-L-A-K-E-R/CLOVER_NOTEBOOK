@@ -1,0 +1,56 @@
+.project-settings fieldset {
+  min-width: 0;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+}
+.project-settings legend {
+  padding: 0;
+  font-weight: 600;
+}
+.project-settings fieldset p {
+  margin: 2px 0 10px;
+  font-size: 13px;
+}
+.project-settings ul {
+  max-height: 26vh;
+  margin: 0 0 8px;
+  padding: 2px 4px 2px 12px;
+  overflow: auto;
+  list-style: none;
+  background: var(--field);
+  border-radius: 6px;
+}
+.project-settings li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.project-settings li code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.project-settings select {
+  width: 100%;
+}
+.project-define {
+  /* Code, in every language. */
+  direction: ltr;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.project-define input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+}
+.project-define .icon-button {
+  flex: none;
+}
+/* Away from the two that end the dialog. */
+.project-follow {
+  margin-right: auto;
+}

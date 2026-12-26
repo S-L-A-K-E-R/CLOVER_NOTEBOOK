@@ -3,6 +3,7 @@ import { isHeader } from "../language.ts";
 import { restoreStandard, type Doc, type Standard } from "../model.ts";
 import { includeLine } from "../catalog.ts";
 import { resolveInclude } from "../paths.ts";
+import { includeFolders } from "../project/projectOptions.ts";
 import { declaredName } from "./signatures.ts";
 
 export type Word = { label: string; type: string; include?: string };
@@ -133,6 +134,7 @@ export function standardWords(
   const local = new Map(
     files.filter((f) => isHeader(f.name)).map((f) => [f.name, f]),
   );
+  const folders = includeFolders(files, file.name);
   const visited = new Set<string>();
   function visit(part: { id: string; source: string }, path = file.name) {
     if (visited.has(part.id)) return;
@@ -143,7 +145,7 @@ export function standardWords(
     for (const name of data.declared) project.add(name);
     for (const name of data.headers) {
       headers.add(name);
-      const header = resolveInclude(local, path, name);
+      const header = resolveInclude(local, path, name, folders);
       if (header) visit(header, header.name);
     }
   }

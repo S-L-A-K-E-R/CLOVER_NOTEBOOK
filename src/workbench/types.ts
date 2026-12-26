@@ -69,6 +69,7 @@ export type Dialog =
         | "new-repository"
         | "palette"
         | "pin-terminal"
+        | "project"
         | "storage"
         | "sync"
         | "tour"

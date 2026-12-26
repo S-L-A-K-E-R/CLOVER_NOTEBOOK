@@ -17,6 +17,7 @@ import {
   SymbolIndex,
   type Program,
 } from "./symbolIndex.ts";
+import { setsOptions } from "../project/projectOptions.ts";
 import { t } from "../i18n/translate.ts";
 
 // What the rename and reference dialogs show.
@@ -163,7 +164,9 @@ function find(
   undeclared = false,
 ): Found {
   // The caller's document can be newer than the workspace's copy.
-  const files = [doc, ...workspace.filter((f) => f.id !== doc.id)].filter(isC);
+  const files = [doc, ...workspace.filter((f) => f.id !== doc.id)].filter(
+    (f) => isC(f) || setsOptions(f.name),
+  );
   const word = wordAt(doc, id, offset);
   if (!word || keywords.has(word.name))
     throw Error(t("Place the caret on a name in your C code first."));

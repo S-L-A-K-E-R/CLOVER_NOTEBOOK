@@ -526,6 +526,11 @@ self.onmessage = ({
   });
 };
 
+const projectFlags = ({ include = [], defines = [] }: Build) => [
+  ...include.map((folder) => "-I" + (folder || ".")),
+  ...defines.map((define) => "-D" + define),
+];
+
 // Has Clang look at a program without building it.
 async function ask(
   job: Build,
@@ -546,6 +551,7 @@ async function ask(
   const compileArgs = [
     "-fgnuc-version=4.2.1",
     inCloverNotebook,
+    ...projectFlags(job),
     "-I.",
     ...mountUserLibraries(runtime, job.libraries),
     "-DRAYMATH_STATIC_INLINE",
@@ -683,6 +689,7 @@ async function build(job: Build, send = report) {
       "-fgnuc-version=4.2.1",
       inCloverNotebook,
       "-O" + s.optimization,
+      ...projectFlags(job),
       "-I.",
       ...libraryArgs,
       ...(job.notebook ? ["-fbracket-depth", String(MAX_STEPS + 256)] : []),
