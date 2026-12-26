@@ -1,5 +1,6 @@
 import { execute, supportsJSPI } from "./execute.ts";
 import type { Answer, Event, Execute } from "./protocol.ts";
+import type { DebugCommand } from "./debugger/protocol.ts";
 import { explainCrash } from "./crash.ts";
 import { ProgramMistake } from "./mistakes.ts";
 import { textFont } from "./graphics.ts";
@@ -14,16 +15,28 @@ function measureText(text: string, size: number) {
   return ruler.measureText(text).width;
 }
 self.onmessage = async ({ data: job }: MessageEvent<Execute>) => {
+  // The question that waits for an answer, and who hears everything else.
+  let asked: { type: string; resolve: (answer: Answer) => void } | undefined;
+  let hear: ((command: DebugCommand) => void) | undefined;
+  self.onmessage = ({ data }: MessageEvent<Answer>) => {
+    if (data.debug && asked?.type !== "stopped") return hear?.(data.debug);
+    const { resolve } = asked ?? {};
+    asked = undefined;
+    resolve?.(data);
+  };
   try {
     await execute(job, {
       send,
       async: supportsJSPI,
       measureText:
         typeof OffscreenCanvas === "undefined" ? undefined : measureText,
+      listen: (next) => {
+        hear = next;
+      },
       exchange(event) {
         if (supportsJSPI)
           return new Promise<Answer>((resolve) => {
-            self.onmessage = ({ data }: MessageEvent<Answer>) => resolve(data);
+            asked = { type: event.type, resolve };
             send(event);
           });
         // Only a dedicated worker blocks. No stdin or source is sent to a server.

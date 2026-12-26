@@ -73,6 +73,8 @@ export function threads(
   switching?: StackSwitching,
   /** Hears which thread goes on. The main one is 0. */
   hear: (thread: number) => void = () => {},
+  /** Hears which thread ended. */
+  hearEnd: (thread: number) => void = () => {},
 ) {
   const program = () => exports() as Exports;
   // The first one that waits, because no other runs before.
@@ -112,7 +114,13 @@ export function threads(
     restore(stack, local);
     switching!
       .promising(program().clover_thread_run)(thread)
-      .then(next, (error) => fail(error));
+      .then(
+        () => {
+          hearEnd(thread);
+          next();
+        },
+        (error) => fail(error),
+      );
   }
   // Goes on with whoever has the next turn.
   function next() {
@@ -166,6 +174,7 @@ export function threads(
         turn(answer);
         restore(own.stack, own.local);
         program().clover_thread_run(answer);
+        hearEnd(answer);
         restore(stack, local);
         inside--;
       } else if (answer > -Infinity && answer < 0) {
@@ -200,6 +209,7 @@ export function threads(
           throw Error(
             t("This browser cannot end a thread early. Update the browser."),
           );
+        hearEnd(thread);
         next();
         return new Promise(() => {});
       }),

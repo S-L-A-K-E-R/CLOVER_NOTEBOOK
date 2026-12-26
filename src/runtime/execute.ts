@@ -26,14 +26,20 @@ import type {
   Execute,
   Frame,
 } from "./protocol.ts";
+import { debugSession } from "./debugger/session.ts";
+import type { DebugCommand, Stopped } from "./debugger/protocol.ts";
 import { checks } from "./mistakes.ts";
 import { explainCrash } from "./crash.ts";
 import { cellIndex } from "../notebook.ts";
 import { t } from "../i18n/translate.ts";
 
+export type Question =
+  Frame | { type: "input" } | { type: "stopped"; stopped: Stopped };
 type Host = {
   send: (m: Event) => void;
-  exchange: (m: Frame | { type: "input" }) => Promise<Answer> | Answer;
+  exchange: (m: Question) => Promise<Answer> | Answer;
+  // Hands over what the user asks of the debugger while the program runs.
+  listen?: (hear: (command: DebugCommand) => void) => void;
   async: boolean;
   // Width of DrawText output. Only a browser can measure its own fonts.
   measureText?: (text: string, size: number) => number;
@@ -95,6 +101,18 @@ export async function execute(job: Execute, host: Host) {
     ...job.files.map((file) => file.path),
   ]);
   const isCell = (file: string) => cellIndex(file) !== undefined;
+  const debug =
+    job.debug &&
+    debugSession(
+      job.bytes,
+      (file) => ownFiles.has(file),
+      job.debug.breakpoints,
+      () => wasi.inst.exports,
+      (stopped) => {
+        flush();
+        return exchange({ type: "stopped", stopped });
+      },
+    );
   const args = [job.fileName, ...job.args];
   // The place for current_zone() in C++, see scripts/timezones.cpp.
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -200,8 +218,12 @@ export async function execute(job: Execute, host: Host) {
   const turns = threads(
     () => wasi.inst.exports,
     host.async ? wasm : undefined,
-    profile?.turn ?? recording?.turn,
+    profile?.turn ?? recording?.turn ?? debug?.turn,
+    debug?.ended,
   );
+  // While the program is stopped, its other threads wait too.
+  const holdAll = (fn: (...args: number[]) => unknown) =>
+    host.async ? new wasm.Suspending(fn) : fn;
   const suspend = (fn: (...args: number[]) => unknown) =>
     host.async
       ? new wasm.Suspending(async (...args: number[]) => {
@@ -282,6 +304,16 @@ export async function execute(job: Execute, host: Host) {
         return name.length;
       },
       ...checked?.imports,
+      ...(debug && {
+        debug_check: debug.check,
+        debug_wait: holdAll(debug.stop),
+        // Messages of the page only arrive while nothing runs.
+        debug_breathe: holdAll(() =>
+          host.async
+            ? new Promise((resolve) => setTimeout(resolve))
+            : undefined,
+        ),
+      }),
       ...recording?.imports,
       ...profile?.imports,
       ...watches?.imports,
@@ -422,16 +454,23 @@ export async function execute(job: Execute, host: Host) {
       EndDrawing: suspend(frame),
     }),
   };
-  const mod = await WebAssembly.compile(withOwnLocals(job.bytes));
+  const mod = await WebAssembly.compile(
+    withOwnLocals(debug?.bytes ?? job.bytes),
+  );
   const instance = await WebAssembly.instantiate(mod, imports);
   wasi.inst = instance as unknown as WASI["inst"];
+  debug?.start();
+  if (debug) host.listen?.(debug.receive);
   let code = 0;
   try {
     await turns.run(instance.exports._start as () => void);
   } catch (e) {
     const reason = ending.reason(e);
     if (reason instanceof WASIProcExit) code = reason.code;
-    else if (checked && reason instanceof Error)
+    else if (debug) {
+      await debug.crashed(explainCrash(reason, false));
+      throw reason;
+    } else if (checked && reason instanceof Error)
       throw checked.explain(reason, explainCrash(reason, !!job.notebook));
     else throw reason;
   } finally {

@@ -347,6 +347,39 @@ export function debugInfo(
   };
 
   const types = new Map<number, Type>();
+  let typesByName: Map<string, Entry> | undefined;
+  /** Any type that the program gives a name, as `(name *)` in a watch needs. */
+  function typeNamed(name: string): Type | undefined {
+    if (!typesByName) {
+      typesByName = new Map();
+      for (const entry of entries.values())
+        if (
+          (entry.tag === tags.enumeration || entry.tag === tags.typedef) &&
+          entry.values.has(names.name)
+        )
+          typesByName.set(fullName(entry), entry);
+    }
+    const found = typesByName.get(name);
+    return recordNamed(name) ?? (found && typeAt(found.at));
+  }
+  let constants: Map<string, { type: Type; value: bigint }> | undefined;
+  /** The value of a name in an enumeration. */
+  function constantNamed(name: string) {
+    if (!constants) {
+      constants = new Map();
+      for (const entry of entries.values()) {
+        if (entry.tag !== tags.enumeration) continue;
+        const type = typeAt(entry.at);
+        const before = fullName(entry).replace(/[^:]*$/, "");
+        if (type.kind !== "choice") continue;
+        for (const [value, own] of type.choices) {
+          constants.set(before + own, { type, value });
+          constants.set(fullName(entry) + "::" + own, { type, value });
+        }
+      }
+    }
+    return constants.get(name);
+  }
   // Structures by name, because a file can know only that one exists.
   let recordsByName: Map<string, Entry> | undefined;
   function recordNamed(name: string): Type | undefined {
@@ -387,6 +420,12 @@ export function debugInfo(
           open === "[" ? ` (${mark})[` : ` (${mark}`,
         )
       : type.name + (/[*&]$/.test(type.name) ? "" : " ") + mark;
+  const nameless = (entry: Entry) =>
+    entry.children.some((child) => nameOf(child) === "operator()")
+      ? "lambda"
+      : entry.tag === tags.union
+        ? "union"
+        : "struct";
   function readType(entry: Entry): Type {
     const { tag } = entry;
     const size = number(entry, names.size) ?? 0;
@@ -445,7 +484,7 @@ export function debugInfo(
         }
         const type: Type = {
           kind: "record",
-          name: plainTypeName(full),
+          name: plainTypeName(full).replace(/(^|::)$/, "$1" + nameless(entry)),
           full,
           size,
           fields: [],
@@ -658,5 +697,5 @@ export function debugInfo(
         ),
       );
   }
-  return { functions, globals, recordNamed };
+  return { functions, globals, recordNamed, typeNamed, constantNamed };
 }
