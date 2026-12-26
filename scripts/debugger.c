@@ -29,9 +29,12 @@ struct {
   // Stops at the next line of a function that is not deeper than this.
   unsigned limit;
   // For each point: whether it has a breakpoint, and the function it is in.
-  // A function without variables of its own has the lowest bit set.
   unsigned char *armed;
-  unsigned *functions;
+  struct function {
+    unsigned number;
+    // How much of the stack its variables take.
+    unsigned size;
+  } *functions;
   unsigned left;
 } clover_debug = {.left = 1};
 
@@ -43,19 +46,21 @@ __attribute__((export_name("clover_debug_state"))) void *clover_debug_state(
 __attribute__((export_name("clover_debug_line"))) void clover_debug_line(
     unsigned base, unsigned point) {
   struct frame *frames = clover_debug.frames;
-  unsigned function = clover_debug.functions[point];
+  struct function *functions = clover_debug.functions;
+  struct function *function = &functions[point];
+  // The stack grows down, so the caller's variables come after these. What is
+  // before has returned.
+  unsigned caller = base + function->size;
   unsigned depth = clover_debug.depth;
-  // The stack grows down. What is below has returned.
-  while (depth && frames[depth - 1].base < base) depth--;
   unsigned same = depth;
-  while (same && frames[same - 1].base == base &&
-         clover_debug.functions[frames[same - 1].point] != function)
+  while (same && frames[same - 1].base <= caller &&
+         (frames[same - 1].base != base ||
+          functions[frames[same - 1].point].number != function->number))
     same--;
   if (same && frames[same - 1].base == base)
     depth = same;
   else {
-    // Only a function without variables shares its place with its caller.
-    if (!(function & 1)) depth = same;
+    while (depth && frames[depth - 1].base < caller) depth--;
     if (depth < clover_debug.most) depth++;
     frames[depth - 1].base = base;
   }

@@ -57,11 +57,13 @@ export type CodeFunction = Scope & {
   base: { kind: "local" | "global"; index: number } | undefined;
   // Made by Clang, so that there is nothing to see in it.
   implicit: boolean;
+  // Where its instructions start.
+  start: number;
 };
 export type Machine = {
   word: (at: number) => number;
-  // Where the thread_local variables of the current thread are.
-  threadLocals: () => number | undefined;
+  /** A global of WebAssembly, which places of variables count from. */
+  global: (index: number) => number | undefined;
 };
 export type DebugInfo = ReturnType<typeof debugInfo>;
 
@@ -103,6 +105,7 @@ const tags = {
   namespace: 0x39,
   rvalueReference: 0x42,
   atomic: 0x47,
+  templatePack: 0x4107,
 };
 const wrappers = [
   tags.typedef,
@@ -413,13 +416,14 @@ export function debugInfo(
     }
     return type;
   }
-  /** Adds what stands around a name, as in `int (*)[3]`. */
-  const around = (type: Type, mark: string) =>
-    /[([]/.test(type.name) && /^[^(]*(\[| \()/.test(type.name)
-      ? type.name.replace(/( \(|\[)/, (open) =>
-          open === "[" ? ` (${mark})[` : ` (${mark}`,
-        )
-      : type.name + (/[*&]$/.test(type.name) ? "" : " ") + mark;
+  /** Adds a mark where the name of a variable would be, as in `int (*)[3]`. */
+  function around({ kind, name }: Type, mark: string) {
+    if (/\([*&]+\)/.test(name))
+      return name.replace(/(?<=\([*&]+)\)/, mark + ")");
+    if (kind === "function") return name.replace(" (", ` (${mark})(`);
+    if (kind === "array") return name.replace("[", ` (${mark})[`);
+    return name + (/[*&]$/.test(name) ? "" : " ") + mark;
+  }
   const nameless = (entry: Entry) =>
     entry.children.some((child) => nameOf(child) === "operator()")
       ? "lambda"
@@ -494,6 +498,9 @@ export function debugInfo(
         types.set(entry.at, type);
         for (const child of entry.children) {
           if (child.tag === tags.templateType) type.given.push(typeOf(child));
+          if (child.tag === tags.templatePack)
+            for (const one of child.children)
+              if (one.tag === tags.templateType) type.given.push(typeOf(one));
           if (child.tag !== tags.member && child.tag !== tags.inheritance)
             continue;
           // Static members are not part of an object.
@@ -588,10 +595,10 @@ export function debugInfo(
         else if (code === 0x11) stack.push(step.signed());
         else if (code === 0x22) stack.push(stack.pop()! + stack.pop()!);
         else if (code >= 0x30 && code <= 0x4f) stack.push(code - 0x30);
-        else if (code === 0xe0 || code === 0x9b) {
-          const start = machine.threadLocals();
+        else if (code === 0xed && step.byte() === 3) {
+          const start = machine.global(step.word());
           if (start === undefined) return undefined;
-          stack.push(start + stack.pop()!);
+          stack.push(start);
         } else return undefined;
       }
       return stack.pop();
@@ -678,6 +685,7 @@ export function debugInfo(
         line: lineOf(entry),
         base: kept,
         implicit: isImplicit(entry),
+        start,
         ranges: rangesOf(entry),
         get variables() {
           return whole().variables;

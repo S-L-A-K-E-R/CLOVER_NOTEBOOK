@@ -25,7 +25,7 @@ export type LibraryView = {
 };
 
 const kinds =
-  /^std::(?:__\d+::)?(basic_string|basic_string_view|vector|span|initializer_list|map|multimap|set|multiset|unordered_map|unordered_multimap|unordered_set|unordered_multiset|list|forward_list|deque|stack|queue|priority_queue|optional|variant|tuple|unique_ptr|shared_ptr|weak_ptr|bitset|atomic|reference_wrapper|monostate)\b(?!::)/;
+  /^std::(?:__\d+::)?(basic_string|basic_string_view|vector|array|span|initializer_list|map|multimap|set|multiset|unordered_map|unordered_multimap|unordered_set|unordered_multiset|list|forward_list|deque|stack|queue|priority_queue|optional|variant|tuple|unique_ptr|shared_ptr|weak_ptr|bitset|atomic|reference_wrapper|monostate)\b(?!::)/;
 const boolean: Type = { kind: "number", of: "bool", name: "bool", size: 1 };
 // More than a program makes by hand, so that broken memory ends the search.
 const most = 100_000;
@@ -146,6 +146,15 @@ export function libraryView(tools: Tools, item: Item): LibraryView | undefined {
           get("__data_"),
           count ? Number(scalar(count)) : Number(fixed),
         );
+      }
+      case "array": {
+        const elements = field(item, "__elems_");
+        if (elements?.type.kind !== "array") return undefined;
+        const { of, count } = elements.type;
+        return list(count, (index) => ({
+          type: of,
+          at: elements.at! + index * of.size,
+        }));
       }
       case "initializer_list":
         return row(get("__begin_"), size("__size_"));

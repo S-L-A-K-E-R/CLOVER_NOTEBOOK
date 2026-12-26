@@ -146,7 +146,19 @@ export function withStops(
     bytes.set(piece, at);
     at += piece.length;
   }
-  return { bytes, points };
+  return { bytes, points, code: code.start };
+}
+
+/** How much of the stack a function keeps for its variables. */
+export function stackSize(wasm: Uint8Array, start: number) {
+  const read = reader(wasm, start);
+  for (let left = read.unsigned(); left; left--) {
+    read.unsigned();
+    read.byte();
+  }
+  // It starts by taking that from the stack pointer: global.get, i32.const.
+  if (read.byte() !== 0x23 || read.unsigned() || read.byte() !== 0x41) return 0;
+  return Math.max(0, read.signed());
 }
 
 const copy = (

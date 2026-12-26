@@ -18,7 +18,7 @@ import type {
   Row,
   Stopped,
 } from "./protocol.ts";
-import { withStops } from "./stops.ts";
+import { stackSize, withStops } from "./stops.ts";
 import { Unreadable, values, type Item, type Part } from "./values.ts";
 
 type Exports = WebAssembly.Exports & {
@@ -97,6 +97,32 @@ function functionTable(wasm: Uint8Array) {
   return found;
 }
 
+/** What the globals of a program start with, if the program defines them. */
+function constantGlobals(wasm: Uint8Array) {
+  const values: (number | undefined)[] = [];
+  let threadLocals: number | undefined;
+  for (const { kind, start } of wasmSections(wasm)) {
+    const read = reader(wasm, start);
+    if (kind === 6)
+      for (let left = read.unsigned(); left; left--) {
+        read.byte();
+        read.byte();
+        const constant = read.byte() === 0x41;
+        const value = read.signed();
+        values.push(constant ? value >>> 0 : undefined);
+        read.byte();
+      }
+    if (kind === 7)
+      for (let left = read.unsigned(); left; left--) {
+        const name = read.name(read.unsigned());
+        const isGlobal = read.byte() === 3;
+        const index = read.unsigned();
+        if (isGlobal && name === "__tls_base") threadLocals = index;
+      }
+  }
+  return { values, threadLocals };
+}
+
 export type DebugSession = ReturnType<typeof debugSession>;
 export function debugSession(
   program: Uint8Array,
@@ -106,30 +132,27 @@ export function debugSession(
   /** Shows the page where the program is and waits for what to do. */
   ask: (stopped: Stopped) => Promise<Answer> | Answer,
 ) {
-  const { rows } = lineTable(program);
-  const files = new Map<number, Set<string>>();
-  for (const { unit, file } of rows) {
-    const known = files.get(unit);
-    if (known) known.add(file);
-    else files.set(unit, new Set([file]));
-  }
-  const info = debugInfo(
+  const { rows, files } = lineTable(program);
+  const info = debugInfo(program, (unit) => files.get(unit) ?? [], isOwn);
+  const { bytes, points, code } = withStops(
     program,
-    (unit) => [...(files.get(unit) ?? [])],
+    rows,
+    info.functions,
     isOwn,
   );
-  const { bytes, points } = withStops(program, rows, info.functions, isOwn);
   const numbers = new Map(
-    [...info.functions.values()].map((found, index) => [
-      found,
-      index * 2 + Number(found.base?.kind !== "local"),
-    ]),
+    [...info.functions.values()].map((found, index) => [found, index]),
   );
   let table: Map<number, number> | undefined;
 
   const wasm = () => exports() as Exports;
   const memory = () => wasm().memory.buffer;
   const word = (at: number) => new DataView(memory()).getUint32(at, true);
+  const globals = constantGlobals(program);
+  const global = (index: number) =>
+    index === globals.threadLocals
+      ? wasm().__tls_base?.value
+      : globals.values[index];
   let about = 0;
   const get = (name: keyof typeof state) => word(about + state[name] * 4);
   const set = (name: keyof typeof state, value: number) =>
@@ -141,7 +164,7 @@ export function debugSession(
         throw new Unreadable("Outside of the memory of the program");
       return word(at);
     },
-    threadLocals: () => wasm().__tls_base?.value,
+    global,
     info,
     functionName(index) {
       table ??= functionTable(program);
@@ -224,7 +247,7 @@ export function debugSession(
   }
   const machine = {
     word: (at: number) => word(at),
-    threadLocals: () => wasm().__tls_base?.value,
+    global,
   };
   function itemOf(variable: Variable, base: number): Item {
     const at = variable.place(base, machine);
@@ -421,14 +444,17 @@ export function debugSession(
     /** Prepares the program, before its first instruction. */
     start() {
       about = wasm().clover_debug_state();
-      const size = mostFrames * 8 + points.length * 5;
+      const size = mostFrames * 8 + points.length * 9;
       const at = wasm().memory.grow(Math.ceil(size / pageSize)) * pageSize;
       set("frames", at);
       set("most", mostFrames);
       set("functions", at + mostFrames * 8);
-      set("armed", at + mostFrames * 8 + points.length * 4);
-      new Uint32Array(memory(), get("functions"), points.length).set(
-        points.map((point) => numbers.get(point.function)!),
+      set("armed", at + mostFrames * 8 + points.length * 8);
+      new Uint32Array(memory(), get("functions"), points.length * 2).set(
+        points.flatMap(({ function: around }) => [
+          numbers.get(around)!,
+          stackSize(program, code + around.start),
+        ]),
       );
       arm();
     },

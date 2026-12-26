@@ -14,7 +14,12 @@ export type Row = {
 } & CodeLine;
 
 // One program of the table describes one source file with its headers.
-function readUnit(table: Uint8Array, start: number, rows: Row[]) {
+function readUnit(
+  table: Uint8Array,
+  start: number,
+  rows: Row[],
+  tell: (files: string[]) => void,
+) {
   const read = reader(table, start);
   const length = read.word();
   const end = read.at + length;
@@ -39,9 +44,11 @@ function readUnit(table: Uint8Array, start: number, rows: Row[]) {
     const folder = folders[read.unsigned()] ?? "";
     read.unsigned();
     read.unsigned();
-    files.push((folder && !name.startsWith("/") ? folder + "/" : "") + name);
+    const path = (folder && !name.startsWith("/") ? folder + "/" : "") + name;
+    files.push(path.replace(/^(\.\/)+/, ""));
   };
   while (table[read.at]) addFile();
+  tell(files);
 
   read.at = program;
   const fresh = () => ({ address: 0, file: 1, line: 1, column: 0 });
@@ -50,7 +57,7 @@ function readUnit(table: Uint8Array, start: number, rows: Row[]) {
   const add = (last = false) => {
     rows.push({
       address: state.address,
-      file: (files[state.file] ?? "").replace(/^(\.\/)+/, ""),
+      file: files[state.file] ?? "",
       line: state.line,
       column: state.column,
       end: last,
@@ -97,9 +104,13 @@ export function lineTable(wasm: Uint8Array) {
   const part = sections.find(({ name }) => name === ".debug_line");
   const table = part && wasm.subarray(part.start, part.end);
   const rows: Row[] = [];
+  // The files of each source file, by the number that other parts use.
+  const files = new Map<number, string[]>();
   if (table)
-    for (let at = 0; at < table.length;) at = readUnit(table, at, rows);
+    for (let at = 0; at < table.length;)
+      at = readUnit(table, at, rows, (list) => files.set(at, list));
   return {
+    files,
     code: sections.find(({ kind }) => kind === 10)?.start ?? 0,
     // Functions that the linker left out all claim to be at the start.
     rows: rows
