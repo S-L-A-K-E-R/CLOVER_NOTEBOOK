@@ -155,6 +155,8 @@ export function NavigationRail(p: Props) {
     action: (e: React.MouseEvent) => void,
     active?: boolean,
     title = label,
+    // Where the guided tour finds it, in every language.
+    place?: string,
   ) {
     return (
       <IconButton
@@ -164,6 +166,7 @@ export function NavigationRail(p: Props) {
         className={active ? "on" : ""}
         aria-pressed={active}
         title={title}
+        data-place={place}
         onClick={(e) => {
           if (overlay) resizeTo(0);
           action(e);
@@ -197,6 +200,8 @@ export function NavigationRail(p: Props) {
               t(captions[name]),
               () => p.select(name),
               p.side === name,
+              t(name),
+              name,
             ),
           )}
           <span className="fill" />
@@ -216,7 +221,15 @@ export function NavigationRail(p: Props) {
               undefined,
               p.account.login,
             )}
-          {item(t("Settings"), <Settings />, t("Settings"), p.settings)}
+          {item(
+            t("Settings"),
+            <Settings />,
+            t("Settings"),
+            p.settings,
+            undefined,
+            t("Settings"),
+            "Settings",
+          )}
         </div>
         <div
           className="rail-size"

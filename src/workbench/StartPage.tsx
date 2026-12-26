@@ -2,6 +2,7 @@ import {
   BookOpen,
   Bug,
   CodeXml,
+  Compass,
   FilePlus2,
   FolderGit2,
   FolderOpen,
@@ -115,6 +116,13 @@ export function StartPage({
                     <GraduationCap />
                     <span>{t("Notebook tutorial")}</span>
                     <small>{t("Small examples to run and change")}</small>
+                  </button>
+                </li>
+                <li>
+                  <button onClick={c.startTour}>
+                    <Compass />
+                    <span>{t("Guided tour")}</span>
+                    <small>{t("See where everything is")}</small>
                   </button>
                 </li>
                 {guides.map((guide) => (

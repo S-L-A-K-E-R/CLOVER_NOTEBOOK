@@ -309,6 +309,7 @@ export function applicationMenus(
       },
     ],
     Help: [
+      { label: t("Guided tour"), do: c.startTour },
       {
         label: t("Source file tutorial"),
         do: () => c.openTutorial("program"),

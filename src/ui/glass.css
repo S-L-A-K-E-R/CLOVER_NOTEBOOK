@@ -26,6 +26,7 @@
     .popover,
     .toast,
     .progress,
+    .tour-invite,
     .cm-editor .cm-tooltip {
       background:
         linear-gradient(var(--glass-sheen), transparent 72px),
@@ -56,6 +57,7 @@
   .popover,
   .toast,
   .progress,
+  .tour-invite,
   .cm-editor .cm-tooltip {
     background: var(--pop);
     backdrop-filter: none;

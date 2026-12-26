@@ -68,6 +68,7 @@ type Props = {
   close: () => void;
   start: number;
   openSetup: () => void;
+  startTour: () => void;
 };
 function Row({
   name,
@@ -88,7 +89,14 @@ function Row({
     </label>
   );
 }
-export function Preferences({ s, change, close, start, openSetup }: Props) {
+export function Preferences({
+  s,
+  change,
+  close,
+  start,
+  openSetup,
+  startTour,
+}: Props) {
   const [tab, go] = useState(start);
   function options<K extends keyof Settings>(
     key: K,
@@ -193,6 +201,11 @@ export function Preferences({ s, change, close, start, openSetup }: Props) {
             change={(minimapLook) => change({ minimapLook })}
             hidden={!s.minimap}
           />
+          <Row name={t("Guided tour")} detail={t("Shows where everything is.")}>
+            <button type="button" className="pref-button" onClick={startTour}>
+              {t("Start")}
+            </button>
+          </Row>
         </>
       )}
       {tab === 1 && (

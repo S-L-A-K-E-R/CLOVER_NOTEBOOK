@@ -169,7 +169,9 @@ The **Source file tutorial** beside it opens `src/tutorial/getting-started.c`, a
 
 The **setup window** in `src/workbench/setup/` opens after the first new program or notebook. The warnings in its example are Clang’s own words, and `tests/strictness.test.ts` compiles it at every level, so change `sample.ts` with it. In a browser test that creates a program, call `skipSetup(page)` from `tests/examples.ts`.
 
-Only these two are blue in every theme, because they open a new file for people who are lost. The class `tutorial` (`src/workbench/tutorial.css`) does that. The guides keep the accent color.
+The **guided tour** in `src/workbench/tour/` lights up parts of the window, and `TourInvite.tsx` offers it once on a first visit (`Settings.welcomed`). Its stops are in `steps.tsx`, with the CSS selectors of what they show. When you move or rename such a part, or add one that everyone needs, change its stop too. `tests/tour.spec.ts` fails if a stop shows nothing.
+
+Only the two tutorials are blue in every theme, because they open a new file for people who are lost. The class `tutorial` (`src/workbench/tutorial.css`) does that. The guides keep the accent color.
 
 **Announce an update** with one new file in `src/workbench/news/entries/`, named like `2026-12-23-0143-glass.tsx` after the date, time and feature. Copy a recent one. There is no shared list to edit, so updates in different pull requests do not conflict. Keep it clear, concise and visual:
 

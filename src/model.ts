@@ -163,6 +163,8 @@ export type Settings = ThemeSettings & {
   strictness: Strictness;
   /** The setup window was shown, or closed, once. */
   setUp: boolean;
+  /** The guided tour was offered on a first visit and answered, or taken. */
+  welcomed: boolean;
   project: boolean;
   args: string;
   limit: number;
@@ -198,6 +200,7 @@ export const defaults: Settings = {
   optimization: "0",
   strictness: defaultStrictness,
   setUp: false,
+  welcomed: false,
   project: false,
   args: "",
   limit: 30,

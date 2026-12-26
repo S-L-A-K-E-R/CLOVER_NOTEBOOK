@@ -114,6 +114,8 @@ import { SwitchBranchDialog } from "./workbench/SwitchBranchDialog";
 import { SyncDialog } from "./workbench/SyncDialog";
 import { TabBar } from "./workbench/TabBar";
 import { TopBar } from "./workbench/TopBar";
+import { Tour } from "./workbench/tour/Tour";
+import { TourInvite } from "./workbench/tour/TourInvite";
 import {
   menuButtons,
   type Action,
@@ -591,10 +593,12 @@ function Workbench({
   });
 
   const [focused, setFocused] = useState(false);
-  // Reveal run results, interactive input, and any newly opened file.
+  const touring = dialog?.type === "tour";
+  // Reveal run results, interactive input, any newly opened file, and what the
+  // tour shows.
   useLayoutEffect(() => {
     setFocused(false);
-  }, [w.active, r.busy, side, r.panel]);
+  }, [w.active, r.busy, side, r.panel, touring]);
   function toggleFocus() {
     // Which editors are visible depends on the new layout.
     relayout(() => setFocused(!focused));
@@ -805,6 +809,10 @@ function Workbench({
           ? old
           : insertFile(old, tutorial),
       );
+    },
+    startTour() {
+      changeSettings({ welcomed: true });
+      showDialog({ type: "tour" });
     },
     renameFolder: naming.renameFolder,
     setAllFolders: tree.setAllFolders,
@@ -1582,6 +1590,7 @@ function Workbench({
           close={close}
           start={dialog.tab}
           openSetup={() => showDialog({ type: "setup", language })}
+          startTour={commands.startTour}
         />
       )}
       {dialog?.type === "setup" && (
@@ -1590,6 +1599,26 @@ function Workbench({
           language={dialog.language}
           change={changeSettings}
           close={close}
+        />
+      )}
+      {touring && (
+        <Tour
+          narrow={narrow}
+          side={side}
+          showSide={setSide}
+          panel={r.panel}
+          showPanel={r.setPanel}
+          openTutorial={(kind) => {
+            close();
+            void commands.openTutorial(kind);
+          }}
+          close={close}
+        />
+      )}
+      {!file && !s.welcomed && (
+        <TourInvite
+          accept={commands.startTour}
+          decline={() => changeSettings({ welcomed: true })}
         />
       )}
       {dialog?.type === "execution" && file?.cells && (

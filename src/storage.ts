@@ -110,6 +110,8 @@ export async function restore(): Promise<Saved> {
   settings.cppStandard = restoreCppStandard(settings.cppStandard);
   settings.strictness = restoreStrictness(result.settings);
   settings.parameterHelp = restoreParameterHelp(settings.parameterHelp);
+  // Who used Clover before it had a tour needs no welcome.
+  settings.welcomed = result.settings.welcomed ?? true;
   settings.zoom = restoreZoom(settings.zoom);
   settings.motionSpeed = restoreMotionSpeed(settings.motionSpeed);
   settings.glassTransparency = restoreGlassTransparency(
