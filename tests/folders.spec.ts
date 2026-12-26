@@ -321,3 +321,24 @@ test("folders start closed, and all collapse and expand at once", async ({
   await expect(file(page, "src/lib/b.h")).toBeVisible();
   await expect(file(page, "docs/c.md")).toHaveCount(0);
 });
+
+test("mistakes in headers of the include folder are shown, in C and in C++", async ({
+  page,
+}) => {
+  const header = "static inline int bad(void) { int *p = 3; return !p; }\n";
+  const main = '#include "bad.h"\nint main(void) { return bad(); }\n';
+  await openProject(page, {
+    "include/bad.h": header,
+    "src/main.c": main,
+    "src/main.cpp": main,
+  });
+  await expandAll(page);
+  for (const name of ["src/main.c", "src/main.cpp"]) {
+    await file(page, name).click();
+    await page.keyboard.press("F8");
+    const problem = page.locator(".problems").getByText("include/bad.h:1");
+    await expect(problem).toBeVisible();
+    await problem.click();
+    await expect(page.locator(".tab.current")).toContainText("bad.h");
+  }
+});

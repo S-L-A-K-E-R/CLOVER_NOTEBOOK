@@ -345,3 +345,21 @@ test("a function that C23 added can be the user's own", () => {
     "int pown(void){return 1;}",
   );
 });
+
+test("a rename reaches every file that finds the header in the include folder", () => {
+  assert.deepEqual(
+    rename(
+      {
+        "include/list.h": "int size(void);\n",
+        "src/list.c": '#include "list.h"\nint |size(void) { return 1; }\n',
+        "src/main.c": "#include <list.h>\nint main(void) { return size(); }\n",
+      },
+      "count",
+    ),
+    [
+      "int count(void);\n",
+      '#include "list.h"\nint count(void) { return 1; }\n',
+      "#include <list.h>\nint main(void) { return count(); }\n",
+    ],
+  );
+});

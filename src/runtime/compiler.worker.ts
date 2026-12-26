@@ -15,6 +15,7 @@ import sound from "../../libraries/clover/sound/sound.h?raw";
 import { isC23, type Settings } from "../model.ts";
 import { isCppSource, isSource } from "../language.ts";
 import { warningFlags } from "../strictness.ts";
+import { ownHeaderFlags } from "./projectHeaders.ts";
 import { basename } from "../paths.ts";
 import { diagnostics, MAX_STEPS } from "../notebook.ts";
 import {
@@ -687,6 +688,7 @@ async function build(job: Build, send = report) {
       ...(job.notebook ? ["-fbracket-depth", String(MAX_STEPS + 256)] : []),
       "-DRAYMATH_STATIC_INLINE",
       ...warningFlags(s.strictness, job.notebook),
+      ...ownHeaderFlags(files),
     ];
     compiler.prepare(
       s,
