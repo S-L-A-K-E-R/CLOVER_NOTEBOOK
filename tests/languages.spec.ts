@@ -164,11 +164,24 @@ test("every text of the interface can be translated", async ({ page }) => {
   for (const guide of await page
     .locator("[aria-labelledby=start-guides] button")
     .all()) {
-    if ((await guide.textContent())!.includes("tutorial")) continue;
+    const name = (await guide.textContent())!;
+    if (name.includes("tutorial") || name.includes("Guided tour")) continue;
     await guide.click();
     expect(await withoutMarks(page)).toEqual([]);
     await close.click();
   }
+
+  await page.getByRole("button", { name: "⟦Guided tour⟧" }).click();
+  const tour = page.locator(".tour-card");
+  const next = tour.getByRole("button", { name: "⟦Next⟧" });
+  await expect(next).toBeVisible();
+  while (await next.isVisible()) {
+    expect(await withoutMarks(page)).toEqual([]);
+    await next.click();
+  }
+  expect(await withoutMarks(page)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(tour).toBeHidden();
 
   await page.locator(".file-name", { hasText: "signals.ccnb" }).click();
   await expect(page.locator(".nb-bar")).toBeVisible();

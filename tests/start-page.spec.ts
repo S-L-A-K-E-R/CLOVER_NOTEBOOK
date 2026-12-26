@@ -185,7 +185,7 @@ test("the two tutorials are blue, and guides keep the accent", async ({
   expect(blue).not.toBe(accent);
 
   const entries = section(page, "Get started").getByRole("listitem");
-  await expect(entries).toHaveCount(8);
+  await expect(entries).toHaveCount(9);
   for (const entry of await entries.all()) {
     const isTutorial = (await entry.innerText()).includes("tutorial");
     await expect(entry.locator("svg")).toHaveCSS(
