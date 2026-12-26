@@ -17,7 +17,7 @@ import { isCppSource, isSource } from "../language.ts";
 import { warningFlags } from "../strictness.ts";
 import { ownHeaderFlags } from "./projectHeaders.ts";
 import { basename } from "../paths.ts";
-import { diagnostics, MAX_STEPS } from "../notebook.ts";
+import { diagnostics, MAX_STEPS, type Problem } from "../notebook.ts";
 import {
   neededLibraries,
   unpackLibrary,
@@ -50,6 +50,7 @@ import {
   err,
   type Build,
   type CompletionQuery,
+  type CheckQuery,
   type LookQuery,
   type Compiled,
   type TrialBuild,
@@ -462,19 +463,26 @@ const bundledHeaders = ({ libraries = [] }: Build) => {
 
 // Single-thread Clang cannot accept concurrent jobs. Only keep the newest
 // queued editor query of each kind and always give a Run request priority.
-const pending = new Map<string, CompletionQuery["completion"]>();
+const pending = new Map<string, { reply: MessagePort }>();
 let queue = Promise.resolve();
 self.onmessage = ({
   data: job,
-}: MessageEvent<Build | CompletionQuery | LookQuery | TrialBuild>) => {
-  const query = "completion" in job ? job.completion : undefined;
+}: MessageEvent<
+  Build | CompletionQuery | LookQuery | CheckQuery | TrialBuild
+>) => {
+  const query =
+    "completion" in job
+      ? { kind: job.completion.kind, asked: job.completion }
+      : "check" in job
+        ? { kind: "check", asked: job.check }
+        : undefined;
   for (const [kind, { reply }] of pending) {
     if (query && query.kind !== kind) continue;
     reply.postMessage("");
     reply.close();
     pending.delete(kind);
   }
-  if (query) pending.set(query.kind, query);
+  if (query) pending.set(query.kind, query.asked);
   queue = queue.then(async () => {
     if ("completion" in job) {
       const { kind, reply, line, column, language } = job.completion;
@@ -498,6 +506,35 @@ self.onmessage = ({
       }
       // The next question about this program is then answered at once.
       await later?.();
+    } else if ("check" in job) {
+      const { reply, language, header } = job.check;
+      if (pending.get("check") !== job.check) return;
+      pending.delete("check");
+      let later: (() => Promise<void> | undefined) | undefined;
+      let problems: Problem[] | undefined;
+      try {
+        const asked = await ask(
+          job,
+          language,
+          "-fsyntax-only",
+          [
+            ...warningFlags(job.settings.strictness, job.notebook),
+            ...(header ? headerAlone : []),
+            ...ownHeaderFlags(job.files),
+          ],
+          { warn: true },
+        );
+        later = asked.later;
+        if (asked.answered)
+          problems = diagnostics(
+            readableLog(asked.text, job.libraries ?? []),
+          ).problems;
+      } catch {
+        // Without the compiler nothing is known. A build says why.
+      }
+      reply.postMessage(problems);
+      reply.close();
+      await later?.();
     } else if ("look" in job) {
       const { reply, language, only } = job.look;
       try {
@@ -506,7 +543,7 @@ self.onmessage = ({
           language,
           only === "mistakes" ? "-fsyntax-only" : "-ast-dump",
           ["-ferror-limit", "0", "-fno-spell-checking"],
-          true,
+          { names: true },
         );
         if (!answered || text.length >= questionLimit)
           throw Error(t("Clang could not read this program."));
@@ -531,15 +568,24 @@ const projectFlags = ({ include = [], defines = [] }: Build) => [
   ...defines.map((define) => "-D" + define),
 ];
 
+const headerAlone = [
+  "-Wno-pragma-once-outside-header",
+  "-Wno-unused-function",
+  "-Wno-unused-const-variable",
+];
+
 // Has Clang look at a program without building it.
 async function ask(
   job: Build,
   language: Language,
   action: string,
   extra: string[],
-  // For names, it does not matter how a program configures a library. Without
-  // this, headers are only prepared for the next question.
-  names = false,
+  {
+    // For names, it does not matter how a program configures a library. Without
+    // this, headers are only prepared for the next question.
+    names = false,
+    warn = false,
+  } = {},
 ) {
   compiler ??= await load(job.base);
   const runtime = compiler;
@@ -555,7 +601,6 @@ async function ask(
     "-I.",
     ...mountUserLibraries(runtime, job.libraries),
     "-DRAYMATH_STATIC_INLINE",
-    "-w",
     "-fbracket-depth",
     String(MAX_STEPS + 256),
   ];
@@ -585,6 +630,7 @@ async function ask(
     runtime
       .prepareHeaders(set, keyOf(headers), headers, {
         ...options,
+        compileArgs: [...compileArgs, "-w"],
         workspaceFiles: libraryFiles,
       })
       .catch(() => {});
@@ -600,7 +646,7 @@ async function ask(
     try {
       await runtime.compileArtifact(job.code, {
         ...options,
-        compileArgs: [...compileArgs, ...extra],
+        compileArgs: [...compileArgs, ...(warn ? [] : ["-w"]), ...extra],
       });
     } catch (error) {
       answered = error === questionDone;

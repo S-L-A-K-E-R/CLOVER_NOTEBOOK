@@ -174,8 +174,14 @@ export function Preferences({
             )}
           </Row>
           <Row
+            name={t("Find mistakes while you type")}
+            detail={t("Clang underlines them shortly after you pause.")}
+          >
+            {check("liveCheck")}
+          </Row>
+          <Row
             name={t("Inline errors and warnings")}
-            detail={t("Show Clang messages beside the code after a build.")}
+            detail={t("Show the messages of Clang beside the code.")}
           >
             {check("inlineErrors")}
           </Row>

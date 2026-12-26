@@ -206,6 +206,8 @@ type Props = {
   // Set while it is in such a window: moves it back.
   reattach?: () => void;
   jumpToAnalysis: (cell: number, line: number) => void;
+  // Those of the last build or, after an edit, those found while typing.
+  problems: Problem[];
   onProblem: (p: Problem) => void;
   // Has the compiler find headers in this folder of the project.
   addHeaderFolder: (folder: string) => void;
@@ -500,6 +502,7 @@ export function Terminal({
   pin,
   onTop,
   reattach,
+  problems,
   onProblem,
   addHeaderFolder,
   notify,
@@ -604,7 +607,7 @@ export function Terminal({
               {panel === "Terminal" && <TerminalIcon />}
               {t(panelNames[panel])}
               {panel === "Problems" && (
-                <span className="count">{r.problems.length}</span>
+                <span className="count">{problems.length}</span>
               )}
             </button>
           ))}
@@ -779,9 +782,9 @@ export function Terminal({
               </button>
             </div>
           )}
-          {r.problems.length === 0
+          {problems.length === 0
             ? t("No problems reported.")
-            : r.problems.map((p, i) => (
+            : problems.map((p, i) => (
                 <Fragment key={i}>
                   <button onClick={() => onProblem(p)}>
                     <span className={p.severity}>

@@ -119,6 +119,8 @@ What counts as our own code is decided in [official.ts](src/links/official.ts), 
 
 After Run or Build, Clang errors and warnings appear at the end of the relevant line. Hover for all messages there. Toggle inline messages under Settings → Editor. Editing clears old messages.
 
+Clang looks for mistakes shortly after you stop typing and underlines them, in files, headers and notebook cells. It starts with your first edit or run, because the compiler is a large download. A header is checked as a part of a program that includes it. Mistakes of the linker, such as a missing function, only show when you build. Turn it off under **Settings**, **Editor**, **Find mistakes while you type**.
+
 For common printf and scanf format warnings, Clover explains the type or argument mismatch inline. Open Problems for the explanation alongside the original Clang warning. Run → Build only checks the program without executing it. No edits are applied.
 
 | Control | What it does |
