@@ -29,7 +29,7 @@ export type Guide = {
 };
 
 // Reads the key from the list of shortcuts, so a changed key changes here too.
-const Key = ({ of }: { of: ShortcutName }) => keyHint(t(shortcutKey(of)));
+export const Key = ({ of }: { of: ShortcutName }) => keyHint(t(shortcutKey(of)));
 
 export const guides: Guide[] = [
   {

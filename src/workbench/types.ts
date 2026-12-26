@@ -71,6 +71,7 @@ export type Dialog =
         | "pin-terminal"
         | "storage"
         | "sync"
+        | "tour"
         | "workspaces";
     }
   | { type: "guide"; id: string }
@@ -112,6 +113,8 @@ export type Commands = {
   create: (purpose?: NamePurpose, target?: Doc, folder?: string) => void;
   // Opens a tutorial as a file, or returns to the one in the workspace.
   openTutorial: (kind: TutorialKind) => void;
+  // Shows where everything is.
+  startTour: () => void;
   pickFiles: () => void;
   open: (location: Location, docs?: Doc[]) => void;
   closeTabs: (files: Doc[]) => void;
